@@ -258,7 +258,9 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     input.current?.focus();
     sendRaw<ChatStatus>('/api/chat/status').then(setStatus).catch((e: Error) => setEntries([{ kind: 'error', text: e.message }]));
   }, []);
-  useEffect(() => logEnd.current?.scrollIntoView({ block: 'end' }), [entries]);
+  // Con llaves a propósito: en Chrome reciente scrollIntoView regresa una promesa
+  // y React la tomaría como función de limpieza (la pantalla se rompía).
+  useEffect(() => { void logEnd.current?.scrollIntoView({ block: 'end' }); }, [entries]);
 
   const send = async () => {
     const message = text.trim();
