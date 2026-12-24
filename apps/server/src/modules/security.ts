@@ -429,15 +429,27 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
   // ------------- Consultas -------------
   r.query({
     name: 'view.approvals',
-    description: 'Solicitudes de aprobación.',
+    description: 'Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste.',
     input: z.object({ status: z.enum(['pending', 'approved', 'rejected', 'executed', 'failed']).optional() }),
     async handler(ctx, i) {
+      // Se ve lo mismo que se puede decidir (ver approval.decide): quien está
+      // limitado a ciertos dueños o almacenes solo ve solicitudes de su alcance.
+      // Las propias siempre se ven, para saber en qué van.
+      const { allOwners, ownerIds, allWarehouses, warehouseIds } = ctx.actor.scope;
       return ctx.db`
         SELECT a.id, a.command_name, a.payload, a.reason, a.impact, a.status, a.requested_at, a.decided_at, a.decision_note,
                ru.display_name AS requested_by_name, du.display_name AS decided_by_name, a.requested_by
         FROM wms.approval_request a
         LEFT JOIN wms.app_user ru ON ru.id = a.requested_by LEFT JOIN wms.app_user du ON du.id = a.decided_by
         WHERE a.org_id = ${ctx.orgId} AND (${i.status ?? null}::text IS NULL OR a.status = ${i.status ?? null})
+          AND (a.requested_by = ${ctx.actor.id} OR (
+            (${allWarehouses} OR a.warehouse_id IS NULL OR a.warehouse_id = ANY(${warehouseIds}::uuid[]))
+            -- Quien pidió debe trabajar solo con dueños de mi alcance. Una llave
+            -- de API o alguien con todos los dueños no tiene renglones así.
+            AND (${allOwners} OR (
+              EXISTS (SELECT 1 FROM wms.user_scope s WHERE s.user_id = a.requested_by AND s.revoked_at IS NULL)
+              AND NOT EXISTS (SELECT 1 FROM wms.user_scope s WHERE s.user_id = a.requested_by AND s.revoked_at IS NULL
+                              AND (s.owner_id IS NULL OR s.owner_id <> ALL(${ownerIds}::uuid[])))))))
         ORDER BY a.requested_at DESC LIMIT 200`;
     },
   });

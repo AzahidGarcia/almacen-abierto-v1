@@ -212,7 +212,7 @@ describe('plaza comercial: inquilinos con muelle compartido', () => {
     expect(await ledgerMatchesBalances(env.sql)).toBe(true);
   });
 
-  it('el encargado de un inquilino no aprueba solicitudes de otro', async () => {
+  it('el encargado de un inquilino no ve ni aprueba solicitudes de otro', async () => {
     const r = ejecutor(env.services);
     const b = B();
     const [balB] = await env.sql`SELECT l.code AS loc FROM wms.inventory_balance x JOIN wms.location l ON l.id = x.location_id
@@ -221,6 +221,16 @@ describe('plaza comercial: inquilinos con muelle compartido', () => {
     const out = await env.services.bus.execute(b.encargado, 'inventory.adjust', { warehouseCode: 'PLZ', locationCode: balB!.loc, sku: b.skus[0], delta: -1, category: 'damage', reasonCode: 'ROTO' });
     expect(out.status).toBe('pending_approval');
     const approvalId = (out as { approvalId: string }).approvalId;
+    // Tampoco la ve: la solicitud lleva artículo, ubicación y cantidad de B.
+    const ve = async (quien: typeof b.encargado) =>
+      (await query(env, quien, 'view.approvals', { status: 'pending' })).some((x: { id: string }) => x.id === approvalId);
+    expect(await ve(A().encargado)).toBe(false);
+    expect(await ve(b.encargado)).toBe(true);
+    expect(await ve(s.administracion)).toBe(true);
+    // Lo que pide alguien con todos los dueños tampoco le toca a un inquilino, ni al propio B.
+    const deAdmin = await env.services.bus.execute(env.admin, 'inventory.adjust', { warehouseCode: 'PLZ', locationCode: balB!.loc, sku: b.skus[0], delta: -1, category: 'damage', reasonCode: 'ROTO' });
+    const vistas = await query(env, b.encargado, 'view.approvals', { status: 'pending' });
+    expect(vistas.some((x: { id: string }) => x.id === (deAdmin as { approvalId: string }).approvalId)).toBe(false);
     // Ambos entraron con segundo factor (aprobar un ajuste lo exige); aun así el de A no puede.
     await falla(r({ ...A().encargado, mfaVerified: true }, 'approval.decide', { approvalId, decision: 'approve' }), 'forbidden');
     await r({ ...s.administracion, mfaVerified: true }, 'approval.decide', { approvalId, decision: 'approve', note: 'Daño revisado' });

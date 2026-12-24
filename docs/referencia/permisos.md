@@ -339,7 +339,7 @@ Columnas de roles: `admin`, `supervisor`, `operator`, `yard`, `auditor`, `suppor
 | `view.adjustments` | consulta | Ajustes y diferencias de conteo con motivo, categoría y valor. Los ajustes revertidos por error se marcan y no cuentan en el neto. | sí | sí |  |  | sí |  |  |
 | `view.ai_chat_log` | consulta | Bitácora del asistente: preguntas, herramientas usadas, propuestas, confirmaciones, resultados y bloqueos (lo que el servidor frenó). Sin el permiso de auditoría solo ves lo tuyo. | sí | sí |  |  | sí |  |  |
 | `view.api_keys` | consulta | Llaves de API (sin el secreto). | sí | sí |  |  | sí |  |  |
-| `view.approvals` | consulta | Solicitudes de aprobación. | sí | sí |  |  | sí |  |  |
+| `view.approvals` | consulta | Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste. | sí | sí |  |  | sí |  |  |
 | `view.asn` | consulta | Detalle de un documento esperado. | sí | sí |  |  | sí |  |  |
 | `view.asns` | consulta | Documentos esperados (ASN, órdenes de compra, traspasos) con avance de recepción. | sí | sí | sí |  | sí |  | sí |
 | `view.audit` | consulta | Bitácora de auditoría. | sí | sí |  |  | sí | sí |  |

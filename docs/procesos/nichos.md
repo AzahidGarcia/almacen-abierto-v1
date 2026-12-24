@@ -307,7 +307,7 @@ Cada nicho tiene: cómo opera, procesos particulares, excepciones típicas (lo q
 **Datos públicos.** Extensiv describe modelos por transacción (por tarima, pedido, unidad), fijo mensual, híbrido con mínimo (ejemplo de 2,000 dólares que cubre almacenaje y los primeros 200 pedidos) y cargos accesorios (kitting, devoluciones, empaque especial).
 
 **Cobertura.**
-- Dueños, alcance por dueño y aislamiento: cumple (`seed:escala plaza`, prueba "el encargado de un inquilino no aprueba solicitudes de otro").
+- Dueños, alcance por dueño y aislamiento: cumple (`seed:escala plaza`, prueba "el encargado de un inquilino no ve ni aprueba solicitudes de otro").
 - Ajustes por dueño (estrategia, vida mínima, VAS por defecto): cumple (nivel `owner` de la configuración).
 - Cobro por evento sin repetir y por periodo: cumple (prueba "cobra tarimas y cajas recibidas, líneas surtidas, VAS y kits, sin repetir").
 - Mínimo mensual y tarifas escalonadas: **falta**.

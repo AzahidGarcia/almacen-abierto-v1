@@ -328,6 +328,14 @@ Hallazgo que no se arregló: `view.abc` regresa los 50,000 artículos en una
 respuesta de 4.4 MB (141 ms en el servidor). Para la pantalla de análisis de
 escritorio es aceptable, pero convendría paginarla o resumirla.
 
+### 6.5 Corregido después: solicitudes de aprobación (2026-12-24)
+
+`view.approvals` mostraba las solicitudes de todos los dueños del almacén a un
+encargado limitado a uno, aunque ya no podía aprobarlas. Ahora muestra solo lo
+que puede decidir: solicitudes de gente que trabaja con sus mismos dueños y
+almacenes, más las que él pidió. Prueba: `escalas.test.ts` › "el encargado de
+un inquilino no ve ni aprueba solicitudes de otro".
+
 ## 7. Lo que queda pendiente (dicho con honestidad)
 
 - **Venta del punto de venta.** No existe un comando de "venta" que descuente
@@ -351,9 +359,6 @@ escritorio es aceptable, pero convendría paginarla o resumirla.
   con `task.next` podría tomar uno. Contarlo no le muestra ni le cambia nada
   del vecino (el conteo solo compara contra lo suyo), pero lo deja tomado.
   Falta ligar el plan de conteo al dueño o a los dueños permitidos de la zona.
-- **Solicitudes de aprobación.** `view.approvals` muestra las de todos los
-  dueños del almacén a un encargado limitado (ya no puede aprobarlas). Falta
-  guardar el dueño en la solicitud para filtrarlas.
 - **Tablas hijas sin regla por dueño** (líneas de ASN, recepción y pedido,
   asignaciones, lotes). Solo se llega a ellas por el documento padre, que sí
   está filtrado (`view.receipt` y `view.order` de otro inquilino dicen "no

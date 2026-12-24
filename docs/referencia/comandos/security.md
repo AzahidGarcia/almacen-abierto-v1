@@ -489,7 +489,7 @@ Content-Type: application/json
 
 ### `view.approvals`
 
-Solicitudes de aprobación.
+Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste.
 
 Solo lectura. Permiso: `view.approvals`.
 

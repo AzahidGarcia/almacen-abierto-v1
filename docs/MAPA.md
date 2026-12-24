@@ -333,7 +333,7 @@ Comandos: 308 · Consultas: 158
 | `view.ai_chat_log` | Bitácora del asistente: preguntas, herramientas usadas, propuestas, confirmaciones, resultados y bloqueos (lo que el servidor frenó). Sin el permiso de auditoría solo ves lo tuyo. | `view.ai_chat_log` |
 | `view.anomalies` | Señala ajustes fuera de lo normal por persona y ubicación (más de 3 desviaciones del promedio). | `report.anomalies` |
 | `view.api_keys` | Llaves de API (sin el secreto). | `view.api_keys` |
-| `view.approvals` | Solicitudes de aprobación. | `view.approvals` |
+| `view.approvals` | Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste. | `view.approvals` |
 | `view.asn` | Detalle de un documento esperado. | `view.asn` |
 | `view.asns` | Documentos esperados (ASN, órdenes de compra, traspasos) con avance de recepción. | `view.asns` |
 | `view.audit` | Bitácora de auditoría. | `view.audit` |

@@ -34872,7 +34872,7 @@
     "/api/queries/view.approvals": {
       "post": {
         "operationId": "view_approvals",
-        "summary": "Solicitudes de aprobación.",
+        "summary": "Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste.",
         "tags": [
           "consultas"
         ],
