@@ -1,5 +1,7 @@
 # almacen-abierto
 
+![Un almacén con montacargas y estantes, junto a la pantalla de inventario con el asistente, que propone un movimiento y lo ensaya sin guardar](docs/portada.png)
+
 **WMS libre para recibir, guardar, contar, surtir y embarcar desde cualquier
 dispositivo**, con trazabilidad completa y sin que nadie pueda borrar tu
 almacén. Sirve igual para un centro de distribución, un 3PL con varios
