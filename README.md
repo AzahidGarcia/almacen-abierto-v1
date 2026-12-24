@@ -1,5 +1,7 @@
 # almacen-abierto
 
+**Español** · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md)
+
 ![Un almacén con montacargas y estantes, junto a la pantalla de inventario con el asistente, que propone un movimiento y lo ensaya sin guardar](docs/portada.png)
 
 **WMS libre para recibir, guardar, contar, surtir y embarcar desde cualquier
@@ -92,7 +94,7 @@ cualquier versión. [Manual del Diseñador con capturas](docs/manuales/disenador
 | Plaza o centro comercial | Muelle y patio compartidos; cada inquilino ve solo lo suyo | 50 inquilinos, 20 personas a la vez, cero filas de otro inquilino (`--escenario plaza`) |
 | Tienda de conveniencia o minisúper | Recibir proveedores en la puerta de atrás, caducidades, conteos y reabasto desde un celular | 4,000 artículos, dos personas, cada pantalla por debajo de 300 ms (`--escenario tienda`) |
 | Un nicho con reglas propias | Farmacia (cuarentena, red fría, controlados), cadena fría (temperatura, FEFO por familia), moda (tallas, pieza por pieza, devoluciones), refacciones (peligrosos, cascos) | Un día de operación con sus excepciones por nicho (`pnpm seed:nicho`) |
-| Programador o integrador | Una base probada: 270 comandos y 130 consultas con API OpenAPI, capas para personalizar sin romper el núcleo | Pruebas contra Postgres real y en 5 navegadores |
+| Programador o integrador | Una base probada: 270 comandos y 130 consultas con API OpenAPI, capas para personalizar sin romper el núcleo | Pruebas contra Postgres real y en 5 perfiles de navegador (Chromium, Firefox y WebKit) |
 
 El detalle de cada escala está en [docs/procesos/escalas.md](docs/procesos/escalas.md)
 y el de cada nicho (19 tipos de almacén, con regulación y fuentes) en

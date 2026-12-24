@@ -1,0 +1,375 @@
+{
+  "almacén": {
+    "t": "Lager"
+  },
+  "centro de distribución / CEDIS": {
+    "t": "Distributionszentrum"
+  },
+  "3PL": {
+    "t": "Logistikdienstleister (3PL)",
+    "nota": "3PL allein, sobald eingeführt"
+  },
+  "dueño de mercancía": {
+    "t": "Mandant",
+    "nota": "3PL-Kontext: Eigentümer der Ware"
+  },
+  "inquilino": {
+    "t": "Mieter",
+    "nota": "Einkaufszentrum mit gemeinsamer Rampe"
+  },
+  "andén": {
+    "t": "Tor",
+    "nota": "einzelner Andockplatz; Rampe für den Bereich"
+  },
+  "muelle": {
+    "t": "Rampe"
+  },
+  "patio": {
+    "t": "Hof",
+    "nota": "Yard-Management"
+  },
+  "patiero": {
+    "t": "Rangierfahrer"
+  },
+  "caseta": {
+    "t": "Pforte"
+  },
+  "cajón": {
+    "t": "Stellplatz",
+    "nota": "Hof"
+  },
+  "cita de andén": {
+    "t": "Zeitfenster",
+    "nota": "nicht „Termin“, das gehört zur Praxis"
+  },
+  "detención": {
+    "t": "Standzeit",
+    "nota": "Anhänger oder Lkw"
+  },
+  "remolque": {
+    "t": "Anhänger"
+  },
+  "recepción / entradas": {
+    "t": "Wareneingang"
+  },
+  "recepción a ciegas": {
+    "t": "Blindannahme",
+    "nota": "ohne Vorgabe der erwarteten Menge"
+  },
+  "ASN": {
+    "t": "Lieferavis (ASN)"
+  },
+  "orden de compra": {
+    "t": "Bestellung beim Lieferanten"
+  },
+  "acomodo / acomodar": {
+    "t": "Einlagerung / einlagern"
+  },
+  "acomodo dirigido": {
+    "t": "gesteuerte Einlagerung"
+  },
+  "ubicación": {
+    "t": "Lagerplatz"
+  },
+  "pasillo, rack, nivel, posición": {
+    "t": "Gang, Regal, Ebene, Fach"
+  },
+  "surtido / surtir": {
+    "t": "Kommissionierung / kommissionieren",
+    "nota": "Lager"
+  },
+  "surtido en relevo": {
+    "t": "Staffelkommissionierung",
+    "nota": "pick and pass"
+  },
+  "surtido por lote": {
+    "t": "Sammelkommissionierung (Batch)",
+    "nota": "hier ist lote keine Charge"
+  },
+  "ola": {
+    "t": "Welle"
+  },
+  "empaque": {
+    "t": "Verpackung / Packen"
+  },
+  "cartonización": {
+    "t": "Kartonauswahl"
+  },
+  "tarima": {
+    "t": "Palette"
+  },
+  "armado de tarimas TI×HI": {
+    "t": "Palettenaufbau nach TI×HI",
+    "nota": "Kartons pro Lage × Lagen"
+  },
+  "LPN": {
+    "t": "Ladeeinheit (LPN)"
+  },
+  "SSCC": {
+    "t": "SSCC (NVE)",
+    "nota": "NVE ist der in Deutschland übliche Name"
+  },
+  "carga de camión": {
+    "t": "Lkw-Beladung"
+  },
+  "sello": {
+    "t": "Plombe"
+  },
+  "documento de embarque": {
+    "t": "Versanddokument"
+  },
+  "embarque": {
+    "t": "Versand / Warenausgang"
+  },
+  "salidas": {
+    "t": "Warenausgang"
+  },
+  "conteo cíclico": {
+    "t": "permanente Inventur"
+  },
+  "conteo físico con congelamiento": {
+    "t": "Stichtagsinventur mit Bestandssperre"
+  },
+  "reconteo": {
+    "t": "Nachzählung"
+  },
+  "reabasto": {
+    "t": "Nachschub"
+  },
+  "caducidad": {
+    "t": "MHD (Mindesthaltbarkeitsdatum)",
+    "nota": "bei Arzneimitteln Verfallsdatum"
+  },
+  "vida mínima": {
+    "t": "Mindestrestlaufzeit"
+  },
+  "lote": {
+    "t": "Charge"
+  },
+  "serie": {
+    "t": "Seriennummer"
+  },
+  "cuarentena": {
+    "t": "Quarantäne"
+  },
+  "retención / retenido": {
+    "t": "Sperre / gesperrt"
+  },
+  "retiro de lote": {
+    "t": "Chargenrückruf"
+  },
+  "traspaso": {
+    "t": "Umlagerung"
+  },
+  "merma": {
+    "t": "Schwund"
+  },
+  "faltante / sobrante": {
+    "t": "Fehlmenge / Übermenge"
+  },
+  "devolución": {
+    "t": "Retoure"
+  },
+  "disposición": {
+    "t": "Verwendungsentscheid",
+    "nota": "nach der Prüfung einer Retoure"
+  },
+  "VAS": {
+    "t": "Mehrwertdienste (VAS)"
+  },
+  "kit": {
+    "t": "Set"
+  },
+  "cross-dock": {
+    "t": "Cross-Docking"
+  },
+  "terminal RF": {
+    "t": "MDE-Gerät (RF-Terminal)"
+  },
+  "pistola": {
+    "t": "Handscanner"
+  },
+  "modo teclado": {
+    "t": "Tastaturmodus (HID)"
+  },
+  "báscula": {
+    "t": "Waage"
+  },
+  "banda": {
+    "t": "Förderband"
+  },
+  "paquetería": {
+    "t": "Paketdienst"
+  },
+  "guía": {
+    "t": "Sendungsnummer"
+  },
+  "labor": {
+    "t": "Personalleistung",
+    "nota": "Modul mit Zeitvorgaben je Aufgabe"
+  },
+  "piso": {
+    "t": "Lagerhalle",
+    "nota": "im Gegensatz zum Büro"
+  },
+  "supervisión": {
+    "t": "Schichtleitung"
+  },
+  "artículo": {
+    "t": "Artikel"
+  },
+  "existencias / inventario": {
+    "t": "Bestand",
+    "nota": "Inventur ist nur das Zählen"
+  },
+  "saldo de inventario": {
+    "t": "Bestandssaldo"
+  },
+  "libro de movimientos": {
+    "t": "Bewegungsjournal"
+  },
+  "controlados": {
+    "t": "kontrollpflichtige Arzneimittel",
+    "nota": "Apotheke; allgemein im Lager: kontrollpflichtige Ware"
+  },
+  "cascos": {
+    "t": "Altteile",
+    "nota": "Autoteile mit Pfand"
+  },
+  "refacciones": {
+    "t": "Autoteile"
+  },
+  "nicho": {
+    "t": "Branche"
+  },
+  "permisos": {
+    "t": "Berechtigungen"
+  },
+  "aprobación": {
+    "t": "Freigabe"
+  },
+  "bitácora / auditoría": {
+    "t": "Audit-Log"
+  },
+  "respaldo": {
+    "t": "Backup"
+  },
+  "ajuste": {
+    "t": "Einstellung",
+    "nota": "Konfiguration; bei Mengen „Korrektur“"
+  },
+  "ajuste de inventario": {
+    "t": "Bestandskorrektur"
+  },
+  "regla propia": {
+    "t": "eigene Regel",
+    "nota": "Menü: Reglas propias"
+  },
+  "apariencia": {
+    "t": "Erscheinungsbild",
+    "nota": "Menü: Apariencia"
+  },
+  "asistente": {
+    "t": "Assistent"
+  },
+  "diseñador de flujos": {
+    "t": "Ablauf-Designer"
+  },
+  "llave (API)": {
+    "t": "Schlüssel"
+  },
+  "coordinación": {
+    "t": "Koordination",
+    "nota": "Rolle in der Praxis"
+  },
+  "profesional": {
+    "t": "Fachkraft"
+  },
+  "paciente": {
+    "t": "Patientin oder Patient"
+  },
+  "persona atendida": {
+    "t": "Klientin oder Klient"
+  },
+  "expediente": {
+    "t": "Akte"
+  },
+  "ficha": {
+    "t": "Datenblatt"
+  },
+  "cita": {
+    "t": "Termin"
+  },
+  "sesión": {
+    "t": "Sitzung"
+  },
+  "consultorio": {
+    "t": "Praxis; als Raum: Behandlungsraum"
+  },
+  "sala": {
+    "t": "Raum"
+  },
+  "cuota": {
+    "t": "Tarif",
+    "nota": "Betrag pro Person, auch solidarisch oder kostenlos"
+  },
+  "reparto": {
+    "t": "Aufteilung",
+    "nota": "Zahlung zwischen Organisation und Fachkraft"
+  },
+  "corte semanal": {
+    "t": "Wochenabrechnung"
+  },
+  "alta / nuevo ingreso": {
+    "t": "Neuaufnahme"
+  },
+  "liga de pago": {
+    "t": "Zahlungslink"
+  },
+  "aviso de privacidad": {
+    "t": "Datenschutzhinweise",
+    "nota": "kein Versprechen zu DSGVO"
+  },
+  "verificación en dos pasos": {
+    "t": "Zwei-Faktor-Authentifizierung"
+  },
+  "panel": {
+    "t": "Verwaltungsbereich; im Menüpfad: Panel"
+  },
+  "tienda en línea": {
+    "t": "Onlineshop"
+  },
+  "pedido": {
+    "t": "Bestellung",
+    "nota": "im Lager: Auftrag"
+  },
+  "carrito": {
+    "t": "Warenkorb",
+    "nota": "im Lager: Kommissionierwagen"
+  },
+  "cupón": {
+    "t": "Gutschein"
+  },
+  "punto de venta": {
+    "t": "Kasse"
+  },
+  "recoger en tienda": {
+    "t": "Abholung im Laden"
+  },
+  "zonas de entrega": {
+    "t": "Liefergebiete"
+  },
+  "costo de envío": {
+    "t": "Versandkosten"
+  },
+  "dueño de negocio": {
+    "t": "Inhaberin oder Inhaber"
+  },
+  "rotación": {
+    "t": "Verbrauchsfolge",
+    "nota": "FIFO, FEFO, LIFO"
+  },
+  "familia de artículos": {
+    "t": "Warengruppe"
+  }
+}

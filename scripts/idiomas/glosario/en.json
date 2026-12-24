@@ -1,0 +1,376 @@
+{
+  "almacén": {
+    "t": "warehouse"
+  },
+  "andén": {
+    "t": "dock door",
+    "nota": "the door itself; \"dock\" for the area"
+  },
+  "muelle": {
+    "t": "dock",
+    "nota": "shared loading area"
+  },
+  "patio": {
+    "t": "yard"
+  },
+  "patiero": {
+    "t": "yard driver",
+    "nota": "neutral; US says \"hostler\", UK says \"shunter\""
+  },
+  "caseta": {
+    "t": "gatehouse"
+  },
+  "cajón (de patio)": {
+    "t": "yard slot"
+  },
+  "detención": {
+    "t": "detention",
+    "nota": "trailer held beyond the agreed time"
+  },
+  "cita de andén": {
+    "t": "dock appointment"
+  },
+  "recepción": {
+    "t": "receiving"
+  },
+  "recepción a ciegas": {
+    "t": "blind receiving"
+  },
+  "ASN": {
+    "t": "ASN",
+    "nota": "advance ship notice; keep the acronym"
+  },
+  "orden de compra": {
+    "t": "purchase order"
+  },
+  "acomodo / acomodar": {
+    "t": "putaway / put away",
+    "nota": "noun is one word, verb is two"
+  },
+  "acomodo dirigido": {
+    "t": "directed putaway"
+  },
+  "surtir / surtido": {
+    "t": "pick / picking",
+    "nota": "never \"supply\" or \"fulfill\" for this step"
+  },
+  "surtido en relevo": {
+    "t": "pick-and-pass",
+    "nota": "zone relay picking"
+  },
+  "ola": {
+    "t": "wave"
+  },
+  "empaque": {
+    "t": "packing"
+  },
+  "cartonización": {
+    "t": "cartonization"
+  },
+  "carga de camión": {
+    "t": "truck loading"
+  },
+  "embarque / embarcar": {
+    "t": "shipping / ship"
+  },
+  "sello (de unidad)": {
+    "t": "seal",
+    "nota": "trailer security seal"
+  },
+  "documento de embarque": {
+    "t": "shipping document"
+  },
+  "asignación": {
+    "t": "allocation"
+  },
+  "conteo cíclico": {
+    "t": "cycle count"
+  },
+  "conteo físico": {
+    "t": "physical count",
+    "nota": "full inventory"
+  },
+  "conteo ciego": {
+    "t": "blind count"
+  },
+  "reabasto": {
+    "t": "replenishment"
+  },
+  "caducidad": {
+    "t": "expiration date",
+    "nota": "\"shelf life\" for vida útil"
+  },
+  "vida corta": {
+    "t": "short shelf life"
+  },
+  "vida mínima": {
+    "t": "minimum shelf life"
+  },
+  "lote": {
+    "t": "lot",
+    "nota": "\"batch\" only for batch picking or import batches"
+  },
+  "cuarentena": {
+    "t": "quarantine"
+  },
+  "retención": {
+    "t": "hold"
+  },
+  "dueño de mercancía": {
+    "t": "inventory owner",
+    "nota": "3PL client whose goods are stored"
+  },
+  "inquilino": {
+    "t": "tenant",
+    "nota": "retail tenant of a shopping center"
+  },
+  "tarima": {
+    "t": "pallet"
+  },
+  "LPN": {
+    "t": "LPN",
+    "nota": "license plate number; keep the acronym"
+  },
+  "existencias": {
+    "t": "stock"
+  },
+  "libro de movimientos": {
+    "t": "movement ledger"
+  },
+  "saldo": {
+    "t": "balance",
+    "nota": "inventory balance, or cash balance in Consultorio"
+  },
+  "traspaso": {
+    "t": "transfer"
+  },
+  "faltante": {
+    "t": "shortage",
+    "nota": "\"short pick\" while picking"
+  },
+  "sobrante": {
+    "t": "overage"
+  },
+  "merma": {
+    "t": "shrinkage",
+    "nota": "includes spoilage"
+  },
+  "devolución": {
+    "t": "return"
+  },
+  "disposición": {
+    "t": "disposition",
+    "nota": "what is done with a returned item"
+  },
+  "cross-dock": {
+    "t": "cross-docking"
+  },
+  "terminal RF": {
+    "t": "RF terminal"
+  },
+  "pistola": {
+    "t": "RF scanner",
+    "nota": "handheld barcode scanner"
+  },
+  "paquetería": {
+    "t": "parcel carrier"
+  },
+  "guía": {
+    "t": "tracking number",
+    "nota": "parcel shipments"
+  },
+  "CEDIS": {
+    "t": "distribution center",
+    "nota": "DC"
+  },
+  "piso": {
+    "t": "floor",
+    "nota": "warehouse floor; \"floor staff\" for people"
+  },
+  "supervisión": {
+    "t": "supervisors"
+  },
+  "refacciones": {
+    "t": "spare parts",
+    "nota": "\"auto parts\" for the vehicle demo"
+  },
+  "casco": {
+    "t": "core",
+    "nota": "used part returned for credit; explain on first use"
+  },
+  "controlados": {
+    "t": "controlled substances"
+  },
+  "responsable sanitario": {
+    "t": "responsible person",
+    "nota": "legal role in Mexico; keep the Spanish name in parentheses"
+  },
+  "cadena fría": {
+    "t": "cold chain"
+  },
+  "reglas propias": {
+    "t": "custom rules"
+  },
+  "personalizar": {
+    "t": "customize"
+  },
+  "ajuste (configuración)": {
+    "t": "setting"
+  },
+  "ajuste (inventario)": {
+    "t": "adjustment"
+  },
+  "permisos": {
+    "t": "permissions"
+  },
+  "alcance": {
+    "t": "scope"
+  },
+  "aprobación": {
+    "t": "approval"
+  },
+  "bitácora / auditoría": {
+    "t": "audit log",
+    "nota": "\"audit trail\" for the full history"
+  },
+  "respaldo": {
+    "t": "backup"
+  },
+  "asistente": {
+    "t": "assistant"
+  },
+  "ensayo": {
+    "t": "dry run",
+    "nota": "runs without saving"
+  },
+  "simulado": {
+    "t": "simulated",
+    "nota": "never soften to \"demo\""
+  },
+  "nicho": {
+    "t": "industry",
+    "nota": "business type in Tienda, practice type in Consultorio"
+  },
+  "práctica": {
+    "t": "practice",
+    "nota": "appointment-based business"
+  },
+  "coordinación": {
+    "t": "coordination team",
+    "nota": "role in charge of schedule and money; \"coordinators\" also works"
+  },
+  "profesional": {
+    "t": "professional",
+    "nota": "the person who sees clients"
+  },
+  "terapeuta": {
+    "t": "therapist"
+  },
+  "persona atendida": {
+    "t": "client",
+    "nota": "\"patient\" only for clinical practice types"
+  },
+  "expediente": {
+    "t": "record",
+    "nota": "client or patient record"
+  },
+  "ficha": {
+    "t": "profile",
+    "nota": "client profile; product page in Tienda"
+  },
+  "notas clínicas": {
+    "t": "clinical notes"
+  },
+  "sesión": {
+    "t": "session"
+  },
+  "sala / consultorio": {
+    "t": "room / office"
+  },
+  "cuota": {
+    "t": "fee",
+    "nota": "per-person fee; \"sliding-scale\" fits solidaria"
+  },
+  "reparto": {
+    "t": "payment split",
+    "nota": "between the organization and the professional"
+  },
+  "corte semanal": {
+    "t": "weekly settlement"
+  },
+  "liga de pago": {
+    "t": "payment link"
+  },
+  "solicitud de atención": {
+    "t": "appointment request"
+  },
+  "nuevos ingresos": {
+    "t": "new intakes"
+  },
+  "verificación en dos pasos": {
+    "t": "two-step verification"
+  },
+  "aviso de privacidad": {
+    "t": "privacy notice"
+  },
+  "pedido": {
+    "t": "order"
+  },
+  "carrito": {
+    "t": "cart"
+  },
+  "cupón": {
+    "t": "coupon"
+  },
+  "ficha de producto": {
+    "t": "product page"
+  },
+  "talla": {
+    "t": "size"
+  },
+  "presentación": {
+    "t": "pack size",
+    "nota": "product variant for food and beauty"
+  },
+  "entrega a domicilio": {
+    "t": "local delivery",
+    "nota": "by neighborhood"
+  },
+  "recoger en tienda": {
+    "t": "store pickup"
+  },
+  "costo de envío": {
+    "t": "shipping cost"
+  },
+  "zona de entrega": {
+    "t": "delivery zone"
+  },
+  "punto de venta": {
+    "t": "point of sale",
+    "nota": "POS"
+  },
+  "tienda (en línea)": {
+    "t": "online store / storefront",
+    "nota": "\"storefront\" for the customer-facing app"
+  },
+  "panel": {
+    "t": "admin panel"
+  },
+  "portada": {
+    "t": "home page"
+  },
+  "apariencia": {
+    "t": "appearance"
+  },
+  "llave": {
+    "t": "key",
+    "nota": "API key"
+  },
+  "aviso (de pago)": {
+    "t": "payment notification",
+    "nota": "webhook sent by the provider"
+  },
+  "hospedaje / hosting": {
+    "t": "hosting"
+  }
+}

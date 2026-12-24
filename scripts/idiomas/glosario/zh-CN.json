@@ -1,0 +1,343 @@
+{
+  "almacén": {
+    "t": "仓库"
+  },
+  "centro de distribución / CEDIS": {
+    "t": "配送中心"
+  },
+  "andén": {
+    "t": "月台"
+  },
+  "cita de andén": {
+    "t": "月台预约"
+  },
+  "patio": {
+    "t": "场院"
+  },
+  "muelle": {
+    "t": "装卸区",
+    "nota": "与人共用的卸货区域；具体门位用月台"
+  },
+  "caseta": {
+    "t": "门岗"
+  },
+  "detención": {
+    "t": "滞留",
+    "nota": "车辆超时停留"
+  },
+  "recepción": {
+    "t": "收货"
+  },
+  "entradas": {
+    "t": "入库"
+  },
+  "salidas": {
+    "t": "出库"
+  },
+  "ASN": {
+    "t": "ASN",
+    "nota": "预到货通知，保留缩写"
+  },
+  "recepción a ciegas": {
+    "t": "盲收"
+  },
+  "orden de compra": {
+    "t": "采购订单"
+  },
+  "acomodo / acomodar": {
+    "t": "上架"
+  },
+  "acomodo dirigido": {
+    "t": "系统指引上架"
+  },
+  "cross-dock": {
+    "t": "越库"
+  },
+  "surtir / surtido": {
+    "t": "拣货",
+    "nota": "不要译成“供应”"
+  },
+  "surtido en relevo": {
+    "t": "接力拣货"
+  },
+  "surtido por lote": {
+    "t": "批量拣货"
+  },
+  "ola": {
+    "t": "波次"
+  },
+  "asignación": {
+    "t": "库存分配"
+  },
+  "conteo cíclico": {
+    "t": "循环盘点"
+  },
+  "conteo ciego": {
+    "t": "盲盘"
+  },
+  "reconteo": {
+    "t": "复盘"
+  },
+  "conteo físico": {
+    "t": "全盘"
+  },
+  "reabasto": {
+    "t": "补货"
+  },
+  "caducidad": {
+    "t": "效期"
+  },
+  "vida corta": {
+    "t": "临期"
+  },
+  "vida mínima": {
+    "t": "最短剩余效期"
+  },
+  "lote": {
+    "t": "批次"
+  },
+  "dueño de mercancía": {
+    "t": "货主"
+  },
+  "inquilino": {
+    "t": "商户",
+    "nota": "购物中心场景"
+  },
+  "ubicación": {
+    "t": "库位"
+  },
+  "tarima": {
+    "t": "托盘"
+  },
+  "armado de tarima TI×HI": {
+    "t": "按 TI×HI 码盘"
+  },
+  "LPN": {
+    "t": "LPN",
+    "nota": "保留缩写"
+  },
+  "cuarentena": {
+    "t": "隔离"
+  },
+  "retención": {
+    "t": "冻结",
+    "nota": "库存或批次"
+  },
+  "traspaso": {
+    "t": "调拨"
+  },
+  "kit": {
+    "t": "组套"
+  },
+  "VAS": {
+    "t": "增值服务"
+  },
+  "empaque": {
+    "t": "包装"
+  },
+  "cartonización": {
+    "t": "装箱计算"
+  },
+  "carga": {
+    "t": "装车"
+  },
+  "sello": {
+    "t": "封签",
+    "nota": "运输；食品标签用“标识”"
+  },
+  "embarque": {
+    "t": "发运"
+  },
+  "devolución": {
+    "t": "退货"
+  },
+  "merma": {
+    "t": "损耗"
+  },
+  "faltante": {
+    "t": "缺货 / 短少",
+    "nota": "库存用缺货，收货用短少"
+  },
+  "artículo": {
+    "t": "商品"
+  },
+  "familia": {
+    "t": "品类"
+  },
+  "controlados": {
+    "t": "管控药品 / 管控品"
+  },
+  "responsable sanitario": {
+    "t": "药品质量负责人",
+    "nota": "墨西哥法定岗位"
+  },
+  "refacciones": {
+    "t": "汽配"
+  },
+  "casco": {
+    "t": "旧件回收",
+    "nota": "汽配以旧换新，不是头盔"
+  },
+  "terminal RF": {
+    "t": "RF 终端"
+  },
+  "pistola RF": {
+    "t": "RF 扫码枪"
+  },
+  "labor": {
+    "t": "人效管理"
+  },
+  "movimiento de inventario": {
+    "t": "库存流水"
+  },
+  "permisos": {
+    "t": "权限"
+  },
+  "aprobación": {
+    "t": "审批"
+  },
+  "auditoría / bitácora": {
+    "t": "审计记录 / 审计"
+  },
+  "regla propia": {
+    "t": "自定义规则"
+  },
+  "ajuste multinivel": {
+    "t": "多级设置"
+  },
+  "ensayo": {
+    "t": "试运行",
+    "nota": "不保存"
+  },
+  "asistente": {
+    "t": "助手 / AI 助手"
+  },
+  "Diseñador": {
+    "t": "设计器"
+  },
+  "coordinación": {
+    "t": "行政 / 行政人员",
+    "nota": "Consultorio 的管理角色（superadmin）。“审批”前用“行政人员”，避免读成政府的“行政审批”"
+  },
+  "profesional": {
+    "t": "专业人员"
+  },
+  "terapeuta": {
+    "t": "治疗师"
+  },
+  "persona atendida": {
+    "t": "服务对象",
+    "nota": "通用说法；社区心理模式用“来访者”"
+  },
+  "paciente": {
+    "t": "患者"
+  },
+  "expediente": {
+    "t": "档案"
+  },
+  "ficha (de persona)": {
+    "t": "个人档案"
+  },
+  "notas clínicas": {
+    "t": "临床记录"
+  },
+  "cita": {
+    "t": "预约"
+  },
+  "sesión": {
+    "t": "会谈",
+    "nota": "理疗用“治疗”"
+  },
+  "serie semanal": {
+    "t": "每周固定会谈"
+  },
+  "sala": {
+    "t": "房间"
+  },
+  "cuota": {
+    "t": "收费标准"
+  },
+  "reparto": {
+    "t": "分成"
+  },
+  "corte semanal": {
+    "t": "周结"
+  },
+  "liga de pago": {
+    "t": "付款链接"
+  },
+  "nuevo ingreso": {
+    "t": "新人登记"
+  },
+  "recordatorio": {
+    "t": "提醒"
+  },
+  "nicho / tipo de práctica": {
+    "t": "行业 / 业务类型 / 生意类型",
+    "nota": "分别用于 almacen / consultorio / tienda"
+  },
+  "aviso de privacidad": {
+    "t": "隐私声明"
+  },
+  "verificación en dos pasos": {
+    "t": "两步验证"
+  },
+  "pedido": {
+    "t": "订单"
+  },
+  "carrito": {
+    "t": "购物车"
+  },
+  "checkout": {
+    "t": "结账"
+  },
+  "cupón": {
+    "t": "优惠券"
+  },
+  "existencias / inventario": {
+    "t": "库存"
+  },
+  "variante / presentación": {
+    "t": "规格"
+  },
+  "talla": {
+    "t": "尺码"
+  },
+  "entrega a domicilio": {
+    "t": "送货上门"
+  },
+  "recoger en tienda": {
+    "t": "到店自提"
+  },
+  "costo de envío": {
+    "t": "运费"
+  },
+  "zona de entrega": {
+    "t": "配送区域"
+  },
+  "colonia": {
+    "t": "街区"
+  },
+  "punto de venta": {
+    "t": "收银系统（POS）",
+    "nota": "README 中未出现"
+  },
+  "respaldo": {
+    "t": "备份"
+  },
+  "pago en línea": {
+    "t": "在线支付"
+  },
+  "hosting": {
+    "t": "托管平台"
+  },
+  "clave de instalación": {
+    "t": "安装密钥"
+  },
+  "llave (API)": {
+    "t": "密钥"
+  },
+  "apariencia": {
+    "t": "外观"
+  }
+}

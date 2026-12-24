@@ -1,0 +1,354 @@
+{
+  "almacén": {
+    "t": "倉庫"
+  },
+  "WMS": {
+    "t": "WMS（倉庫管理システム）",
+    "nota": "初出のみ括弧で補足"
+  },
+  "centro de distribución / CEDIS": {
+    "t": "物流センター"
+  },
+  "dueño de mercancía": {
+    "t": "荷主"
+  },
+  "inquilino": {
+    "t": "テナント"
+  },
+  "andén": {
+    "t": "バース"
+  },
+  "patio": {
+    "t": "ヤード"
+  },
+  "cita de andén": {
+    "t": "バース予約"
+  },
+  "caseta": {
+    "t": "受付ゲート"
+  },
+  "patiero": {
+    "t": "構内ドライバー"
+  },
+  "detención": {
+    "t": "待機時間"
+  },
+  "recepción": {
+    "t": "入庫",
+    "nota": "工程名。モノの流れ全体は「入荷」"
+  },
+  "entradas": {
+    "t": "入荷"
+  },
+  "salidas": {
+    "t": "出荷"
+  },
+  "ASN": {
+    "t": "ASN（事前出荷通知）",
+    "nota": "初出のみ補足"
+  },
+  "acomodar / acomodo": {
+    "t": "棚入れ"
+  },
+  "acomodo dirigido": {
+    "t": "システム指示の棚入れ"
+  },
+  "surtir / surtido": {
+    "t": "ピッキング"
+  },
+  "surtido en relevo": {
+    "t": "リレーピッキング"
+  },
+  "surtido por lote": {
+    "t": "バッチピッキング"
+  },
+  "ola": {
+    "t": "ウェーブ"
+  },
+  "asignación": {
+    "t": "在庫引当"
+  },
+  "empaque": {
+    "t": "梱包"
+  },
+  "cartonización": {
+    "t": "カートン割り"
+  },
+  "carga de camión": {
+    "t": "トラック積み込み"
+  },
+  "sello (camión)": {
+    "t": "封印",
+    "nota": "トラックの封印"
+  },
+  "embarque": {
+    "t": "出荷"
+  },
+  "documento de embarque": {
+    "t": "出荷書類"
+  },
+  "guía de paquetería": {
+    "t": "送り状番号"
+  },
+  "paquetería": {
+    "t": "運送会社"
+  },
+  "conteo cíclico": {
+    "t": "循環棚卸"
+  },
+  "conteo físico": {
+    "t": "一斉棚卸"
+  },
+  "conteo ciego": {
+    "t": "ブラインドカウント",
+    "nota": "帳簿数を見せずに数える方式"
+  },
+  "reconteo": {
+    "t": "再カウント"
+  },
+  "reabasto": {
+    "t": "補充"
+  },
+  "caducidad": {
+    "t": "賞味・使用期限",
+    "nota": "短い表では「期限」も可"
+  },
+  "lote": {
+    "t": "ロット"
+  },
+  "artículo": {
+    "t": "品目",
+    "nota": "WMS。ストアでは「商品」"
+  },
+  "existencias / inventario": {
+    "t": "在庫"
+  },
+  "ubicación": {
+    "t": "ロケーション"
+  },
+  "tarima": {
+    "t": "パレット"
+  },
+  "retención": {
+    "t": "保留"
+  },
+  "cuarentena": {
+    "t": "隔離在庫",
+    "nota": "検査待ちの在庫"
+  },
+  "traspaso": {
+    "t": "在庫移管"
+  },
+  "faltante": {
+    "t": "不足／欠品",
+    "nota": "入荷時は不足、出荷時は欠品"
+  },
+  "sobrante": {
+    "t": "過剰"
+  },
+  "merma": {
+    "t": "ロス"
+  },
+  "devolución": {
+    "t": "返品"
+  },
+  "cross-dock": {
+    "t": "クロスドッキング"
+  },
+  "VAS": {
+    "t": "流通加工（VAS）"
+  },
+  "labor": {
+    "t": "作業管理",
+    "nota": "LMSの領域"
+  },
+  "vida mínima": {
+    "t": "最低残存期限"
+  },
+  "red fría / cadena fría": {
+    "t": "コールドチェーン"
+  },
+  "peligrosos": {
+    "t": "危険物"
+  },
+  "controlados": {
+    "t": "規制医薬品",
+    "nota": "薬局の場合。クラス名CONTROLADOSはそのまま"
+  },
+  "cascos (refacciones)": {
+    "t": "下取り部品（コア）"
+  },
+  "terminal RF": {
+    "t": "ハンディターミナル"
+  },
+  "pistola RF": {
+    "t": "ハンディスキャナー",
+    "nota": "読取機器そのものを指すとき"
+  },
+  "movimiento": {
+    "t": "在庫移動記録",
+    "nota": "台帳に残る記録"
+  },
+  "regla propia": {
+    "t": "独自ルール"
+  },
+  "Diseñador": {
+    "t": "デザイナー",
+    "nota": "画面名 Diseñador"
+  },
+  "Personalizar": {
+    "t": "カスタマイズ",
+    "nota": "画面名 Personalizar"
+  },
+  "Migración": {
+    "t": "データ移行",
+    "nota": "画面名 Migración"
+  },
+  "permisos": {
+    "t": "権限"
+  },
+  "aprobación": {
+    "t": "承認"
+  },
+  "auditoría / bitácora": {
+    "t": "監査ログ"
+  },
+  "respaldo": {
+    "t": "バックアップ"
+  },
+  "segundo factor / dos pasos": {
+    "t": "2段階認証"
+  },
+  "asistente": {
+    "t": "AIアシスタント"
+  },
+  "modo de prueba": {
+    "t": "テストモード"
+  },
+  "nicho": {
+    "t": "業種"
+  },
+  "práctica": {
+    "t": "事業所",
+    "nota": "予約制で運営する相談室・治療院・教室など"
+  },
+  "tipo de práctica": {
+    "t": "業種"
+  },
+  "coordinación": {
+    "t": "運営担当",
+    "nota": "役割名 Coordinación"
+  },
+  "profesional": {
+    "t": "専門スタッフ",
+    "nota": "役割名"
+  },
+  "terapeuta": {
+    "t": "セラピスト"
+  },
+  "persona atendida": {
+    "t": "利用者"
+  },
+  "cita": {
+    "t": "予約"
+  },
+  "agenda": {
+    "t": "スケジュール"
+  },
+  "expediente / ficha": {
+    "t": "カルテ"
+  },
+  "nota clínica": {
+    "t": "臨床記録"
+  },
+  "solicitud de atención": {
+    "t": "利用申し込み"
+  },
+  "cuota": {
+    "t": "料金"
+  },
+  "reparto": {
+    "t": "配分",
+    "nota": "支払いを組織と担当で分けること"
+  },
+  "corte semanal": {
+    "t": "週次締め"
+  },
+  "alta": {
+    "t": "新規登録"
+  },
+  "sala / espacio": {
+    "t": "部屋／スペース"
+  },
+  "confirmar asistencia": {
+    "t": "出席確認"
+  },
+  "liga de pago": {
+    "t": "決済リンク"
+  },
+  "pago en línea": {
+    "t": "オンライン決済"
+  },
+  "aviso de privacidad": {
+    "t": "プライバシーポリシー"
+  },
+  "aviso (webhook)": {
+    "t": "通知（Webhook）"
+  },
+  "clave de instalación": {
+    "t": "インストールキー"
+  },
+  "tienda en línea": {
+    "t": "ネットショップ"
+  },
+  "pedido": {
+    "t": "注文",
+    "nota": "WMSでは「出荷オーダー」"
+  },
+  "carrito": {
+    "t": "カート"
+  },
+  "checkout": {
+    "t": "購入手続き"
+  },
+  "cupón": {
+    "t": "クーポン"
+  },
+  "catálogo": {
+    "t": "商品一覧"
+  },
+  "recoger en tienda": {
+    "t": "店頭受け取り"
+  },
+  "envío": {
+    "t": "配送"
+  },
+  "entrega a domicilio": {
+    "t": "近隣配達",
+    "nota": "地区を限定して届けるもの"
+  },
+  "costo de envío": {
+    "t": "送料"
+  },
+  "variante": {
+    "t": "バリエーション"
+  },
+  "sellos (producto)": {
+    "t": "表示ラベル"
+  },
+  "abarrotes": {
+    "t": "食料品・日用品"
+  },
+  "apariencia": {
+    "t": "外観"
+  },
+  "portada": {
+    "t": "トップページ"
+  },
+  "panel": {
+    "t": "管理画面"
+  },
+  "punto de venta": {
+    "t": "POSレジ"
+  }
+}
