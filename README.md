@@ -41,7 +41,7 @@ fría, moda, refacciones y otros nichos.
 | Rendimiento medido: velocidad de cada comando de la pistola RF y escalas de tienda, plaza y CEDIS | [Manual técnico, rendimiento](docs/manuales/tecnico/estandar.md#151-rendimiento-velocidad-de-la-pistola-rf) · [escalas](docs/procesos/escalas.md) · [medido en la máquina de desarrollo](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
 | Qué se probó **solo con simuladores** (pistola, cámara, impresoras, básculas, RFID, bandas, robots, IA) y falta validar con equipo real | [Simulado y real](#qué-está-simulado-y-qué-requiere-hardware-real) · [equipos externos](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [cumplimiento, sección 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
 
-> Repositorio privado por ahora. Las capturas son reales y
+> Las capturas son reales y
 > usan datos inventados; los productos de los escenarios por nicho son reales
 > (marca y presentación públicas, con su fuente) con códigos de barras ficticios.
 > Las capturas viven en la rama `capturas` y se ven en GitHub; sin conexión,
