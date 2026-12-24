@@ -1,0 +1,27 @@
+{
+  "name": "@almacen/device-sdk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Cliente pequeño para conectar un equipo propio al WMS: enviar eventos, recibir órdenes y confirmarlas.",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@almacen/device-contract": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

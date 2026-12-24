@@ -1,0 +1,16 @@
+{
+  "name": "@almacen/e2e",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "e2e": "playwright test",
+    "screenshots": "SCREENSHOTS=1 playwright test --project=setup --project=desktop-chromium --project=mobile-chromium"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.57.0",
+    "postgres": "3.4.11"
+  }
+}

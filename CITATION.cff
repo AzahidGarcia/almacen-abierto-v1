@@ -1,0 +1,17 @@
+# Cómo citar almacen-abierto (formato Citation File Format; GitHub lo muestra
+# como "Cite this repository").
+cff-version: 1.2.0
+message: "Si usas o citas este software, por favor cítalo así."
+title: "almacen-abierto: WMS libre"
+type: software
+authors:
+  - given-names: "Adrian Azahid"
+    family-names: "García Galicia"
+    alias: "AzahidGarcia"
+license: Apache-2.0
+repository-code: "https://github.com/AzahidGarcia/almacen-abierto-v1"
+keywords:
+  - wms
+  - almacén
+  - logística
+  - open source

@@ -1,0 +1,3 @@
+# Falsos positivos revisados a mano. Cada línea es la huella de un hallazgo.
+# Secreto de prueba inventado en un test (ya se reemplazó por uno aleatorio; queda en el historial).
+ad501137c9989f8b471760f18ef5fb621dafc524:apps/server/test/integrations.test.ts:generic-api-key:19

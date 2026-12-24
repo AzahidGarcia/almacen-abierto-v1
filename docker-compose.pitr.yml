@@ -1,0 +1,38 @@
+# Recuperación a un punto en el tiempo (PITR). Se agrega ENCIMA del archivo principal:
+#   docker compose -f docker-compose.yml -f docker-compose.pitr.yml --profile backup-externo up -d
+#
+# Qué cambia:
+#   - Postgres archiva cada segmento de WAL (cada cambio) en el volumen wal-archive,
+#     a más tardar cada 5 minutos (archive_timeout).
+#   - backup-externo sube esos segmentos cifrados al bucket con Object Lock cada
+#     5 minutos y, una vez al día, un respaldo base (pg_basebackup).
+#   - Postgres acepta conexiones de replicación del usuario postgres desde la red
+#     interna de Docker (las necesita pg_basebackup). El puerto 5432 no se publica.
+# Restaurar: scripts/restaurar-a-un-instante.sh (docs/OPERACION.md sección 2.2).
+services:
+  db:
+    # Como root crea la carpeta del archivo de WAL para el usuario postgres y luego
+    # sigue con el arranque normal de la imagen.
+    entrypoint: ["sh", "-c", "mkdir -p /wal-archive && chown postgres:postgres /wal-archive && exec docker-entrypoint.sh \"$$@\"", "--"]
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=test ! -f /wal-archive/%f && cp %p /wal-archive/%f
+      - -c
+      - archive_timeout=300
+      - -c
+      - hba_file=/etc/postgresql/pg_hba-pitr.conf
+    volumes:
+      - wal-archive:/wal-archive
+      - ./docker/postgres-pitr/pg_hba.conf:/etc/postgresql/pg_hba-pitr.conf:ro
+
+  backup-externo:
+    environment:
+      BACKUP_BASEBACKUP: "1"
+    volumes:
+      - wal-archive:/wal-archive
+
+volumes:
+  wal-archive:

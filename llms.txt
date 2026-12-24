@@ -1,0 +1,112 @@
+# almacen-abierto
+
+> WMS libre (Apache-2.0) para recibir, guardar, contar, surtir y embarcar desde cualquier dispositivo. Monorepo pnpm con Node 22: servidor Hono + Postgres, app web React (PWA), modo terminal por SSH para pistolas VT100/VT220 y gateway de equipos.
+
+Toda escritura es un comando registrado que corre el bus en una sola transacción (permisos, auditoría encadenada, outbox, idempotencia, aprobaciones). El inventario solo cambia con movimientos inmutables y nada se borra. Antes de cambiar código lee AGENTS.md. Este archivo se genera con `pnpm docs:generate`; no lo edites a mano.
+
+## Empieza aquí
+
+- [AGENTS.md](AGENTS.md): Reglas que no se rompen, comandos clave y a qué archivo ir para cada tipo de cambio.
+- [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md): Una pantalla: por dónde empezar según la tarea, paquetes y carpetas del servidor.
+- [README.md](README.md): Qué es, para quién, instalación con Docker Compose, requisitos y seguridad.
+- [docs/README.md](docs/README.md): Índice de toda la documentación para personas.
+
+## Paquetes
+
+- [apps/desktop/README.md](apps/desktop/README.md): Envoltura nativa con Tauri 2 de la misma PWA para Windows, macOS y Linux: la ventana carga la PWA que sirve tu servidor, así que se actualiza sola y la sesión funciona igual que en el navegador.
+- [apps/device-contract/README.md](apps/device-contract/README.md): Esquemas zod comunes al servidor, al gateway y al SDK: qué eventos manda un equipo al WMS y qué órdenes recibe, con su id único para no procesarse dos veces.
+- [apps/device-sdk/README.md](apps/device-sdk/README.md): Cliente pequeño para conectar un equipo o programa propio al WMS sin instalar el gateway: manda eventos, recibe órdenes con espera larga y las confirma.
+- [apps/e2e/README.md](apps/e2e/README.md): Playwright usa almacen-abierto en navegadores reales como lo haría una persona (pistola RF, escáner, sin red, accesibilidad, cada pantalla) y toma las capturas de los manuales.
+- [apps/gateway/README.md](apps/gateway/README.md): Programa que corre en el almacén y traduce entre cada equipo (impresoras, escáneres, básculas, RFID, MQTT, PLC, luces, voz, robots) y el contrato de equipos del WMS, con cola en disco sin red.
+- [apps/server/README.md](apps/server/README.md): API, bus de comandos, worker y scripts del WMS: todo lo que escribe en la base pasa por aquí como un comando registrado que corre en una sola transacción.
+- [apps/terminal/README.md](apps/terminal/README.md): Los mismos flujos RF de la pistola por SSH (o telnet, apagado por defecto) para pistolas viejas con emulador VT100/VT220, sin navegador; usa el mismo motor y los mismos comandos que la pistola web.
+- [apps/web/README.md](apps/web/README.md): PWA en React 19 + Vite: las pantallas de escritorio, la pistola RF en el navegador del celular, la cola sin red y el escáner (pistola o cámara).
+- [native/README.md](native/README.md): Experimento de la ola 4 para responder una pregunta con números: ¿conviene escribir en Rust el núcleo de "mover inventario" (y de la asignación de surtido)?
+
+## Manuales
+
+- [docs/manuales/accesibilidad.md](docs/manuales/accesibilidad.md): Manual de accesibilidad
+- [docs/manuales/administracion/estandar.md](docs/manuales/administracion/estandar.md): Cómo dejar listo un almacén, de la instalación a las reglas propias: almacenes y layout, artículos, usuarios y permisos, aprobaciones, ajustes multinivel, reglas, campos, reportes, apariencia, integraciones, cobro 3PL, patio y seguridad.
+- [docs/manuales/ambientes.md](docs/manuales/ambientes.md): Ambientes (producción, pruebas, desarrollo y archivo histórico): cómo saber en cuál estás y cómo llevar la configuración de uno a otro con un paquete que se exporta, se compara y se aplica.
+- [docs/manuales/buenas-practicas.md](docs/manuales/buenas-practicas.md): Cómo meter un cambio (ajuste, regla, flujo, comando) sin romper la operación: camino desarrollo → pruebas → producción, ensayo, versiones y vuelta atrás, quién aprueba, ventanas de cambio y cómo nombrar comandos, ajustes y códigos.
+- [docs/manuales/chatbot.md](docs/manuales/chatbot.md): Manual del asistente conversacional (opcional y apagado por defecto): qué puede y qué no, privacidad, probar escenarios sin programar, cada función con su captura, elegir proveedor de IA o un modelo propio y cómo funciona por dentro.
+- [docs/manuales/disenador.md](docs/manuales/disenador.md): Manual del Diseñador (`/disenador`): cambiar sin programar los flujos de la pistola RF y los procesos del sistema, revisarlos, guardarlos como borrador, publicarlos y regresar a una versión, con una captura por función.
+- [docs/manuales/equipos/README.md](docs/manuales/equipos/README.md): Manual técnico de equipos: cómo funciona el gateway, instalarlo como servicio, su archivo de configuración, cada adaptador, simuladores, el SDK, el formato en el cable y cómo agregar un adaptador.
+- [docs/manuales/equipos/automatizacion.md](docs/manuales/equipos/automatizacion.md): Conectar robots móviles (VDA 5050), bandas y sorters por PLC (OPC UA o Modbus TCP), módulos de luces y sistemas de voz; todo probado solo con simuladores.
+- [docs/manuales/equipos/conectar-un-equipo.md](docs/manuales/equipos/conectar-un-equipo.md): Guía para personas no técnicas: conectar un escáner, impresora, báscula, lector RFID, banda, voz, luces o robots con el asistente Conectar un equipo, en cinco pasos, y qué hacer si algo falla.
+- [docs/manuales/tecnico/estandar.md](docs/manuales/tecnico/estandar.md): Cómo está armado almacen-abierto por dentro y cómo agregar cosas sin romperlo: bus de comandos, transacciones, auditoría, datos, configuración multinivel, reglas, integraciones, app web, pruebas, CI y recetas.
+- [docs/manuales/tecnico/pruebas-de-pantallas.md](docs/manuales/tecnico/pruebas-de-pantallas.md): Pruebas de pantallas (Playwright): detalle
+- [docs/manuales/temas.md](docs/manuales/temas.md): Cambiar la apariencia sin romper nada (temas y paquetes de tema)
+- [docs/manuales/usuario/estandar.md](docs/manuales/usuario/estandar.md): Guía diaria para operar sin programar: la pantalla de piso (RF), las tareas de piso y de supervisión, caseta y patio, calidad, auditoría y qué hacer en cada excepción.
+
+## Procesos de almacén
+
+- [docs/procesos/README.md](docs/procesos/README.md): Procesos de almacén: índice del research y brechas
+- [docs/procesos/administracion.md](docs/procesos/administracion.md): Administración sin programar: reportes, roles, campos propios y operación sin red
+- [docs/procesos/carga.md](docs/procesos/carga.md): Carga de camión y embarque
+- [docs/procesos/contenedores.md](docs/procesos/contenedores.md): Research y estado del bloque de contenedores: unidades de medida y jerarquía de empaque, tipos de caja y tarima, LPN anidado, cartonización, armado de tarimas y etiquetas.
+- [docs/procesos/devoluciones-vas.md](docs/procesos/devoluciones-vas.md): Devoluciones, servicios de valor agregado (VAS), kits y cobro 3PL
+- [docs/procesos/entradas.md](docs/procesos/entradas.md): Entradas: recepción, calidad y acomodo
+- [docs/procesos/escalas.md](docs/procesos/escalas.md): Qué se probó para usar el sistema en una tienda de conveniencia, en una plaza comercial con varios inquilinos y en un almacén grande, cómo se prueba y qué números salieron.
+- [docs/procesos/inventario.md](docs/procesos/inventario.md): Contar todas las ubicaciones de un almacén o de algunas zonas con la operación detenida.
+- [docs/procesos/labor.md](docs/procesos/labor.md): Labor: estándares, rendimiento y tiempo indirecto
+- [docs/procesos/nichos.md](docs/procesos/nichos.md): Nichos: cómo opera cada tipo de almacén y qué cubre almacen-abierto
+- [docs/procesos/patio.md](docs/procesos/patio.md): Patio y andenes (yard management)
+- [docs/procesos/reglas-almacenaje.md](docs/procesos/reglas-almacenaje.md): Research y estado de las reglas de almacenaje: familias y grupos de mercancía, segregación, compartimentos, medidas, reglas de acomodo, rotación y normas de seguridad por ubicación.
+- [docs/procesos/reglas-propias.md](docs/procesos/reglas-propias.md): Reglas propias: research, brechas y estado
+- [docs/procesos/surtido.md](docs/procesos/surtido.md): Surtido y empaque
+- [docs/procesos/ubicaciones.md](docs/procesos/ubicaciones.md): Ubicaciones e ítems: research, brechas y estado
+
+## Operación, seguridad y estado
+
+- [docs/DECISIONES.md](docs/DECISIONES.md): Decisiones de diseño
+- [docs/OPERACION.md](docs/OPERACION.md): Guía para mantener una instalación en producción: respaldos, restaurar y probar que el respaldo sirve, monitoreo, actualizar, rotar llaves, recuperarse y responder a un incidente.
+- [docs/cumplimiento.md](docs/cumplimiento.md): Cumplimiento del plan "WMS libre: research y plan de trabajo"
+- [docs/diagramas.md](docs/diagramas.md): Diagramas de almacen-abierto
+- [docs/ia.md](docs/ia.md): IA en almacen-abierto
+- [docs/infraestructura.md](docs/infraestructura.md): Presupuesto de infraestructura para correr almacen-abierto en tres niveles (bajo, mediano y alto): servidor, red, equipo de piso, respaldos, monitoreo, seguridad y soporte, con costo inicial y mensual.
+- [docs/integraciones.md](docs/integraciones.md): Guía de integraciones
+- [docs/lectura.md](docs/lectura.md): Lectura rápida: entender el proyecto leyendo lo mínimo
+- [docs/migracion.md](docs/migracion.md): Guía de migración
+- [docs/seguridad.md](docs/seguridad.md): Seguridad en almacen-abierto
+
+## Referencia generada
+
+- [docs/MAPA.md](docs/MAPA.md): Mapa de comandos y consultas
+- [docs/referencia/README.md](docs/referencia/README.md): Referencia generada
+- [docs/referencia/ajustes.md](docs/referencia/ajustes.md): Catálogo de ajustes (configuración multinivel)
+- [docs/referencia/base-de-datos.md](docs/referencia/base-de-datos.md): Base de datos
+- [docs/referencia/eventos.md](docs/referencia/eventos.md): Eventos (outbox y webhooks) y contrato de equipos
+- [docs/referencia/flujos-rf.md](docs/referencia/flujos-rf.md): Flujos de la pistola (referencia generada)
+- [docs/referencia/permisos.md](docs/referencia/permisos.md): Permisos y roles por defecto
+- [docs/referencia/procesos.md](docs/referencia/procesos.md): Procesos del sistema (referencia generada)
+- [docs/referencia/comandos/README.md](docs/referencia/comandos/README.md): Una página por módulo con cada comando y consulta: entrada, permiso, aprobación y errores.
+
+## Optional
+
+- [docs/CAMBIOS.md](docs/CAMBIOS.md): Cambios
+- [docs/adr/0001-monolito-modular-postgres.md](docs/adr/0001-monolito-modular-postgres.md): ADR 0001: Monolito modular sobre Postgres
+- [docs/adr/0002-registro-de-comandos.md](docs/adr/0002-registro-de-comandos.md): ADR 0002: Registro central de comandos con capas
+- [docs/adr/0003-licencia-apache.md](docs/adr/0003-licencia-apache.md): ADR 0003: Licencia Apache-2.0
+- [docs/adr/0004-seguridad-como-eje.md](docs/adr/0004-seguridad-como-eje.md): ADR 0004: Seguridad como eje, no como fase
+- [docs/adr/0005-framework-web.md](docs/adr/0005-framework-web.md): ADR 0005: Hono en el servidor y React con Vite como PWA en el cliente
+- [docs/adr/0006-hospedaje.md](docs/adr/0006-hospedaje.md): ADR 0006: Hospedaje propio con Docker Compose, sin depender de un proveedor
+- [docs/adr/0007-worker-de-trabajos-en-postgres.md](docs/adr/0007-worker-de-trabajos-en-postgres.md): ADR 0007: Cola de trabajos y outbox en Postgres, con el worker en el mismo proceso
+- [docs/adr/0008-esquema-unico-con-rls.md](docs/adr/0008-esquema-unico-con-rls.md): ADR 0008: Un solo esquema con RLS por organización y por dueño
+- [docs/adr/0009-rust-rutas-calientes.md](docs/adr/0009-rust-rutas-calientes.md): Decisión de no portar a Rust el núcleo de "mover" ni la asignación de surtido (se midió; el camino rápido en SQL de mover ya está conectado) y de ofrecer una app de escritorio opcional con Tauri 2.
+- [docs/adr/0010-equipos-externos.md](docs/adr/0010-equipos-externos.md): ADR 0010: Equipos externos de automatización (robots, bandas, luces y voz)
+- [docs/manual-administracion.md](docs/manual-administracion.md): Manual de administración
+- [docs/manual-operacion.md](docs/manual-operacion.md): Manual de operación (piso y supervisión)
+- [docs/manual-reglas-propias.md](docs/manual-reglas-propias.md): Manual de reglas propias
+- [docs/manual-tecnico.md](docs/manual-tecnico.md): Manual técnico (se movió)
+- [docs/manuales/administracion/farmacia.md](docs/manuales/administracion/farmacia.md): Variante de nicho del manual de administración para un CEDIS farmacéutico: qué se configura, con qué valores y por qué (zonas con cuarentena, clases, ajustes, responsable sanitario, reglas propias, campos y tema).
+- [docs/manuales/administracion/frio.md](docs/manuales/administracion/frio.md): Variante de nicho del manual de administración para un frigorífico de alimentos: qué se configura, con qué valores y por qué (dos cámaras, familias, ajustes por familia, calidad, reglas propias, campos y tema).
+- [docs/manuales/administracion/moda.md](docs/manuales/administracion/moda.md): Variante de nicho del manual de administración para un centro de e-commerce de moda y calzado: qué se configura, con qué valores y por qué (layout, matriz de tallas, ajustes, devoluciones, reglas propias, campos y tema).
+- [docs/manuales/administracion/refacciones.md](docs/manuales/administracion/refacciones.md): Manual de administración: refacciones automotrices
+- [docs/manuales/tecnico/farmacia.md](docs/manuales/tecnico/farmacia.md): Manual técnico por nicho · Farmacia (CEDIS farmacéutico)
+- [docs/manuales/tecnico/frio.md](docs/manuales/tecnico/frio.md): Manual técnico por nicho · Cadena fría (frigorífico de alimentos)
+- [docs/manuales/tecnico/moda.md](docs/manuales/tecnico/moda.md): Manual técnico por nicho · Moda y e-commerce
+- [docs/manuales/usuario/farmacia.md](docs/manuales/usuario/farmacia.md): Cómo se opera almacen-abierto en un CEDIS farmacéutico (ejemplo "Botica Alameda"): solo lo que cambia respecto al manual estándar, como cuarentena y liberación sanitaria, controlados, retiro de lote y FEFO con vida mínima.
+- [docs/manuales/usuario/frio.md](docs/manuales/usuario/frio.md): Cómo se opera almacen-abierto en un frigorífico (ejemplo "Cumbre Fría"): solo lo que cambia respecto al manual estándar, como recibir con temperatura, la cámara correcta, peso variable, FEFO y trabajar sin señal.
+- [docs/manuales/usuario/moda.md](docs/manuales/usuario/moda.md): Cómo se opera almacen-abierto en un centro de e-commerce de calzado y ropa (ejemplo "Paso Firme"): solo lo que cambia respecto al manual estándar, como surtir y empacar pieza por pieza y las devoluciones con cambio de talla.
+- [docs/manuales/usuario/refacciones.md](docs/manuales/usuario/refacciones.md): Manual de usuario · Refacciones (El Pistón)

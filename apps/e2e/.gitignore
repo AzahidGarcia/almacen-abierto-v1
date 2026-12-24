@@ -1,0 +1,7 @@
+.auth/
+.e2e-secrets.json
+playwright-report/
+test-results/
+.camara/
+.claves/
+.demo-passwords.json

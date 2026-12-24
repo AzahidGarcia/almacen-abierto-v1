@@ -1,0 +1,101 @@
+# Capturas reales para el README y los manuales.
+# Siembra la demo estándar y los cuatro nichos (farmacia, frío, moda y
+# refacciones) en una sola base, cada nicho en su propia organización; completa
+# cada almacén para que todas las pantallas tengan datos; recorre la app en
+# celular, tableta y escritorio con Chromium y deja las imágenes en la rama
+# `capturas` (nunca en main), en <variante>/<tamaño>/<nombre>.png. Quien
+# mantiene el proyecto las copia a docs/img/ en un commit normal, que pasa por
+# el CI como cualquier cambio. Detalle: apps/e2e/capturas/README.md.
+name: Capturas
+
+on:
+  workflow_dispatch:
+  push:
+    # Solo al llegar a main (o a mano con "Run workflow" en cualquier rama):
+    # tomar capturas cuesta unos 11 minutos de Actions por corrida.
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "apps/e2e/capturas/**"
+      - "apps/e2e/playwright.capturas.config.ts"
+      - "apps/server/src/demo/**"
+      - "apps/server/src/cli/seed-nicho.ts"
+      - "apps/server/src/cli/demo-pantallas.ts"
+      - ".github/workflows/capturas.yml"
+
+permissions:
+  contents: write
+
+# Un grupo por rama: un push nuevo a la misma rama cancela su corrida anterior
+# (ese commit ya no importa), pero subir el mismo commit a dos ramas ya no se
+# cancelan entre sí. Antes el grupo era uno solo para todo el repositorio y la
+# corrida cancelada dejaba una X roja en un commit que estaba bien.
+concurrency:
+  group: capturas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capturas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/almacen_demo
+      # Contraseñas temporales que deja cada siembra (un archivo 600 por variante; nunca se suben).
+      CAPTURAS_CLAVES: ${{ github.workspace }}/apps/e2e/.claves
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Base de la demo (estándar y cuatro nichos)
+        run: |
+          psql postgres://postgres:postgres@localhost:5432/postgres -c "CREATE DATABASE almacen_demo"
+          mkdir -p "$CAPTURAS_CLAVES" && chmod 700 "$CAPTURAS_CLAVES"
+          # Estándar: cinco almacenes, unos días simulados y el de alimentos (ALI) completo para las pantallas.
+          DEMO_SEED_OUTPUT="$CAPTURAS_CLAVES/estandar.json" pnpm db:seed > /dev/null
+          pnpm simulate -- --rounds 4 --seed 7 > /dev/null
+          pnpm demo:pantallas -- --almacen ALI --admin admin --supervisor supervisor --operador op_ali
+          # Nichos: nombre, almacén y prefijo de sus usuarios.
+          for n in farmacia:FAR:far frio:CFR:cfr moda:MOD:mod refacciones:REF:ref; do
+            IFS=: read -r nombre almacen prefijo <<< "$n"
+            DEMO_SEED_OUTPUT="$CAPTURAS_CLAVES/$nombre.json" pnpm seed:nicho "$nombre" > /dev/null
+            pnpm demo:pantallas -- --almacen "$almacen" --admin "admin_$nombre" --supervisor "${prefijo}_supervisor" --operador "${prefijo}_operador"
+          done
+      - name: Servidor
+        run: |
+          PORT=8092 WEB_DIST=$PWD/apps/web/dist SETUP_TOKEN=$(openssl rand -hex 16) RATE_LIMIT_PER_MINUTE=5000 LOGIN_RATE_LIMIT=1000 AI_PROVIDER=simulado \
+            nohup node apps/server/dist/index.js > servidor.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8092/api/health && break; sleep 1; done
+      # Solo Chromium: la tableta se emula con su tamaño; WebKit no cambia las capturas y tarda más.
+      - run: pnpm --filter @almacen/e2e exec playwright install --with-deps chromium
+      - name: Tomar capturas
+        run: pnpm --filter @almacen/e2e exec playwright test -c playwright.capturas.config.ts
+      - name: Publicar en la rama capturas
+        run: |
+          cd docs/img
+          git init -q -b capturas
+          git config user.name "capturas-bot"
+          git config user.email "capturas-bot@users.noreply.github.com"
+          git add .
+          git commit -qm "Capturas de ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas
+      # Revisión estricta: cada captura que enlazan el README y los manuales ya
+      # existe en la rama capturas (en el CI de cada push solo se avisa, porque
+      # las capturas nuevas se publican aquí).
+      - name: Los manuales no enlazan capturas que no existen
+        # docs/img es justo lo que se acaba de publicar.
+        run: pnpm docs:enlaces
+      - if: failure()
+        run: tail -100 servidor.log

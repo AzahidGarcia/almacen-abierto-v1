@@ -1,0 +1,36 @@
+# Colector OpenTelemetry del perfil "observabilidad" (docker-compose.yml).
+#
+# Recibe las trazas de almacen-abierto (OTLP por HTTP en el puerto 4318) y las
+# manda a Jaeger. Para usar otro destino (Grafana Tempo, SigNoz, un servicio en
+# la nube) solo cambia "exporters": la app no se toca.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  # Junta los pasos en lotes para mandar menos peticiones.
+  batch: {}
+  # Tope de memoria: si el destino se cae, el colector no se come el servidor.
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 200
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+  # Descomenta para ver en el registro del colector lo que llega (diagnóstico).
+  # debug:
+  #   verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/jaeger]

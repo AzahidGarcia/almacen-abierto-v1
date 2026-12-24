@@ -1,0 +1,187 @@
+# Instalación local o en servidor propio:
+#   cp .env.example .env   (y cambia las contraseñas)
+#   docker compose up -d
+#   docker compose exec app node dist/cli/create-org.js --org MIEMPRESA --name "Mi Empresa"
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: almacen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      WMS_APP_PASSWORD: ${WMS_APP_PASSWORD:?Define WMS_APP_PASSWORD en .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d almacen"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MIGRATION_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/almacen
+      DATABASE_URL: postgres://wms_app:${WMS_APP_PASSWORD}@db:5432/almacen
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # produccion, pruebas, desarrollo o archivo (docs/manuales/ambientes.md)
+      APP_ENV: ${APP_ENV:-}
+      PERMITIR_SALIDAS: ${PERMITIR_SALIDAS:-}
+      # Observabilidad (todo opcional; ver docs/manuales/tecnico/estandar.md, "Observabilidad").
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      # Límites por dirección. Con el perfil "terminal" todas las pistolas llegan desde la
+      # dirección del servidor de terminal: súbelos según el número de pistolas (manual de
+      # administración, "Modo terminal").
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-20}
+    ports:
+      - "${PORT:-8080}:8080"
+
+  # ------------------------------------------------------------------
+  # Modo terminal (opcional): pistolas con emulador VT100/VT220 por SSH.
+  #   docker compose --profile terminal up -d
+  # La llave de host SSH se crea sola la primera vez en el volumen
+  # terminal-llaves (no hay variables obligatorias). Telnet está APAGADO:
+  # solo enciéndelo (TERMINAL_TELNET=true) en una red aislada; su puerto
+  # escucha por defecto solo en esta computadora.
+  # Ver docs/manuales/administracion/estandar.md, 13.5 "Modo terminal".
+  # ------------------------------------------------------------------
+  terminal:
+    build:
+      context: .
+      dockerfile: docker/terminal/Dockerfile
+    profiles: ["terminal"]
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      TERMINAL_API_URL: http://app:8080
+      TERMINAL_PERFIL: ${TERMINAL_PERFIL:-auto}
+      TERMINAL_ACENTOS: ${TERMINAL_ACENTOS:-false}
+      TERMINAL_SONIDO: ${TERMINAL_SONIDO:-true}
+      TERMINAL_INACTIVIDAD_MIN: ${TERMINAL_INACTIVIDAD_MIN:-10}
+      TERMINAL_RETOMA_MIN: ${TERMINAL_RETOMA_MIN:-30}
+      TERMINAL_INTENTOS_MAX: ${TERMINAL_INTENTOS_MAX:-10}
+      TERMINAL_TECLAS: ${TERMINAL_TECLAS:-}
+      TERMINAL_SSH_CLAVE: ${TERMINAL_SSH_CLAVE:-}
+      TERMINAL_TELNET: ${TERMINAL_TELNET:-false}
+    volumes:
+      - terminal-llaves:/llaves
+    ports:
+      - "${TERMINAL_SSH_PUERTO:-2222}:2222"
+      - "${TERMINAL_TELNET_PUBLICAR:-127.0.0.1:2323}:2323"
+
+  # Respaldo diario fuera del contenedor de la base: docker compose --profile backup up -d
+  backup:
+    image: postgres:16-alpine
+    profiles: ["backup"]
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: >
+      sh -c 'while true; do
+        pg_dump -h db -U postgres -d almacen -Fc -f /backups/almacen-$$(date +%Y%m%d-%H%M).dump &&
+        find /backups -name "*.dump" -mtime +14 -delete;
+        sleep 86400; done'
+
+  # Respaldo cifrado e inborrable FUERA del servidor (S3 compatible con Object
+  # Lock: Backblaze B2, MinIO, Wasabi, AWS S3). El servidor solo tiene la llave
+  # PÚBLICA de cifrado y una llave de acceso que solo puede subir: un atacante
+  # que tome el servidor no puede leer ni borrar lo ya enviado.
+  #   docker compose --profile backup-externo up -d
+  # Variables en .env (ver .env.example y docs/OPERACION.md sección 1.4).
+  # Para recuperar a un punto en el tiempo agrega también docker-compose.pitr.yml.
+  backup-externo:
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+    profiles: ["backup-externo"]
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: almacen
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-almacen/}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-35}
+      BACKUP_LOCK_MODE: ${BACKUP_LOCK_MODE:-COMPLIANCE}
+
+  # ------------------------------------------------------------------
+  # Observabilidad (opcional, apagada por defecto):
+  #   docker compose --profile observabilidad up -d
+  # y en .env: OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+  #   Grafana     http://localhost:3000   (tablero "almacen-abierto")
+  #   Jaeger      http://localhost:16686  (trazas: busca por código de rastreo)
+  #   Prometheus  http://localhost:9090
+  # Los puertos solo escuchan en esta computadora (127.0.0.1). Configuración en
+  # docker/observabilidad/. Versiones fijas: súbelas cuando actualices.
+  # ------------------------------------------------------------------
+  otel-collector:
+    image: otel/opentelemetry-collector:0.116.0
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./docker/observabilidad/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    depends_on: [jaeger]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.1.0
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16686:16686"
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./docker/observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: ["observabilidad"]
+    restart: unless-stopped
+    depends_on: [prometheus, jaeger]
+    # La contraseña es obligatoria, pero se revisa al arrancar Grafana y no al leer
+    # este archivo: así `docker compose` sin el perfil observabilidad no la pide.
+    entrypoint: ["/bin/sh", "-c", "[ -n \"$$GF_SECURITY_ADMIN_PASSWORD\" ] || { echo 'Define GRAFANA_ADMIN_PASSWORD en .env para el perfil observabilidad'; exit 1; }; exec /run.sh"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./docker/observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/observabilidad/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  db-data:
+  terminal-llaves:
+  prometheus-data:
+  grafana-data:

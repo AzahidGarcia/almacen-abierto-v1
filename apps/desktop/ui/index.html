@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>almacen-abierto · Conectar</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Pantalla local de la app de escritorio. Solo pide la dirección del
+       servidor; todo lo demás es la PWA que sirve ese servidor. -->
+  <main>
+    <h1>almacen-abierto</h1>
+    <p id="estado" role="status" aria-live="polite"></p>
+    <form id="formulario">
+      <label for="servidor">Dirección del servidor</label>
+      <input id="servidor" name="servidor" type="url" required autocomplete="url"
+             placeholder="https://wms.mi-almacen.mx" aria-describedby="ayuda">
+      <p id="ayuda">La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).</p>
+      <label class="casilla">
+        <input id="arranque" type="checkbox"> Abrir al iniciar sesión en esta computadora
+      </label>
+      <button type="submit">Conectar</button>
+    </form>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

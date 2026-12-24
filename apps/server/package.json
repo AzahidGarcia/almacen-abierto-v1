@@ -1,0 +1,61 @@
+{
+  "name": "@almacen/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('src/db/migrations','dist/db/migrations',{recursive:true})\"",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed": "tsx src/demo/seed.ts",
+    "simulate": "tsx src/demo/simulate.ts",
+    "org:create": "tsx src/cli/create-org.ts",
+    "check": "tsx src/cli/check.ts",
+    "printer:sim": "tsx src/labels/printer-sim.ts",
+    "bench": "SECURITY_DESTRUCTIVE_MAX=1000000 tsx src/cli/bench.ts",
+    "seed:escala": "tsx src/cli/seed-escala.ts",
+    "seed:productos": "tsx src/cli/seed-productos.ts",
+    "seed:nicho": "tsx src/cli/seed-nicho.ts",
+    "demo:pantallas": "tsx src/cli/demo-pantallas.ts",
+    "docs:generate": "tsx src/cli/docs.ts",
+    "docs:check": "tsx src/cli/docs.ts --check",
+    "entorno:exportar": "tsx src/cli/entorno.ts exportar",
+    "entorno:comparar": "tsx src/cli/entorno.ts comparar",
+    "entorno:aplicar": "tsx src/cli/entorno.ts aplicar",
+    "entorno:anonimizar": "tsx src/cli/anonimizar.ts",
+    "tema:validar": "tsx src/cli/tema-validar.ts",
+    "docs:enlaces": "tsx src/cli/enlaces-docs.ts",
+    "docs:diagramas": "tsx src/cli/diagramas-docs.ts",
+    "docs:costo": "tsx src/cli/costo-lectura.ts",
+    "docs:lectura": "tsx src/cli/lectura-docs.ts"
+  },
+  "dependencies": {
+    "@almacen/device-contract": "workspace:*",
+    "@anthropic-ai/sdk": "1.23.0",
+    "@hono/node-server": "2.1.13",
+    "csv-parse": "7.0.3",
+    "csv-stringify": "6.9.0",
+    "fflate": "0.8.4",
+    "hono": "4.13.27",
+    "postgres": "3.4.11",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@almacen/device-sdk": "workspace:*",
+    "@almacen/gateway": "workspace:*",
+    "@types/node": "22.20.8",
+    "@zxing/library": "0.23.0",
+    "jsdom": "31.3.0",
+    "mermaid": "13.0.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -1,0 +1,9 @@
+# Tableros de ejemplo (carpeta docker/observabilidad/grafana/dashboards).
+apiVersion: 1
+providers:
+  - name: almacen-abierto
+    folder: almacen-abierto
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards

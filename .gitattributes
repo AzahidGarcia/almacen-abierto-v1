@@ -1,0 +1,9 @@
+# Archivos generados con "pnpm docs:generate": GitHub los marca como generados
+# (los pliega en los diffs y no los cuenta en las estadísticas del lenguaje).
+# No se editan a mano; ver docs/referencia/README.md.
+docs/referencia/** linguist-generated=true
+docs/MAPA.md linguist-generated=true
+docs/openapi.json linguist-generated=true
+docs/CAMBIOS.md linguist-generated=true
+MAPA-DEL-REPO.md linguist-generated=true
+llms.txt linguist-generated=true

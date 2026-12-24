@@ -1,0 +1,21 @@
+{
+  "_nota": "Presupuesto de tiempo de respuesta (milisegundos) de cada comando de la pistola RF. Lo lee src/cli/bench-rf.ts. 'vacio' es un operador solo; 'carga' son 50 operadores a la vez. Se mide en un equipo como el de producción (4 CPU o más, Postgres en el mismo servidor o en red local). En el CI estas filas solo informan (BENCH_LATENCIA_INFORMATIVA=1). Para cambiar el presupuesto de un comando agrega su entrada en 'comandos', por ejemplo \"pack.close\": { \"cargaP50\": 150 }; lo que no se indique toma 'porDefecto'. Escribe siempre el porqué en '_por_que'.",
+  "porDefecto": {
+    "vacioP50": 50,
+    "vacioP95": 100,
+    "cargaP50": 100,
+    "cargaP95": 300
+  },
+  "comandos": {
+    "receipt.receive_line": {
+      "_por_que": "Además de recibir, calcula la sugerencia de acomodo (estrategias, ergonomía, clase ABC y reglas de destino) y crea la tarea. Se escanea una vez por línea o tarima, no por pieza.",
+      "cargaP50": 250,
+      "cargaP95": 400
+    },
+    "lpn.build": {
+      "_por_que": "Una vez por tarima armada: crea el LPN y revisa patrón TI×HI, altura, peso y mezclas.",
+      "cargaP50": 200,
+      "cargaP95": 300
+    }
+  }
+}

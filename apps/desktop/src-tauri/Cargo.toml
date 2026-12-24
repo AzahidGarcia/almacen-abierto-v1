@@ -1,0 +1,23 @@
+# App de escritorio de almacen-abierto (Tauri 2) para Windows, macOS y Linux.
+# Envuelve la PWA que ya sirve el servidor; no la reemplaza.
+# Cómo compilarla: apps/desktop/README.md. Decisión: docs/adr/0009-rust-rutas-calientes.md (parte 2).
+[package]
+name = "almacen-escritorio"
+version = "0.1.0"
+description = "almacen-abierto para escritorio"
+license = "Apache-2.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Solo en escritorio: abrir al iniciar sesión y una sola ventana abierta.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"

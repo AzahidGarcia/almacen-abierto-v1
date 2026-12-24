@@ -1,0 +1,18 @@
+# Prometheus del perfil "observabilidad" (docker-compose.yml).
+#
+# Lee GET /metrics de la app cada 15 segundos. Dentro de la red de Docker la
+# app contesta sin token (red interna). Si definiste METRICS_TOKEN, escribe el
+# mismo token en docker/observabilidad/metrics-token, monta ese archivo y
+# descomenta "authorization" (abajo).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: almacen-abierto
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8080"]
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/metrics-token

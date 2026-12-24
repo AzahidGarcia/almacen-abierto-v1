@@ -1,0 +1,56 @@
+{
+  "name": "almacen-abierto",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WMS libre: sistema de gestión de almacenes de código abierto",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Adrian Azahid García Galicia",
+    "url": "https://github.com/AzahidGarcia"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @almacen/server db:migrate",
+    "db:seed": "pnpm --filter @almacen/server db:seed",
+    "simulate": "pnpm --filter @almacen/server simulate",
+    "org:create": "pnpm --filter @almacen/server org:create",
+    "docs:generate": "pnpm --filter @almacen/server docs:generate",
+    "docs:check": "pnpm --filter @almacen/server docs:check",
+    "docs:enlaces": "pnpm --filter @almacen/server docs:enlaces",
+    "bench": "pnpm --filter @almacen/server bench",
+    "seed:escala": "pnpm --filter @almacen/server seed:escala",
+    "seed:productos": "pnpm --filter @almacen/server seed:productos",
+    "seed:nicho": "pnpm --filter @almacen/server seed:nicho",
+    "demo:pantallas": "pnpm --filter @almacen/server demo:pantallas",
+    "lint": "eslint .",
+    "entorno:exportar": "pnpm --filter @almacen/server entorno:exportar",
+    "entorno:comparar": "pnpm --filter @almacen/server entorno:comparar",
+    "entorno:aplicar": "pnpm --filter @almacen/server entorno:aplicar",
+    "entorno:anonimizar": "pnpm --filter @almacen/server entorno:anonimizar",
+    "tema:validar": "pnpm --silent --filter @almacen/server tema:validar",
+    "capturas:bajar": "bash scripts/bajar-capturas.sh",
+    "docs:diagramas": "pnpm --filter @almacen/server docs:diagramas",
+    "docs:costo": "pnpm --silent --filter @almacen/server docs:costo",
+    "docs:lectura": "pnpm --filter @almacen/server docs:lectura"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "typescript-eslint": "8.76.0"
+  },
+  "type": "module"
+}

@@ -1,0 +1,100 @@
+# Configuración de ejemplo del gateway de equipos de almacen-abierto.
+# Copia este archivo, cambia las IP y los códigos, y prueba con:
+#   pnpm --filter @almacen/gateway check -- --config /ruta/gateway.yaml
+#
+# Reglas:
+#   - El TOKEN de cada equipo nunca va aquí: va en una variable de entorno
+#     (token_env) o en un archivo aparte (token_archivo).
+#   - "codigo" es el mismo código con el que registraste el equipo en el WMS.
+#   - Un equipo por bloque. Para apagar uno sin borrarlo: activo: false
+
+servidor:
+  url: https://wms.mi-almacen.mx
+  # espera_ordenes_s: 25          # espera larga para recibir órdenes (1 a 25)
+
+cola:
+  carpeta: ./cola-equipos          # aquí se guardan los eventos si no hay red
+
+registro:
+  nivel: info                      # debug para ver cada lectura
+  # archivo: ./gateway.log
+
+latido_s: 60                       # cada cuánto avisa "sigo vivo" cada equipo
+
+equipos:
+  # Impresora de etiquetas Zebra (o compatible ZPL) por red
+  - codigo: IMP-ANDEN-1
+    nombre: Impresora del andén 1
+    token_env: ALMACEN_TOKEN_IMP_ANDEN_1
+    adaptador: zpl-tcp
+    opciones:
+      host: 192.168.1.50
+      puerto: 9100
+
+  # Escáner de mano en modo USB-COM (o RS-232)
+  - codigo: ESC-EMPAQUE-1
+    token_env: ALMACEN_TOKEN_ESC_EMPAQUE_1
+    adaptador: scanner-serial
+    opciones:
+      ruta: /dev/ttyACM0           # Windows: COM3
+      baudios: 9600
+      sufijo: auto
+
+  # Báscula de piso con salida serie (continua)
+  - codigo: BASC-RECIBO-1
+    token_env: ALMACEN_TOKEN_BASC_RECIBO_1
+    adaptador: scale-serial
+    opciones:
+      ruta: /dev/ttyUSB0           # Windows: COM4. Convertidor a red: tcp://192.168.1.80:4001
+      baudios: 9600
+      formato: auto                # entiende "ST,GS,+  1.250kg"
+      unidad_por_defecto: kg
+      cambio_minimo_g: 5
+
+  # Túnel de lectura en la banda (el gateway se conecta al escáner)
+  - codigo: TUNEL-1
+    token_env: ALMACEN_TOKEN_TUNEL_1
+    adaptador: scanner-tcp
+    opciones:
+      modo: cliente
+      host: 192.168.1.60
+      puerto: 51236
+
+  # Portal RFID del andén (el lector manda "EPC,antena" por TCP)
+  - codigo: RFID-ANDEN-2
+    token_env: ALMACEN_TOKEN_RFID_ANDEN_2
+    adaptador: rfid-tcp
+    opciones:
+      modo: cliente
+      host: 192.168.1.70
+      puerto: 14150
+      agrupar_ms: 300
+      ignorar_repetidos_ms: 2000
+
+  # Contador de cajas de la banda que publica en MQTT
+  - codigo: BANDA-1
+    token_env: ALMACEN_TOKEN_BANDA_1
+    adaptador: mqtt-generic
+    opciones:
+      url: mqtt://192.168.1.10:1883
+      usuario: gateway
+      contrasena_env: ALMACEN_MQTT_CLAVE
+      escuchar:
+        - tema: planta/banda1/lectura
+          tipo: scan
+          formato: texto
+      ordenes:
+        tema: planta/{equipo}/ordenes/{tipo}
+
+  # Equipo con API HTTP propia (por ejemplo, un módulo de luces)
+  - codigo: LUCES-ZONA-A
+    token_env: ALMACEN_TOKEN_LUCES_ZONA_A
+    adaptador: http-webhook
+    activo: false                  # apagado hasta que esté instalado
+    opciones:
+      escuchar:
+        puerto: 8701
+        ruta: /evento
+        secreto_env: ALMACEN_WEBHOOK_LUCES
+      enviar:
+        url: http://192.168.1.90/api/ordenes

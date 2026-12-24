@@ -1,0 +1,424 @@
+# CI de almacen-abierto. Nada se integra a main si algo sale en rojo:
+# tipos, pruebas con Postgres real, compilación, auditoría de dependencias,
+# escaneo de secretos y análisis estático de seguridad.
+#
+# Para gastar pocos minutos de Actions (GitHub cobra la suma de todos los
+# trabajos, cada uno redondeado hacia arriba al minuto):
+#   - En cualquier rama: tipos, lint, pruebas, build, documentación y seguridad.
+#   - Las pruebas pesadas (punta a punta, rendimiento, respaldos, PITR,
+#     instalación, Docker y SBOM) solo corren al llegar a main o a mano
+#     ("Run workflow").
+#   - Si el push solo cambia documentación, se revisa solo la documentación.
+#   - fase-0-1 (copia vieja de main) y capturas no corren CI.
+name: CI
+
+on:
+  push:
+    branches: ["**", "!fase-0-1", "!capturas"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tipos, pruebas y build
+    runs-on: ubuntu-latest
+    outputs:
+      solo_docs: ${{ steps.cambios.outputs.solo_docs }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # docs/CAMBIOS.md se arma con la historia completa de commits
+      # ¿El push solo cambia documentación (.md, docs/, llms.txt, CITATION.cff)?
+      # Entonces se salta lo que no la toca (tipos, lint, pruebas, build) y los
+      # trabajos pesados. A mano ("Run workflow") siempre corre todo.
+      - name: Qué cambió
+        id: cambios
+        env:
+          ANTES: ${{ github.event.before }}
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENTO" = "workflow_dispatch" ]; then echo "solo_docs=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          base="$ANTES"
+          [ "$EVENTO" = "pull_request" ] && base="$BASE_PR"
+          # Rama nueva (antes = ceros) o historia reescrita: se compara contra main.
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD~1)
+          fi
+          git diff --name-only "$base" HEAD > cambios.txt
+          echo "Archivos cambiados:"; cat cambios.txt
+          if [ -s cambios.txt ] && ! grep -vE '(\.md$|^docs/|^llms\.txt$|^CITATION\.cff$)' cambios.txt > /dev/null; then
+            echo "solo_docs=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Solo cambió documentación: se revisa la documentación y se saltan pruebas y trabajos pesados."
+          else
+            echo "solo_docs=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: steps.cambios.outputs.solo_docs != 'true'
+        run: pnpm typecheck
+      - if: steps.cambios.outputs.solo_docs != 'true'
+        run: pnpm lint
+      # Documentación que sale del código (MAPA, openapi, docs/referencia, CAMBIOS).
+      # En main tiene que estar al día. En las demás ramas no se frena por eso:
+      # el flujo docs.yml la regenera y la sube a la rama. En los dos casos falla
+      # si a un comando, consulta o ajuste le falta su descripción.
+      - name: Documentación generada (al día en main; en ramas la sube docs.yml)
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            pnpm docs:check
+          else
+            pnpm docs:generate
+            git diff --quiet -- docs MAPA-DEL-REPO.md llms.txt || echo "::notice::La documentación generada estaba vieja; el flujo docs.yml la sube a esta rama como 'docs: regenerada'."
+          fi
+      # Lectura rápida para personas y agentes de IA: README de una pantalla por paquete,
+      # AGENTS.md y CLAUDE.md con rutas que existen, MAPA-DEL-REPO.md y llms.txt al día,
+      # y resumen al inicio de cada documento largo (docs/lectura.md).
+      - name: Lectura rápida (README por paquete, AGENTS.md, llms.txt, resúmenes)
+        run: pnpm docs:lectura
+      # Capturas nuevas que aún no se publican solo avisan aquí: se publican al
+      # pasar a main y el flujo Capturas revisa estos enlaces al terminar.
+      - name: Enlaces internos de README y docs (archivos, anclas y capturas)
+        run: pnpm docs:enlaces
+        env:
+          DOCS_CAPTURAS_FALTANTES: aviso
+      # Cada diagrama Mermaid se analiza con la misma biblioteca que usa GitHub;
+      # también revisa bloques de código sin cerrar y tablas con columnas de más o de menos.
+      - name: Diagramas, tablas y bloques que se ven bien en GitHub
+        run: pnpm docs:diagramas
+      - if: steps.cambios.outputs.solo_docs != 'true'
+        run: pnpm test
+      - if: steps.cambios.outputs.solo_docs != 'true'
+        run: pnpm build
+
+  e2e:
+    name: Pruebas de punta a punta (celular, tableta, escritorio)
+    runs-on: ubuntu-24.04   # Playwright aún no publica navegadores para la versión más nueva de Ubuntu
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Instalar navegadores
+        run: pnpm --filter @almacen/e2e exec playwright install --with-deps chromium webkit firefox
+        if: hashFiles('apps/e2e/package.json') != ''
+      - name: Playwright
+        run: pnpm --filter @almacen/e2e e2e
+        if: hashFiles('apps/e2e/package.json') != ''
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report
+          retention-days: 7
+
+  security:
+    name: Seguridad (dependencias, secretos, análisis estático)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Auditoría de dependencias (falla con hallazgos altos o críticos)
+        run: pnpm audit --prod --audit-level high
+      - name: Escaneo de secretos (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 \
+            detect --source /repo --redact --no-banner --exit-code 1
+      - name: Análisis estático (semgrep)
+        run: |
+          docker run --rm -v "$PWD:/src" semgrep/semgrep:1.119.0 \
+            semgrep scan --config p/typescript --config p/nodejs --config p/secrets --config p/sql-injection \
+            --error --severity ERROR --exclude node_modules --exclude dist /src
+
+  rendimiento:
+    name: Rendimiento (movimientos simultáneos, ola grande, migración en ensayo)
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Tamaños completos del plan: 10,000 movimientos, ola de 2,000 líneas,
+      # 50,000 artículos con 3% de errores y 100,000 filas de saldos en ensayo.
+      # La latencia de RF (meta: mediana < 100 ms con 50 a la vez) solo se informa
+      # aquí: este servidor gratuito es unas 3.5 veces más lento que uno real.
+      # La meta se comprueba en un equipo como el de producción (manual técnico).
+      - run: pnpm bench
+        env:
+          BENCH_LATENCIA_INFORMATIVA: '1'
+      # Modo terminal: cuánto agrega a cada pantalla frente a la pistola del navegador.
+      # Falla solo si dibujar una pantalla pasa de 2 ms; los tiempos de punta a punta se informan.
+      - name: Modo terminal (render y latencia por pantalla contra el navegador)
+        run: pnpm --filter @almacen/terminal bench
+        env:
+          BENCH_DATABASE_NAME: almacen_bench_terminal
+
+  respaldo:
+    name: Respaldo y restauración probados
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Las herramientas de Postgres deben ser de la misma versión que el servidor (16):
+      # un pg_dump más nuevo escribe ajustes que el 16 no conoce.
+      - name: Herramientas de Postgres 16
+        run: |
+          # El runner no trae el cliente 16 en sus repositorios: se agrega el repositorio oficial de Postgres (PGDG).
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 > /dev/null
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+      - name: Base con operación (demo sembrada y unos días simulados)
+        env:
+          MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/almacen
+          DATABASE_URL: postgres://wms_app:wms_app@localhost:5432/almacen
+        run: |
+          psql -c "CREATE ROLE wms_app LOGIN PASSWORD 'wms_app'"
+          createdb almacen
+          pnpm db:seed > /dev/null
+          pnpm simulate -- --rounds 2 > /dev/null
+      - name: Respaldo (el mismo comando que usa docker compose)
+        run: pg_dump -d almacen -Fc -f respaldo.dump && ls -lh respaldo.dump
+      - name: Restaurar en una base nueva y revisar integridad
+        run: scripts/restaurar-respaldo.sh respaldo.dump almacen_restaurada
+      - name: Los datos restaurados son los mismos
+        run: |
+          for t in inventory_movement inventory_balance audit_log outbound_order; do
+            a=$(psql -d almacen -tAc "SELECT count(*) FROM wms.$t"); b=$(psql -d almacen_restaurada -tAc "SELECT count(*) FROM wms.$t")
+            echo "$t: origen $a, restaurada $b"; [ "$a" = "$b" ]
+          done
+
+  respaldo-externo:
+    name: Respaldo cifrado e inborrable (Object Lock) y su restauración
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      # MinIO local con Object Lock hace de almacenamiento externo (B2, S3, Wasabi...).
+      # Vive solo durante este trabajo; su contraseña se genera al azar abajo.
+      AWS_ACCESS_KEY_ID: ci-minio
+      AWS_DEFAULT_REGION: us-east-1
+      BACKUP_S3_ENDPOINT: http://localhost:9000
+      BACKUP_S3_BUCKET: respaldos
+      BACKUP_RETENTION_DAYS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Herramientas de Postgres 16 y age
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 age > /dev/null
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+      - name: Almacenamiento externo de prueba (MinIO con Object Lock)
+        run: |
+          secreto="$(openssl rand -hex 20)"
+          echo "::add-mask::$secreto"
+          echo "AWS_SECRET_ACCESS_KEY=$secreto" >> "$GITHUB_ENV"
+          export AWS_SECRET_ACCESS_KEY="$secreto"
+          # MinIO dejó de publicar su edición comunitaria en Docker Hub y en
+          # dl.min.io. Se prueba en orden con fuentes que aún la sirven; todas
+          # son el mismo servidor S3 con Object Lock, solo cambia quién empaqueta.
+          arrancar() { docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" "$@"; }
+          arrancar quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z server /data \
+            || arrancar cgr.dev/chainguard/minio:latest server /data \
+            || arrancar bitnamilegacy/minio:latest
+          for i in $(seq 1 30); do curl -sf http://localhost:9000/minio/health/live && break; sleep 1; done
+          aws --endpoint-url "$BACKUP_S3_ENDPOINT" s3api create-bucket --bucket "$BACKUP_S3_BUCKET" --object-lock-enabled-for-bucket
+      - name: Base con operación (demo sembrada)
+        env:
+          MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/almacen
+          DATABASE_URL: postgres://wms_app:wms_app@localhost:5432/almacen
+        run: |
+          psql -c "CREATE ROLE wms_app LOGIN PASSWORD 'wms_app'"
+          createdb almacen
+          pnpm db:seed > /dev/null
+      - name: Respaldo cifrado con llave pública y subido con retención
+        run: |
+          # La llave privada solo existe en este paso de prueba; en producción vive fuera del servidor.
+          age-keygen -o "$RUNNER_TEMP/llave-privada.txt" 2> "$RUNNER_TEMP/publica.txt"
+          export BACKUP_AGE_RECIPIENTS="$(grep -o 'age1[a-z0-9]*' "$RUNNER_TEMP/publica.txt")"
+          PGDATABASE=almacen scripts/respaldo-externo.sh
+      - name: Ni con las credenciales del servidor se puede borrar el respaldo
+        run: |
+          llave=$(aws --endpoint-url "$BACKUP_S3_ENDPOINT" s3api list-object-versions --bucket "$BACKUP_S3_BUCKET" --query 'Versions[0].Key' --output text)
+          version=$(aws --endpoint-url "$BACKUP_S3_ENDPOINT" s3api list-object-versions --bucket "$BACKUP_S3_BUCKET" --query 'Versions[0].VersionId' --output text)
+          if aws --endpoint-url "$BACKUP_S3_ENDPOINT" s3api delete-object --bucket "$BACKUP_S3_BUCKET" --key "$llave" --version-id "$version"; then
+            echo "FALLA: el respaldo se pudo borrar"; exit 1
+          fi
+          echo "OK: el almacenamiento rechazó borrar $llave"
+      - name: Descargar, descifrar, restaurar en una base nueva y revisar integridad
+        env:
+          BACKUP_AGE_IDENTITY: ${{ runner.temp }}/llave-privada.txt
+        run: scripts/verificar-respaldo-externo.sh almacen_verificada
+      - name: Los datos restaurados son los mismos
+        run: |
+          for t in inventory_movement inventory_balance audit_log; do
+            a=$(psql -d almacen -tAc "SELECT count(*) FROM wms.$t"); b=$(psql -d almacen_verificada -tAc "SELECT count(*) FROM wms.$t")
+            echo "$t: origen $a, restaurada $b"; [ "$a" = "$b" ]
+          done
+
+  pitr:
+    name: Recuperación a un punto en el tiempo (WAL archivado)
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Servidor Postgres 16 (sin crear el clúster por defecto)
+        run: |
+          sudo install -d /etc/postgresql-common/createcluster.d
+          echo "create_main_cluster = false" | sudo tee /etc/postgresql-common/createcluster.d/no-main.conf > /dev/null
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-16 > /dev/null
+      # Base de prueba con WAL archivado, respaldo base, "ataque" (DROP y UPDATE)
+      # y restauración al instante anterior; compara conteos.
+      - run: scripts/prueba-pitr.sh
+
+  sbom:
+    name: Lista de componentes (SBOM CycloneDX)
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    steps:
+      - uses: actions/checkout@v4
+      # syft lee pnpm-lock.yaml y lista cada dependencia con su versión y licencia.
+      # Sirve para saber en minutos si una dependencia comprometida está en la instalación.
+      - name: Generar SBOM
+        run: |
+          docker run --rm -v "$PWD:/src:ro" anchore/syft:v1.18.1 scan dir:/src -o cyclonedx-json > sbom.cdx.json
+          jq -e '.bomFormat == "CycloneDX"' sbom.cdx.json > /dev/null
+          echo "Componentes: $(jq '.components | length' sbom.cdx.json)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          retention-days: 90
+
+  instalacion:
+    name: Instalación desde cero siguiendo el README (Docker Compose)
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasos del README, cronometrados
+        run: scripts/probar-instalacion.sh
+
+  docker:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    needs: test
+    if: needs.test.outputs.solo_docs != 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t almacen-abierto:ci .
+      # Perfil "terminal" de docker compose: la imagen arranca, crea su llave de host y escucha por SSH con telnet apagado.
+      - name: Imagen del modo terminal
+        run: |
+          docker build -f docker/terminal/Dockerfile -t almacen-terminal:ci .
+          docker run -d --name terminal almacen-terminal:ci
+          for i in $(seq 1 30); do docker logs terminal 2>&1 | grep -q "SSH escuchando" && break; sleep 1; done
+          docker logs terminal
+          docker logs terminal 2>&1 | grep -q "SSH escuchando"
+          docker logs terminal 2>&1 | grep -q "Telnet apagado"
+          docker rm -f terminal

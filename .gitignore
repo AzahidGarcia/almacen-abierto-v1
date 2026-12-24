@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+playwright-report/
+test-results/
+.DS_Store
+backups/
+apps/e2e/.demo-passwords.json
+# Capturas bajadas con pnpm capturas:bajar (viven en la rama capturas)
+docs/img/
+# Llave de host SSH del modo terminal (se crea sola la primera vez; nunca al repo)
+llaves-terminal/

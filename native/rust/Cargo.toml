@@ -1,0 +1,18 @@
+[package]
+name = "mover-rs"
+version = "0.1.0"
+license = "Apache-2.0"
+publish = false
+edition = "2024"
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "io-util", "io-std", "sync"] }
+tokio-postgres = { version = "0.7.19", features = ["with-uuid-1", "with-serde_json-1"] }
+uuid = { version = "1.30.0", features = ["v4", "serde"] }
+
+# Prototipo de la ola 4: no se publica ni lo usa el servidor.
+# Ver native/README.md y docs/adr/0009-rust-rutas-calientes.md.
+[profile.release]
+opt-level = 3

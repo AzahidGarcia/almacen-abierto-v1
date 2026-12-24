@@ -1,0 +1,80 @@
+# Documentación siempre al día, sin que nadie tenga que acordarse.
+#
+# En cada push a una rama (menos main y capturas) regenera la documentación
+# que sale del código (pnpm docs:generate: MAPA, openapi, docs/referencia,
+# CAMBIOS, la tabla de pasos de la pistola, MAPA-DEL-REPO.md y llms.txt) y,
+# si cambió, hace un commit
+# "docs: regenerada" en esa misma rama con el token del flujo.
+#
+# - En main no se escribe nada: el CI (ci.yml) corre "pnpm docs:check" y
+#   falla si algo quedó viejo, así que lo que llega a main ya viene al día.
+# - Un push hecho con el token del flujo no dispara otros flujos: no hay ciclo.
+# - Si solo cambió docs/CAMBIOS.md (cambia con cada commit) no se sube nada;
+#   se actualiza junto con el siguiente cambio real de documentación.
+# - Después de un push, haz "git pull" antes de seguir: este flujo pudo haber
+#   agregado su commit a tu rama.
+name: Documentación
+
+on:
+  push:
+    # fase-0-1 es copia exacta de main: ahí tampoco se escribe nada.
+    branches-ignore: [main, fase-0-1, capturas]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regenerar:
+    name: Regenerar la documentación y subirla a la rama
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # solo para el commit "docs: regenerada" en esta misma rama
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # La referencia de la base se arma migrando una base temporal en este Postgres.
+      TEST_ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # CAMBIOS.md necesita la historia completa
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerar (falla si a un comando o ajuste le falta descripción)
+        run: pnpm docs:generate
+      - name: Subir a la rama si cambió
+        run: |
+          git add -A docs MAPA-DEL-REPO.md llms.txt
+          if git diff --cached --quiet; then
+            echo "La documentación ya estaba al día."
+            exit 0
+          fi
+          if [ -z "$(git diff --cached --name-only | grep -vx 'docs/CAMBIOS.md')" ]; then
+            echo "Solo cambió docs/CAMBIOS.md: se sube con el siguiente cambio de documentación."
+            exit 0
+          fi
+          git diff --cached --stat
+          # El commit automático sale a nombre del autor del proyecto (correo
+          # noreply de GitHub, sin datos personales) para que cuente en su autoría.
+          git config user.name "Adrian Azahid García Galicia"
+          git config user.email "92194706+AzahidGarcia@users.noreply.github.com"
+          git commit -m "docs: regenerada"
+          # Si la rama avanzó mientras tanto, el push se rechaza y no pasa nada:
+          # el flujo del push nuevo la regenera otra vez.
+          if ! git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"; then
+            echo "::notice::La rama avanzó mientras se regeneraba; el flujo del push más nuevo la regenera."
+          fi

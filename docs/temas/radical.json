@@ -1,0 +1,27 @@
+{
+  "formato": 1,
+  "nombre": "Radical (ejemplo de prueba)",
+  "descripcion": "Tema a propósito muy distinto al de fábrica: oscuro, letra de máquina de escribir, esquinas rectas y bordes punteados. Lo usa la prueba de accesibilidad para demostrar que cambiar la apariencia no rompe flujos ni accesibilidad.",
+  "tema": {
+    "primary": "#ffd400",
+    "accent": "#00e0b8",
+    "background": "#14001f",
+    "surface": "#22072f",
+    "text": "#fff4d6",
+    "nav": "#000000",
+    "font": "serif",
+    "radius": 0,
+    "density": "comfortable",
+    "fontScale": 1.1
+  },
+  "variables": {
+    "--font": "'Courier New', Courier, 'Liberation Mono', 'Nimbus Mono PS', monospace",
+    "--weight-strong": "800",
+    "--shadow": "6px 6px 0 #000000",
+    "--ok": "#7ee2a8",
+    "--err": "#ff8a80",
+    "--warn": "#ffd166",
+    "--on-danger": "#111111"
+  },
+  "css": ".card, .kpi, .tile { border-width: 3px; border-style: dashed; }\n.page-head { border-bottom: 4px solid var(--accent); padding-bottom: 8px; }\nh1 { letter-spacing: .04em; text-decoration: underline; text-decoration-color: var(--accent); }\n.nav { border-right: 4px solid var(--primary); }"
+}

@@ -1,0 +1,36 @@
+{
+  "formato": 1,
+  "nombre": "Plantilla (copia y cambia)",
+  "descripcion": "Todos los campos que acepta un paquete de tema, con los valores del tema de fábrica (Grafito). Borra lo que no cambies. Reglas: docs/manuales/temas.md.",
+  "tema": {
+    "primary": "#1f3a4d",
+    "accent": "#e07a2e",
+    "background": "#f3f4f1",
+    "surface": "#ffffff",
+    "text": "#17202a",
+    "nav": "#14232e",
+    "brandName": "almacen-abierto",
+    "font": "sistema",
+    "radius": 10,
+    "density": "comfortable",
+    "fontScale": 1
+  },
+  "variables": {
+    "--font": "system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif",
+    "--mono": "ui-monospace, 'SF Mono', Menlo, Consolas, 'Ubuntu Mono', monospace",
+    "--shadow": "0 1px 2px rgba(16, 24, 32, .06), 0 4px 14px rgba(16, 24, 32, .06)",
+    "--weight-strong": "700",
+    "--ok": "#1d7a46",
+    "--err": "#b3261e",
+    "--warn": "#8a5a00",
+    "--on-danger": "#ffffff",
+    "--ok-soft": "#e4f4ea",
+    "--ok-ink": "#145c34",
+    "--err-soft": "#fbe9e7",
+    "--err-ink": "#8c1d16",
+    "--warn-soft": "#fff4de",
+    "--warn-ink": "#6b4600",
+    "--brand-mark-bg": "#ffffff"
+  },
+  "css": ""
+}
