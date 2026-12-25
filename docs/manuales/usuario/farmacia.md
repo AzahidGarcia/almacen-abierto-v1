@@ -1,5 +1,7 @@
 # Manual de usuario · Farmacia (Botica Alameda)
 
+**Español** · [English](../../en/manuales/usuario/farmacia.md) · [简体中文](../../zh-CN/manuales/usuario/farmacia.md) · [日本語](../../ja/manuales/usuario/farmacia.md) · [Português](../../pt-BR/manuales/usuario/farmacia.md) · [Deutsch](../../de/manuales/usuario/farmacia.md)
+
 ## En una pantalla
 
 - **Qué es:** cómo se opera almacen-abierto en un CEDIS farmacéutico (ejemplo "Botica Alameda"): solo lo que cambia respecto al manual estándar, como cuarentena y liberación sanitaria, controlados, retiro de lote y FEFO con vida mínima.

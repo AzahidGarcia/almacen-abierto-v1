@@ -1,5 +1,7 @@
 # Manual de usuario · Refacciones (El Pistón)
 
+**Español** · [English](../../en/manuales/usuario/refacciones.md) · [简体中文](../../zh-CN/manuales/usuario/refacciones.md) · [日本語](../../ja/manuales/usuario/refacciones.md) · [Português](../../pt-BR/manuales/usuario/refacciones.md) · [Deutsch](../../de/manuales/usuario/refacciones.md)
+
 Este manual muestra cómo se adapta almacen-abierto a una **distribuidora de
 refacciones automotrices**: muchas partes chicas, llantas, acumuladores
 (material peligroso) y cascos que regresan los talleres. Solo explica lo que

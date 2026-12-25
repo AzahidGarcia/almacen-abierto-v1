@@ -1,4 +1,4 @@
-<!-- fuente: README.md 349728e6c891 -->
+<!-- fuente: README.md a2eb52c532d1 -->
 # almacen-abierto
 
 [Español](README.md) · **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md)

@@ -1,5 +1,7 @@
 # Manual de usuario · almacen-abierto (producto estándar)
 
+**Español** · [English](../../en/manuales/usuario/estandar.md) · [简体中文](../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../ja/manuales/usuario/estandar.md) · [Português](../../pt-BR/manuales/usuario/estandar.md) · [Deutsch](../../de/manuales/usuario/estandar.md)
+
 ## En una pantalla
 
 - **Qué es:** guía diaria para operar sin programar: la pantalla de piso (RF), las tareas de piso y de supervisión, caseta y patio, calidad, auditoría y qué hacer en cada excepción.

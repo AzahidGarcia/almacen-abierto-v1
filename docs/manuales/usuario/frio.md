@@ -1,5 +1,7 @@
 # Manual de usuario · Frigorífico (Cumbre Fría)
 
+**Español** · [English](../../en/manuales/usuario/frio.md) · [简体中文](../../zh-CN/manuales/usuario/frio.md) · [日本語](../../ja/manuales/usuario/frio.md) · [Português](../../pt-BR/manuales/usuario/frio.md) · [Deutsch](../../de/manuales/usuario/frio.md)
+
 ## En una pantalla
 
 - **Qué es:** cómo se opera almacen-abierto en un frigorífico (ejemplo "Cumbre Fría"): solo lo que cambia respecto al manual estándar, como recibir con temperatura, la cámara correcta, peso variable, FEFO y trabajar sin señal.
