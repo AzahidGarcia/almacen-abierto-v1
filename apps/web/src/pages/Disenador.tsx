@@ -350,7 +350,7 @@ function FlowEditor({ row, catalog, warehouseCode, onSaved }: { row: FlowRow; ca
         <h2>{t('Guardar y publicar')}</h2>
         <ResultNotice result={out} />
         {warnings.length > 0 && (
-          <label><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> {t('Revisé los {n} avisos y estoy de acuerdo', { n: warnings.length })}</label>
+          <label><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> {tn(warnings.length, 'Revisé los {n} avisos y estoy de acuerdo', 'Revisé los {n} avisos y estoy de acuerdo')}</label>
         )}
         <div className="row">
           <button disabled={!can('flow.edit') || errors.length > 0 || busy}
@@ -379,7 +379,7 @@ function Link({ onAdd, disabled, where }: { onAdd: () => void; disabled: boolean
     <li>
       <div style={S.link}>
         <span style={S.line} aria-hidden="true" />
-        <button type="button" className="ghost" disabled={disabled} onClick={onAdd} aria-label={t('Agregar paso {where}', { where })}><span aria-hidden="true">+</span> {t('Agregar paso')}</button>
+        <button type="button" className="ghost" disabled={disabled} onClick={onAdd} aria-label={`${t('Agregar paso')} ${where}`}><span aria-hidden="true">+</span> {t('Agregar paso')}</button>
         <span style={S.line} aria-hidden="true" />
       </div>
     </li>

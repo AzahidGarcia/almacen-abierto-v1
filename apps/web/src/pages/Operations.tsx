@@ -158,7 +158,7 @@ export function Pack() {
       {!order ? (
         orders.data?.length ? orders.data.map((o) => (
           <button key={String(o.id)} className="task-item" onClick={() => setOrder(o)}>
-            <strong>{String(o.order_number)}</strong> <span className="muted">{t('{customer_name} · {picked} pzas', { customer_name: String(o.customer_name ?? ''), picked: String(o.picked) })}</span>
+            <strong>{String(o.order_number)}</strong> <span className="muted">{String(o.customer_name ?? '')} · {t('{qty} pzas', { qty: String(o.picked) })}</span>
           </button>
         )) : <p className="muted">{t('No hay pedidos surtidos por empacar.')}</p>
       ) : !box ? (
@@ -262,7 +262,7 @@ function PackingListView({ data }: { data: PackingList }) {
       <p className="muted">{t('{boxes} cajas · {pallets} tarimas · {units} piezas · {weightKg} kg', { boxes: data.totals.boxes, pallets: data.totals.pallets, units: data.totals.units, weightKg: data.totals.weightKg })}</p>
       {data.containers.map((c) => (
         <div key={String(c.id)}>
-          <h3>{c.kind === 'pallet' ? t('Tarima') : t('Caja')} {String(c.code)} {c.on_pallet ? t('(en {on_pallet})', { on_pallet: String(c.on_pallet) }) : ''} {c.weight_kg ? t('· {weight_kg} kg', { weight_kg: String(c.weight_kg) }) : ''}</h3>
+          <h3>{c.kind === 'pallet' ? t('Tarima') : t('Caja')} {String(c.code)} {c.on_pallet ? t('(en {on_pallet})', { on_pallet: String(c.on_pallet) }) : ''} {c.weight_kg ? `· ${String(c.weight_kg)} kg` : ''}</h3>
           {c.lines.length > 0 && <DataTable rows={c.lines} columns={['sku', 'description', 'lot_code', 'serial', 'qty']} name={`caja-${String(c.code)}`} />}
         </div>
       ))}

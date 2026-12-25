@@ -557,7 +557,7 @@ function GatewaySteps({ code, name, kind, protocol, config }: {
   code: string; name: string; kind: DeviceKind; protocol: DeviceProtocol; config: Record<string, unknown>;
 }) {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const snippet = gatewaySnippet({ origin, code, name, kind, protocol, config });
+  const snippet = gatewaySnippet({ origin, code, name, kind, protocol, config }, t);
   if (!snippet) {
     return (
       <div className="card">
@@ -576,10 +576,10 @@ function GatewaySteps({ code, name, kind, protocol, config }: {
           {snippet.toComplete && <p className="notice warn small">{snippet.toComplete}</p>}
         </li>
         <li><Trans t="Pon el token que acabas de copiar en la variable <1/> de esa computadora (nunca dentro del archivo):" partes={[<code>{snippet.tokenEnv}</code>]} />
-          <pre>{t('# Linux\nexport {tokenEnv}=\'<pega aquí el token>\'\n\n# Windows (PowerShell)\n$env:{tokenEnv} = \'<pega aquí el token>\'', { tokenEnv: snippet.tokenEnv })}</pre>
+          <pre>{`# Linux\nexport ${snippet.tokenEnv}='<${t('pega aquí el token')}>'\n\n# Windows (PowerShell)\n$env:${snippet.tokenEnv} = '<${t('pega aquí el token')}>'`}</pre>
         </li>
         <li><Trans t="Revísalo y ábrelo desde la carpeta <1/>:" partes={[<code>apps/gateway</code>]} />
-          <pre>{t('node --import tsx src/cli.ts --config gateway.yaml --check\nnode --import tsx src/cli.ts --config gateway.yaml')}</pre>
+          <pre>{'node --import tsx src/cli.ts --config gateway.yaml --check\nnode --import tsx src/cli.ts --config gateway.yaml'}</pre>
           <Trans t="Cuando <1/> diga que todo está bien y el gateway diga «conectado», regresa aquí y presiona «Siguiente: probar»." partes={[<code>--check</code>]} />
         </li>
       </ol>
@@ -674,7 +674,7 @@ function BrowserScannerTest({ protocol, onDone }: { protocol: 'webhid' | 'web_bl
   useEffect(() => subscribeScan((c) => {
     feedback(true);
     setRead(c);
-    announce(t('Listo: se leyó {c}.', { c }));
+    announce(t('Listo: se leyó {value}.', { value: c }));
   }), []);
   if (!supported) {
     return (
@@ -808,9 +808,9 @@ function ServerTest({ kind, protocol, code, onDone }: { kind: DeviceKind; protoc
             const payload = eventData(hit);
             const what = expect.type === 'weight' && typeof payload.grams === 'number' ? formatKg(payload.grams)
               : expect.type === 'scan' ? String(payload.data ?? '') : '';
-            setSeen(what || t('sí'));
+            setSeen(what || 'sí');
             setPhase('ok');
-            announce(t('Listo: llegó la lectura{what}.', { what: what ? ` ${what}` : '' }));
+            announce(what ? t('Listo: llegó la lectura {what}.', { what }) : t('Listo: llegó la lectura.'));
             return;
           }
         } catch {

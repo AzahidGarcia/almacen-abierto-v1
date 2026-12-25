@@ -13,6 +13,10 @@
 // asistente muestra pasa la validación real del gateway.
 import type { DeviceKind, DeviceProtocol } from '@almacen/device-contract';
 
+/** Traductor de los comentarios y avisos (lib/i18n.ts). Sin él salen en español, como en las pruebas. */
+type Traduce = (texto: string) => string;
+const enEspanol: Traduce = (x) => x;
+
 export interface GatewaySnippetInput {
   /** Dirección del almacén tal como la ve el navegador (window.location.origin). */
   origin: string;
@@ -57,7 +61,7 @@ function mqttEventType(kind: DeviceKind): string {
  * para ir debajo de "opciones:"). Devuelve null si ningún adaptador del
  * gateway sirve para esa combinación (se conecta por API o en el navegador).
  */
-export function gatewayAdapter(kind: DeviceKind, protocol: DeviceProtocol, c: Record<string, unknown>):
+export function gatewayAdapter(kind: DeviceKind, protocol: DeviceProtocol, c: Record<string, unknown>, t: Traduce = enEspanol):
   { adapter: string; options: string[]; toComplete: string | null } | null {
   const host = q(c.host);
   const port = num(c.port, 0);
@@ -85,18 +89,18 @@ export function gatewayAdapter(kind: DeviceKind, protocol: DeviceProtocol, c: Re
       if (c.topic) options.push('escuchar:', `  - tema: ${q(c.topic)}`, `    tipo: ${mqttEventType(kind)}`, '    formato: texto');
       return {
         adapter: 'mqtt-generic', options,
-        toComplete: c.topic ? null : 'Pon en "escuchar" el tema MQTT donde el equipo publica (manual de equipos, adaptador mqtt-generic).',
+        toComplete: c.topic ? null : t('Pon en "escuchar" el tema MQTT donde el equipo publica (manual de equipos, adaptador mqtt-generic).'),
       };
     }
     case 'modbus_tcp':
       return { adapter: 'modbus-plc', options: [`host: ${host}`, `port: ${num(c.port, 502)}`],
-        toComplete: 'Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).' };
+        toComplete: t('Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).') };
     case 'opcua':
       return { adapter: 'opcua-plc', options: [`endpointUrl: ${q(c.url)}`],
-        toComplete: 'Falta poner los nodos del PLC (nodes) que te da quien lo programó (manual de automatización, OPC UA).' };
+        toComplete: t('Falta poner los nodos del PLC (nodes) que te da quien lo programó (manual de automatización, OPC UA).') };
     case 'vda5050':
       return { adapter: 'vda5050', options: [`brokerUrl: ${q(c.broker)}`, 'robots: []'],
-        toComplete: 'Falta la lista de robots (robots) con su fabricante y número de serie (manual de automatización, robots).' };
+        toComplete: t('Falta la lista de robots (robots) con su fabricante y número de serie (manual de automatización, robots).') };
     default:
       return null;
   }
@@ -105,8 +109,8 @@ export function gatewayAdapter(kind: DeviceKind, protocol: DeviceProtocol, c: Re
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
 
 /** Arma el gateway.yaml de un equipo (o null si este equipo no usa gateway). */
-export function gatewaySnippet(i: GatewaySnippetInput): GatewaySnippet | null {
-  const a = gatewayAdapter(i.kind, i.protocol, i.config);
+export function gatewaySnippet(i: GatewaySnippetInput, t: Traduce = enEspanol): GatewaySnippet | null {
+  const a = gatewayAdapter(i.kind, i.protocol, i.config, t);
   if (!a) return null;
   const tokenEnv = tokenEnvName(i.code);
   let insecure = false;
@@ -117,13 +121,13 @@ export function gatewaySnippet(i: GatewaySnippetInput): GatewaySnippet | null {
     // dirección rara: se deja tal cual y el --check del gateway lo dice
   }
   const lines = [
-    '# Configuración del gateway de almacen-abierto (gateway.yaml).',
-    '# El token NO va aquí: va en la variable de entorno de token_env.',
+    `# ${t('Configuración del gateway de almacen-abierto (gateway.yaml).')}`,
+    `# ${t('El token NO va aquí: va en la variable de entorno de token_env.')}`,
     'servidor:',
     `  url: ${q(i.origin)}`,
   ];
   // El gateway no manda el token por http:// a otra computadora a menos que se le permita a propósito.
-  if (insecure) lines.push('  # El almacén usa http:// (sin cifrar). Solo en una red cerrada, quita el # de la línea siguiente:', '  # permitir_http_sin_cifrar: true');
+  if (insecure) lines.push(`  # ${t('El almacén usa http:// (sin cifrar). Solo en una red cerrada, quita el # de la línea siguiente:')}`, '  # permitir_http_sin_cifrar: true');
   lines.push(
     'equipos:',
     `  - codigo: ${q(i.code)}`,

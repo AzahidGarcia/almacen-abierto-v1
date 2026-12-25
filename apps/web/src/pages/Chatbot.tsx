@@ -18,7 +18,7 @@ import { announce } from '../lib/announce';
 import { useSession } from '../lib/session';
 import { Icon } from '../components/Icon';
 import { Notice } from '../components/ui';
-import { m, t } from '../lib/i18n';
+import { m, t, tn } from '../lib/i18n';
 import { Trans } from '../components/Trans';
 
 type Intent = 'auto' | 'consulta' | 'accion' | 'guia' | 'error' | 'flujo' | 'escenarios';
@@ -158,7 +158,7 @@ function PlanCard({ plan }: { plan: PlanView }) {
   };
   return (
     <section className="card" aria-label={t('Plan de pruebas de escenarios')} style={{ margin: '8px 0' }}>
-      <h3 style={{ margin: 0, fontSize: '1rem' }}>{t('Plan: {n} escenario(s), {pasos} paso(s)', { n: plan.escenarios.length, pasos })}</h3>
+      <h3 style={{ margin: 0, fontSize: '1rem' }}>{t('Plan:')} {tn(plan.escenarios.length, '{n} escenario(s)', '{n} escenario(s)')}, {tn(pasos, '{n} paso(s)', '{n} paso(s)')}</h3>
       <ol style={{ paddingLeft: 18 }}>
         {plan.escenarios.map((e) => <li key={e.nombre}>{e.nombre}: {e.pasos.map((p) => `${p.comando} (espera ${p.esperado})`).join(' → ')}</li>)}
       </ol>
@@ -167,7 +167,7 @@ function PlanCard({ plan }: { plan: PlanView }) {
       {error && <Notice kind="err">{error}</Notice>}
       {!report && (
         <button disabled={busy || !plan.ambiente.ok || plan.problemas.length > 0} onClick={runIt}>
-          {busy ? t('Corriendo…') : t('Correr {n} escenario(s)', { n: plan.escenarios.length })}
+          {busy ? t('Corriendo…') : tn(plan.escenarios.length, 'Correr {n} escenario(s)', 'Correr {n} escenario(s)')}
         </button>
       )}
       {report && (
@@ -181,7 +181,7 @@ function PlanCard({ plan }: { plan: PlanView }) {
                 <tr key={e.nombre}>
                   <th scope="row">{e.nombre}</th>
                   <td><span className={`badge ${e.paso ? 'ok' : 'err'}`}>{e.paso ? t('pasó') : t('falló')}</span></td>
-                  <td>{e.pasos.map((p) => t('{n}. {comando}: esperaba {esperado}, obtuvo {obtenido}{mensaje}', { n: p.n, comando: p.comando, esperado: p.esperado, obtenido: p.obtenido, mensaje: p.mensaje ? ` (${p.mensaje})` : '' })).join(' · ')}</td>
+                  <td>{e.pasos.map((p) => `${t('{n}. {comando}: esperaba {esperado}, obtuvo {obtenido}', { n: p.n, comando: p.comando, esperado: p.esperado, obtenido: p.obtenido })}${p.mensaje ? ` (${p.mensaje})` : ''}`).join(' · ')}</td>
                 </tr>
               ))}
             </tbody>
@@ -199,7 +199,7 @@ function BotMessage({ reply }: { reply: Reply }) {
       {reply.steps.length > 0 && <ol style={{ paddingLeft: 18 }}>{reply.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
       {reply.sources.length > 0 && <p className="muted" style={{ margin: '4px 0' }}>{t('Fuente: {sources}', { sources: reply.sources.map((s) => `${s.titulo} (${s.fuente})`).join('; ') })}</p>}
       {reply.rows.length > 0 && (
-        <details><summary>{t('Ver {n} registro(s) que usé', { n: reply.rows.length })}</summary><pre style={{ whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}>{fmt(reply.rows.slice(0, 20))}</pre></details>
+        <details><summary>{tn(reply.rows.length, 'Ver {n} registro(s) que usé', 'Ver {n} registro(s) que usé')}</summary><pre style={{ whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}>{fmt(reply.rows.slice(0, 20))}</pre></details>
       )}
       {reply.tools.length > 0 && (
         <p className="muted" style={{ margin: '4px 0', fontSize: '.85em' }}>

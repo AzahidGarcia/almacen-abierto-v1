@@ -4,7 +4,7 @@ import { command, query, sendRaw, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { DataTable, Notice, ResultNotice, PageHead } from '../components/ui';
 import { useSession } from '../lib/session';
-import { t } from '../lib/i18n';
+import { t, tn } from '../lib/i18n';
 
 type Row = Record<string, unknown>;
 
@@ -83,7 +83,7 @@ export function Migration() {
         </div>
         {preview && (
           <>
-            <Notice kind="ok">{t('{n} registros leídos de {fileName}.', { n: preview.inputs.length, fileName: preview.fileName })}</Notice>
+            <Notice kind="ok">{tn(preview.inputs.length, '{n} registros leídos de {fileName}.', '{n} registros leídos de {fileName}.', { fileName: preview.fileName })}</Notice>
             <pre>{JSON.stringify(preview.inputs.slice(0, 3), null, 2)}</pre>
             <button onClick={async () => {
               await act('import.create', { command: cmd, inputs: preview.inputs, fileName: preview.fileName });

@@ -84,7 +84,7 @@ function Counts({ warehouse, run }: { warehouse: string; run: Run }) {
           <button className="secondary" style={{ flex: '0 0 auto' }} onClick={() => {
             if (!window.confirm(t('Esto congela las ubicaciones: nadie podrá mover inventario ahí hasta cerrar. ¿Continuar?'))) return;
             const zoneCodes = zones.split(',').map((z) => z.trim()).filter(Boolean);
-            void run('count.physical_start', { warehouseCode: warehouse, name: t('Inventario físico {toISOString}', { toISOString: new Date().toISOString().slice(0, 10) }), zoneCodes: zoneCodes.length ? zoneCodes : undefined }, reload);
+            void run('count.physical_start', { warehouseCode: warehouse, name: t('Inventario físico {fecha}', { fecha: new Date().toISOString().slice(0, 10) }), zoneCodes: zoneCodes.length ? zoneCodes : undefined }, reload);
           }}>{t('Iniciar inventario físico')}</button>
         </div>
       </div>

@@ -103,7 +103,7 @@ export function Errores() {
       <h2>{t('Errores agrupados')}</h2>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
         <label>
-          {t('Nivel ')}
+          {t('Nivel')}{' '}
           <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>
             <option value="error">{t('Fallas (error)')}</option>
             <option value="aviso">{t('Rechazos de negocio (aviso)')}</option>
@@ -111,13 +111,13 @@ export function Errores() {
           </select>
         </label>
         <label>
-          {t('Origen ')}
+          {t('Origen')}{' '}
           <select value={source} onChange={(e) => setSource(e.target.value)}>
             {SOURCES.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
           </select>
         </label>
         <label>
-          {t('Buscar ')}
+          {t('Buscar')}{' '}
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('mensaje, comando o pantalla')} />
         </label>
       </div>

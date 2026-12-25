@@ -230,7 +230,7 @@ export function Commands() {
           {cmd && (
             <div className="card">
               <h2>{texts[cmd.name]?.etiqueta ?? cmd.name}</h2>
-              <p className="muted">{t('{describe} · {name} · capas: {layers}', { describe: describe(cmd), name: cmd.name, layers: cmd.layers.join(' → ') })}</p>
+              <p className="muted">{describe(cmd)} · {cmd.name} · {t('capas: {layers}', { layers: cmd.layers.join(' → ') })}</p>
               {texts[cmd.name]?.ayuda && <p>{texts[cmd.name]!.ayuda}</p>}
               <SchemaForm key={cmd.name} schema={cmd.input} busy={busy} onSubmit={async (input, dryRun) => {
                 setBusy(true);

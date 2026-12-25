@@ -16,7 +16,7 @@ import {
 import { DataTable, Notice, PageHead } from '../components/ui';
 import { TokenReveal } from '../components/TokenReveal';
 import { Icon } from '../components/Icon';
-import { fechaHora, m, t } from '../lib/i18n';
+import { fechaHora, m, t, tn } from '../lib/i18n';
 import { Trans } from '../components/Trans';
 
 /** Una fila de la bitácora en palabras de la tabla: cuándo, qué, cómo terminó y el detalle. */
@@ -73,7 +73,7 @@ export function Equipos() {
       {list.data && (
         <p className="muted">
           {t('{conectado} conectados · {sin_senal} sin señal · {en_navegador} en el navegador', { conectado: counts.conectado ?? 0, sin_senal: counts['sin_señal'] ?? 0, en_navegador: counts.en_navegador ?? 0 })}
-          {showArchived ? ` · ${t('{n} archivados', { n: counts.archivado ?? 0 })}` : ''}
+          {showArchived ? ` · ${tn(counts.archivado ?? 0, '{n} archivados', '{n} archivados')}` : ''}
         </p>
       )}
       <label className="check">

@@ -1,0 +1,84 @@
+{
+ "apps/web/src/components/SelectorIdioma.tsx": {
+  "Pseudo": "Modo de prueba, solo en desarrollo."
+ },
+ "apps/web/src/lib/errores.ts": {
+  "Error": "Registro técnico: se queda en español.",
+  "Error sin mensaje": "Registro técnico: se queda en español."
+ },
+ "apps/web/src/lib/flowDraft.ts": {
+  "changed:{0}": "Condición interna del motor."
+ },
+ "apps/web/src/lib/gatewayYaml.ts": {
+  "*": "Líneas de un archivo YAML que lee el gateway; los comentarios y avisos sí pasan por t()."
+ },
+ "apps/web/src/lib/i18n-nucleo.ts": {
+  "*": "Es el traductor: aquí van los nombres de los idiomas en su propio idioma."
+ },
+ "apps/web/src/lib/i18n.ts": {
+  "*": "Es el traductor."
+ },
+ "apps/web/src/lib/session.tsx": {
+  "useSession fuera de SessionProvider": "Error de programación: no lo ve la persona."
+ },
+ "apps/web/src/lib/themePackage.ts": {
+  "*": "Copia exacta de core/theme-package.ts. Sus mensajes se traducen en lib/textosTema.ts."
+ },
+ "apps/web/src/lib/themes.ts": {
+  "Botica Alameda": "Nombre de marca de ejemplo del tema.",
+  "Cumbre Fría": "Nombre de marca de ejemplo del tema.",
+  "Paso Firme": "Nombre de marca de ejemplo del tema.",
+  "El Pistón": "Nombre de marca de ejemplo del tema.",
+  "La Cimbra": "Nombre de marca de ejemplo del tema.",
+  "La Milpa": "Nombre de marca de ejemplo del tema."
+ },
+ "apps/web/src/pages/Chatbot.tsx": {
+  "Anthropic": "Marca."
+ },
+ "apps/web/src/pages/ConectarEquipo.tsx": {
+  "# Linux\nexport {0}='<{1}>'\n\n# Windows (PowerShell)\n$env:{2} = '<{3}>'": "Comandos.",
+  "node --import tsx src/cli.ts --config gateway.yaml --check\nnode --import tsx src/cli.ts --config gateway.yaml": "Comandos.",
+  "sí": "Marca interna (llegó algo sin texto), no se pinta."
+ },
+ "apps/web/src/pages/Customize.tsx": {
+  "Surtir (solo escaneo)": "Ejemplo de JSON que se guarda como dato."
+ },
+ "apps/web/src/pages/Data.tsx": {
+  "CSV": "Nombre del formato.",
+  "pedido@1": "Tipo de mensaje, dato de ejemplo.",
+  "{\n  \"fields\": {},\n  \"arrays\": {}\n}": "JSON inicial del mapeo.",
+  "Mensaje {0} de {1}": "Contexto que se manda al asistente, no se pinta."
+ },
+ "apps/web/src/pages/Disenador.tsx": {
+  "Hecho con el asistente": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma."
+ },
+ "apps/web/src/pages/DisenadorComandos.tsx": {
+  "Retirada desde el Diseñador": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma.",
+  "Volver a los textos de fábrica": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma."
+ },
+ "apps/web/src/pages/Operations.tsx": {
+  "Cancelada desde escritorio": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma.",
+  "· {0} kg": "Unidad."
+ },
+ "apps/web/src/pages/Patio.tsx": {
+  "Cancelado desde escritorio": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma."
+ },
+ "apps/web/src/pages/Recepcion.tsx": {
+  "Identificado por el supervisor": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma."
+ },
+ "apps/web/src/pages/Reglas.tsx": {
+  "S:SECO, H:HUMEDO": "Códigos de ejemplo."
+ },
+ "apps/web/src/rf/RfRunner.tsx": {
+  "Faltante reportado en piso": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma.",
+  "Origen sin saldo reportado en piso": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma."
+ },
+ "apps/web/src/rf/engine.ts": {
+  "*": "Copia exacta del motor del servidor (regla 7). Sus textos se traducen en rf/textos-motor.ts."
+ },
+ "apps/web/vite.config.ts": {
+  "image/svg+xml": "Tipo de archivo.",
+  "any maskable": "Valor del manifiesto.",
+  "<html lang=\"{0}\"": "HTML."
+ }
+}

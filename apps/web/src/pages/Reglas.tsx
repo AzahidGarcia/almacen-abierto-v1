@@ -192,7 +192,7 @@ function Matrix({ warehouse }: { warehouse: string }) {
   const { run, view } = useRunner(reload);
   const [r, setR] = useState({ groupA: '', groupB: '', separation: 'location', scope: 'org', zoneCode: '', note: '' });
   const [x, setX] = useState({ target: 'zone', code: '', groupCode: '', mode: 'deny' });
-  const [sub, setSub] = useState({ locationCode: '', parts: t('S:SECO, H:HUMEDO') });
+  const [sub, setSub] = useState({ locationCode: '', parts: 'S:SECO, H:HUMEDO' });
   // Cuadrícula grupo x grupo con la regla efectiva de cada par.
   const groups = matrix.data?.groups ?? [];
   const cell = (a: string, b: string) => {

@@ -7,7 +7,7 @@
 // contrato agrega un tipo nuevo, TypeScript avisa aquí que le falta su nombre.
 import type { DeviceKind, DeviceProtocol } from '@almacen/device-contract';
 import { command, query, sendRaw, type CommandResult } from './api';
-import { m, t } from './i18n';
+import { m, t, tn } from './i18n';
 
 export type { DeviceKind, DeviceProtocol };
 
@@ -79,7 +79,7 @@ export function sinceText(iso: string | null | undefined, now = Date.now()): str
   if (s < 60) return t('hace {s} s', { s });
   if (s < 3600) return t('hace {s} min', { s: Math.round(s / 60) });
   if (s < 86400) return t('hace {s} h', { s: Math.round(s / 3600) });
-  return t('hace {s} días', { s: Math.round(s / 86400) });
+  return tn(Math.round(s / 86400), 'hace {n} días', 'hace {n} días');
 }
 
 // ---------- Llamadas al servidor ----------

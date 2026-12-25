@@ -110,7 +110,7 @@ export function conditionChoices(steps: DesignStep[], index: number, hasTask: bo
   for (const s of steps.slice(0, index)) {
     out.push({ value: s.field, label: t('Si se capturó "{label}"', { label: s.label }) }, { value: `!${s.field}`, label: t('Si "{label}" quedó vacío', { label: s.label }) });
     if (s.input === 'number') out.push({ value: `${s.field}>0`, label: t('Si "{label}" es mayor que cero', { label: s.label }) });
-    if (s.expect) out.push({ value: t('changed:{field}', { field: s.field }), label: t('Si "{label}" no es lo que pedía la tarea', { label: s.label }) });
+    if (s.expect) out.push({ value: `changed:${s.field}`, label: t('Si "{label}" no es lo que pedía la tarea', { label: s.label }) });
   }
   return out;
 }

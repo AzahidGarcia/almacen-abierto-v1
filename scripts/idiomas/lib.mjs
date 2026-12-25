@@ -173,7 +173,7 @@ const LETRAS = /\p{L}{2,}/u;
 export function pareceTexto(s) {
   const x = s.trim();
   if (!LETRAS.test(x)) return false;
-  if (/^(https?:|\/|\.\/|#|--|@|\[|\.[a-z])/.test(x)) return false; // rutas, selectores, colores
+  if (/^([a-z.]+:\/\/|\/|\.\/|#|--|@|\[|\.[a-z])/.test(x)) return false; // rutas, selectores, colores
   if (/^[Mm]-?\d[\d\s.,a-zA-Z-]*$/.test(x) || /(sans-serif|serif|monospace)$/.test(x) || /^\((prefers|max|min)-/.test(x) || /^\w+:$/.test(x)) return false; // dibujos SVG, letras, media queries
   if (/^[\p{L}\d]+(_[\p{L}\d]+)+$/u.test(x)) return false; // nombres de datos: sin_señal
   if (/[áéíóúñü¿¡…]/i.test(x)) return true;

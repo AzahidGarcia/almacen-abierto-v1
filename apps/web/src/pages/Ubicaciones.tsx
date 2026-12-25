@@ -12,7 +12,7 @@ import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice } from '../components/ui';
 import { checkDigits } from '../lib/voice';
-import { m, t } from '../lib/i18n';
+import { m, t, tn } from '../lib/i18n';
 
 type Row = Record<string, unknown>;
 
@@ -298,7 +298,7 @@ function Generate({ warehouse }: { warehouse: string }) {
       </div>
       <div className="row">
         <button className="secondary" onClick={doPreview} disabled={!f.zoneCode}>{t('Vista previa')}</button>
-        <button onClick={() => run('location.generate', input())} disabled={!preview}>{t('Generar {toCreate} ubicaciones', { toCreate: preview ? String(preview.toCreate) : '' })}</button>
+        <button onClick={() => run('location.generate', input())} disabled={!preview}>{preview ? tn(Number(preview.toCreate), 'Generar {n} ubicaciones', 'Generar {n} ubicaciones') : t('Generar ubicaciones')}</button>
       </div>
       {error && <Notice kind="err">{error.message}</Notice>}
       {preview && (

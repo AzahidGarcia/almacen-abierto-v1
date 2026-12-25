@@ -4,7 +4,6 @@ import { ApiError, meta as loadMeta, query, type Meta } from './api';
 import { applyTheme, setThemePackage, type Theme } from './theme';
 import type { PaqueteTema } from './themePackage';
 import { loadA11yFromServer } from './a11y';
-import { t } from './i18n';
 
 export interface Me {
   user: { id: string; username: string; display_name: string; mfa_enabled: boolean; must_change_password: boolean } | null;
@@ -108,6 +107,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 export function useSession() {
   const s = useContext(Ctx);
-  if (!s) throw new Error(t('useSession fuera de SessionProvider'));
+  if (!s) throw new Error('useSession fuera de SessionProvider');
   return s;
 }

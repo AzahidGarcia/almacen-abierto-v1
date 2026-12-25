@@ -32,7 +32,7 @@ function LimitBar({ label, value, max, unit }: { label: string; value: number | 
   const over = max != null && value > max;
   return (
     <div style={{ marginBottom: 8 }}>
-      <div className="small">{label}: <b>{value} {unit}</b>{max ? ` ${t('de {max} {unit}', { max, unit })}` : ` ${t('(sin límite)')}`}{over ? ` ${t('— se pasa')}` : ''}</div>
+      <div className="small">{label}: <b>{value} {unit}</b>{max ? ` ${t('de {max} {unit}', { max, unit })}` : ` ${t('(sin límite)')}`}{over ? ` — ${t('se pasa')}` : ''}</div>
       {/* Colores en styles.css (.meter): verde si cabe, rojo si se pasa; solo el ancho va aquí. */}
       <div className={`meter${over ? ' over' : ''}`} role="meter" aria-valuenow={value} aria-valuemax={max ?? undefined} aria-label={label}>
         <span style={{ width: `${max ? pct : 100}%` }} />

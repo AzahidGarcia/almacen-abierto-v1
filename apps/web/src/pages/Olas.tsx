@@ -8,7 +8,7 @@ import { ApiError, command, query, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice } from '../components/ui';
-import { m, t } from '../lib/i18n';
+import { m, t, tn } from '../lib/i18n';
 
 const METHODS: [string, string][] = [
   ['discrete', m('Por pedido')], ['batch', m('Por lote (varios pedidos juntos)')], ['zone', m('Por zona')],
@@ -219,7 +219,7 @@ function PreviewCard({ p, onClose }: { p: Preview; onClose: () => void }) {
         <Kpi label={t('Pedidos')} value={p.orders} />
         <Kpi label={t('Líneas')} value={p.lines} />
         <Kpi label={t('Unidades')} value={p.units} />
-        <Kpi label={t('Tareas')} value={p.tasks} hint={p.carts ? t('{carts} carritos', { carts: p.carts }) : undefined} />
+        <Kpi label={t('Tareas')} value={p.tasks} hint={p.carts ? tn(p.carts, '{n} carritos', '{n} carritos') : undefined} />
         <Kpi label={t('Faltante previsto')} value={missing} hint={missing ? t('unidades sin inventario') : t('todo alcanza')} />
       </div>
       {missing > 0 && <Notice kind="warn">{t('Hay faltantes previstos: revisa el reabasto o la decisión ante faltante antes de liberar.')}</Notice>}

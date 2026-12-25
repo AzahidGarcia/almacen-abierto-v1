@@ -181,7 +181,7 @@ export function Macros() {
           <button className="secondary" disabled={!can('macro.edit')} onClick={() => void exec('macro.validate', { code: draft.code, definicion: toDefinition(draft) })}>{t('Revisar')}</button>
           <button disabled={!can('macro.edit')} onClick={() => void exec('macro.save_draft', { code: draft.code, definicion: toDefinition(draft) })}>{t('Guardar borrador')}</button>
           <button disabled={!can('macro.publish') || !row?.borrador} onClick={() => void exec('macro.publish', { code: draft.code, version: row!.borrador, aceptoAvisos: true })}>
-            {t('Publicar {borrador}', { borrador: row?.borrador ? `v${row.borrador}` : '' })}
+            {row?.borrador ? t('Publicar {version}', { version: `v${row.borrador}` }) : t('Publicar')}
           </button>
         </div>
         {row?.publicada && (

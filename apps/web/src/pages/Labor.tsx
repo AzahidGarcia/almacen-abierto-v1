@@ -88,7 +88,7 @@ export function Labor() {
           </div>
           <h2>{t('Por persona y turno')}</h2>
           <DataTable name="rendimiento"
-            rows={rows.map((r) => ({ ...r, indirectByReason: Object.entries(r.indirectByReason).map(([k, v]) => t('{k} {v} min', { k, v })).join(', ') }))}
+            rows={rows.map((r) => ({ ...r, indirectByReason: Object.entries(r.indirectByReason).map(([k, v]) => t('{motivo} {minutos} min', { motivo: k, minutos: v })).join(', ') }))}
             columns={['person', 'shiftDate', 'shift', 'tasks', 'units', 'earnedMinutes', 'directMinutes', 'performancePct', 'indirectMinutes', 'indirectByReason',
               'unaccountedMinutes', 'tasksWithoutStandard', 'estimatedTasks', 'tasksWithoutTime']} />
           <p className="muted small">

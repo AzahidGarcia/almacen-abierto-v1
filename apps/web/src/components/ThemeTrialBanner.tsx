@@ -17,7 +17,7 @@ export function ThemeTrialBanner() {
   return (
     <div className="theme-trial no-print">
       <Notice kind="warn">
-        {t('Estás viendo el tema de prueba «{nombre}» solo en este dispositivo. ', { nombre: paquete.nombre })}
+        {t('Estás viendo el tema de prueba «{nombre}» solo en este dispositivo.', { nombre: paquete.nombre })}{' '}
         <button type="button" className="secondary" onClick={() => setTrialPackage(null)}>{t('Quitar tema de prueba')}</button>
       </Notice>
     </div>

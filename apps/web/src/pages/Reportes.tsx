@@ -7,7 +7,7 @@ import { ApiError, command, query, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Notice, PageHead, ResultNotice } from '../components/ui';
-import { m, t } from '../lib/i18n';
+import { locale, m, t } from '../lib/i18n';
 
 type ColType = 'text' | 'number' | 'date' | 'datetime' | 'boolean';
 interface SourceCol { key: string; label: string; type: ColType }
@@ -27,7 +27,7 @@ const empty = (source: string): Definition => ({ source, columns: [], filters: [
 async function download(body: Record<string, unknown>, format: 'xlsx' | 'csv') {
   const res = await fetch('/api/reports/export', {
     method: 'POST', credentials: 'same-origin',
-    headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1' },
+    headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1', 'accept-language': locale() },
     body: JSON.stringify({ ...body, format }),
   });
   if (!res.ok) {

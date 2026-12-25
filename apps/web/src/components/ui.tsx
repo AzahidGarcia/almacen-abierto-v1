@@ -173,7 +173,7 @@ export function DataTable({ rows, columns, actions, name = 'datos', viewKey }: {
         </table>
       </div>
       {!rows.length && <Empty>{t('Todavía no hay datos aquí.')}</Empty>}
-      <p className="muted small">{t('{n} de {n2}', { n: shown.length, n2: rows.length })}</p>
+      <p className="muted small">{t('{n} de {total}', { n: shown.length, total: rows.length })}</p>
     </div>
   );
 }

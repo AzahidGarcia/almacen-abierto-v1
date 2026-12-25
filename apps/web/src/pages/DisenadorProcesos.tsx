@@ -413,7 +413,7 @@ function ProcessEditor({ row, view, warehouseCode, onSaved }: { row: ProcessRow;
         <h2>{t('Guardar y publicar')}</h2>
         <ResultNotice result={out} />
         {warnings.length > 0 && (
-          <label><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> {t('Revisé los {n} avisos y estoy de acuerdo', { n: warnings.length })}</label>
+          <label><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> {tn(warnings.length, 'Revisé los {n} avisos y estoy de acuerdo', 'Revisé los {n} avisos y estoy de acuerdo')}</label>
         )}
         <div className="row">
           <button type="button" className="secondary" disabled={!canValidate || busy} onClick={() => void review()}>{t('Revisar')}</button>
@@ -429,7 +429,9 @@ function ProcessEditor({ row, view, warehouseCode, onSaved }: { row: ProcessRow;
           <button type="button" className="secondary" aria-expanded={showVersions} onClick={() => setShowVersions(!showVersions)}>{t('Regresar a una versión')}</button>
           <button type="button" className="secondary" onClick={() => { setDef(structuredClone(row.definicion)); setChosen(0); say(t('Se descartaron los cambios sin guardar.')); }}>{t('Descartar cambios')}</button>
         </div>
-        <p className="muted small">{t('Guardar no cambia la operación. "Publicar" publica el último borrador{lastDraft}: desde ese momento valen sus etapas y disparadores con efecto real y su documentación se regenera.', { lastDraft: lastDraft ? ` (v${lastDraft})` : '' })}</p>
+        <p className="muted small">{lastDraft
+          ? t('Guardar no cambia la operación. "Publicar" publica el último borrador (v{lastDraft}): desde ese momento valen sus etapas y disparadores con efecto real y su documentación se regenera.', { lastDraft })
+          : t('Guardar no cambia la operación. "Publicar" publica el último borrador: desde ese momento valen sus etapas y disparadores con efecto real y su documentación se regenera.')}</p>
         {showVersions && <Versions processId={row.id} warehouseCode={warehouseCode} onDone={onSaved} />}
       </div>
     </div>

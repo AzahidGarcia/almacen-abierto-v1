@@ -554,7 +554,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
           )}
           {flow.linesField && !inSetup && (
             <button disabled={!lines.length || busy} onClick={() => void finish(values, lines)}>
-              {t('Terminar conteo ({n} líneas)', { n: lines.length })}
+              {tn(lines.length, 'Terminar conteo ({n} líneas)', 'Terminar conteo ({n} líneas)')}
             </button>
           )}
           {setupId && flow.repeat && (
