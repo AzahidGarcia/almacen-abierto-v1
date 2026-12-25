@@ -1,0 +1,152 @@
+// Idioma de cada petición y traducción de los textos del servidor.
+//
+// Cómo se usa (formato de los catálogos en nucleo.ts):
+//   t('Faltan {n} piezas', { n })                       texto para una persona
+//   tn(n, 'Hay {n} pedido', 'Hay {n} pedidos')          con plural
+//   m('Recepción')                                      marca un texto de una constante; se traduce al responder con t(x)
+//   une(lista, ' ')                                     junta frases ya traducidas (en vez de lista.join)
+//
+// La regla que cuida la base de datos: LO QUE SE GUARDA VA EN ESPAÑOL, lo pida
+// quien lo pida. Por eso hay dos modos:
+//   - directo (consultas y rutas HTTP): t() regresa el texto ya traducido.
+//   - guardando (dentro de un comando del bus): t() regresa el español, que es
+//     lo que llega a la bitácora, la auditoría y los eventos, y recuerda su
+//     traducción. Al salir del comando, guardandoEnEspanol() cambia esos
+//     mismos textos en la respuesta o en el error.
+// El worker, los scripts y las pruebas corren sin petición: siempre español.
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { z } from 'zod';
+import { IDIOMA_BASE, buscar, buscarPlural, idiomaValido, ponerVariables, traducirFrase, type Idioma, type Variables } from './nucleo.js';
+
+export { IDIOMAS, IDIOMA_BASE, idiomaValido, type Idioma } from './nucleo.js';
+
+interface EstadoIdioma {
+  idioma: Idioma;
+  /** Dentro de un comando: español ya armado → el mismo texto en el idioma de la petición. */
+  recuerdo: Map<string, string> | null;
+}
+const peticion = new AsyncLocalStorage<EstadoIdioma>();
+
+/** Idioma de la petición en curso (español si no hay petición). */
+export const idiomaActual = (): Idioma => peticion.getStore()?.idioma ?? IDIOMA_BASE;
+/** El idioma como lo entiende Intl (fechas y números). */
+export const locale = (): string => (idiomaActual() === 'pseudo' ? IDIOMA_BASE : idiomaActual());
+
+/** Corre fn con ese idioma, traduciendo directo. */
+export const conIdioma = <T>(idioma: Idioma, fn: () => T): T => peticion.run({ idioma, recuerdo: null }, fn);
+
+/**
+ * Idioma de una petición HTTP: el encabezado Accept-Language que mandan la web
+ * y la terminal, la cookie "idioma" (descargas por enlace), el de la
+ * instalación (IDIOMA_POR_DEFECTO) o español. El encabezado solo cuenta si
+ * trae UN idioma: la lista que manda sola el navegador ("en-US,en;q=0.9") no
+ * es una elección de la persona.
+ */
+export function idiomaDePeticion(encabezado: string | undefined, cookie: string | undefined): Idioma {
+  return idiomaValido(encabezado) ?? idiomaValido(cookie) ?? idiomaValido(process.env.IDIOMA_POR_DEFECTO) ?? IDIOMA_BASE;
+}
+
+/** Marca un texto de una constante para que el extractor lo vea. No traduce. */
+export function m<T extends string>(texto: T, _contexto?: string): T {
+  return texto;
+}
+
+/** Entrega el texto según el modo (ver arriba). arma(true) = traducido, arma(false) = español. */
+function entregar(arma: (traducido: boolean, estado: EstadoIdioma | null) => string): string {
+  const e = peticion.getStore();
+  if (!e || e.idioma === IDIOMA_BASE) return arma(false, null);
+  if (!e.recuerdo) return arma(true, e);
+  const espanol = arma(false, null);
+  const otro = arma(true, e);
+  if (otro !== espanol) e.recuerdo.set(espanol, otro);
+  return espanol;
+}
+
+/** Dentro de un comando las variables que son textos llegan en español: aquí se cambian por su traducción. */
+function variablesDe(e: EstadoIdioma | null, vars?: Variables): Variables | undefined {
+  if (!vars || !e?.recuerdo?.size) return vars;
+  return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'string' ? (e.recuerdo!.get(v) ?? v) : v]));
+}
+
+/** Traduce un texto. La clave es el texto en español, con {variables}. */
+export function t(texto: string, vars?: Variables, contexto?: string): string {
+  return entregar((traducido, e) => ponerVariables((traducido && buscar(e!.idioma, texto, contexto)) || texto, variablesDe(e, vars)));
+}
+
+/** Igual que t, pero escoge singular o plural según n (y pone {n}). */
+export function tn(n: number, uno: string, muchos: string, vars?: Variables): string {
+  return entregar((traducido, e) => ponerVariables((traducido && buscarPlural(e!.idioma, n, uno, muchos)) || (n === 1 ? uno : muchos), { n, ...variablesDe(e, vars) }));
+}
+
+/** Junta textos ya traducidos con un separador, sin perder su traducción dentro de un comando. */
+export function une(textos: readonly string[], separador: string): string {
+  return entregar((_, e) => textos.map((x) => e?.recuerdo?.get(x) ?? x).join(separador));
+}
+
+/** Para mostrar un texto que el sistema guardó en español (motivos de aprobación, avisos, errores de importación…). */
+export function tGuardado<T extends string | null | undefined>(texto: T): T {
+  if (!texto || idiomaActual() === IDIOMA_BASE) return texto;
+  return entregar((traducido, e) => (traducido ? traducirFrase(e!.idioma, texto) : texto)) as T;
+}
+
+/** Copia de un catálogo (procesos, flujos, ajustes…) con esos campos traducidos, a cualquier profundidad. */
+export function traducirCampos<T>(valor: T, campos: readonly string[]): T {
+  if (idiomaActual() === IDIOMA_BASE) return valor;
+  const ver = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(ver);
+    if (!esObjeto(x)) return x;
+    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' && campos.includes(k) ? t(v) : ver(v)]));
+  };
+  return ver(valor) as T;
+}
+
+const esObjeto = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype;
+
+/**
+ * Corre fn guardando en español y traduce lo que responde o el error que
+ * lanza. Lo usan el bus y lo que escribe en la base fuera de él. Si ya se está
+ * guardando (un comando dentro de otro), no hace nada: traduce el de afuera.
+ */
+export async function guardandoEnEspanol<T>(fn: () => Promise<T>): Promise<T> {
+  const e = peticion.getStore();
+  if (!e || e.idioma === IDIOMA_BASE || e.recuerdo) return fn();
+  const recuerdo = new Map<string, string>();
+  const ver = (x: unknown): unknown => {
+    if (typeof x === 'string') return recuerdo.get(x) ?? x;
+    if (Array.isArray(x)) return x.map(ver);
+    return esObjeto(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, ver(v)])) : x;
+  };
+  try {
+    return ver(await peticion.run({ idioma: e.idioma, recuerdo }, fn)) as T;
+  } catch (err) {
+    // Se cambia el mismo error (no uno nuevo) para que el rastreo lo siga reconociendo.
+    if (err instanceof Error) {
+      err.message = ver(err.message) as string;
+      const conDetalle = err as { details?: unknown };
+      if (conDetalle.details) conDetalle.details = ver(conDetalle.details);
+    }
+    throw err;
+  }
+}
+
+// ---------------------------------------------------------------------
+// Mensajes de validación (zod trae los suyos en cada idioma)
+// ---------------------------------------------------------------------
+const ZOD = { es: z.locales.es, en: z.locales.en, zh: z.locales.zhCN, ja: z.locales.ja, pt: z.locales.pt, de: z.locales.de };
+const localeZod = (idioma: Idioma) => (ZOD[idioma.slice(0, 2) as keyof typeof ZOD] ?? ZOD.es)().localeError;
+
+/**
+ * Mensajes de los problemas que encontró zod. Llegan en español (es la
+ * configuración global, core/bus.ts); para otro idioma se vuelve a revisar el mismo
+ * dato con los mensajes de ese idioma. Los mensajes propios del esquema
+ * (marcados con m) se buscan en el catálogo.
+ */
+export function mensajesZod(schema: { safeParse?: unknown }, dato: unknown, issues: readonly { message: string }[]): string[] {
+  const enEspanol = issues.map((i) => i.message);
+  if (idiomaActual() === IDIOMA_BASE || typeof schema.safeParse !== 'function') return enEspanol;
+  const otra = (schema as z.ZodType).safeParse(dato, { error: localeZod(idiomaActual()) });
+  return enEspanol.map((texto, i) => {
+    const suyo = otra.error?.issues.length === issues.length ? otra.error.issues[i]!.message : texto;
+    return entregar((traducido, e) => (!traducido ? texto : suyo !== texto ? suyo : (e!.recuerdo?.get(texto) ?? traducirFrase(e!.idioma, texto))));
+  });
+}
