@@ -69,6 +69,9 @@ function ordenes(bloque) {
     const flechas = bloque.replace(/"[^"]*"/g, '""').match(/[-=.ox<|]*(?:-->|->>|-->>|==>|-\.->|---|\|\|--|--\|\||--x|--o)/g) ?? [];
     return [`renglones:${bloque.trim().split('\n').length}`, `flechas:${flechas.length}`];
   }
+  // Los bloques ```text son frases para copiar (instrucciones para una IA, mensajes): se traducen.
+  // De ellos solo se comparan las rutas y archivos que nombran.
+  if (/^[ \t>]*```text/.test(bloque)) return [...new Set(bloque.match(/[\w./-]+\.(?:md|ts|tsx|sql|mjs|json|yaml|env)\b/g) ?? [])];
   return bloque.split('\n').filter((l) => !/^\s*(#|\/\/|--|;)/.test(l)).map((l) => l.replace(/\s+(#|\/\/|--)\s.*$/, '').trimEnd());
 }
 const cuenta = (l) => l.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map());
