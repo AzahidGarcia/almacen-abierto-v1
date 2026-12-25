@@ -6,7 +6,7 @@ import { command, query, sendRaw, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { discard, listQueue, onQueueChange, syncQueue, type QueuedCommand } from '../lib/offline';
 import { useSession } from '../lib/session';
-import { t } from '../lib/i18n';
+import { fechaHora, t } from '../lib/i18n';
 import { DataTable, Notice, ResultNotice, PageHead } from '../components/ui';
 import { SchemaForm } from '../components/SchemaForm';
 
@@ -15,7 +15,7 @@ export function Approvals() {
   const list = useQuery('view.approvals', { status: 'pending' });
   const [result, setResult] = useState<CommandResult | Error | null>(null);
   const decide = async (id: unknown, decision: 'approve' | 'reject') => {
-    const note = window.prompt(decision === 'approve' ? 'Nota (opcional)' : '¿Por qué se rechaza?') ?? undefined;
+    const note = window.prompt(decision === 'approve' ? t('Nota (opcional)') : t('¿Por qué se rechaza?')) ?? undefined;
     try {
       setResult(await command('approval.decide', { approvalId: id, decision, note: note || undefined }));
     } catch (e) {
@@ -25,15 +25,15 @@ export function Approvals() {
   };
   return (
     <div>
-      <PageHead icon="approvals" title={t('approvals')}>Acciones grandes o sensibles que otra persona pidió. Revisa el impacto antes de aprobar: nadie puede aprobar lo suyo.</PageHead>
-      <p className="muted">Lo que puede borrar, archivar o mover mucho inventario necesita que otra persona lo apruebe. Nadie aprueba lo suyo.</p>
+      <PageHead icon="approvals" title={t('Aprobaciones')}>{t('Acciones grandes o sensibles que otra persona pidió. Revisa el impacto antes de aprobar: nadie puede aprobar lo suyo.')}</PageHead>
+      <p className="muted">{t('Lo que puede borrar, archivar o mover mucho inventario necesita que otra persona lo apruebe. Nadie aprueba lo suyo.')}</p>
       <ResultNotice result={result} />
       {list.data && (
         <DataTable rows={list.data} name="aprobaciones" columns={['command_name', 'reason', 'requested_by_name', 'requested_at', 'impact', 'payload']}
-          actions={(r) => r.requested_by === me?.user?.id ? <span className="muted">Tuya</span> : (
+          actions={(r) => r.requested_by === me?.user?.id ? <span className="muted">{t('Tuya')}</span> : (
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <button onClick={() => decide(r.id, 'approve')}>Aprobar</button>
-              <button className="danger" onClick={() => decide(r.id, 'reject')}>Rechazar</button>
+              <button onClick={() => decide(r.id, 'approve')}>{t('Aprobar')}</button>
+              <button className="danger" onClick={() => decide(r.id, 'reject')}>{t('Rechazar')}</button>
             </div>
           )} />
       )}
@@ -57,38 +57,38 @@ export function Settings() {
       setResult(await command('setting.set', { key: edit!.key, scopeKind: scope, scopeCode: scopeCode || undefined, warehouseCode: warehouse, value: JSON.parse(value) }, { dryRun }));
       if (!dryRun) await list.reload();
     } catch (e) {
-      setResult(e instanceof SyntaxError ? new Error('El valor debe ser JSON: un número, "texto", true/false, [lista] u {objeto}.') : (e as Error));
+      setResult(e instanceof SyntaxError ? new Error(t('El valor debe ser JSON: un número, "texto", true/false, [lista] u {objeto}.')) : (e as Error));
     }
   };
   return (
     <div>
-      <PageHead icon="sliders" title={t('settings')}>Reglas del almacén por nivel, de la organización al artículo. Cada valor dice de qué nivel salió.</PageHead>
-      <p className="muted">Gana el nivel más específico: artículo en este almacén → artículo → clase → ubicación → tipo de ubicación → zona → dueño → almacén → organización.</p>
+      <PageHead icon="sliders" title={t('Ajustes')}>{t('Reglas del almacén por nivel, de la organización al artículo. Cada valor dice de qué nivel salió.')}</PageHead>
+      <p className="muted">{t('Gana el nivel más específico: artículo en este almacén → artículo → clase → ubicación → tipo de ubicación → zona → dueño → almacén → organización.')}</p>
       <div className="row card">
-        <div><label htmlFor="ssku">Ver para el artículo</label><input id="ssku" value={sku} onChange={(e) => setSku(e.target.value)} /></div>
-        <div><label htmlFor="sloc">y la ubicación</label><input id="sloc" value={loc} onChange={(e) => setLoc(e.target.value)} /></div>
+        <div><label htmlFor="ssku">{t('Ver para el artículo')}</label><input id="ssku" value={sku} onChange={(e) => setSku(e.target.value)} /></div>
+        <div><label htmlFor="sloc">{t('y la ubicación')}</label><input id="sloc" value={loc} onChange={(e) => setLoc(e.target.value)} /></div>
       </div>
       {edit && (
         <div className="card">
           <h2>{edit.key}</h2>
           <div className="row">
             <div>
-              <label htmlFor="sc">Nivel</label>
+              <label htmlFor="sc">{t('Nivel')}</label>
               <select id="sc" value={scope} onChange={(e) => setScope(e.target.value)}>
                 {edit.scopes.map((s) => <option key={s}>{s}</option>)}
                 {/* Artículo en este almacén: se permite donde el ajuste admite artículo y almacén. */}
-                {edit.scopes.includes('item') && edit.scopes.includes('warehouse') && <option value="item_warehouse">item_warehouse (artículo en {warehouse ?? 'el almacén'})</option>}
+                {edit.scopes.includes('item') && edit.scopes.includes('warehouse') && <option value="item_warehouse">{t('item_warehouse (artículo en {warehouse})', { warehouse: warehouse ?? t('el almacén') })}</option>}
               </select>
             </div>
-            <div><label htmlFor="scc">{scope === 'item_warehouse' || scope === 'item' ? 'SKU' : 'Código del nivel (si no es organización)'}</label><input id="scc" value={scopeCode} onChange={(e) => setScopeCode(e.target.value)} /></div>
+            <div><label htmlFor="scc">{scope === 'item_warehouse' || scope === 'item' ? t('SKU') : t('Código del nivel (si no es organización)')}</label><input id="scc" value={scopeCode} onChange={(e) => setScopeCode(e.target.value)} /></div>
           </div>
-          <label htmlFor="sv">Valor (JSON)</label>
+          <label htmlFor="sv">{t('Valor (JSON)')}</label>
           <textarea id="sv" rows={4} value={value} onChange={(e) => setValue(e.target.value)} />
           <ResultNotice result={result} />
           <div className="row" style={{ marginTop: 8 }}>
-            <button className="secondary" onClick={() => save(true)}>{t('preview')}</button>
-            <button onClick={() => save(false)}>{t('save')}</button>
-            <button className="secondary" onClick={() => setEdit(null)}>{t('cancel')}</button>
+            <button className="secondary" onClick={() => save(true)}>{t('Ensayar (no guarda)')}</button>
+            <button onClick={() => save(false)}>{t('Guardar')}</button>
+            <button className="secondary" onClick={() => setEdit(null)}>{t('Cancelar')}</button>
           </div>
         </div>
       )}
@@ -100,7 +100,7 @@ export function Settings() {
             setValue(JSON.stringify(r.value, null, 2));
             setScope((r.scopes as string[])[0] ?? 'org');
             setResult(null);
-          }}>Cambiar</button>} />
+          }}>{t('Cambiar')}</button>} />
       )}
       {/* Asistente de IA: proveedor, privacidad, límites y confirmación en producción. */}
       <ChatbotSettings />
@@ -113,9 +113,9 @@ export function Audit() {
   const [verify, setVerify] = useState<unknown>(null);
   return (
     <div>
-      <PageHead icon="fingerprint" title={t('audit')}>Quién hizo qué y cuándo. Cada registro está encadenado al anterior: si alguien altera el historial, la verificación lo detecta.</PageHead>
-      <p className="muted">Cada registro queda sellado en una cadena: si alguien altera uno en la base, la verificación lo detecta.</p>
-      <button onClick={async () => setVerify(await sendRaw('/api/audit/verify', {}).catch((e) => ({ error: e.message })))}>Verificar la cadena</button>
+      <PageHead icon="fingerprint" title={t('Auditoría')}>{t('Quién hizo qué y cuándo. Cada registro está encadenado al anterior: si alguien altera el historial, la verificación lo detecta.')}</PageHead>
+      <p className="muted">{t('Cada registro queda sellado en una cadena: si alguien altera uno en la base, la verificación lo detecta.')}</p>
+      <button onClick={async () => setVerify(await sendRaw('/api/audit/verify', {}).catch((e) => ({ error: e.message })))}>{t('Verificar la cadena')}</button>
       {verify !== null && <pre>{JSON.stringify(verify, null, 2)}</pre>}
       {list.data && <DataTable rows={list.data} name="auditoria" columns={['occurred_at', 'actor_name', 'action', 'entity', 'entity_id', 'before', 'after', 'seal_seq']} />}
     </div>
@@ -141,17 +141,18 @@ function VersionNotice() {
   if (v.updateAvailable && v.latest) {
     return (
       <Notice kind="warn">
-        Hay una versión nueva: {v.latest.version} (tienes la {v.current}).
-        {v.latest.security && ' Incluye correcciones de seguridad: actualiza pronto.'}
-        {' '}Para actualizar: respalda la base, baja la versión nueva y reinicia; las migraciones se aplican solas al arrancar.
-        {v.latest.url && <> <a href={v.latest.url} target="_blank" rel="noreferrer noopener">Notas de la versión</a></>}
+        {t('Hay una versión nueva: {version} (tienes la {current}).', { version: v.latest.version, current: v.current })}
+        {v.latest.security ? ` ${t('Incluye correcciones de seguridad: actualiza pronto.')}` : ''}{' '}
+        {t('Para actualizar: respalda la base, baja la versión nueva y reinicia; las migraciones se aplican solas al arrancar.')}
+        {v.latest.url && <> <a href={v.latest.url} target="_blank" rel="noreferrer noopener">{t('Notas de la versión')}</a></>}
       </Notice>
     );
   }
   return (
     <p className="muted">
-      Versión instalada: {v.current}.{' '}
-      {v.checkEnabled ? (v.error ? `No se pudo revisar si hay una nueva: ${v.error}` : 'Estás en la más reciente.') : 'El aviso de versión nueva está apagado (define UPDATE_CHECK_URL en el servidor para activarlo).'}
+      {t('Versión instalada: {current}.', { current: v.current })}{' '}
+      {!v.checkEnabled ? t('El aviso de versión nueva está apagado (define UPDATE_CHECK_URL en el servidor para activarlo).')
+        : v.error ? t('No se pudo revisar si hay una nueva: {error}', { error: v.error }) : t('Estás en la más reciente.')}
     </p>
   );
 }
@@ -162,16 +163,16 @@ export function Security() {
   const [result, setResult] = useState<CommandResult | Error | null>(null);
   return (
     <div>
-      <PageHead icon="lock" title={t('security')}>Alertas de actividad inusual, sesiones congeladas y llaves de API.</PageHead>
+      <PageHead icon="lock" title={t('Seguridad')}>{t('Alertas de actividad inusual, sesiones congeladas y llaves de API.')}</PageHead>
       <VersionNotice />
-      <button className="secondary" onClick={async () => setDoctor(await sendRaw('/api/doctor').catch((e) => ({ error: e.message })))}>Diagnóstico de la instalación</button>
+      <button className="secondary" onClick={async () => setDoctor(await sendRaw('/api/doctor').catch((e) => ({ error: e.message })))}>{t('Diagnóstico de la instalación')}</button>
       {doctor !== null && <pre>{JSON.stringify(doctor, null, 2)}</pre>}
-      <h2>Alertas abiertas</h2>
+      <h2>{t('Alertas abiertas')}</h2>
       <ResultNotice result={result} />
       {alerts.data && (
         <DataTable rows={alerts.data} name="alertas" columns={['created_at', 'kind', 'username', 'detail']} actions={(r) => (
           <button className="secondary" onClick={async () => {
-            const note = window.prompt('¿Qué se revisó y qué se hizo?');
+            const note = window.prompt(t('¿Qué se revisó y qué se hizo?'));
             if (!note) return;
             try {
               setResult(await command('security_alert.resolve', { id: r.id, note }));
@@ -179,7 +180,7 @@ export function Security() {
               setResult(e as Error);
             }
             await alerts.reload();
-          }}>Resolver</button>
+          }}>{t('Resolver')}</button>
         )} />
       )}
     </div>
@@ -204,13 +205,13 @@ export function Commands() {
   const cmd = meta?.commands.find((c) => c.name === selected);
   return (
     <div>
-      <PageHead icon="terminal" title={t('commands')}>Todo lo que el sistema sabe hacer, con un formulario por comando. Usa Ensayar para ver el resultado sin guardar nada.</PageHead>
+      <PageHead icon="terminal" title={t('Comandos')}>{t('Todo lo que el sistema sabe hacer, con un formulario por comando. Usa Ensayar para ver el resultado sin guardar nada.')}</PageHead>
       <div className="row">
         <div style={{ flex: '1 1 260px' }}>
-          <input placeholder={t('search')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('search')} />
+          <input placeholder={t('Buscar')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('Buscar')} />
           {/* La lista se desplaza: la región recibe foco para moverla con el teclado,
               y cada comando es un botón para elegirlo sin mouse (WCAG 2.1.1). */}
-          <div className="table-wrap" style={{ marginTop: 8 }} tabIndex={0} role="region" aria-label="Lista de comandos">
+          <div className="table-wrap" style={{ marginTop: 8 }} tabIndex={0} role="region" aria-label={t('Lista de comandos')}>
             <table><tbody>
               {cmds.map((c) => (
                 <tr key={c.name} onClick={() => (setSelected(c.name), setOut(null))} className={c.name === selected ? 'selected' : undefined} style={{ cursor: 'pointer' }}>
@@ -218,7 +219,7 @@ export function Commands() {
                     <button type="button" className="ghost" aria-pressed={c.name === selected} style={{ padding: '4px 0', justifyContent: 'flex-start' }}
                       onClick={() => (setSelected(c.name), setOut(null))}><strong>{texts[c.name]?.etiqueta ?? c.name}</strong></button>
                     {texts[c.name]?.etiqueta && <span className="muted small"> ({c.name})</span>}
-                    {' '}{c.destructive && <span className="badge">aprobación</span>}<div className="muted">{describe(c)}</div>
+                    {' '}{c.destructive && <span className="badge">{t('aprobación')}</span>}<div className="muted">{describe(c)}</div>
                   </td>
                 </tr>
               ))}
@@ -229,7 +230,7 @@ export function Commands() {
           {cmd && (
             <div className="card">
               <h2>{texts[cmd.name]?.etiqueta ?? cmd.name}</h2>
-              <p className="muted">{describe(cmd)} · {cmd.name} · capas: {cmd.layers.join(' → ')}</p>
+              <p className="muted">{t('{describe} · {name} · capas: {layers}', { describe: describe(cmd), name: cmd.name, layers: cmd.layers.join(' → ') })}</p>
               {texts[cmd.name]?.ayuda && <p>{texts[cmd.name]!.ayuda}</p>}
               <SchemaForm key={cmd.name} schema={cmd.input} busy={busy} onSubmit={async (input, dryRun) => {
                 setBusy(true);
@@ -260,20 +261,20 @@ export function Pending() {
   }, []);
   return (
     <div>
-      <PageHead icon="cloud" title={t('pending')}>Lo que capturaste sin señal. Se envía solo al reconectar y nunca se duplica.</PageHead>
-      <p className="muted">Movimientos capturados sin señal en este dispositivo. Se mandan solos al volver la red.</p>
-      <button onClick={() => void syncQueue()}>Reintentar ahora</button>
-      {!items.length && <Notice kind="ok">Todo enviado.</Notice>}
+      <PageHead icon="cloud" title={t('Sin enviar')}>{t('Lo que capturaste sin señal. Se envía solo al reconectar y nunca se duplica.')}</PageHead>
+      <p className="muted">{t('Movimientos capturados sin señal en este dispositivo. Se mandan solos al volver la red.')}</p>
+      <button onClick={() => void syncQueue()}>{t('Reintentar ahora')}</button>
+      {!items.length && <Notice kind="ok">{t('Todo enviado.')}</Notice>}
       {items.map((c) => (
         <div className="card" key={c.key}>
-          <strong>{c.name}</strong> <span className="muted">{new Date(c.createdAt).toLocaleString()}</span>
+          <strong>{c.name}</strong> <span className="muted">{fechaHora(c.createdAt)}</span>
           <pre>{JSON.stringify(c.input, null, 2)}</pre>
           {c.status === 'failed' && (
             <>
               {c.conflict
-                ? <Notice kind="err">Conflicto: otra persona ya tomó o terminó lo mismo mientras no había red ({c.error}). No se aplicó y el inventario no se duplicó; revisa con tu supervisor.</Notice>
-                : <Notice kind="err">El servidor lo rechazó: {c.error}. Revísalo y captúralo de nuevo si hace falta.</Notice>}
-              <button className="secondary" onClick={() => discard(c.key)}>Quitar de la lista</button>
+                ? <Notice kind="err">{t('Conflicto: otra persona ya tomó o terminó lo mismo mientras no había red ({error}). No se aplicó y el inventario no se duplicó; revisa con tu supervisor.', { error: c.error })}</Notice>
+                : <Notice kind="err">{t('El servidor lo rechazó: {error}. Revísalo y captúralo de nuevo si hace falta.', { error: c.error })}</Notice>}
+              <button className="secondary" onClick={() => discard(c.key)}>{t('Quitar de la lista')}</button>
             </>
           )}
         </div>

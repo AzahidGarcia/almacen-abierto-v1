@@ -6,6 +6,7 @@
 // falla y se reintenta, el servidor no lo aplica dos veces.
 import { enqueue } from './offline';
 import { reportClientError } from './errores';
+import { locale, t } from './i18n';
 
 export class ApiError extends Error {
   /**
@@ -25,18 +26,19 @@ async function request<T>(path: string, body?: unknown, method = body === undefi
   const res = await fetch(path, {
     method,
     credentials: 'same-origin',
-    headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1' },
+    // Accept-Language: el servidor contesta sus textos (errores, descripciones, flujos) en este idioma.
+    headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1', 'accept-language': locale() },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && data?.mfaRequired) throw new ApiError('mfa_required', 'Escribe el código de tu app de autenticación.', 401);
+  if (res.status === 401 && data?.mfaRequired) throw new ApiError('mfa_required', t('Escribe el código de tu app de autenticación.'), 401);
   if (!res.ok && res.status !== 202) {
     const e = data?.error ?? {};
     const traceId: string | undefined = res.headers.get('x-trace-id') ?? e.traceId ?? undefined;
     // Una falla del servidor (500) se reporta con su código, para que el error
     // de la pantalla y el del servidor queden juntos en la pantalla Errores.
     if (res.status >= 500) reportClientError({ kind: 'api', message: `${res.status} en ${path.split('?')[0]}: ${e.message ?? ''}`, traceId });
-    throw new ApiError(e.code ?? 'error', e.message ?? `Error ${res.status}`, res.status, e.details, traceId);
+    throw new ApiError(e.code ?? 'error', e.message ?? t('Error {status}', { status: res.status }), res.status, e.details, traceId);
   }
   return data as T;
 }

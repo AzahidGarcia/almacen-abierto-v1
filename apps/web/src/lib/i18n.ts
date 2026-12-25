@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { CADENA, IDIOMA_BASE, crearTraductor, idiomaValido, type Catalogo, type Idioma, type Variables } from './i18n-nucleo';
 
-export { IDIOMAS, m, type Idioma, type Variables } from './i18n-nucleo';
+export { IDIOMAS, m, marcas, type Idioma, type Variables } from './i18n-nucleo';
 
 const COOKIE = 'idioma';
 // Cada catálogo es un archivo aparte: solo se descarga el del idioma elegido.

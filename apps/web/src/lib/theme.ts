@@ -125,12 +125,12 @@ export function applyTheme(partial: Partial<Theme>, highContrast?: boolean) {
   quitarPaquete();
   // Un paquete de prueba con colores o letra manda sobre el tema guardado (solo en este dispositivo).
   const prueba = trialPackage();
-  const t = fullTheme({ ...partial, ...(prueba?.tema as Partial<Theme> & { font?: FontChoice } | undefined) });
+  const tema = fullTheme({ ...partial, ...(prueba?.tema as Partial<Theme> & { font?: FontChoice } | undefined) });
   const root = document.documentElement.style;
   const set = (k: string, v: string) => root.setProperty(k, v);
   const pref = getA11y().contrast;
   const mode = highContrast === undefined ? pref : highContrast ? (pref === 'alto-oscuro' ? 'alto-oscuro' : 'alto') : 'normal';
-  const c = mode === 'normal' ? t : { ...t, ...HIGH_CONTRAST[mode] };
+  const c = mode === 'normal' ? tema : { ...tema, ...HIGH_CONTRAST[mode] };
   const hc = mode !== 'normal';
   set('--primary', c.primary);
   set('--on-primary', readableOn(c.primary));
@@ -146,14 +146,14 @@ export function applyTheme(partial: Partial<Theme>, highContrast?: boolean) {
   set('--border', hc ? c.text : mix(c.text, c.background, 0.84));
   set('--soft', mix(c.primary, c.surface, 0.9));
   set('--accent-soft', mix(c.accent, c.surface, 0.86));
-  set('--radius', `${t.radius}px`);
-  set('--pad', t.density === 'compact' ? '7px' : '11px');
-  set('--font-scale', String(t.fontScale));
-  set('--font', FONTS[t.font]?.stack ?? FONTS.sistema.stack);
+  set('--radius', `${tema.radius}px`);
+  set('--pad', tema.density === 'compact' ? '7px' : '11px');
+  set('--font-scale', String(tema.fontScale));
+  set('--font', FONTS[tema.font]?.stack ?? FONTS.sistema.stack);
   document.documentElement.dataset.dark = String(readableOn(c.background) === '#ffffff');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', c.nav);
-  document.title = t.brandName || 'almacen-abierto';
+  document.title = tema.brandName || 'almacen-abierto';
   // Variables y CSS del paquete, encima de todo lo anterior (nunca con alto contraste).
   const paquete = prueba ?? paqueteOrg;
   if (paquete && !hc) ponerPaquete(paquete);

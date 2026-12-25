@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { command, query } from './api';
 import { cachedQuery } from './offline';
 import { useSession } from './session';
+import { t } from './i18n';
 
 /** Lo que guarda una vista (igual que viewConfig en apps/server/src/modules/view-prefs.ts). */
 export interface ViewConfig {
@@ -78,7 +79,7 @@ export async function saveView(userId: string, input: {
 }): Promise<string> {
   const out = await command<{ id: string }>('view_pref.save', input);
   await reloadViewPrefs(userId);
-  if (out.status !== 'done') throw new Error('La vista no se guardó: revisa tu conexión.');
+  if (out.status !== 'done') throw new Error(t('La vista no se guardó: revisa tu conexión.'));
   return out.result.id;
 }
 

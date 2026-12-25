@@ -5,6 +5,7 @@ import { ApiError, auth } from '../lib/api';
 import { useSession } from '../lib/session';
 import { t } from '../lib/i18n';
 import { Notice } from '../components/ui';
+import { SelectorIdioma } from '../components/SelectorIdioma';
 import { Brand } from '../components/Icon';
 
 export function Login() {
@@ -38,7 +39,7 @@ export function Login() {
       await reload();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'mfa_required') setMfa(true);
-      else setError(err instanceof ApiError ? err.message : 'No se pudo conectar con el servidor.');
+      else setError(err instanceof ApiError ? err.message : t('No se pudo conectar con el servidor.'));
     } finally {
       setBusy(false);
     }
@@ -46,35 +47,37 @@ export function Login() {
 
   return (
     <main className="login">
-      <section className="hero" aria-label="Presentación">
-        <Brand name={document.title || t('appName')} />
+      <section className="hero" aria-label={t('Presentación')}>
+        <Brand name={document.title || 'almacen-abierto'} />
         <div>
-          <h1>Tu almacén en orden, desde cualquier dispositivo.</h1>
+          <h1>{t('Tu almacén en orden, desde cualquier dispositivo.')}</h1>
           <ul>
-            <li>Recibe, guarda, cuenta, surte y embarca desde el celular, la tableta o la terminal RF.</li>
-            <li>Cada movimiento queda trazado y nadie puede borrar tu almacén.</li>
-            <li>Sigue trabajando sin señal: lo pendiente se envía al reconectar, sin duplicados.</li>
+            <li>{t('Recibe, guarda, cuenta, surte y embarca desde el celular, la tableta o la terminal RF.')}</li>
+            <li>{t('Cada movimiento queda trazado y nadie puede borrar tu almacén.')}</li>
+            <li>{t('Sigue trabajando sin señal: lo pendiente se envía al reconectar, sin duplicados.')}</li>
           </ul>
         </div>
-        <p className="small" style={{ opacity: .75 }}>WMS libre · Apache-2.0</p>
+        <p className="small" style={{ opacity: .75 }}>{t('WMS libre · Apache-2.0')}</p>
       </section>
       <section className="panel">
       <form className="card" onSubmit={submit}>
-        <h2>{needsSetup ? 'Instalación nueva' : 'Inicia sesión'}</h2>
+        <h2>{needsSetup ? t('Instalación nueva') : t('Inicia sesión')}</h2>
         {needsSetup && (
           <>
-            <Notice kind="warn">Instalación nueva: crea tu organización. El token de instalación está en la variable SETUP_TOKEN del servidor.</Notice>
-            {field('setupToken', 'Token de instalación', 'password')}
-            {field('orgCode', 'Código de la organización (ej. ACME)')}
-            {field('orgName', 'Nombre de la organización')}
-            {field('adminName', 'Tu nombre')}
+            <Notice kind="warn">{t('Instalación nueva: crea tu organización. El token de instalación está en la variable SETUP_TOKEN del servidor.')}</Notice>
+            {field('setupToken', t('Token de instalación'), 'password')}
+            {field('orgCode', t('Código de la organización (ej. ACME)'))}
+            {field('orgName', t('Nombre de la organización'))}
+            {field('adminName', t('Tu nombre'))}
           </>
         )}
-        {field('username', t('username'))}
-        {field('password', needsSetup ? 'Contraseña (mínimo 10 caracteres)' : t('password'), 'password')}
-        {mfa && field('totp', t('totp'))}
+        {field('username', t('Usuario'))}
+        {field('password', needsSetup ? t('Contraseña (mínimo 10 caracteres)') : t('Contraseña'), 'password')}
+        {mfa && field('totp', t('Código de 6 dígitos'))}
         {error && <Notice kind="err">{error}</Notice>}
-        <button type="submit" disabled={busy} style={{ width: '100%', marginTop: 14 }}>{needsSetup ? 'Crear y entrar' : t('login')}</button>
+        <button type="submit" disabled={busy} style={{ width: '100%', marginTop: 14 }}>{needsSetup ? t('Crear y entrar') : t('Entrar')}</button>
+        <label htmlFor="idioma-entrada" className="small">{t('Idioma')}</label>
+        <SelectorIdioma id="idioma-entrada" />
       </form>
       </section>
     </main>

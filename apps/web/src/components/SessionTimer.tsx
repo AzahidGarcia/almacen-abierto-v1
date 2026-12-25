@@ -13,12 +13,13 @@ import { auth, sendRaw } from '../lib/api';
 import { useA11y } from '../lib/a11y';
 import { announce } from '../lib/announce';
 import { useSession } from '../lib/session';
+import { hora, t } from '../lib/i18n';
 
 interface SessionInfo { expiresAt: string; warningMinutes: number; canExtend: boolean; serverTime: string }
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
-  return s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`;
+  return s >= 60 ? t('{s} min', { s: Math.ceil(s / 60) }) : `${s} s`;
 };
 
 export function SessionTimer() {
@@ -62,11 +63,11 @@ export function SessionTimer() {
       setInfo((i) => (i ? { ...i, expiresAt: out.expiresAt } : i));
       warned.current = false;
       lastMinute.current = false;
-      announce(`Sesión extendida hasta las ${new Date(out.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`);
+      announce(t('Sesión extendida hasta las {expiresAt}.', { expiresAt: hora(out.expiresAt, { hour: '2-digit', minute: '2-digit' }) }));
       void load();
     } catch {
-      setError('No se pudo extender (¿sin red?). Intenta de nuevo.');
-      announce('No se pudo extender la sesión. Intenta de nuevo.', 'assertive');
+      setError(t('No se pudo extender (¿sin red?). Intenta de nuevo.'));
+      announce(t('No se pudo extender la sesión. Intenta de nuevo.'), 'assertive');
     }
   }, [load]);
 
@@ -75,14 +76,14 @@ export function SessionTimer() {
     if (!show) return;
     if (!warned.current) {
       warned.current = true;
-      announce(`Tu sesión termina en ${fmt(remaining)}. ${info?.canExtend ? 'Presiona Seguir conectado o Alt+X.' : 'Guarda tu trabajo y vuelve a entrar.'}`, 'assertive');
+      announce(`${t('Tu sesión termina en {remaining}.', { remaining: fmt(remaining) })} ${info?.canExtend ? t('Presiona Seguir conectado o Alt+X.') : t('Guarda tu trabajo y vuelve a entrar.')}`, 'assertive');
       // El foco va al botón solo si la persona no está escribiendo o escaneando.
       const el = document.activeElement;
       const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
       if (!typing) btn.current?.focus();
     } else if (remaining <= 60_000 && !lastMinute.current) {
       lastMinute.current = true;
-      announce('Queda un minuto de sesión.', 'assertive');
+      announce(t('Queda un minuto de sesión.'), 'assertive');
     }
   }, [show, remaining, info?.canExtend]);
 
@@ -90,7 +91,7 @@ export function SessionTimer() {
   useEffect(() => {
     if (info && remaining <= 0 && !expired.current) {
       expired.current = true;
-      announce('La sesión terminó. Vuelve a entrar.', 'assertive');
+      announce(t('La sesión terminó. Vuelve a entrar.'), 'assertive');
       void reload();
     }
   }, [info, remaining, reload]);
@@ -111,15 +112,15 @@ export function SessionTimer() {
   if (!show) return null;
   return (
     <div className="session-dialog" role="alertdialog" aria-labelledby="sesion-titulo" aria-describedby="sesion-texto">
-      <h2 id="sesion-titulo">Tu sesión está por terminar</h2>
+      <h2 id="sesion-titulo">{t('Tu sesión está por terminar')}</h2>
       <p id="sesion-texto">
-        Quedan {fmt(remaining)}.{' '}
-        {info?.canExtend ? 'Para seguir trabajando, extiéndela (o presiona Alt+X).' : 'Llegó al límite de días: guarda tu trabajo y vuelve a entrar.'}
+        {t('Quedan {remaining}.', { remaining: fmt(remaining) })}{' '}
+        {info?.canExtend ? t('Para seguir trabajando, extiéndela (o presiona Alt+X).') : t('Llegó al límite de días: guarda tu trabajo y vuelve a entrar.')}
       </p>
       {error && <p className="contrast bad">{error}</p>}
       <div className="row">
-        {info?.canExtend && <button ref={btn} type="button" onClick={() => void extend()} aria-keyshortcuts="Alt+X">Seguir conectado</button>}
-        <button type="button" className="secondary" onClick={async () => { await auth.logout().catch(() => undefined); await reload(); }}>Salir ahora</button>
+        {info?.canExtend && <button ref={btn} type="button" onClick={() => void extend()} aria-keyshortcuts="Alt+X">{t('Seguir conectado')}</button>}
+        <button type="button" className="secondary" onClick={async () => { await auth.logout().catch(() => undefined); await reload(); }}>{t('Salir ahora')}</button>
       </div>
     </div>
   );

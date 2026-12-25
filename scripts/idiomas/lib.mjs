@@ -53,8 +53,8 @@ export const lineaDe = (sf, nodo) => sf.getLineAndCharacterOfPosition(nodo.getSt
 export const llave = (texto, contexto) => (contexto ? `${texto}||${contexto}` : texto);
 export const llavePlural = (uno, muchos) => `${uno}|${muchos}`;
 
-const FUNCIONES = new Set(['t', 'tn', 'm']);
-/** Nombre de la función traductora que se llama: t(...), tn(...), m(...), this.t(...), ctx.t(...). */
+const FUNCIONES = new Set(['t', 'tn', 'm', 'marcas']);
+/** Nombre de la función traductora que se llama: t(...), tn(...), m(...), marcas([...]), this.t(...), ctx.t(...). */
 export function traductora(nodo) {
   if (!ts.isCallExpression(nodo)) return null;
   const f = nodo.expression;
@@ -124,13 +124,15 @@ export function extraer(paquete) {
         if (f === 'tn') {
           const uno = literales(b), muchos = literales(c);
           if (uno.length === 1 && muchos.length === 1) anota(llavePlural(uno[0], muchos[0]), true);
-          else if (n.arguments.length >= 3) mal('tn() necesita los dos textos escritos ahí mismo.');
+          else if (n.arguments.length >= 3 && !/\/i18n(-nucleo)?\.ts$/.test(rel)) mal('tn() necesita los dos textos escritos ahí mismo.');
+        } else if (f === 'marcas') {
+          if (a && ts.isArrayLiteralExpression(a)) a.elements.forEach((x) => literales(x).forEach((y) => anota(llave(y, literales(b)[0]))));
         } else {
           const ctx = literales(f === 'm' ? b : c)[0];
           for (const x of literales(a)) anota(llave(x, ctx));
           if (armado(a)) mal(`${f}() con un texto armado (\${} o +): usa la frase completa con {variables}.`);
         }
-        if (f !== 'm' && literales(f === 'tn' ? b : a).length && !dentroDeFuncion(n)) {
+        if (f !== 'm' && f !== 'marcas' && literales(f === 'tn' ? b : a).length && !dentroDeFuncion(n)) {
           mal(`${f}() al cargar el archivo: se traduciría una sola vez. Marca el texto con m() y traduce al pintar.`);
         }
       }
@@ -161,6 +163,7 @@ const ATRIBUTOS_TECNICOS = new Set([
   'stroke', 'viewBox', 'autoComplete', 'autoCapitalize', 'inputMode', 'accept', 'method', 'value', 'testid', 'viewKey', 'entity', 'preserveAspectRatio',
   'strokeLinecap', 'strokeLinejoin', 'transform', 'points', 'enterKeyHint', 'crossOrigin', 'lang', 'pattern', 'aria-live', 'aria-controls', 'aria-describedby',
   'aria-labelledby', 'aria-haspopup', 'aria-current', 'command', 'mode', 'tone', 'columns',
+  'path', 'step', 'unit', 'sandbox', 'focusable', 'aria-hidden', 'aria-atomic', 'aria-keyshortcuts',
 ]);
 /** Etiquetas cuyo contenido es código, no lenguaje. */
 const ETIQUETAS_CODIGO = new Set(['code', 'pre', 'kbd', 'samp', 'style', 'script']);
@@ -172,6 +175,7 @@ export function pareceTexto(s) {
   if (!LETRAS.test(x)) return false;
   if (/^(https?:|\/|\.\/|#|--|@|\[|\.[a-z])/.test(x)) return false; // rutas, selectores, colores
   if (/^[Mm]-?\d[\d\s.,a-zA-Z-]*$/.test(x) || /(sans-serif|serif|monospace)$/.test(x) || /^\((prefers|max|min)-/.test(x) || /^\w+:$/.test(x)) return false; // dibujos SVG, letras, media queries
+  if (/^[\p{L}\d]+(_[\p{L}\d]+)+$/u.test(x)) return false; // nombres de datos: sin_señal
   if (/[áéíóúñü¿¡…]/i.test(x)) return true;
   if (/^[\w.-]+([,;/|][\w.*-]+)*$/.test(x)) return /^[A-Z][a-z]{2,}$/.test(x); // una sola palabra: solo si va con mayúscula
   if (/^(select|from|where|on|and) /i.test(x)) return false;
@@ -201,6 +205,7 @@ export function visibles(sf) {
   const ver = (n) => {
     if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n) || ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n)) return;
     const f = traductora(n);
+    if (f === 'marcas') return;
     if (f) {
       // Los textos del traductor ya están cubiertos; las variables sí se revisan.
       n.arguments.forEach((a) => { if (!literales(a).length) ver(a); });
@@ -208,7 +213,12 @@ export function visibles(sf) {
     }
     if (ts.isCallExpression(n)) {
       const quien = n.expression.getText(sf);
-      if (/^(console\.|import$|expect$|describe$|it$)/.test(quien) || /\.(getItem|setItem|querySelector|querySelectorAll|getElementById|addEventListener|removeEventListener|setAttribute|getAttribute)$/.test(quien)) return;
+      if (/^(console\.|import$)/.test(quien)) return;
+      // De estas llamadas solo se saltan los textos (nombres de eventos, selectores), no las funciones que reciben.
+      if (/\.(getItem|setItem|querySelector|querySelectorAll|getElementById|addEventListener|removeEventListener|setAttribute|getAttribute)$/.test(quien)) {
+        n.arguments.forEach((a) => { if (!ts.isStringLiteralLike(a) && !ts.isTemplateExpression(a)) ver(a); });
+        return;
+      }
     }
     if (ts.isJsxElement(n) && ETIQUETAS_CODIGO.has(n.openingElement.tagName.getText(sf))) {
       ver(n.openingElement);

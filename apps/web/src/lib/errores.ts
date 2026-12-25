@@ -9,6 +9,8 @@
 // Lo que no es una falla no se manda: sin red (normal en un almacén), un
 // rechazo de negocio (sin saldo, sin permiso) o avisos conocidos del navegador.
 
+import { t } from './i18n';
+
 const sent = new Map<string, number>();
 let windowStart = Date.now();
 let inWindow = 0;
@@ -37,8 +39,8 @@ export function reportClientError(e: { kind?: string; message: string; stack?: s
       headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1' },
       body: JSON.stringify({
         source: route.startsWith('/rf') ? 'pistola' : 'web',
-        kind: (e.kind ?? 'Error').slice(0, 80),
-        message: clean(e.message || 'Error sin mensaje', 1000),
+        kind: (e.kind ?? t('Error')).slice(0, 80),
+        message: clean(e.message || t('Error sin mensaje'), 1000),
         stack: e.stack ? clean(e.stack, 4000) : undefined,
         route,
         traceId: e.traceId,
@@ -67,7 +69,7 @@ export function installErrorReporting(): void {
     const err = ev.error as Error | undefined;
     const message = err?.message ?? ev.message ?? '';
     if (!worthReporting(err, message)) return;
-    reportClientError({ kind: err?.name ?? 'Error', message, stack: err?.stack });
+    reportClientError({ kind: err?.name ?? t('Error'), message, stack: err?.stack });
   });
   window.addEventListener('unhandledrejection', (ev) => {
     const err = ev.reason as Error | undefined;

@@ -1,0 +1,97 @@
+// Mensajes del revisor de paquetes de tema en el idioma elegido.
+//
+// lib/themePackage.ts debe ser copia exacta de apps/server/src/core/theme-package.ts
+// (lo revisa apps/server/test/temas.test.ts), así que no llama al traductor. Aquí
+// están las plantillas de sus mensajes: si agregas uno allá, súmalo también aquí
+// (la prueba textosTema.test.ts avisa si falta).
+import { m, t } from './i18n';
+import { traduceArmado } from './i18n-nucleo';
+
+/** Frases que van dentro de otro mensaje ("Contraste insuficiente en {que}"). */
+export const PARTES_TEMA = [
+  m('es el alto mínimo de botones y campos'),
+  m('es el tamaño mínimo táctil (44 px)'),
+  m('es el tamaño de los botones de la pistola'),
+  m('es el alto del campo de captura de la pistola'),
+  m('es el tamaño mínimo de casillas (WCAG 2.5.8)'),
+  m('es el anillo de foco (WCAG 2.4.7)'),
+  m('es el grosor del anillo de foco (WCAG 2.4.7)'),
+  m('es el tamaño de letra que eligió cada persona'),
+  m('usa "tema.fontScale" (de 0.85 a 1.6)'),
+  m('usa "tema.radius" (de 0 a 24)'),
+  m('usa "tema.density"'),
+  m('usa "tema.primary" para que se mida el contraste'),
+  m('usa "tema.accent" para que se mida el contraste'),
+  m('usa "tema.background" para que se mida el contraste'),
+  m('usa "tema.surface" para que se mida el contraste'),
+  m('usa "tema.text" para que se mida el contraste'),
+  m('usa "tema.nav" para que se mida el contraste'),
+  m('se calcula solo para que se lea sobre el color principal'),
+  m('se calcula solo para que se lea sobre el acento'),
+  m('se calcula solo para que se lea sobre el menú'),
+  m('se calcula solo para que se lea (4.5:1)'),
+  m('se calcula solo a partir del texto y el fondo'),
+  m('se calcula solo a partir del color principal'),
+  m('se calcula solo a partir del acento'),
+  m('no se permite @import (el tema no puede cargar archivos de otros sitios)'),
+  m('no se permite url(...): el tema no puede pedir imágenes ni letras a otros sitios; el logo se sube en Apariencia'),
+  m('no se permite código dentro del CSS'),
+  m('no se permite el signo < (nada de etiquetas HTML)'),
+  m('no se permiten secuencias de escape con \\ (esconden lo que realmente dice el CSS)'),
+  m('no se permiten @font-face, @namespace, @charset, @layer ni @property'),
+  m('(sin selector)'),
+  m('el texto sobre el fondo'),
+  m('el texto sobre las tarjetas'),
+  m('el texto de los botones'),
+  m('el texto sobre el acento'),
+  m('el texto del menú'),
+  m('los enlaces sobre el fondo'),
+  m('los enlaces sobre las tarjetas'),
+  m('los avisos "{estado}"'),
+  m('el color "{estado}" sobre las tarjetas'),
+  m('el botón de peligro'),
+];
+
+/** Mensajes completos. El último es el más general: debe quedarse al final. */
+export const MENSAJES_TEMA = [
+  m('El CSS mide más de 20 000 caracteres; un tema no necesita tanto (usa las variables).'),
+  m('CSS: las llaves { } no están balanceadas.'),
+  m('CSS: «{donde}» cambia {prop}, que no se puede cambiar: {motivo}.'),
+  m('CSS: «{donde}» oculta avisos, alertas, estado o foco («{regla}»). Eso nunca se oculta.'),
+  m('CSS: «{donde}» oculta algo («{regla}»). Un tema cambia cómo se ve, no qué se muestra: revisa que no quites algo que un flujo necesita.'),
+  m('CSS: «{donde}» quita el anillo de foco («{regla}»). Quien usa teclado o pistola no sabría dónde está (WCAG 2.4.7).'),
+  m('CSS: «{donde}» cambia el tamaño de algo que se toca («{regla}»). Los tamaños mínimos (44 × 44 px en la pistola, WCAG 2.5.8) no se cambian desde un tema; usa "tema.fontScale" o "tema.density".'),
+  m('CSS: «{donde}» cambia la letra base. Eso rompe el tamaño de letra que elige cada persona; usa "tema.fontScale".'),
+  m('CSS: «{donde}» desactiva los clics («{regla}»). Un tema no puede impedir usar un botón o un campo.'),
+  m('CSS: en «{donde}» el texto {color} sobre {fondo} tiene contraste {razon}:1; se necesita al menos 4.5:1 (WCAG 1.4.3).'),
+  m('CSS: hay colores escritos a mano. No se pueden medir todos aquí; mejor usa las variables (var(--primary), var(--text)...) o corre la prueba de accesibilidad.'),
+  m('CSS: usa !important. Puede ganarle a ajustes de accesibilidad de cada persona; úsalo solo si de verdad hace falta.'),
+  m('Contraste insuficiente en {que}: {razon}:1 ({frente} sobre {fondo}); se necesita al menos 4.5:1 (WCAG 1.4.3).'),
+  m('El acento sobre las tarjetas tiene {razon}:1; para bordes y barras se recomienda 3:1 (WCAG 1.4.11).'),
+  m('El paquete debe ser un objeto JSON: { "formato": 1, "nombre": "..." }.'),
+  m('Campo desconocido «{k}». Los campos son: {conocidas}.'),
+  m('"formato" debe ser {formato}.'),
+  m('"nombre" es obligatorio y mide hasta 60 letras.'),
+  m('"descripcion" es texto de hasta 300 letras.'),
+  m('Aquí no va "tema": los colores y la letra se guardan con el ajuste ui.theme (el editor de Apariencia los revisa). Este ajuste solo lleva variables y css.'),
+  m('"tema" debe ser un objeto.'),
+  m('tema.{k} debe ser un color #rrggbb (por ejemplo #1f3a4d).'),
+  m('tema.brandName es texto de hasta 40 letras.'),
+  m('tema.font debe ser una de: {lista}. Para otra letra usa la variable --font.'),
+  m('tema.radius es un entero de 0 a 24.'),
+  m('tema.density es "comfortable" o "compact".'),
+  m('tema.fontScale es un número de 0.85 a 1.6 (la letra nunca queda más chica que eso).'),
+  m('tema.{k} no existe. Opciones: primary, accent, background, surface, text, nav, brandName, font, radius, density, fontScale.'),
+  m('"variables" debe ser un objeto { "--nombre": "valor" }.'),
+  m('La variable {k} no se puede cambiar: {motivo}.'),
+  m('La variable {k} no existe o no se puede cambiar. Las libres son: {lista}.'),
+  m('{k}: el valor debe ser texto de hasta 300 letras.'),
+  m('{k}: usa un color #rrggbb para poder medir su contraste.'),
+  m('{k}: una lista de letras, por ejemplo "Georgia, \'Times New Roman\', serif".'),
+  m('{k}: una sombra CSS sencilla, por ejemplo "0 2px 6px rgba(0,0,0,.2)" o "none".'),
+  m('{k}: un grosor de 400 a 900.'),
+  m('"css" debe ser texto.'),
+  m('CSS: {motivo}.'),
+];
+
+export const traduceTema = (mensaje: string) => traduceArmado((x, vars, ctx) => (vars ? t(x, vars, ctx) : traduceArmado(t, x, PARTES_TEMA)), mensaje, MENSAJES_TEMA);

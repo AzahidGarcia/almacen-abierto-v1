@@ -3,6 +3,8 @@
 // puras para poder probarlas sin pantalla (flowDraft.test.ts). La validación
 // de verdad la hace el servidor (flow.validate); aquí solo se arma.
 
+import { t } from './i18n';
+
 export type StepInput = 'scan' | 'number' | 'text' | 'date' | 'choice';
 
 export interface DesignStep {
@@ -97,18 +99,18 @@ export function newStepFor(field: CatalogField | undefined, name: string): Desig
 /** Condiciones que se pueden elegir en el editor de un paso (las mismas que entiende el motor de la pistola). */
 export function conditionChoices(steps: DesignStep[], index: number, hasTask: boolean): { value: string; label: string }[] {
   const out = [
-    { value: '', label: 'Siempre' },
-    { value: 'item.lot', label: 'Si el artículo maneja lote' },
-    { value: 'item.expiry', label: 'Si el artículo maneja caducidad' },
-    { value: 'item.serial', label: 'Si el artículo maneja serie' },
-    { value: 'item.catchWeight', label: 'Si el artículo es de peso variable' },
-    { value: 'item.temperature', label: 'Si el artículo pide temperatura' },
+    { value: '', label: t('Siempre') },
+    { value: 'item.lot', label: t('Si el artículo maneja lote') },
+    { value: 'item.expiry', label: t('Si el artículo maneja caducidad') },
+    { value: 'item.serial', label: t('Si el artículo maneja serie') },
+    { value: 'item.catchWeight', label: t('Si el artículo es de peso variable') },
+    { value: 'item.temperature', label: t('Si el artículo pide temperatura') },
   ];
-  if (hasTask) out.push({ value: 'task.lot_code', label: 'Si la tarea trae lote' }, { value: 'task.catch_weight', label: 'Si la tarea es de peso variable' });
+  if (hasTask) out.push({ value: 'task.lot_code', label: t('Si la tarea trae lote') }, { value: 'task.catch_weight', label: t('Si la tarea es de peso variable') });
   for (const s of steps.slice(0, index)) {
-    out.push({ value: s.field, label: `Si se capturó "${s.label}"` }, { value: `!${s.field}`, label: `Si "${s.label}" quedó vacío` });
-    if (s.input === 'number') out.push({ value: `${s.field}>0`, label: `Si "${s.label}" es mayor que cero` });
-    if (s.expect) out.push({ value: `changed:${s.field}`, label: `Si "${s.label}" no es lo que pedía la tarea` });
+    out.push({ value: s.field, label: t('Si se capturó "{label}"', { label: s.label }) }, { value: `!${s.field}`, label: t('Si "{label}" quedó vacío', { label: s.label }) });
+    if (s.input === 'number') out.push({ value: `${s.field}>0`, label: t('Si "{label}" es mayor que cero', { label: s.label }) });
+    if (s.expect) out.push({ value: t('changed:{field}', { field: s.field }), label: t('Si "{label}" no es lo que pedía la tarea', { label: s.label }) });
   }
   return out;
 }

@@ -11,7 +11,7 @@ import { ApiError, command, query, type CommandResult } from '../lib/api';
 import { cachedQuery, listConflicts, onQueueChange, queuedTaskIds, type QueuedCommand } from '../lib/offline';
 import { feedback } from '../lib/scanner';
 import { useSession } from '../lib/session';
-import { t } from '../lib/i18n';
+import { hora, m, t, tn } from '../lib/i18n';
 import { Notice, TraceCode, describeResult } from '../components/ui';
 import { ScanField } from './ScanField';
 import { VoiceAssist } from './VoiceAssist';
@@ -21,6 +21,8 @@ import {
   CHOICE_LABEL, buildCommandInput, checkValue, countLine, doneMessage, gs1Values, isVisible, needsItemInfo, nextIndex, parseGs1, speedFor, suggested,
   type EngineStep, type ItemInfo, type LineState, type SpeedSetting,
 } from './engine';
+import { pasosTraducidos, traduceRevision } from './textos-motor';
+import { Trans } from '../components/Trans';
 
 export type RfStep = EngineStep;
 export interface RfFlow {
@@ -36,8 +38,8 @@ type Task = Record<string, string | number | null> & { id: string };
 
 /** Flujos con paso previo que se cierran al terminar (recibo de proveedor, recepción de devolución). */
 const CLOSE_SETUP: Record<string, { command: string; field: string; label: string }> = {
-  receive: { command: 'receipt.close', field: 'receiptId', label: 'Cerrar recibo' },
-  return_receive: { command: 'rma.receive_close', field: 'returnReceiptId', label: 'Cerrar recepción' },
+  receive: { command: 'receipt.close', field: 'receiptId', label: m('Cerrar recibo') },
+  return_receive: { command: 'rma.receive_close', field: 'returnReceiptId', label: m('Cerrar recepción') },
 };
 
 export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit: () => void; speedSetting?: SpeedSetting | null }) {
@@ -70,7 +72,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
   const [countInfo, setCountInfo] = useState<{ reason: string | null; attempt: number; expected: { sku: string; lot_code: string | null; qty: number }[] | null } | null>(null);
 
   const inSetup = !!flow.setup && !setupId;
-  const allSteps = inSetup ? flow.setup!.steps : flow.steps;
+  const allSteps = useMemo(() => pasosTraducidos(t, inSetup ? flow.setup!.steps : flow.steps, CHOICE_LABEL), [inSetup, flow]);
   const lineState = useCallback((vals: Record<string, string>, it: ItemInfo | null, ext: boolean): LineState => (
     { values: vals, task, item: it, extras: ext, speed }
   ), [task, speed]);
@@ -266,7 +268,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
       }
     }
     // Validación extra del paso (la pone el Diseñador de flujos): avisa antes de seguir.
-    const notValid = checkValue(step, raw);
+    const notValid = traduceRevision(t, checkValue(step, raw), step);
     if (notValid) {
       feedback(false);
       setResult(new ApiError('validation', notValid, 400));
@@ -279,7 +281,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
     if (step.confirmTwice && pendingConfirm !== raw) {
       feedback(false);
       setPendingConfirm(null);
-      setResult(new ApiError('confirm', 'Las dos capturas no coinciden. Vuelve a capturar.', 400));
+      setResult(new ApiError('confirm', t('Las dos capturas no coinciden. Vuelve a capturar.'), 400));
       return;
     }
     setPendingConfirm(null);
@@ -350,9 +352,9 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
     if (!doneText || !result || result instanceof Error) return null;
     if (result.status === 'done') {
       const warnings = (result.result as { ruleWarnings?: string[] } | null)?.ruleWarnings;
-      return { kind: warnings?.length ? 'warn' : 'ok', text: `${doneText}${warnings?.length ? ` Avisos: ${warnings.join(' · ')}` : ''}` };
+      return { kind: warnings?.length ? 'warn' : 'ok', text: `${doneText}${warnings?.length ? ` ${t('Avisos: {warnings}', { warnings: warnings.join(' · ') })}` : ''}` };
     }
-    if (result.status === 'queued') return { kind: 'warn', text: `${t('offlineSaved')} ${doneText}` };
+    if (result.status === 'queued') return { kind: 'warn', text: `${t('Sin señal: quedó guardado y se enviará solo al volver la red.')} ${doneText}` };
     return null;
   })();
 
@@ -368,7 +370,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
     <div className="rf">
       <div className="rf-head">
         <h1><Icon name={FLOW_ICON[flow.id] ?? 'scan'} size={26} /> {flow.title}</h1>
-        <button className="secondary" onClick={task ? release : onExit}>{t('back')}</button>
+        <button className="secondary" onClick={task ? release : onExit}>{t('Atrás')}</button>
       </div>
       {/* Qué equipo está conectado a esta pistola (escáner USB o de anillo, báscula). */}
       <DeviceIndicator />
@@ -377,12 +379,12 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
         <div className="card">
           <h2 className="prompt">{ruleMissing.label}</h2>
           <ScanField type="scan" requireScan={false} initial="" onValue={(v) => answerRule(v)} key={`rule-${ruleMissing.field}`} label={ruleMissing.label} />
-          <button className="secondary" disabled={busy} onClick={() => setRuleAsk(null)}>{t('back')}</button>
+          <button className="secondary" disabled={busy} onClick={() => setRuleAsk(null)}>{t('Atrás')}</button>
         </div>
       )}
       {step && !needsTask && (
-        <div className="progress" role="progressbar" aria-label="Avance" aria-valuemin={1} aria-valuemax={Math.max(1, shown.length)}
-          aria-valuenow={position} aria-valuetext={`Paso ${position} de ${shown.length}`}>
+        <div className="progress" role="progressbar" aria-label={t('Avance')} aria-valuemin={1} aria-valuemax={Math.max(1, shown.length)}
+          aria-valuenow={position} aria-valuetext={t('Paso {position} de {n}', { position, n: shown.length })}>
           <span style={{ width: `${(position / Math.max(1, shown.length)) * 100}%` }} />
         </div>
       )}
@@ -395,31 +397,32 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
       </div>
       {offlineSince !== null && (
         <Notice kind="warn">
-          Sin red: trabajas con tus tareas guardadas a las {new Date(offlineSince).toLocaleTimeString()}. Lo que confirmes se manda solo al volver la señal.
+          {t('Sin red: trabajas con tus tareas guardadas a las {offlineSince}. Lo que confirmes se manda solo al volver la señal.', { offlineSince: hora(offlineSince) })}
         </Notice>
       )}
       {conflicts.length > 0 && (
         <div className="notice err" role="alert" data-testid="sync-conflicts" style={{ display: 'block' }}>
-          <strong>Conflicto al sincronizar.</strong> {conflicts.length === 1 ? 'Una confirmación no se aplicó' : `${conflicts.length} confirmaciones no se aplicaron`}:
-          otra persona ya tomó o terminó esa tarea. El inventario no se movió dos veces.
+          <strong>{t('Conflicto al sincronizar.')}</strong>{' '}
+          {tn(conflicts.length, 'Una confirmación no se aplicó: otra persona ya tomó o terminó esa tarea. El inventario no se movió dos veces.',
+            '{n} confirmaciones no se aplicaron: otra persona ya tomó o terminó esa tarea. El inventario no se movió dos veces.')}
           <ul>
             {conflicts.map((c) => {
               const inp = (c.input ?? {}) as Record<string, unknown>;
-              return <li key={c.key}>{c.name === 'task.claim' ? 'Tomar tarea' : 'Surtido'} {inp.sku ? `${String(inp.sku)} ` : ''}{inp.locationCode ? `en ${String(inp.locationCode)}` : ''}: {c.error}</li>;
+              return <li key={c.key}>{c.name === 'task.claim' ? t('Tomar tarea') : t('Surtido')} {inp.sku ? `${String(inp.sku)} ` : ''}{inp.locationCode ? t('en {locationCode}', { locationCode: String(inp.locationCode) }) : ''}: {c.error}</li>;
             })}
           </ul>
-          Revisa con tu supervisor y quítalos en <a href="/pendientes">Pendientes</a>.
+          <Trans t="Revisa con tu supervisor y quítalos en <1>Pendientes</1>." partes={[<a href="/pendientes" />]} />
         </div>
       )}
 
       {needsTask ? (
         <div>
           {tasks === null && <p className="muted">…</p>}
-          {tasks?.length === 0 && <p className="muted">{t('noTasks')}</p>}
+          {tasks?.length === 0 && <p className="muted">{t('No hay tareas pendientes.')}</p>}
           {tasks?.map((tk) => (
             <button key={tk.id} className="task-item" disabled={busy} onClick={() => take(tk)}>
               <strong>{tk.from_location ?? tk.to_location}</strong> → {tk.sku ?? ''} {tk.qty ? `× ${tk.qty}` : ''}
-              <div className="muted">{tk.description ?? ''} {tk.lot_code ? `· lote ${tk.lot_code}` : ''} {tk.to_location ? `· a ${tk.to_location}` : ''}</div>
+              <div className="muted">{tk.description ?? ''} {tk.lot_code ? `· ${t('lote {lot_code}', { lot_code: tk.lot_code })}` : ''} {tk.to_location ? `· ${t('a {to_location}', { to_location: tk.to_location })}` : ''}</div>
             </button>
           ))}
         </div>
@@ -429,47 +432,49 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
             <div className="card">
               <div>{task.sku} {task.description ?? ''}</div>
               <div className="muted">
-                {task.from_location ? `De ${task.from_location}` : ''} {task.to_location ? `a ${task.to_location}` : ''} {task.qty ? `· ${task.qty} pzas` : ''}
-                {task.lot_code ? ` · lote ${task.lot_code}` : ''}
-                {task.container_code ? ` · va en ${task.container_code}` : ''}
+                {task.from_location && task.to_location ? t('De {from_location} a {to_location}', { from_location: task.from_location, to_location: task.to_location })
+                  : task.from_location ? t('De {from_location}', { from_location: task.from_location })
+                    : task.to_location ? t('a {to_location}', { to_location: task.to_location }) : ''} {task.qty ? `· ${t('{qty} pzas', { qty: task.qty })}` : ''}
+                {task.lot_code ? ` · ${t('lote {lot_code}', { lot_code: task.lot_code })}` : ''}
+                {task.container_code ? ` · ${t('va en {container_code}', { container_code: task.container_code })}` : ''}
               </div>
             </div>
           )}
           {countInfo && (countInfo.reason || countInfo.attempt > 1 || countInfo.expected) && (
             <div className="card">
-              {countInfo.attempt > 1 && <div><strong>Reconteo</strong></div>}
+              {countInfo.attempt > 1 && <div><strong>{t('Reconteo')}</strong></div>}
               {countInfo.reason && <div className="muted">{countInfo.reason}</div>}
               {countInfo.expected?.map((e) => (
-                <div key={`${e.sku}-${e.lot_code ?? ''}`} className="muted">Sistema: {e.sku}{e.lot_code ? ` lote ${e.lot_code}` : ''} · {e.qty}</div>
+                <div key={`${e.sku}-${e.lot_code ?? ''}`} className="muted">{t('Sistema: {sku}', { sku: e.sku })}{e.lot_code ? ` ${t('lote {lot_code}', { lot_code: e.lot_code })}` : ''} · {e.qty}</div>
               ))}
             </div>
           )}
           {/* El paso actual es un encabezado: el lector de pantalla salta a él y las pruebas lo buscan por rol. */}
-          <h2 className="prompt">{pendingConfirm !== null ? `Confirma: ${step.label}` : step.label}</h2>
+          <h2 className="prompt">{pendingConfirm !== null ? t('Confirma: {label}', { label: step.label }) : step.label}</h2>
           {fromTask(step.expect) !== undefined && fromTask(step.expect) !== null && <div className="expect">{String(fromTask(step.expect))}</div>}
           {/* Voz (opcional, apagada por defecto): lee el paso y acepta "listo" o el dígito de control. */}
           <VoiceAssist
             key={`voz-${inSetup}-${idx}-${pendingConfirm !== null}-${task?.id ?? ''}`}
-            prompt={pendingConfirm !== null ? `Confirma: ${step.label}` : step.label}
+            prompt={pendingConfirm !== null ? t('Confirma: {label}', { label: step.label }) : step.label}
             expected={fromTask(step.expect) != null ? String(fromTask(step.expect)) : undefined}
             isLocation={/location/i.test(step.expect ?? '')}
             readyValue={String(suggestedFor(step) ?? '') || undefined}
             inputType={step.input}
-            options={step.input === 'choice' ? step.options?.map((o) => ({ value: o, label: step.optionLabels?.[o] ?? CHOICE_LABEL[o] ?? o })) : undefined}
+            options={step.input === 'choice' ? step.options?.map((o) => ({ value: o, label: step.optionLabels?.[o] ?? o })) : undefined}
             allowListen={!flow.requireScan}
             disabled={busy}
             onValue={(v) => void accept(v, false)}
           />
           {mismatch && (
             <p className="notice warn" role="alert">
-              Leíste {mismatch}, no coincide con lo esperado. Escanea otra vez o vuelve a leer {mismatch} para continuar de todos modos (el sistema lo validará).
+              {t('Leíste {mismatch}, no coincide con lo esperado. Escanea otra vez o vuelve a leer {mismatch} para continuar de todos modos (el sistema lo validará).', { mismatch })}
             </p>
           )}
           {step.input === 'choice' && step.options ? (
             // Opciones fijas: un botón por opción, sin teclear.
             <div className="actions">
               {step.options.map((o) => (
-                <button key={o} disabled={busy} onClick={() => accept(o)}>{step.optionLabels?.[o] ?? CHOICE_LABEL[o] ?? o}</button>
+                <button key={o} disabled={busy} onClick={() => accept(o)}>{step.optionLabels?.[o] ?? o}</button>
               ))}
             </div>
           ) : (
@@ -478,32 +483,32 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
             requireScan={flow.requireScan}
             initial={pendingConfirm !== null ? '' : String(suggestedFor(step) ?? '')}
             onValue={(v, scanned) => void accept(v, scanned)}
-            label={`${pendingConfirm !== null ? `Confirma: ${step.label}` : step.label}${fromTask(step.expect) != null ? ` ${String(fromTask(step.expect))}` : ''}`}
+            label={`${pendingConfirm !== null ? t('Confirma: {label}', { label: step.label }) : step.label}${fromTask(step.expect) != null ? ` ${String(fromTask(step.expect))}` : ''}`}
             key={`${inSetup}-${idx}-${pendingConfirm !== null}`}
           />
           )}
-          <div className="actions" role="group" aria-label="Acciones del paso">
-            <button className="secondary" disabled={!history.length} onClick={goBack}>{t('back')}</button>
-            <button className="secondary" disabled={!step.optional || busy} onClick={skip}>{t('skip')}</button>
+          <div className="actions" role="group" aria-label={t('Acciones del paso')}>
+            <button className="secondary" disabled={!history.length} onClick={goBack}>{t('Atrás')}</button>
+            <button className="secondary" disabled={!step.optional || busy} onClick={skip}>{t('Saltar')}</button>
           </div>
           {hasExtras && !extras && (
             // Datos de excepción (daño, unidad, cantidad parcial, notas) a un toque, sin estorbar el camino normal.
-            <button className="secondary" disabled={busy} onClick={() => setExtras(true)}>Más datos</button>
+            <button className="secondary" disabled={busy} onClick={() => setExtras(true)}>{t('Más datos')}</button>
           )}
           {task && flow.taskKind === 'pick' && (
             <button className="secondary" disabled={busy} onClick={async () => {
               // Faltante: se toma lo que hay, se libera el resto, se busca en otra ubicación y se pide conteo.
-              const found = window.prompt(`¿Cuántas piezas encontraste en ${task.from_location}?`, '0');
+              const found = window.prompt(t('¿Cuántas piezas encontraste en {from_location}?', { from_location: task.from_location }), '0');
               if (found === null || Number.isNaN(Number(found))) return;
               try {
                 setResult(await command('pick.short', { taskId: task.id, locationCode: task.from_location, sku: task.sku, foundQty: Number(found),
                   lotCode: task.lot_code ?? undefined, reason: 'Faltante reportado en piso' }));
-                setDoneText(`Faltante reportado en ${task.from_location}: encontraste ${Number(found)} de ${task.sku}. Se pidió conteo.`);
+                setDoneText(t('Faltante reportado en {from_location}: encontraste {found} de {sku}. Se pidió conteo.', { from_location: task.from_location, found: Number(found), sku: task.sku }));
                 await afterTask();
               } catch (e) {
                 setResult(e as Error);
               }
-            }}>Reportar faltante</button>
+            }}>{t('Reportar faltante')}</button>
           )}
           {task && flow.taskKind === 'putaway' && (
             <div className="actions">
@@ -512,44 +517,44 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
                 try {
                   const out = await command<{ newLocation: string | null }>('putaway.report_full', { taskId: task.id, reason: 'full' });
                   setResult(out);
-                  setDoneText(out.status === 'done' ? `Ubicación ${task.to_location} reportada llena.${out.result.newLocation ? ` Nueva sugerida: ${out.result.newLocation}.` : ''}` : null);
+                  setDoneText(out.status === 'done' ? `${t('Ubicación {to_location} reportada llena.', { to_location: task.to_location })}${out.result.newLocation ? ` ${t('Nueva sugerida: {newLocation}.', { newLocation: out.result.newLocation })}` : ''}` : null);
                   if (out.status === 'done') setTask({ ...task, to_location: out.result.newLocation });
                 } catch (e) {
                   setResult(e as Error);
                 }
-              }}>Ubicación llena</button>
+              }}>{t('Ubicación llena')}</button>
               <button className="secondary" disabled={busy} onClick={async () => {
                 // Dejar a medias: lo que falta queda libre para que otra persona lo termine.
-                const why = window.prompt('¿Por qué dejas el acomodo a medias?', 'Fin de turno');
+                const why = window.prompt(t('¿Por qué dejas el acomodo a medias?'), t('Fin de turno'));
                 if (!why) return;
                 try {
                   setResult(await command('putaway.pause', { taskId: task.id, reason: why }));
-                  setDoneText(`Acomodo de ${task.sku} dejado a medias: lo que falta quedó libre.`);
+                  setDoneText(t('Acomodo de {sku} dejado a medias: lo que falta quedó libre.', { sku: task.sku }));
                   setTask(null);
                   await loadTasks();
                 } catch (e) {
                   setResult(e as Error);
                 }
-              }}>Dejar a medias</button>
+              }}>{t('Dejar a medias')}</button>
             </div>
           )}
           {task && flow.taskKind === 'replenish' && (
             <button className="secondary" disabled={busy} onClick={async () => {
               // El origen no tiene lo esperado: se mueve lo que hay, se pide conteo del origen y se busca otro origen.
-              const found = window.prompt(`¿Cuántas piezas encontraste en ${task.from_location}?`, '0');
+              const found = window.prompt(t('¿Cuántas piezas encontraste en {from_location}?', { from_location: task.from_location }), '0');
               if (found === null || Number.isNaN(Number(found))) return;
               try {
                 setResult(await command('replenish.short', { taskId: task.id, foundQty: Number(found), reason: 'Origen sin saldo reportado en piso' }));
-                setDoneText(`Origen ${task.from_location} sin saldo: se movieron ${Number(found)} y se pidió conteo.`);
+                setDoneText(t('Origen {from_location} sin saldo: se movieron {found} y se pidió conteo.', { from_location: task.from_location, found: Number(found) }));
                 await afterTask();
               } catch (e) {
                 setResult(e as Error);
               }
-            }}>Origen sin saldo</button>
+            }}>{t('Origen sin saldo')}</button>
           )}
           {flow.linesField && !inSetup && (
             <button disabled={!lines.length || busy} onClick={() => void finish(values, lines)}>
-              Terminar conteo ({lines.length} líneas)
+              {t('Terminar conteo ({n} líneas)', { n: lines.length })}
             </button>
           )}
           {setupId && flow.repeat && (
@@ -559,7 +564,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
               if (close) {
                 try {
                   setResult(await command(close.command, { [close.field]: setupId }));
-                  setDoneText(`${close.label}: listo.`);
+                  setDoneText(t('{label}: listo.', { label: t(close.label) }));
                 } catch (e) {
                   setResult(e as Error);
                   setDoneText(null);
@@ -568,7 +573,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
               }
               setSetupId(null);
             }}>
-              {CLOSE_SETUP[flow.id]?.label ?? 'Empezar otro'}
+              {t(CLOSE_SETUP[flow.id]?.label ?? 'Empezar otro')}
             </button>
           )}
         </div>

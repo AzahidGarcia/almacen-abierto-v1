@@ -46,28 +46,26 @@ export function Customize() {
 
   return (
     <div>
-      <PageHead icon="palette" title={t('customize')}>Apariencia y pantallas RF sin programar. Todo se valida antes de guardar, así que ningún cambio rompe un flujo.</PageHead>
+      <PageHead icon="palette" title={t('Personalizar')}>{t('Apariencia y pantallas RF sin programar. Todo se valida antes de guardar, así que ningún cambio rompe un flujo.')}</PageHead>
       <div className="card">
-        <label htmlFor="lvl">Aplicar a</label>
+        <label htmlFor="lvl">{t('Aplicar a')}</label>
         <select id="lvl" value={level} onChange={(e) => setLevel(e.target.value as 'org' | 'warehouse')} style={{ maxWidth: 320 }}>
-          <option value="org">Toda la organización</option>
-          <option value="warehouse">Solo el almacén {warehouse}</option>
+          <option value="org">{t('Toda la organización')}</option>
+          <option value="warehouse">{t('Solo el almacén {warehouse}', { warehouse })}</option>
         </select>
       </div>
       <ResultNotice result={result} />
       <Appearance initial={theme} onSave={(th) => set('ui.theme', th)}
         packageActions={{ save: (p) => set('ui.theme_package', p), clear: () => set('ui.theme_package', null, false, 'setting.clear') }} />
       <div className="card">
-        <h2>Pantallas RF</h2>
+        <h2>{t('Pantallas RF')}</h2>
         <p className="muted">
-          Puedes reordenar pasos, cambiar textos, poner valores por defecto, ocultar pasos opcionales y obligar a escanear.
-          No puedes quitar un dato obligatorio ni agregar campos que el comando no conoce: así no se rompe el flujo.
-          Flujos: {flows.map((f) => `${f.id} (${f.steps.map((s) => s.field).join(', ')})`).join(' · ')}
+          {t('Puedes reordenar pasos, cambiar textos, poner valores por defecto, ocultar pasos opcionales y obligar a escanear. No puedes quitar un dato obligatorio ni agregar campos que el comando no conoce: así no se rompe el flujo. Flujos: {flows}', { flows: flows.map((f) => `${f.id} (${f.steps.map((s) => s.field).join(', ')})`).join(' · ') })}
         </p>
-        <textarea rows={14} value={variants} onChange={(e) => setVariants(e.target.value)} aria-label="Variantes en JSON" />
+        <textarea rows={14} value={variants} onChange={(e) => setVariants(e.target.value)} aria-label={t('Variantes en JSON')} />
         <div className="row" style={{ marginTop: 8 }}>
-          <button className="secondary" onClick={() => { try { void set('ui.rf_variants', JSON.parse(variants), true); } catch { setResult(new Error('JSON inválido')); } }}>Validar</button>
-          <button onClick={() => { try { void set('ui.rf_variants', JSON.parse(variants)); } catch { setResult(new Error('JSON inválido')); } }}>{t('save')}</button>
+          <button className="secondary" onClick={() => { try { void set('ui.rf_variants', JSON.parse(variants), true); } catch { setResult(new Error(t('JSON inválido'))); } }}>{t('Validar')}</button>
+          <button onClick={() => { try { void set('ui.rf_variants', JSON.parse(variants)); } catch { setResult(new Error(t('JSON inválido'))); } }}>{t('Guardar')}</button>
         </div>
       </div>
     </div>

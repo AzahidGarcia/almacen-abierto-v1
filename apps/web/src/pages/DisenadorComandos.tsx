@@ -10,6 +10,7 @@ import { command, query, type CommandResult } from '../lib/api';
 import { useSession } from '../lib/session';
 import { Notice, ResultNotice } from '../components/ui';
 import type { CatalogCommand, FlowCatalog, FlowProblem } from '../lib/flowDraft';
+import { t } from '../lib/i18n';
 
 type Source = 'fijo' | 'param' | 'paso';
 interface MacroInput { field: string; source: Source; value: string; paso: number; campo: string }
@@ -83,117 +84,116 @@ export function Macros() {
   return (
     <div>
       <div className="card">
-        <h2>Comandos compuestos (macros)</h2>
+        <h2>{t('Comandos compuestos (macros)')}</h2>
         <p className="muted small">
-          Encadena comandos que ya existen, en orden y en una sola operación: si un paso falla, no queda nada a medias.
-          No hay fórmulas ni código; para lógica nueva hace falta programar (ver el manual técnico).
+          {t('Encadena comandos que ya existen, en orden y en una sola operación: si un paso falla, no queda nada a medias. No hay fórmulas ni código; para lógica nueva hace falta programar (ver el manual técnico).')}
         </p>
         <div className="row">
-          <div><label htmlFor="mc-open">Abrir una macro</label>
+          <div><label htmlFor="mc-open">{t('Abrir una macro')}</label>
             <select id="mc-open" value={row ? draft.code : ''} onChange={(e) => { const r = rows.find((x) => x.code === e.target.value); setDraft(r ? fromDefinition(r.code, r.definicion) : emptyDraft()); setProblems(null); }}>
-              <option value="">Nueva…</option>
-              {rows.map((r) => <option key={r.code} value={r.code}>{r.code}{r.publicada ? ` (v${r.publicada} publicada)` : ' (borrador)'}</option>)}
+              <option value="">{t('Nueva…')}</option>
+              {rows.map((r) => <option key={r.code} value={r.code}>{r.code}{r.publicada ? ` ${t('(v{publicada} publicada)', { publicada: r.publicada })}` : ` ${t('(borrador)')}`}</option>)}
             </select></div>
-          <div><label htmlFor="mc-code">Código</label><input id="mc-code" value={draft.code} placeholder="recibir_y_acomodar" onChange={(e) => setDraft({ ...draft, code: e.target.value.toLowerCase() })} /></div>
-          <div><label htmlFor="mc-title">Nombre</label><input id="mc-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
+          <div><label htmlFor="mc-code">{t('Código')}</label><input id="mc-code" value={draft.code} placeholder={t('recibir_y_acomodar')} onChange={(e) => setDraft({ ...draft, code: e.target.value.toLowerCase() })} /></div>
+          <div><label htmlFor="mc-title">{t('Nombre')}</label><input id="mc-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></div>
         </div>
-        <div><label htmlFor="mc-desc">Para qué sirve</label><input id="mc-desc" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
+        <div><label htmlFor="mc-desc">{t('Para qué sirve')}</label><input id="mc-desc" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
       </div>
 
       <div className="card">
-        <h2>Datos que pide al correr</h2>
+        <h2>{t('Datos que pide al correr')}</h2>
         {draft.params.map((p, i) => (
           <div className="row" key={i}>
-            <div><label htmlFor={`mp-n${i}`}>Nombre</label><input id={`mp-n${i}`} value={p.name} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} /></div>
-            <div><label htmlFor={`mp-l${i}`}>Texto</label><input id={`mp-l${i}`} value={p.label} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} /></div>
-            <div><label htmlFor={`mp-t${i}`}>Tipo</label>
+            <div><label htmlFor={`mp-n${i}`}>{t('Nombre')}</label><input id={`mp-n${i}`} value={p.name} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} /></div>
+            <div><label htmlFor={`mp-l${i}`}>{t('Texto')}</label><input id={`mp-l${i}`} value={p.label} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} /></div>
+            <div><label htmlFor={`mp-t${i}`}>{t('Tipo')}</label>
               <select id={`mp-t${i}`} value={p.type} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, type: e.target.value as MacroParam['type'] } : x)) })}>
-                <option value="string">Texto</option><option value="number">Número</option><option value="boolean">Sí o no</option>
+                <option value="string">{t('Texto')}</option><option value="number">{t('Número')}</option><option value="boolean">{t('Sí o no')}</option>
               </select></div>
-            <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={`Quitar el dato ${p.label || i + 1}`} onClick={() => setDraft({ ...draft, params: draft.params.filter((_, k) => k !== i) })}>Quitar</button></div>
+            <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={t('Quitar el dato {label}', { label: p.label || i + 1 })} onClick={() => setDraft({ ...draft, params: draft.params.filter((_, k) => k !== i) })}>{t('Quitar')}</button></div>
           </div>
         ))}
-        <button className="secondary" onClick={() => setDraft({ ...draft, params: [...draft.params, { name: '', label: '', type: 'string', required: true }] })}>Agregar dato</button>
+        <button className="secondary" onClick={() => setDraft({ ...draft, params: [...draft.params, { name: '', label: '', type: 'string', required: true }] })}>{t('Agregar dato')}</button>
       </div>
 
-      <ol style={{ listStyle: 'none', padding: 0 }} aria-label="Pasos de la macro">
+      <ol style={{ listStyle: 'none', padding: 0 }} aria-label={t('Pasos de la macro')}>
         {draft.steps.map((s, i) => {
           const cmd = catalog.find((c) => c.name === s.command);
           const mine = (problems ?? []).filter((p) => p.indice === i);
           return (
             <li key={i} className="card" style={mine.some((p) => p.nivel === 'error') ? { borderColor: 'var(--err-line)' } : undefined}>
-              <h3>Paso {i + 1}</h3>
+              <h3>{t('Paso {i}', { i: i + 1 })}</h3>
               <div className="row">
-                <div><label htmlFor={`ms-c${i}`}>Comando</label>
+                <div><label htmlFor={`ms-c${i}`}>{t('Comando')}</label>
                   <select id={`ms-c${i}`} value={s.command} onChange={(e) => {
                     const c = catalog.find((x) => x.name === e.target.value);
                     setStep(i, { command: e.target.value, inputs: (c?.fields ?? []).filter((f) => f.required).map((f) => ({ field: f.name, source: 'fijo', value: '', paso: 1, campo: '' })) });
                   }}>
-                    <option value="">Elige…</option>
+                    <option value="">{t('Elige…')}</option>
                     {catalog.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                   </select></div>
-                <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={`Quitar el paso ${i + 1}`} onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, k) => k !== i) })}>Quitar paso</button></div>
+                <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={t('Quitar el paso {i}', { i: i + 1 })} onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_, k) => k !== i) })}>{t('Quitar paso')}</button></div>
               </div>
               {cmd && <p className="muted small">{cmd.description}</p>}
               {s.inputs.map((x, k) => {
                 const setX = (patch: Partial<MacroInput>) => setStep(i, { ...s, inputs: s.inputs.map((y, j) => (j === k ? { ...y, ...patch } : y)) });
                 return (
                   <div className="row" key={k}>
-                    <div><label htmlFor={`mi-f${i}-${k}`}>Campo</label>
+                    <div><label htmlFor={`mi-f${i}-${k}`}>{t('Campo')}</label>
                       <select id={`mi-f${i}-${k}`} value={x.field} onChange={(e) => setX({ field: e.target.value })}>
-                        <option value="">Elige…</option>
-                        {cmd?.fields.map((f) => <option key={f.name} value={f.name}>{f.name}{f.required ? ' (obligatorio)' : ''}</option>)}
+                        <option value="">{t('Elige…')}</option>
+                        {cmd?.fields.map((f) => <option key={f.name} value={f.name}>{f.name}{f.required ? ` ${t('(obligatorio)')}` : ''}</option>)}
                       </select></div>
-                    <div><label htmlFor={`mi-s${i}-${k}`}>De dónde sale</label>
+                    <div><label htmlFor={`mi-s${i}-${k}`}>{t('De dónde sale')}</label>
                       <select id={`mi-s${i}-${k}`} value={x.source} onChange={(e) => setX({ source: e.target.value as Source })}>
-                        <option value="fijo">Valor fijo</option><option value="param">Dato que se pide al correr</option>
-                        {i > 0 && <option value="paso">Lo que regresó un paso anterior</option>}
+                        <option value="fijo">{t('Valor fijo')}</option><option value="param">{t('Dato que se pide al correr')}</option>
+                        {i > 0 && <option value="paso">{t('Lo que regresó un paso anterior')}</option>}
                       </select></div>
-                    {x.source === 'fijo' && <div><label htmlFor={`mi-v${i}-${k}`}>Valor</label><input id={`mi-v${i}-${k}`} value={x.value} onChange={(e) => setX({ value: e.target.value })} /></div>}
-                    {x.source === 'param' && <div><label htmlFor={`mi-p${i}-${k}`}>Dato</label>
+                    {x.source === 'fijo' && <div><label htmlFor={`mi-v${i}-${k}`}>{t('Valor')}</label><input id={`mi-v${i}-${k}`} value={x.value} onChange={(e) => setX({ value: e.target.value })} /></div>}
+                    {x.source === 'param' && <div><label htmlFor={`mi-p${i}-${k}`}>{t('Dato')}</label>
                       <select id={`mi-p${i}-${k}`} value={x.value} onChange={(e) => setX({ value: e.target.value })}>
-                        <option value="">Elige…</option>{draft.params.map((p) => <option key={p.name} value={p.name}>{p.label || p.name}</option>)}
+                        <option value="">{t('Elige…')}</option>{draft.params.map((p) => <option key={p.name} value={p.name}>{p.label || p.name}</option>)}
                       </select></div>}
                     {x.source === 'paso' && <>
-                      <div><label htmlFor={`mi-n${i}-${k}`}>Paso</label><input id={`mi-n${i}-${k}`} type="number" min={1} max={i} value={x.paso} onChange={(e) => setX({ paso: Number(e.target.value) })} /></div>
-                      <div><label htmlFor={`mi-c${i}-${k}`}>Campo del resultado</label><input id={`mi-c${i}-${k}`} value={x.campo} placeholder="lpnCode" onChange={(e) => setX({ campo: e.target.value })} /></div>
+                      <div><label htmlFor={`mi-n${i}-${k}`}>{t('Paso')}</label><input id={`mi-n${i}-${k}`} type="number" min={1} max={i} value={x.paso} onChange={(e) => setX({ paso: Number(e.target.value) })} /></div>
+                      <div><label htmlFor={`mi-c${i}-${k}`}>{t('Campo del resultado')}</label><input id={`mi-c${i}-${k}`} value={x.campo} placeholder={t('lpnCode')} onChange={(e) => setX({ campo: e.target.value })} /></div>
                     </>}
-                    <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={`Quitar el campo ${x.field || k + 1}`} onClick={() => setStep(i, { ...s, inputs: s.inputs.filter((_, j) => j !== k) })}>Quitar</button></div>
+                    <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={t('Quitar el campo {field}', { field: x.field || k + 1 })} onClick={() => setStep(i, { ...s, inputs: s.inputs.filter((_, j) => j !== k) })}>{t('Quitar')}</button></div>
                   </div>
                 );
               })}
-              <button className="secondary" disabled={!cmd} onClick={() => setStep(i, { ...s, inputs: [...s.inputs, { field: '', source: 'fijo', value: '', paso: 1, campo: '' }] })}>Agregar campo</button>
-              {mine.length > 0 && <ul className="small">{mine.map((p, k) => <li key={k}>{p.nivel === 'error' ? 'Error' : 'Aviso'}: {p.mensaje}</li>)}</ul>}
+              <button className="secondary" disabled={!cmd} onClick={() => setStep(i, { ...s, inputs: [...s.inputs, { field: '', source: 'fijo', value: '', paso: 1, campo: '' }] })}>{t('Agregar campo')}</button>
+              {mine.length > 0 && <ul className="small">{mine.map((p, k) => <li key={k}>{p.nivel === 'error' ? t('Error') : t('Aviso')}: {p.mensaje}</li>)}</ul>}
             </li>
           );
         })}
       </ol>
-      <button className="secondary" disabled={draft.steps.length >= 10} onClick={() => setDraft({ ...draft, steps: [...draft.steps, { command: '', inputs: [] }] })}>Agregar paso</button>
+      <button className="secondary" disabled={draft.steps.length >= 10} onClick={() => setDraft({ ...draft, steps: [...draft.steps, { command: '', inputs: [] }] })}>{t('Agregar paso')}</button>
 
       <div className="card" style={{ marginTop: 12 }}>
-        <h2>Revisar, guardar y correr</h2>
+        <h2>{t('Revisar, guardar y correr')}</h2>
         <ResultNotice result={out} />
         {problems && (problems.length
           ? <ul>{problems.filter((p) => p.indice === undefined).map((p, i) => <li key={i}><span className={`badge ${p.nivel === 'error' ? 'err' : 'warn'}`}>{p.nivel}</span> {p.mensaje}</li>)}</ul>
-          : <Notice kind="ok">Sin problemas.</Notice>)}
-        {permisos.length > 0 && <p className="muted small">Quien la corra necesita: {permisos.join(', ')}.</p>}
+          : <Notice kind="ok">{t('Sin problemas.')}</Notice>)}
+        {permisos.length > 0 && <p className="muted small">{t('Quien la corra necesita: {permisos}.', { permisos: permisos.join(', ') })}</p>}
         <div className="row">
-          <button className="secondary" disabled={!can('macro.edit')} onClick={() => void exec('macro.validate', { code: draft.code, definicion: toDefinition(draft) })}>Revisar</button>
-          <button disabled={!can('macro.edit')} onClick={() => void exec('macro.save_draft', { code: draft.code, definicion: toDefinition(draft) })}>Guardar borrador</button>
+          <button className="secondary" disabled={!can('macro.edit')} onClick={() => void exec('macro.validate', { code: draft.code, definicion: toDefinition(draft) })}>{t('Revisar')}</button>
+          <button disabled={!can('macro.edit')} onClick={() => void exec('macro.save_draft', { code: draft.code, definicion: toDefinition(draft) })}>{t('Guardar borrador')}</button>
           <button disabled={!can('macro.publish') || !row?.borrador} onClick={() => void exec('macro.publish', { code: draft.code, version: row!.borrador, aceptoAvisos: true })}>
-            Publicar {row?.borrador ? `v${row.borrador}` : ''}
+            {t('Publicar {borrador}', { borrador: row?.borrador ? `v${row.borrador}` : '' })}
           </button>
         </div>
         {row?.publicada && (
           <>
-            <h3>Correr</h3>
+            <h3>{t('Correr')}</h3>
             <div className="grid">
               {draft.params.map((p) => <div key={p.name}><label htmlFor={`mr-${p.name}`}>{p.label || p.name}</label><input id={`mr-${p.name}`} value={params[p.name] ?? ''} onChange={(e) => setParams({ ...params, [p.name]: e.target.value })} /></div>)}
             </div>
             <div className="row">
-              <button className="secondary" disabled={!can('macro.run')} onClick={() => void exec('macro.run', { code: draft.code, warehouseCode: warehouse ?? undefined, params: typedParams() }, true)}>Ensayar (no guarda)</button>
-              <button disabled={!can('macro.run')} onClick={() => void exec('macro.run', { code: draft.code, warehouseCode: warehouse ?? undefined, params: typedParams() })}>Correr</button>
-              <button className="secondary" disabled={!can('macro.publish')} onClick={() => void exec('macro.rollback', { code: draft.code, motivo: 'Retirada desde el Diseñador' })}>Retirar</button>
+              <button className="secondary" disabled={!can('macro.run')} onClick={() => void exec('macro.run', { code: draft.code, warehouseCode: warehouse ?? undefined, params: typedParams() }, true)}>{t('Ensayar (no guarda)')}</button>
+              <button disabled={!can('macro.run')} onClick={() => void exec('macro.run', { code: draft.code, warehouseCode: warehouse ?? undefined, params: typedParams() })}>{t('Correr')}</button>
+              <button className="secondary" disabled={!can('macro.publish')} onClick={() => void exec('macro.rollback', { code: draft.code, motivo: 'Retirada desde el Diseñador' })}>{t('Retirar')}</button>
             </div>
           </>
         )}
@@ -223,32 +223,31 @@ export function CommandTexts() {
   };
   return (
     <div className="card">
-      <h2>Textos de comandos</h2>
+      <h2>{t('Textos de comandos')}</h2>
       <p className="muted small">
-        Cambia cómo se llama y cómo se explica un comando en la app (solo texto, sin HTML ni enlaces). Lo que hace el
-        comando no cambia. Los permisos de cada comando por rol se cambian en Roles y permisos.
+        {t('Cambia cómo se llama y cómo se explica un comando en la app (solo texto, sin HTML ni enlaces). Lo que hace el comando no cambia. Los permisos de cada comando por rol se cambian en Roles y permisos.')}
       </p>
       <div className="row">
-        <div><label htmlFor="ct-cmd">Comando</label>
+        <div><label htmlFor="ct-cmd">{t('Comando')}</label>
           <select id="ct-cmd" value={selected} onChange={(e) => setSelected(e.target.value)}>
-            <option value="">Elige…</option>
-            {(meta?.commands ?? []).map((c) => <option key={c.name} value={c.name}>{c.name}{texts.some((x) => x.command === c.name) ? ' (con textos propios)' : ''}</option>)}
+            <option value="">{t('Elige…')}</option>
+            {(meta?.commands ?? []).map((c) => <option key={c.name} value={c.name}>{c.name}{texts.some((x) => x.command === c.name) ? ` ${t('(con textos propios)')}` : ''}</option>)}
           </select></div>
       </div>
-      {original && <p className="muted small">De fábrica: {original.description}</p>}
+      {original && <p className="muted small">{t('De fábrica: {description}', { description: original.description })}</p>}
       {selected && (
         <>
           <div className="row">
-            <div><label htmlFor="ct-label">Etiqueta</label><input id="ct-label" maxLength={60} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} /></div>
+            <div><label htmlFor="ct-label">{t('Etiqueta')}</label><input id="ct-label" maxLength={60} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} /></div>
           </div>
-          <div><label htmlFor="ct-desc">Descripción</label><input id="ct-desc" maxLength={300} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} /></div>
-          <div><label htmlFor="ct-help">Ayuda</label><textarea id="ct-help" maxLength={500} rows={3} value={form.ayuda} onChange={(e) => setForm({ ...form, ayuda: e.target.value })} /></div>
+          <div><label htmlFor="ct-desc">{t('Descripción')}</label><input id="ct-desc" maxLength={300} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} /></div>
+          <div><label htmlFor="ct-help">{t('Ayuda')}</label><textarea id="ct-help" maxLength={500} rows={3} value={form.ayuda} onChange={(e) => setForm({ ...form, ayuda: e.target.value })} /></div>
           <ResultNotice result={out} />
           <div className="row" style={{ marginTop: 8 }}>
             <button disabled={!can('command_text.publish')} onClick={() => void run('command_text.publish', {
               command: selected, texto: Object.fromEntries(Object.entries(form).filter(([, v]) => v.trim() !== '')),
-            })}>Publicar textos</button>
-            {current && <button className="secondary" disabled={!can('command_text.publish')} onClick={() => void run('command_text.rollback', { command: selected, motivo: 'Volver a los textos de fábrica' })}>Volver a los de fábrica</button>}
+            })}>{t('Publicar textos')}</button>
+            {current && <button className="secondary" disabled={!can('command_text.publish')} onClick={() => void run('command_text.rollback', { command: selected, motivo: 'Volver a los textos de fábrica' })}>{t('Volver a los de fábrica')}</button>}
           </div>
         </>
       )}

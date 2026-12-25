@@ -112,3 +112,42 @@ export function crearTraductor(idioma: Idioma, catalogos: Catalogo[]): Traductor
     },
   };
 }
+
+/** Marca una lista de textos que comparten contexto (nombres de columnas, estados). Igual que m(), no traduce. */
+export function marcas(textos: readonly string[], _contexto?: string): readonly string[] {
+  return textos;
+}
+
+const patrones = new Map<string, { re: RegExp; nombres: string[] }>();
+function patronDe(plantilla: string) {
+  let p = patrones.get(plantilla);
+  if (!p) {
+    const nombres: string[] = [];
+    const re = plantilla.split(/\{(\w+)\}/).map((x, i) => {
+      if (i % 2) {
+        nombres.push(x);
+        return '([\\s\\S]+?)';
+      }
+      return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('');
+    p = { re: new RegExp(`^${re}$`), nombres };
+    patrones.set(plantilla, p);
+  }
+  return p;
+}
+
+/**
+ * Traduce un texto que ya viene armado en español ("Falta x en y") buscando de
+ * qué plantilla salió. Es para los archivos que deben ser copia exacta de los
+ * del servidor (rf/engine.ts y lib/themePackage.ts) y por eso no pueden llamar
+ * al traductor. Si ninguna plantilla coincide, se deja el texto como está.
+ */
+export function traduceArmado(t: Traductor['t'], texto: string, plantillas: readonly string[]): string {
+  for (const plantilla of plantillas) {
+    const { re, nombres } = patronDe(plantilla);
+    const hallado = re.exec(texto);
+    // Lo que va adentro puede ser otra frase conocida ("los enlaces sobre el fondo").
+    if (hallado) return t(plantilla, Object.fromEntries(nombres.map((n, i) => [n, t(hallado[i + 1]!)])));
+  }
+  return texto;
+}

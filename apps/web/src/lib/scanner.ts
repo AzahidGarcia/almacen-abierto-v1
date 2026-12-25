@@ -23,7 +23,7 @@ export async function scanWithCamera(video: HTMLVideoElement, signal: AbortSigna
       }
       throw new DOMException('cancelado', 'AbortError');
     } finally {
-      stream.getTracks().forEach((t) => t.stop());
+      stream.getTracks().forEach((track) => track.stop());
     }
   }
   const { BrowserMultiFormatReader } = await import('@zxing/browser');

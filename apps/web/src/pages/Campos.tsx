@@ -9,19 +9,21 @@ import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Notice, PageHead, ResultNotice } from '../components/ui';
 import { CustomFieldsEditor, type CustomFieldDef } from '../components/CustomFields';
+import { m, t } from '../lib/i18n';
+import { Trans } from '../components/Trans';
 
-const TYPE_LABEL: Record<string, string> = { text: 'Texto', number: 'Número', date: 'Fecha', list: 'Lista de valores', boolean: 'Sí / no' };
+const TYPE_LABEL: Record<string, string> = { text: m('Texto'), number: m('Número'), date: m('Fecha'), list: m('Lista de valores'), boolean: m('Sí / no') };
 
 /** Qué datos identifican un registro de cada entidad (para capturar valores sueltos). */
 const REF_FIELDS: Record<string, { key: string; label: string }[]> = {
-  item: [{ key: 'sku', label: 'SKU' }, { key: 'ownerCode', label: 'Dueño (opcional)' }],
-  location: [{ key: 'code', label: 'Ubicación' }],
-  owner: [{ key: 'code', label: 'Código del dueño' }],
-  partner: [{ key: 'kind', label: 'Tipo (supplier, customer, carrier)' }, { key: 'code', label: 'Código' }],
-  order: [{ key: 'orderNumber', label: 'Pedido' }],
-  order_line: [{ key: 'orderNumber', label: 'Pedido' }, { key: 'lineNo', label: 'Línea' }],
-  asn: [{ key: 'asnNumber', label: 'ASN u orden de compra' }],
-  receipt: [{ key: 'receiptNumber', label: 'Recibo' }],
+  item: [{ key: 'sku', label: 'SKU' }, { key: 'ownerCode', label: m('Dueño (opcional)') }],
+  location: [{ key: 'code', label: m('Ubicación') }],
+  owner: [{ key: 'code', label: m('Código del dueño') }],
+  partner: [{ key: 'kind', label: m('Tipo (supplier, customer, carrier)') }, { key: 'code', label: m('Código') }],
+  order: [{ key: 'orderNumber', label: m('Pedido') }],
+  order_line: [{ key: 'orderNumber', label: m('Pedido') }, { key: 'lineNo', label: m('Línea') }],
+  asn: [{ key: 'asnNumber', label: m('ASN u orden de compra') }],
+  receipt: [{ key: 'receiptNumber', label: m('Recibo') }],
   lpn: [{ key: 'code', label: 'LPN' }],
 };
 
@@ -68,29 +70,29 @@ export function Campos() {
 
   return (
     <div>
-      <PageHead icon="sliders" title="Campos personalizados">
-        Agrega los datos que tu operación necesita y el sistema no trae. Aparecen en las altas, se validan, se cargan por plantilla y salen en reportes.
+      <PageHead icon="sliders" title={t('Campos personalizados')}>
+        {t('Agrega los datos que tu operación necesita y el sistema no trae. Aparecen en las altas, se validan, se cargan por plantilla y salen en reportes.')}
       </PageHead>
       <ResultNotice result={result} />
       <div className="row">
         <div>
-          <label htmlFor="cent">Entidad</label>
+          <label htmlFor="cent">{t('Entidad')}</label>
           <select id="cent" value={entity} onChange={(e) => (setEntity(e.target.value), setRef({}), setValues({}))}>
-            {(list.data?.entities ?? [{ key: 'item', label: 'Artículo' }]).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            {(list.data?.entities ?? [{ key: 'item', label: t('Artículo') }]).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
           </select>
         </div>
       </div>
 
       {list.data && (
         <DataTable name="campos" rows={list.data.fields.map((f) => ({
-          ...f, tipo: TYPE_LABEL[f.data_type], obligatorio: f.required ? 'sí' : 'no', valores: f.options.join(', '),
+          ...f, tipo: t(TYPE_LABEL[f.data_type] ?? ''), obligatorio: f.required ? t('sí') : t('no'), valores: f.options.join(', '),
           estado: f.archived_at ? 'archivado' : 'activo', registros: f.values_count,
         }))} columns={['code', 'label', 'tipo', 'obligatorio', 'valores', 'registros', 'estado']}
           actions={(r) => canDefine ? (
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <button className="secondary" onClick={() => edit(r as unknown as CustomFieldDef)}>Editar</button>
+              <button className="secondary" onClick={() => edit(r as unknown as CustomFieldDef)}>{t('Editar')}</button>
               {!r.archived_at && <button className="secondary" onClick={async () => {
-                const reason = window.prompt('¿Por qué se archiva? Los valores guardados se conservan.', 'Ya no se usa');
+                const reason = window.prompt(t('¿Por qué se archiva? Los valores guardados se conservan.'), t('Ya no se usa'));
                 if (!reason) return;
                 try {
                   setResult(await command('custom_field.archive', { entity, code: r.code, reason }));
@@ -98,64 +100,63 @@ export function Campos() {
                 } catch (e) {
                   setResult(e as Error);
                 }
-              }}>Archivar</button>}
+              }}>{t('Archivar')}</button>}
             </div>
           ) : null} />
       )}
 
       {canDefine && (
         <div className="card">
-          <h2>Definir un campo</h2>
+          <h2>{t('Definir un campo')}</h2>
           <div className="row">
-            <div><label htmlFor="fcode">Código</label><input id="fcode" value={form.code} placeholder="registro_sanitario" onChange={(e) => setForm({ ...form, code: e.target.value })} /></div>
-            <div><label htmlFor="flabel">Etiqueta</label><input id="flabel" value={form.label} placeholder="Registro sanitario" onChange={(e) => setForm({ ...form, label: e.target.value })} /></div>
-            <div><label htmlFor="ftype">Tipo</label>
+            <div><label htmlFor="fcode">{t('Código')}</label><input id="fcode" value={form.code} placeholder={t('registro_sanitario')} onChange={(e) => setForm({ ...form, code: e.target.value })} /></div>
+            <div><label htmlFor="flabel">{t('Etiqueta')}</label><input id="flabel" value={form.label} placeholder={t('Registro sanitario')} onChange={(e) => setForm({ ...form, label: e.target.value })} /></div>
+            <div><label htmlFor="ftype">{t('Tipo')}</label>
               <select id="ftype" value={form.dataType} onChange={(e) => setForm({ ...form, dataType: e.target.value })}>
-                {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
               </select></div>
-            <div><label htmlFor="freq"><input id="freq" type="checkbox" style={{ width: 'auto', minHeight: 0 }} checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} /> Obligatorio</label></div>
+            <div><label htmlFor="freq"><input id="freq" type="checkbox" style={{ width: 'auto', minHeight: 0 }} checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} /> {t('Obligatorio')}</label></div>
           </div>
           {form.dataType === 'list' && (
             <>
-              <label htmlFor="fopts">Valores permitidos (uno por renglón)</label>
-              <textarea id="fopts" rows={4} value={form.options} placeholder={'Seca\nHúmeda\nRefrigerada'} onChange={(e) => setForm({ ...form, options: e.target.value })} />
+              <label htmlFor="fopts">{t('Valores permitidos (uno por renglón)')}</label>
+              <textarea id="fopts" rows={4} value={form.options} placeholder={t('Seca\nHúmeda\nRefrigerada')} onChange={(e) => setForm({ ...form, options: e.target.value })} />
             </>
           )}
           {form.dataType === 'number' && (
             <div className="row">
-              <div><label htmlFor="fmin">Mínimo</label><input id="fmin" type="number" value={form.minValue} onChange={(e) => setForm({ ...form, minValue: e.target.value })} /></div>
-              <div><label htmlFor="fmax">Máximo</label><input id="fmax" type="number" value={form.maxValue} onChange={(e) => setForm({ ...form, maxValue: e.target.value })} /></div>
+              <div><label htmlFor="fmin">{t('Mínimo')}</label><input id="fmin" type="number" value={form.minValue} onChange={(e) => setForm({ ...form, minValue: e.target.value })} /></div>
+              <div><label htmlFor="fmax">{t('Máximo')}</label><input id="fmax" type="number" value={form.maxValue} onChange={(e) => setForm({ ...form, maxValue: e.target.value })} /></div>
             </div>
           )}
           {form.dataType === 'text' && (
-            <div><label htmlFor="flen">Largo máximo</label><input id="flen" type="number" value={form.maxLength} placeholder="500" onChange={(e) => setForm({ ...form, maxLength: e.target.value })} /></div>
+            <div><label htmlFor="flen">{t('Largo máximo')}</label><input id="flen" type="number" value={form.maxLength} placeholder="500" onChange={(e) => setForm({ ...form, maxLength: e.target.value })} /></div>
           )}
-          <label htmlFor="fhelp">Ayuda para quien captura</label>
+          <label htmlFor="fhelp">{t('Ayuda para quien captura')}</label>
           <input id="fhelp" value={form.help} onChange={(e) => setForm({ ...form, help: e.target.value })} />
           <div className="row" style={{ marginTop: 8 }}>
-            <button className="secondary" onClick={() => define(true)}>Ensayar</button>
-            <button disabled={!form.code || !form.label} onClick={() => define(false)}>Guardar campo</button>
+            <button className="secondary" onClick={() => define(true)}>{t('Ensayar')}</button>
+            <button disabled={!form.code || !form.label} onClick={() => define(false)}>{t('Guardar campo')}</button>
           </div>
           <p className="muted small">
-            En la plantilla de migración cada campo es una columna <code>customFields.{form.code || 'codigo'}</code>; en los reportes aparece como columna propia;
-            una regla lo lee como <code>wms.custom_values('{entity}', id)</code> o con <code>getCustomValues()</code> en el servidor.
+            <Trans t="En la plantilla de migración cada campo es una columna <1/>; en los reportes aparece como columna propia; una regla lo lee como <2/> o con <3/> en el servidor." partes={[<code>customFields.{form.code || t('codigo')}</code>, <code>wms.custom_values('{entity}', id)</code>, <code>getCustomValues()</code>]} />
           </p>
         </div>
       )}
 
       {can('custom_field.set_values') && (
         <div className="card">
-          <h2>Capturar o corregir valores de un registro</h2>
-          <p className="muted">Útil para lo que no tiene pantalla de edición propia, como un LPN o una línea de pedido.</p>
-          {!warehouse && (entity === 'location' || entity === 'lpn') && <Notice kind="warn">Elige un almacén arriba.</Notice>}
+          <h2>{t('Capturar o corregir valores de un registro')}</h2>
+          <p className="muted">{t('Útil para lo que no tiene pantalla de edición propia, como un LPN o una línea de pedido.')}</p>
+          {!warehouse && (entity === 'location' || entity === 'lpn') && <Notice kind="warn">{t('Elige un almacén arriba.')}</Notice>}
           <div className="row">
             {REF_FIELDS[entity]?.map((f) => (
-              <div key={f.key}><label htmlFor={`ref-${f.key}`}>{f.label}</label>
+              <div key={f.key}><label htmlFor={`ref-${f.key}`}>{t(f.label)}</label>
                 <input id={`ref-${f.key}`} value={ref[f.key] ?? ''} onChange={(e) => setRef({ ...ref, [f.key]: e.target.value })} /></div>
             ))}
           </div>
           <CustomFieldsEditor entity={entity} value={values} onChange={setValues} creating={false} />
-          <button disabled={!Object.keys(values).length} onClick={setValuesFor}>Guardar valores</button>
+          <button disabled={!Object.keys(values).length} onClick={setValuesFor}>{t('Guardar valores')}</button>
         </div>
       )}
     </div>

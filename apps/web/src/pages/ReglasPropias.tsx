@@ -7,6 +7,8 @@ import { command, query, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice, StatusBadge } from '../components/ui';
+import { m, t } from '../lib/i18n';
+import { Trans } from '../components/Trans';
 
 // ---------- Tipos del catálogo (view.rule_catalog) ----------
 interface Hook { name: string; label: string; description: string; kind: string; commands: string[]; actions: string[] }
@@ -113,8 +115,8 @@ function fromDefinition(def: { when?: unknown; then: Record<string, unknown>[] }
 }
 
 const OUTCOME_LABEL: Record<string, string> = {
-  pass: 'Pasa', warn: 'Advierte', block: 'Bloquea', require_approval: 'Pide aprobación', require_field: 'Pide dato', error: 'Falla',
-  applies: 'Aplica', no_match: 'No aplica', changed: 'Cambia', same: 'Igual', more_shortage: 'Más faltante',
+  pass: m('Pasa'), warn: m('Advierte'), block: m('Bloquea'), require_approval: m('Pide aprobación'), require_field: m('Pide dato'), error: m('Falla'),
+  applies: m('Aplica'), no_match: m('No aplica'), changed: m('Cambia'), same: m('Igual'), more_shortage: m('Más faltante'),
 };
 
 export function ReglasPropias() {
@@ -162,7 +164,7 @@ export function ReglasPropias() {
 
   const save = async () => {
     if (!draft) return;
-    if (!definition) { setResult(new Error('El JSON no es válido.')); return; }
+    if (!definition) { setResult(new Error(t('El JSON no es válido.'))); return; }
     const common = { name: draft.name, description: draft.description || undefined, priority: Number(draft.priority) || 100, onError: draft.onError, scope: scopeInput(draft), definition };
     const out = editing
       ? await run('rule.update', { code: editing, ...common, note: note || undefined })
@@ -219,50 +221,49 @@ export function ReglasPropias() {
 
   return (
     <div>
-      <PageHead icon="sliders" title="Reglas propias" actions={can('rule.create') ? (
+      <PageHead icon="sliders" title={t('Reglas propias')} actions={can('rule.create') ? (
         <>
-          <button onClick={() => { setDraft(emptyDraft()); setEditing(null); setAdvanced(false); setJson(''); setSim(null); }}>Nueva regla</button>
+          <button onClick={() => { setDraft(emptyDraft()); setEditing(null); setAdvanced(false); setJson(''); setSim(null); }}>{t('Nueva regla')}</button>
         </>
       ) : undefined}>
-        Agrega reglas de tu almacén sin programar: qué no puede ir a dónde, cómo acomodar, qué lote sale primero, qué pedir al recibir, surtir,
-        empacar, embarcar o ajustar, y a quién van las tareas. Prueba antes de activar: una regla en prueba solo avisa.
+        {t('Agrega reglas de tu almacén sin programar: qué no puede ir a dónde, cómo acomodar, qué lote sale primero, qué pedir al recibir, surtir, empacar, embarcar o ajustar, y a quién van las tareas. Prueba antes de activar: una regla en prueba solo avisa.')}
       </PageHead>
       <ResultNotice result={result} />
       {catalog.error && <Notice kind="err">{catalog.error.message}</Notice>}
 
       <div className="grid">
-        <Kpi label="Activas" value={active} />
-        <Kpi label="En prueba" value={testing} hint="Solo avisan lo que harían" />
-        <Kpi label="Fallas (7 días)" value={errors} hint={errors ? 'Revisa el historial de la regla' : 'Sin fallas'} />
+        <Kpi label={t('Activas')} value={active} />
+        <Kpi label={t('En prueba')} value={testing} hint={t('Solo avisan lo que harían')} />
+        <Kpi label={t('Fallas (7 días)')} value={errors} hint={errors ? t('Revisa el historial de la regla') : t('Sin fallas')} />
       </div>
 
       {/* ---------- Plantillas ---------- */}
       {cat && can('rule.create') && (
         <div className="card">
-          <h2>Plantillas listas para usar</h2>
+          <h2>{t('Plantillas listas para usar')}</h2>
           <div className="row">
             <div>
-              <label htmlFor="rg-tpl">Plantilla</label>
+              <label htmlFor="rg-tpl">{t('Plantilla')}</label>
               <select id="rg-tpl" value={tpl?.t.id ?? ''} onChange={(e) => {
-                const t = cat.templates.find((x) => x.id === e.target.value);
-                setTpl(t ? { t, code: t.id.toUpperCase().replace(/_/g, '-').slice(0, 40), params: Object.fromEntries(t.params.map((p) => [p.key, Array.isArray(p.default) ? p.default.join(', ') : String(p.default)])) } : null);
+                const plantilla = cat.templates.find((x) => x.id === e.target.value);
+                setTpl(plantilla ? { t: plantilla, code: plantilla.id.toUpperCase().replace(/_/g, '-').slice(0, 40), params: Object.fromEntries(plantilla.params.map((p) => [p.key, Array.isArray(p.default) ? p.default.join(', ') : String(p.default)])) } : null);
               }}>
-                <option value="">Elige una plantilla…</option>
-                {cat.templates.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.niche})</option>)}
+                <option value="">{t('Elige una plantilla…')}</option>
+                {cat.templates.map((plantilla) => <option key={plantilla.id} value={plantilla.id}>{plantilla.name} ({plantilla.niche})</option>)}
               </select>
             </div>
           </div>
           {tpl && (
             <>
-              <p className="muted">{tpl.t.description} <em>Punto: {hookOf(tpl.t.hook)?.label}.</em></p>
+              <p className="muted">{tpl.t.description} <em>{t('Punto: {label}.', { label: hookOf(tpl.t.hook)?.label })}</em></p>
               <div className="row">
                 <div>
-                  <label htmlFor="rg-tpl-code">Código de la regla</label>
+                  <label htmlFor="rg-tpl-code">{t('Código de la regla')}</label>
                   <input id="rg-tpl-code" value={tpl.code} onChange={(e) => setTpl({ ...tpl, code: e.target.value })} />
                 </div>
                 {tpl.t.params.map((p) => (
                   <div key={p.key}>
-                    <label htmlFor={`rg-p-${p.key}`}>{p.label}{p.type === 'list' ? ' (separa con comas)' : ''}</label>
+                    <label htmlFor={`rg-p-${p.key}`}>{p.label}{p.type === 'list' ? ` ${t('(separa con comas)')}` : ''}</label>
                     <input id={`rg-p-${p.key}`} value={tpl.params[p.key] ?? ''} onChange={(e) => setTpl({ ...tpl, params: { ...tpl.params, [p.key]: e.target.value } })} />
                   </div>
                 ))}
@@ -270,7 +271,7 @@ export function ReglasPropias() {
               <button onClick={async () => {
                 const params = Object.fromEntries(tpl.t.params.map((p) => [p.key, p.type === 'number' ? Number(tpl.params[p.key]) : p.type === 'list' ? list(tpl.params[p.key] ?? '') : tpl.params[p.key]]));
                 if (await run('rule.create_from_template', { template: tpl.t.id, code: tpl.code, params })) setTpl(null);
-              }}>Crear como borrador</button>
+              }}>{t('Crear como borrador')}</button>
             </>
           )}
         </div>
@@ -279,78 +280,78 @@ export function ReglasPropias() {
       {/* ---------- Editor guiado ---------- */}
       {draft && cat && (
         <div className="card">
-          <h2>{editing ? `Editar ${editing}` : 'Nueva regla'}</h2>
+          <h2>{editing ? t('Editar {editing}', { editing }) : t('Nueva regla')}</h2>
           <div className="row">
             {!editing && (
               <div>
-                <label htmlFor="rg-code">Código</label>
-                <input id="rg-code" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} placeholder="NO-QUIM-ALIM" />
+                <label htmlFor="rg-code">{t('Código')}</label>
+                <input id="rg-code" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} placeholder={t('NO-QUIM-ALIM')} />
               </div>
             )}
             <div>
-              <label htmlFor="rg-name">Nombre</label>
-              <input id="rg-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Nada de químicos sobre alimentos" />
+              <label htmlFor="rg-name">{t('Nombre')}</label>
+              <input id="rg-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={t('Nada de químicos sobre alimentos')} />
             </div>
             <div>
-              <label htmlFor="rg-hook">Cuándo se revisa</label>
+              <label htmlFor="rg-hook">{t('Cuándo se revisa')}</label>
               <select id="rg-hook" value={draft.hook} disabled={!!editing} onChange={(e) => setDraft({ ...emptyDraft(e.target.value), code: draft.code, name: draft.name, acts: [emptyAct(hookOf(e.target.value)?.actions[0])] })}>
                 {cat.hooks.map((h) => <option key={h.name} value={h.name}>{h.label}</option>)}
               </select>
             </div>
           </div>
-          {hook && <p className="muted small">{hook.description}{hook.commands.length ? ` Comandos: ${hook.commands.join(', ')}.` : ''}</p>}
+          {hook && <p className="muted small">{hook.description}{hook.commands.length ? ` ${t('Comandos: {commands}.', { commands: hook.commands.join(', ') })}` : ''}</p>}
           <div className="row">
             <div>
-              <label htmlFor="rg-scope">Aplica a</label>
+              <label htmlFor="rg-scope">{t('Aplica a')}</label>
               <select id="rg-scope" value={draft.scopeKind} onChange={(e) => setDraft({ ...draft, scopeKind: e.target.value })}>
-                <option value="org">Toda la organización</option>
-                <option value="warehouse">Un almacén</option>
-                <option value="owner">Un dueño (cliente 3PL o inquilino)</option>
-                {hook?.kind !== 'putaway' && hook?.kind !== 'allocation' && <option value="zone">Una zona</option>}
+                <option value="org">{t('Toda la organización')}</option>
+                <option value="warehouse">{t('Un almacén')}</option>
+                <option value="owner">{t('Un dueño (cliente 3PL o inquilino)')}</option>
+                {hook?.kind !== 'putaway' && hook?.kind !== 'allocation' && <option value="zone">{t('Una zona')}</option>}
               </select>
             </div>
             {draft.scopeKind === 'zone' && (
               <div>
-                <label htmlFor="rg-scope-wh">Almacén de la zona</label>
+                <label htmlFor="rg-scope-wh">{t('Almacén de la zona')}</label>
                 <input id="rg-scope-wh" value={draft.scopeWarehouse} onChange={(e) => setDraft({ ...draft, scopeWarehouse: e.target.value })} />
               </div>
             )}
             {draft.scopeKind !== 'org' && (
               <div>
-                <label htmlFor="rg-scope-code">Código</label>
+                <label htmlFor="rg-scope-code">{t('Código')}</label>
                 <input id="rg-scope-code" value={draft.scopeCode} onChange={(e) => setDraft({ ...draft, scopeCode: e.target.value })} />
               </div>
             )}
             <div>
-              <label htmlFor="rg-prio">Prioridad (1 se revisa primero)</label>
+              <label htmlFor="rg-prio">{t('Prioridad (1 se revisa primero)')}</label>
               <input id="rg-prio" type="number" min={1} max={9999} value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value })} />
             </div>
             <div>
-              <label htmlFor="rg-err">Si la regla falla al revisarse</label>
+              <label htmlFor="rg-err">{t('Si la regla falla al revisarse')}</label>
               <select id="rg-err" value={draft.onError} onChange={(e) => setDraft({ ...draft, onError: e.target.value as 'ignore' | 'block' })}>
-                <option value="ignore">Ignorarla y seguir (queda registrado)</option>
-                <option value="block">Detener por seguridad</option>
+                <option value="ignore">{t('Ignorarla y seguir (queda registrado)')}</option>
+                <option value="block">{t('Detener por seguridad')}</option>
               </select>
             </div>
           </div>
 
-          <label className="small"><input type="checkbox" checked={advanced} onChange={(e) => { setAdvanced(e.target.checked); if (!e.target.checked) setJson(''); }} /> Modo avanzado (JSON)</label>
+          <label className="small"><input type="checkbox" checked={advanced} onChange={(e) => { setAdvanced(e.target.checked); if (!e.target.checked) setJson(''); }} /> {t('Modo avanzado (JSON)')}</label>
 
           {advanced ? (
             <div>
-              <label htmlFor="rg-json">Definición (JSON). Grupos anidados: {'{ "all": [...] }'}, {'{ "any": [...] }'}, {'{ "not": {...} }'}</label>
+              <label htmlFor="rg-json">{t('Definición (JSON). Grupos anidados: { "all": [...] }, { "any": [...] }, { "not": {...} }')}</label>
               <textarea id="rg-json" rows={14} value={json} onChange={(e) => setJson(e.target.value)} />
-              {!definition && <Notice kind="warn">El JSON todavía no es válido.</Notice>}
+              {!definition && <Notice kind="warn">{t('El JSON todavía no es válido.')}</Notice>}
             </div>
           ) : (
             <>
-              <h3>Si…</h3>
+              <h3>{t('Si…')}</h3>
               <div className="row">
                 <div>
-                  <label htmlFor="rg-match">Se cumplen</label>
+                  <label htmlFor="rg-match">{t('Se cumplen')}</label>
                   <select id="rg-match" value={draft.match} onChange={(e) => setDraft({ ...draft, match: e.target.value as 'all' | 'any' })}>
-                    <option value="all">Todas las condiciones</option>
-                    <option value="any">Cualquiera de las condiciones</option>
+                    <option value="all">{t('Todas las condiciones')}</option>
+                    <option value="any">{t('Cualquiera de las condiciones')}</option>
                   </select>
                 </div>
               </div>
@@ -361,31 +362,31 @@ export function ReglasPropias() {
                 return (
                   <div className="row" key={i}>
                     <div>
-                      <label htmlFor={`rg-f-${i}`}>Campo</label>
+                      <label htmlFor={`rg-f-${i}`}>{t('Campo')}</label>
                       <select id={`rg-f-${i}`} value={known ? c.field : '__custom'} onChange={(e) => {
                         const f = e.target.value === '__custom' ? 'item.attr.' : e.target.value;
                         setC({ field: f, op: (opsFor(f)[0] ?? 'eq'), value: '', value2: '' });
                       }}>
                         {fieldsFor(draft.hook).map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-                        <option value="__custom">Atributo propio o dato del comando…</option>
+                        <option value="__custom">{t('Atributo propio o dato del comando…')}</option>
                       </select>
                       {!known && (
-                        <input aria-label="Campo propio" value={c.field} onChange={(e) => setC({ field: e.target.value })}
+                        <input aria-label={t('Campo propio')} value={c.field} onChange={(e) => setC({ field: e.target.value })}
                           placeholder={`${cat.dynamic.filter((d) => d.hooks.includes(draft.hook)).map((d) => `${d.prefix}nombre`).join(' · ')}`} />
                       )}
                     </div>
                     <div>
-                      <label htmlFor={`rg-op-${i}`}>Operador</label>
+                      <label htmlFor={`rg-op-${i}`}>{t('Operador')}</label>
                       <select id={`rg-op-${i}`} value={c.op} onChange={(e) => setC({ op: e.target.value })}>
                         {opsFor(c.field).map((o) => <option key={o} value={o}>{cat.ops[o]}</option>)}
                       </select>
                     </div>
                     {!NO_VALUE.includes(c.op) && (
                       <div>
-                        <label htmlFor={`rg-v-${i}`}>{LIST_VALUE.includes(c.op) ? 'Valores (separa con comas)' : c.op === 'between' ? 'Desde' : 'Valor'}</label>
+                        <label htmlFor={`rg-v-${i}`}>{LIST_VALUE.includes(c.op) ? t('Valores (separa con comas)') : c.op === 'between' ? t('Desde') : t('Valor')}</label>
                         {type === 'boolean' ? (
                           <select id={`rg-v-${i}`} value={c.value} onChange={(e) => setC({ value: e.target.value })}>
-                            <option value="">Elige…</option><option value="true">Sí</option><option value="false">No</option>
+                            <option value="">{t('Elige…')}</option><option value="true">{t('Sí')}</option><option value="false">{t('No')}</option>
                           </select>
                         ) : (
                           <input id={`rg-v-${i}`} type={type === 'date' ? 'date' : type === 'number' ? 'number' : 'text'} value={c.value} onChange={(e) => setC({ value: e.target.value })} />
@@ -394,79 +395,79 @@ export function ReglasPropias() {
                     )}
                     {c.op === 'between' && (
                       <div>
-                        <label htmlFor={`rg-v2-${i}`}>Hasta</label>
+                        <label htmlFor={`rg-v2-${i}`}>{t('Hasta')}</label>
                         <input id={`rg-v2-${i}`} type={type === 'date' ? 'date' : 'number'} value={c.value2} onChange={(e) => setC({ value2: e.target.value })} />
                       </div>
                     )}
-                    <button className="secondary" style={{ flex: '0 0 auto', alignSelf: 'end' }} onClick={() => setDraft({ ...draft, conds: draft.conds.filter((_, k) => k !== i) })}>Quitar</button>
+                    <button className="secondary" style={{ flex: '0 0 auto', alignSelf: 'end' }} onClick={() => setDraft({ ...draft, conds: draft.conds.filter((_, k) => k !== i) })}>{t('Quitar')}</button>
                   </div>
                 );
               })}
-              <button className="secondary" onClick={() => setDraft({ ...draft, conds: [...draft.conds, { field: fieldsFor(draft.hook)[0]?.key ?? 'item.sku', op: 'eq', value: '', value2: '' }] })}>Agregar condición</button>
-              <p className="muted small">Sin condiciones, la regla aplica siempre.</p>
+              <button className="secondary" onClick={() => setDraft({ ...draft, conds: [...draft.conds, { field: fieldsFor(draft.hook)[0]?.key ?? 'item.sku', op: 'eq', value: '', value2: '' }] })}>{t('Agregar condición')}</button>
+              <p className="muted small">{t('Sin condiciones, la regla aplica siempre.')}</p>
 
-              <h3>Entonces…</h3>
+              <h3>{t('Entonces…')}</h3>
               {draft.acts.map((a, i) => {
                 const setA = (patch: Partial<Act>) => setDraft({ ...draft, acts: draft.acts.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
                 return (
                   <div className="row" key={i}>
                     <div>
-                      <label htmlFor={`rg-a-${i}`}>Acción</label>
+                      <label htmlFor={`rg-a-${i}`}>{t('Acción')}</label>
                       <select id={`rg-a-${i}`} value={a.action} onChange={(e) => setA({ action: e.target.value })}>
                         {(hook?.actions ?? []).map((x) => <option key={x} value={x}>{cat.actions[x]}</option>)}
                       </select>
                     </div>
                     {['block', 'require_approval', 'warn'].includes(a.action) && (
                       <div style={{ flex: '2 1 300px' }}>
-                        <label htmlFor={`rg-m-${i}`}>Mensaje (puedes usar {'{item.sku}'}, {'{location.code}'}…)</label>
+                        <label htmlFor={`rg-m-${i}`}>{t('Mensaje (puedes usar {item.sku}, {location.code}…)')}</label>
                         <input id={`rg-m-${i}`} value={a.message} onChange={(e) => setA({ message: e.target.value })} />
                       </div>
                     )}
                     {a.action === 'require_field' && (
                       <>
-                        <div><label htmlFor={`rg-rf-${i}`}>Dato (data.nombre o input.nombre)</label><input id={`rg-rf-${i}`} value={a.field} onChange={(e) => setA({ field: e.target.value })} /></div>
-                        <div><label htmlFor={`rg-rl-${i}`}>Qué se le pide a la persona</label><input id={`rg-rl-${i}`} value={a.label} onChange={(e) => setA({ label: e.target.value })} /></div>
-                        <div><label htmlFor={`rg-rm-${i}`}>Debe coincidir con (opcional)</label><input id={`rg-rm-${i}`} value={a.mustMatch} onChange={(e) => setA({ mustMatch: e.target.value })} placeholder="item.codes" /></div>
+                        <div><label htmlFor={`rg-rf-${i}`}>{t('Dato (data.nombre o input.nombre)')}</label><input id={`rg-rf-${i}`} value={a.field} onChange={(e) => setA({ field: e.target.value })} /></div>
+                        <div><label htmlFor={`rg-rl-${i}`}>{t('Qué se le pide a la persona')}</label><input id={`rg-rl-${i}`} value={a.label} onChange={(e) => setA({ label: e.target.value })} /></div>
+                        <div><label htmlFor={`rg-rm-${i}`}>{t('Debe coincidir con (opcional)')}</label><input id={`rg-rm-${i}`} value={a.mustMatch} onChange={(e) => setA({ mustMatch: e.target.value })} placeholder={t('item.codes')} /></div>
                       </>
                     )}
                     {['exclude_locations', 'prefer_locations'].includes(a.action) && (['zones', 'levels', 'kinds', 'aisles', 'codes'] as const).map((k) => (
                       <div key={k}>
-                        <label htmlFor={`rg-${k}-${i}`}>{{ zones: 'Zonas', levels: 'Niveles', kinds: 'Tipos físicos', aisles: 'Pasillos', codes: 'Ubicaciones' }[k]}</label>
-                        <input id={`rg-${k}-${i}`} value={a[k]} onChange={(e) => setA({ [k]: e.target.value } as Partial<Act>)} placeholder="separa con comas" />
+                        <label htmlFor={`rg-${k}-${i}`}>{{ zones: t('Zonas'), levels: t('Niveles'), kinds: t('Tipos físicos'), aisles: t('Pasillos'), codes: t('Ubicaciones') }[k]}</label>
+                        <input id={`rg-${k}-${i}`} value={a[k]} onChange={(e) => setA({ [k]: e.target.value } as Partial<Act>)} placeholder={t('separa con comas')} />
                       </div>
                     ))}
                     {a.action === 'rotation' && (
-                      <div><label htmlFor={`rg-rot-${i}`}>Rotación</label>
+                      <div><label htmlFor={`rg-rot-${i}`}>{t('Rotación')}</label>
                         <select id={`rg-rot-${i}`} value={a.value} onChange={(e) => setA({ value: e.target.value })}>
-                          <option value="">Elige…</option><option value="FEFO">FEFO (caduca primero)</option><option value="FIFO">FIFO (entró primero)</option><option value="LIFO">LIFO (entró al último)</option>
+                          <option value="">{t('Elige…')}</option><option value="FEFO">{t('FEFO (caduca primero)')}</option><option value="FIFO">{t('FIFO (entró primero)')}</option><option value="LIFO">{t('LIFO (entró al último)')}</option>
                         </select>
                       </div>
                     )}
                     {['min_days_left', 'set_priority', 'assign_role', 'assign_zone'].includes(a.action) && (
-                      <div><label htmlFor={`rg-val-${i}`}>{{ min_days_left: 'Días', set_priority: 'Prioridad (1 urgente)', assign_role: 'Rol', assign_zone: 'Zona de trabajo' }[a.action]}</label>
+                      <div><label htmlFor={`rg-val-${i}`}>{{ min_days_left: t('Días'), set_priority: t('Prioridad (1 urgente)'), assign_role: t('Rol'), assign_zone: t('Zona de trabajo') }[a.action]}</label>
                         <input id={`rg-val-${i}`} type={['min_days_left', 'set_priority'].includes(a.action) ? 'number' : 'text'} value={a.value} onChange={(e) => setA({ value: e.target.value })} />
                       </div>
                     )}
-                    <button className="secondary" style={{ flex: '0 0 auto', alignSelf: 'end' }} disabled={draft.acts.length === 1} onClick={() => setDraft({ ...draft, acts: draft.acts.filter((_, k) => k !== i) })}>Quitar</button>
+                    <button className="secondary" style={{ flex: '0 0 auto', alignSelf: 'end' }} disabled={draft.acts.length === 1} onClick={() => setDraft({ ...draft, acts: draft.acts.filter((_, k) => k !== i) })}>{t('Quitar')}</button>
                   </div>
                 );
               })}
-              <button className="secondary" onClick={() => setDraft({ ...draft, acts: [...draft.acts, emptyAct(hook?.actions[0])] })}>Agregar acción</button>
+              <button className="secondary" onClick={() => setDraft({ ...draft, acts: [...draft.acts, emptyAct(hook?.actions[0])] })}>{t('Agregar acción')}</button>
               <details>
-                <summary className="small">Ver JSON</summary>
+                <summary className="small">{t('Ver JSON')}</summary>
                 <pre className="small">{JSON.stringify(definition, null, 2)}</pre>
               </details>
             </>
           )}
           {editing && (
             <div className="row">
-              <div><label htmlFor="rg-note">Nota del cambio (queda en el historial)</label><input id="rg-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+              <div><label htmlFor="rg-note">{t('Nota del cambio (queda en el historial)')}</label><input id="rg-note" value={note} onChange={(e) => setNote(e.target.value)} /></div>
             </div>
           )}
           <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={() => void save()}>{editing ? 'Guardar versión nueva' : 'Guardar como borrador'}</button>
-            <button className="secondary" onClick={() => setSim({ caseText: '', limit: '100', out: null })}>Simular sin guardar</button>
-            <button className="secondary" onClick={() => { setDraft(null); setEditing(null); }}>Cerrar</button>
+            <button onClick={() => void save()}>{editing ? t('Guardar versión nueva') : t('Guardar como borrador')}</button>
+            <button className="secondary" onClick={() => setSim({ caseText: '', limit: '100', out: null })}>{t('Simular sin guardar')}</button>
+            <button className="secondary" onClick={() => { setDraft(null); setEditing(null); }}>{t('Cerrar')}</button>
           </div>
         </div>
       )}
@@ -474,39 +475,38 @@ export function ReglasPropias() {
       {/* ---------- Simulación ---------- */}
       {sim && (
         <div className="card">
-          <h2>Simular {sim.code ?? (draft?.name || 'la regla del editor')}</h2>
-          <p className="muted small">Se prueba contra datos reales (últimos movimientos o comandos, recepciones, pedidos abiertos o tareas abiertas, según el punto) y, si escribes un caso, contra ese caso. No se guarda nada.</p>
+          <h2>{t('Simular {code}', { code: sim.code ?? (draft?.name || t('la regla del editor')) })}</h2>
+          <p className="muted small">{t('Se prueba contra datos reales (últimos movimientos o comandos, recepciones, pedidos abiertos o tareas abiertas, según el punto) y, si escribes un caso, contra ese caso. No se guarda nada.')}</p>
           <div className="row">
             <div style={{ flex: '2 1 320px' }}>
-              <label htmlFor="rg-case">Caso a mano (opcional): una línea por campo, "campo = valor"</label>
+              <label htmlFor="rg-case">{t('Caso a mano (opcional): una línea por campo, "campo = valor"')}</label>
               <textarea id="rg-case" rows={4} value={sim.caseText} onChange={(e) => setSim({ ...sim, caseText: e.target.value })}
-                placeholder={'item.classes = QUIM\nlocation.below.classes = ALIM\nlocation.code = A-01-02-01'} />
+                placeholder={t('item.classes = QUIM\nlocation.below.classes = ALIM\nlocation.code = A-01-02-01')} />
             </div>
             <div>
-              <label htmlFor="rg-lim">Cuántos registros reales revisar</label>
+              <label htmlFor="rg-lim">{t('Cuántos registros reales revisar')}</label>
               <input id="rg-lim" type="number" min={1} max={500} value={sim.limit} onChange={(e) => setSim({ ...sim, limit: e.target.value })} />
             </div>
           </div>
           <div className="row">
-            <button onClick={() => void simulate()}>Simular</button>
-            <button className="secondary" onClick={() => setSim(null)}>Cerrar</button>
+            <button onClick={() => void simulate()}>{t('Simular')}</button>
+            <button className="secondary" onClick={() => setSim(null)}>{t('Cerrar')}</button>
           </div>
           {sim.out?.case && (
             <Notice kind={['block', 'require_approval', 'require_field', 'error'].includes(sim.out.case.outcome) ? 'warn' : 'ok'}>
-              Caso: <strong>{OUTCOME_LABEL[sim.out.case.outcome] ?? sim.out.case.outcome}</strong>{sim.out.case.message ? ` — ${sim.out.case.message}` : ''}
-              {sim.out.case.actions?.length ? ` — ${sim.out.case.actions.map((a: { action: string }) => cat?.actions[a.action] ?? a.action).join(', ')}` : ''}
+              <Trans t="Caso: <1/>{message}{actions}" partes={[<strong>{t(OUTCOME_LABEL[sim.out.case.outcome] ?? sim.out.case.outcome)}</strong>]} vars={{ message: sim.out.case.message ? ` — ${sim.out.case.message}` : '', actions: sim.out.case.actions?.length ? ` — ${sim.out.case.actions.map((a: { action: string }) => cat?.actions[a.action] ?? a.action).join(', ')}` : '' }} />
             </Notice>
           )}
           {sim.out?.sample && (
             <>
               <p className="muted small">{sim.out.sample.note}</p>
               <div className="grid">
-                <Kpi label="Revisados" value={sim.out.sample.evaluated} />
-                <Kpi label="Afectados" value={sim.out.sample.affected} />
-                <Kpi label="Por resultado" value={Object.entries(sim.out.sample.byOutcome as Record<string, number>).map(([k, v]) => `${OUTCOME_LABEL[k] ?? k}: ${v}`).join(' · ') || '—'} />
+                <Kpi label={t('Revisados')} value={sim.out.sample.evaluated} />
+                <Kpi label={t('Afectados')} value={sim.out.sample.affected} />
+                <Kpi label={t('Por resultado')} value={Object.entries(sim.out.sample.byOutcome as Record<string, number>).map(([k, v]) => `${t(OUTCOME_LABEL[k] ?? k)}: ${v}`).join(' · ') || '—'} />
               </div>
-              {sim.out.sample.byItem.length > 0 && <p className="small">Artículos más afectados: {sim.out.sample.byItem.map((x: { key: string; count: number }) => `${x.key} (${x.count})`).join(', ')}</p>}
-              {sim.out.sample.byLocation.length > 0 && <p className="small">Ubicaciones más afectadas: {sim.out.sample.byLocation.map((x: { key: string; count: number }) => `${x.key} (${x.count})`).join(', ')}</p>}
+              {sim.out.sample.byItem.length > 0 && <p className="small">{t('Artículos más afectados: {byItem}', { byItem: sim.out.sample.byItem.map((x: { key: string; count: number }) => `${x.key} (${x.count})`).join(', ') })}</p>}
+              {sim.out.sample.byLocation.length > 0 && <p className="small">{t('Ubicaciones más afectadas: {byLocation}', { byLocation: sim.out.sample.byLocation.map((x: { key: string; count: number }) => `${x.key} (${x.count})`).join(', ') })}</p>}
               <DataTable name="simulacion" rows={sim.out.sample.rows} columns={['ref', 'at', 'item', 'location', 'outcome', 'message']} />
             </>
           )}
@@ -514,19 +514,19 @@ export function ReglasPropias() {
       )}
 
       {/* ---------- Lista ---------- */}
-      <h2>Reglas</h2>
+      <h2>{t('Reglas')}</h2>
       {rules.data && (
         <DataTable name="reglas" rows={rules.data} columns={['code', 'name', 'hook', 'status', 'priority', 'scope_kind', 'scope_code', 'version', 'events_7d', 'errors_7d', 'source']}
-          actions={(r) => r.source === 'code' ? <span className="muted small">En código</span> : (
+          actions={(r) => r.source === 'code' ? <span className="muted small">{t('En código')}</span> : (
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              {can('rule.update') && r.status !== 'archived' && <button className="secondary" onClick={() => void edit(String(r.code))}>Editar</button>}
-              {can('rule.simulate') && <button className="secondary" onClick={() => setSim({ code: String(r.code), caseText: '', limit: '100', out: null })}>Simular</button>}
-              <button className="secondary" onClick={() => void showHistory(String(r.code))}>Historial</button>
-              {can('rule.set_status') && ['draft', 'paused'].includes(String(r.status)) && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'testing' })}>Probar</button>}
-              {can('rule.set_status') && ['draft', 'testing', 'paused'].includes(String(r.status)) && <button onClick={() => void run('rule.set_status', { code: r.code, status: 'active' })}>Activar</button>}
-              {can('rule.set_status') && ['active', 'testing'].includes(String(r.status)) && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'paused' })}>Pausar</button>}
-              {can('rule.set_status') && r.status !== 'archived' && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'archived' })}>Archivar</button>}
-              {can('rule.set_status') && r.status === 'archived' && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'draft' })}>A borrador</button>}
+              {can('rule.update') && r.status !== 'archived' && <button className="secondary" onClick={() => void edit(String(r.code))}>{t('Editar')}</button>}
+              {can('rule.simulate') && <button className="secondary" onClick={() => setSim({ code: String(r.code), caseText: '', limit: '100', out: null })}>{t('Simular')}</button>}
+              <button className="secondary" onClick={() => void showHistory(String(r.code))}>{t('Historial')}</button>
+              {can('rule.set_status') && ['draft', 'paused'].includes(String(r.status)) && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'testing' })}>{t('Probar')}</button>}
+              {can('rule.set_status') && ['draft', 'testing', 'paused'].includes(String(r.status)) && <button onClick={() => void run('rule.set_status', { code: r.code, status: 'active' })}>{t('Activar')}</button>}
+              {can('rule.set_status') && ['active', 'testing'].includes(String(r.status)) && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'paused' })}>{t('Pausar')}</button>}
+              {can('rule.set_status') && r.status !== 'archived' && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'archived' })}>{t('Archivar')}</button>}
+              {can('rule.set_status') && r.status === 'archived' && <button className="secondary" onClick={() => void run('rule.set_status', { code: r.code, status: 'draft' })}>{t('A borrador')}</button>}
             </div>
           )} />
       )}
@@ -534,15 +534,15 @@ export function ReglasPropias() {
       {/* ---------- Historial ---------- */}
       {history && (
         <div className="card">
-          <h2>Historial de {history.rule.code} <StatusBadge value={history.rule.status} /></h2>
-          <h3>Versiones</h3>
+          <h2>{t('Historial de {code}', { code: history.rule.code })} <StatusBadge value={history.rule.status} /></h2>
+          <h3>{t('Versiones')}</h3>
           <DataTable name="versiones" rows={history.versions} columns={['version', 'name', 'priority', 'note', 'reverted_from', 'created_by_name', 'created_at']}
             actions={(v) => v.version !== history.rule.version && can('rule.revert') ? (
-              <button className="secondary" onClick={async () => { if (await run('rule.revert', { code: history.rule.code, version: v.version })) await showHistory(history.rule.code); }}>Volver a esta</button>
-            ) : <span className="muted small">{v.version === history.rule.version ? 'Vigente' : ''}</span>} />
-          <h3>Lo que ha hecho</h3>
+              <button className="secondary" onClick={async () => { if (await run('rule.revert', { code: history.rule.code, version: v.version })) await showHistory(history.rule.code); }}>{t('Volver a esta')}</button>
+            ) : <span className="muted small">{v.version === history.rule.version ? t('Vigente') : ''}</span>} />
+          <h3>{t('Lo que ha hecho')}</h3>
           <DataTable name="eventos" rows={history.events} columns={['created_at', 'rule_version', 'outcome', 'message', 'command_name']} />
-          <button className="secondary" onClick={() => setHistory(null)}>Cerrar</button>
+          <button className="secondary" onClick={() => setHistory(null)}>{t('Cerrar')}</button>
         </div>
       )}
     </div>

@@ -6,20 +6,21 @@
 import { useState } from 'react';
 import type { JsonSchema } from '../lib/api';
 import { CustomFieldsEditor } from './CustomFields';
+import { t } from '../lib/i18n';
 
 function typeOf(s: JsonSchema): string {
   if (s.enum) return 'enum';
-  const t = Array.isArray(s.type) ? s.type.find((x) => x !== 'null') : s.type;
-  if (!t && s.anyOf) return typeOf(s.anyOf.find((a) => a.type !== 'null') ?? {});
-  return t ?? 'string';
+  const tipo = Array.isArray(s.type) ? s.type.find((x) => x !== 'null') : s.type;
+  if (!tipo && s.anyOf) return typeOf(s.anyOf.find((a) => a.type !== 'null') ?? {});
+  return tipo ?? 'string';
 }
 
 function initialValue(s: JsonSchema): unknown {
   if (s['x-custom-fields']) return {};
   if (s.default !== undefined) return s.default;
-  const t = typeOf(s);
-  if (t === 'array' || t === 'object') return '';
-  if (t === 'boolean') return false;
+  const tipo = typeOf(s);
+  if (tipo === 'array' || tipo === 'object') return '';
+  if (tipo === 'boolean') return false;
   return '';
 }
 
@@ -35,15 +36,15 @@ export function coerce(schema: JsonSchema, values: Record<string, unknown>): Rec
       if (Object.keys(filled).length) out[k] = filled;
       continue;
     }
-    const t = typeOf(s);
-    if ((t === 'array' || t === 'object') && typeof v === 'string') out[k] = JSON.parse(v);
-    else if ((t === 'number' || t === 'integer') && typeof v === 'string') out[k] = Number(v);
+    const tipo = typeOf(s);
+    if ((tipo === 'array' || tipo === 'object') && typeof v === 'string') out[k] = JSON.parse(v);
+    else if ((tipo === 'number' || tipo === 'integer') && typeof v === 'string') out[k] = Number(v);
     else out[k] = v;
   }
   return out;
 }
 
-export function SchemaForm({ schema, onSubmit, busy, submitLabel = 'Ejecutar', extra }: {
+export function SchemaForm({ schema, onSubmit, busy, submitLabel = t('Ejecutar'), extra }: {
   schema: JsonSchema;
   onSubmit: (input: Record<string, unknown>, dryRun: boolean) => void;
   busy?: boolean;
@@ -62,14 +63,14 @@ export function SchemaForm({ schema, onSubmit, busy, submitLabel = 'Ejecutar', e
       setError(null);
       onSubmit(coerce(schema, values), dryRun);
     } catch {
-      setError('Revisa los campos en formato JSON.');
+      setError(t('Revisa los campos en formato JSON.'));
     }
   };
 
   return (
     <form onSubmit={(e) => (e.preventDefault(), submit(false))}>
       {Object.entries(props).map(([k, s]) => {
-        const t = typeOf(s);
+        const tipo = typeOf(s);
         const id = `f-${k}`;
         const label = `${k}${required.has(k) && s.default === undefined ? ' *' : ''}`;
         let input;
@@ -80,23 +81,23 @@ export function SchemaForm({ schema, onSubmit, busy, submitLabel = 'Ejecutar', e
               onChange={(cf) => setValues({ ...values, [k]: cf })} />
           );
         }
-        if (t === 'enum') {
+        if (tipo === 'enum') {
           input = (
             <select id={id} value={String(values[k] ?? '')} onChange={(e) => setValues({ ...values, [k]: e.target.value })}>
               <option value="" />
               {s.enum!.map((o) => <option key={String(o)} value={String(o)}>{String(o)}</option>)}
             </select>
           );
-        } else if (t === 'boolean') {
+        } else if (tipo === 'boolean') {
           input = <input id={id} type="checkbox" style={{ width: 'auto', minHeight: 0 }} checked={!!values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.checked })} />;
-        } else if (t === 'array' || t === 'object') {
-          const example = t === 'array' && s.items?.properties
+        } else if (tipo === 'array' || tipo === 'object') {
+          const example = tipo === 'array' && s.items?.properties
             ? JSON.stringify([Object.fromEntries(Object.keys(s.items.properties).map((p) => [p, '…']))])
-            : t === 'array' ? '["…"]' : '{}';
+            : tipo === 'array' ? '["…"]' : '{}';
           input = <textarea id={id} rows={4} placeholder={example} value={String(values[k] ?? '')} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />;
         } else {
           input = (
-            <input id={id} type={t === 'number' || t === 'integer' ? 'number' : s.pattern?.includes('\\d{4}-') ? 'date' : 'text'}
+            <input id={id} type={tipo === 'number' || tipo === 'integer' ? 'number' : s.pattern?.includes('\\d{4}-') ? 'date' : 'text'}
               step="any" value={String(values[k] ?? '')} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
           );
         }
@@ -110,7 +111,7 @@ export function SchemaForm({ schema, onSubmit, busy, submitLabel = 'Ejecutar', e
       })}
       {error && <p className="notice err">{error}</p>}
       <div className="row" style={{ marginTop: 12 }}>
-        {extra !== false && <button type="button" className="secondary" disabled={busy} onClick={() => submit(true)}>Ensayar (no guarda)</button>}
+        {extra !== false && <button type="button" className="secondary" disabled={busy} onClick={() => submit(true)}>{t('Ensayar (no guarda)')}</button>}
         <button type="submit" disabled={busy}>{submitLabel}</button>
       </div>
     </form>

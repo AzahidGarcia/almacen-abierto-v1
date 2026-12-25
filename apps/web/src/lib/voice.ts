@@ -10,6 +10,8 @@
 // por escaneo o teclado. Ojo: en varios navegadores el audio se manda al
 // servicio de reconocimiento del fabricante del navegador (ver el manual).
 
+import { locale } from './i18n';
+
 // ---------- Tipos mínimos de la Web Speech API (no vienen en todos los lib.dom) ----------
 interface RecognitionAlternative { transcript: string }
 interface RecognitionResultEvent { results: ArrayLike<ArrayLike<RecognitionAlternative>> }
@@ -33,7 +35,11 @@ export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis'
 export const canListen = () => typeof window !== 'undefined' && recognitionCtor() !== null;
 
 /** Idioma de voz según el idioma de la interfaz. */
-export const voiceLang = () => (document.documentElement.lang === 'en' ? 'en-US' : 'es-MX');
+export function voiceLang(): string {
+  const l = locale();
+  // La voz pide región; donde el idioma no la trae se usa la más común.
+  return ({ en: 'en-US', ja: 'ja-JP', de: 'de-DE', 'es-419': 'es-US' } as Record<string, string>)[l] ?? l;
+}
 
 /** Lee un texto en voz alta. Corta lo que se estuviera leyendo. Llama onEnd al terminar. */
 export function speak(text: string, rate = 1, onEnd?: () => void) {
@@ -114,8 +120,8 @@ export const normalizeCode = (code: string) => code.toLowerCase().replace(/[^a-z
 
 /** ¿Dijo "listo" (o un sinónimo)? */
 export function isReady(text: string): boolean {
-  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-  return READY_WORDS.some((w) => t === w || t.startsWith(`${w} `) || t.endsWith(` ${w}`));
+  const dicho = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  return READY_WORDS.some((w) => dicho === w || dicho.startsWith(`${w} `) || dicho.endsWith(` ${w}`));
 }
 
 /**

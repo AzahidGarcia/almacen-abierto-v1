@@ -4,15 +4,16 @@
 import { useId, useState } from 'react';
 import { announce } from '../lib/announce';
 import { Icon } from './Icon';
+import { t } from '../lib/i18n';
 
-export function TokenReveal({ token, label = 'Token del equipo' }: { token: string; label?: string }) {
+export function TokenReveal({ token, label = t('Token del equipo') }: { token: string; label?: string }) {
   const id = useId();
   const [copied, setCopied] = useState<boolean | null>(null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(token);
       setCopied(true);
-      announce('Token copiado.');
+      announce(t('Token copiado.'));
     } catch {
       // Sin permiso de portapapeles: se selecciona el texto para copiarlo a mano.
       setCopied(false);
@@ -25,14 +26,14 @@ export function TokenReveal({ token, label = 'Token del equipo' }: { token: stri
       <div className="row" style={{ flexWrap: 'nowrap' }}>
         <input id={id} className="token-box" readOnly value={token} onFocus={(e) => e.currentTarget.select()} aria-describedby={`${id}-aviso`} />
         <button type="button" style={{ flex: '0 0 auto', width: 'auto' }} onClick={copy}>
-          <Icon name="copy" size={18} /> Copiar
+          <Icon name="copy" size={18} /> {t('Copiar')}
         </button>
       </div>
       <p className="notice warn" id={`${id}-aviso`}>
-        Guárdalo ahora: es la única vez que se muestra. Si se pierde, usa «Rotar token» en Equipos y pon el nuevo en el gateway.
+        {t('Guárdalo ahora: es la única vez que se muestra. Si se pierde, usa «Rotar token» en Equipos y pon el nuevo en el gateway.')}
       </p>
-      {copied === true && <p className="muted small">Copiado.</p>}
-      {copied === false && <p className="muted small">No se pudo copiar solo: el texto quedó seleccionado, cópialo con Ctrl+C.</p>}
+      {copied === true && <p className="muted small">{t('Copiado.')}</p>}
+      {copied === false && <p className="muted small">{t('No se pudo copiar solo: el texto quedó seleccionado, cópialo con Ctrl+C.')}</p>}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { download } from '../lib/csv';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice, StatusBadge } from '../components/ui';
+import { m, t } from '../lib/i18n';
 
 type Row = Record<string, unknown>;
 interface Container { id: string; code: string; status: string; weight_kg: number; units: number; loaded: boolean }
@@ -22,7 +23,7 @@ interface Detail {
 }
 interface PrintDoc { title: string; html: string; text: string }
 
-const VEHICLES: [string, string][] = [['dry_van', 'Caja seca'], ['reefer', 'Caja refrigerada'], ['flatbed', 'Plataforma'], ['van', 'Camioneta']];
+const VEHICLES: [string, string][] = [['dry_van', m('Caja seca')], ['reefer', m('Caja refrigerada')], ['flatbed', m('Plataforma')], ['van', m('Camioneta')]];
 const toIso = (v: string) => (v ? new Date(v).toISOString() : undefined);
 const num = (v: string) => (v ? Number(v) : undefined);
 
@@ -48,22 +49,22 @@ export function Cargas() {
 
   return (
     <div>
-      <PageHead icon="truck" title="Cargas">
-        Planea cada camión con sus paradas, revisa la capacidad, sigue el avance de carga y ciérralo con sello. El escaneo se hace en Piso → Cargar camión.
+      <PageHead icon="truck" title={t('Cargas')}>
+        {t('Planea cada camión con sus paradas, revisa la capacidad, sigue el avance de carga y ciérralo con sello. El escaneo se hace en Piso → Cargar camión.')}
       </PageHead>
-      {!warehouse && <Notice kind="warn">Elige un almacén.</Notice>}
+      {!warehouse && <Notice kind="warn">{t('Elige un almacén.')}</Notice>}
       <ResultNotice result={result} />
       {warehouse && can('load.create') && <NewLoad warehouse={warehouse} run={run} />}
       <div className="row" style={{ marginBottom: 8 }}>
         <div style={{ maxWidth: 260 }}>
-          <label htmlFor="ls">Estado</label>
+          <label htmlFor="ls">{t('Estado')}</label>
           <select id="ls" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Todas</option>
-            <option value="planned">Planeadas</option>
-            <option value="loading">En carga</option>
-            <option value="closed">Cerradas</option>
-            <option value="shipped">Embarcadas</option>
-            <option value="cancelled">Canceladas</option>
+            <option value="">{t('Todas')}</option>
+            <option value="planned">{t('Planeadas')}</option>
+            <option value="loading">{t('En carga')}</option>
+            <option value="closed">{t('Cerradas')}</option>
+            <option value="shipped">{t('Embarcadas')}</option>
+            <option value="cancelled">{t('Canceladas')}</option>
           </select>
         </div>
       </div>
@@ -71,7 +72,7 @@ export function Cargas() {
       {loads.data && (
         <DataTable rows={loads.data} name="cargas"
           columns={['load_number', 'status', 'carrier', 'vehicle_type', 'trailer_number', 'dock', 'departure_from', 'stops', 'orders', 'containers_loaded', 'containers_expected', 'seal_number']}
-          actions={(r) => <button className="secondary" onClick={() => setSelected(String(r.id))}>Ver</button>} />
+          actions={(r) => <button className="secondary" onClick={() => setSelected(String(r.id))}>{t('Ver')}</button>} />
       )}
       {selected && <LoadPanel key={selected} loadId={selected} run={run} onClose={() => setSelected(null)} />}
     </div>
@@ -91,27 +92,27 @@ function NewLoad({ warehouse, run }: { warehouse: string; run: (n: string, i: un
   );
   return (
     <details className="card">
-      <summary><strong>Planear carga nueva</strong></summary>
+      <summary><strong>{t('Planear carga nueva')}</strong></summary>
       <div className="row">
-        {field('loadNumber', 'Número (vacío = automático)')}
-        {field('carrierCode', 'Transportista (código)')}
+        {field('loadNumber', t('Número (vacío = automático)'))}
+        {field('carrierCode', t('Transportista (código)'))}
         <div>
-          <label htmlFor="nl-vt">Unidad</label>
+          <label htmlFor="nl-vt">{t('Unidad')}</label>
           <select id="nl-vt" value={f.vehicleType} onChange={(e) => setF({ ...f, vehicleType: e.target.value })}>
-            {VEHICLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {VEHICLES.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
           </select>
         </div>
-        {field('maxWeightKg', 'Peso máximo (kg)', 'number')}
-        {field('maxVolumeM3', 'Volumen máximo (m³)', 'number')}
-        {field('maxPalletPositions', 'Posiciones de tarima', 'number')}
-        {field('trailerNumber', 'Remolque')}
-        {field('plates', 'Placas')}
-        {field('driverName', 'Chofer')}
-        {field('dockLocationCode', 'Andén')}
-        {field('departureFrom', 'Sale desde', 'datetime-local')}
-        {field('departureTo', 'Sale a más tardar', 'datetime-local')}
+        {field('maxWeightKg', t('Peso máximo (kg)'), 'number')}
+        {field('maxVolumeM3', t('Volumen máximo (m³)'), 'number')}
+        {field('maxPalletPositions', t('Posiciones de tarima'), 'number')}
+        {field('trailerNumber', t('Remolque'))}
+        {field('plates', t('Placas'))}
+        {field('driverName', t('Chofer'))}
+        {field('dockLocationCode', t('Andén'))}
+        {field('departureFrom', t('Sale desde'), 'datetime-local')}
+        {field('departureTo', t('Sale a más tardar'), 'datetime-local')}
       </div>
-      <label htmlFor="nl-stops">Paradas, una por renglón, en orden de entrega (la primera se entrega primero)</label>
+      <label htmlFor="nl-stops">{t('Paradas, una por renglón, en orden de entrega (la primera se entrega primero)')}</label>
       <textarea id="nl-stops" rows={3} value={f.stops} onChange={(e) => setF({ ...f, stops: e.target.value })} />
       <button onClick={async () => {
         const out = await run('load.create', {
@@ -122,7 +123,7 @@ function NewLoad({ warehouse, run }: { warehouse: string; run: (n: string, i: un
           stops: f.stops.split('\n').map((s) => s.trim()).filter(Boolean).map((name) => ({ name })),
         });
         if (out?.status === 'done') setF(empty);
-      }}>Crear carga</button>
+      }}>{t('Crear carga')}</button>
     </details>
   );
 }
@@ -140,78 +141,77 @@ function LoadPanel({ loadId, run, onClose }: { loadId: string; run: (n: string, 
   };
   const d = detail.data;
   if (detail.error) return <Notice kind="err">{detail.error.message}</Notice>;
-  if (!d) return <p className="muted">Cargando…</p>;
+  if (!d) return <p className="muted">{t('Cargando…')}</p>;
   const h = d.header;
   const open = ['planned', 'loading'].includes(String(h.status));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const needReason = () => (f.reason.trim().length >= 3 ? f.reason : (window.alert('Escribe el motivo (mínimo 3 letras).'), null));
+  const needReason = () => (f.reason.trim().length >= 3 ? f.reason : (window.alert(t('Escribe el motivo (mínimo 3 letras).')), null));
 
   // Contenedores de todas las paradas en una tabla plana, en orden de entrega.
   const rows: Row[] = d.stops.flatMap((s) => s.orders.flatMap((o) => (o.containers.length ? o.containers : [null]).map((c) => ({
-    parada: `${s.sequence} · ${s.name}`, pedido: o.order_number, estado_pedido: o.status, contenedor: c?.code ?? '(sin empacar)',
+    parada: `${s.sequence} · ${s.name}`, pedido: o.order_number, estado_pedido: o.status, contenedor: c?.code ?? t('(sin empacar)'),
     piezas: c?.units ?? null, peso_kg: c?.weight_kg ?? null, status: c ? (c.loaded ? 'loaded' : 'pending') : 'pending', embarque: o.shipment_number,
   }))));
 
   return (
     <div className="card">
       <div className="row" style={{ alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Carga {String(h.load_number)} <StatusBadge value={h.status} /></h2>
-        <button className="secondary" style={{ flex: '0 0 auto' }} onClick={onClose}>Cerrar detalle</button>
+        <h2 style={{ margin: 0 }}>{t('Carga {load_number}', { load_number: String(h.load_number) })} <StatusBadge value={h.status} /></h2>
+        <button className="secondary" style={{ flex: '0 0 auto' }} onClick={onClose}>{t('Cerrar detalle')}</button>
       </div>
       <p className="muted">
-        {String(h.carrier_name ?? 'Sin transportista')} · {VEHICLES.find(([v]) => v === h.vehicle_type)?.[1]} · remolque {String(h.trailer_number ?? '—')}
-        {' '}· placas {String(h.plates ?? '—')} · andén {String(h.dock_code ?? '—')} · sello {String(h.seal_number ?? '—')}
+        {t('{carrier_name} · {vehiculo} · remolque {trailer_number} · placas {plates} · andén {dock_code} · sello {seal_number}', { carrier_name: String(h.carrier_name ?? t('Sin transportista')), vehiculo: t(VEHICLES.find(([v]) => v === h.vehicle_type)?.[1] ?? ''), trailer_number: String(h.trailer_number ?? '—'), plates: String(h.plates ?? '—'), dock_code: String(h.dock_code ?? '—'), seal_number: String(h.seal_number ?? '—') })}
       </p>
       <div className="tiles">
-        <Kpi label="Contenedores arriba" value={`${d.progress.loaded} / ${d.progress.expected}`} />
-        <Kpi label="Peso" value={`${d.totals.weightKg} kg`} hint={h.max_weight_kg ? `de ${String(h.max_weight_kg)} kg` : 'sin límite capturado'} />
-        <Kpi label="Posiciones de tarima" value={d.totals.palletPositions} hint={h.max_pallet_positions ? `de ${String(h.max_pallet_positions)}` : undefined} />
-        <Kpi label="Pedidos" value={d.totals.orders} />
+        <Kpi label={t('Contenedores arriba')} value={`${d.progress.loaded} / ${d.progress.expected}`} />
+        <Kpi label={t('Peso')} value={`${d.totals.weightKg} kg`} hint={h.max_weight_kg ? t('de {max_weight_kg} kg', { max_weight_kg: String(h.max_weight_kg) }) : t('sin límite capturado')} />
+        <Kpi label={t('Posiciones de tarima')} value={d.totals.palletPositions} hint={h.max_pallet_positions ? t('de {n}', { n: String(h.max_pallet_positions) }) : undefined} />
+        <Kpi label={t('Pedidos')} value={d.totals.orders} />
       </div>
       {d.capacityWarnings.map((w) => <Notice key={w} kind="warn">{w}</Notice>)}
       <DataTable rows={rows} name={`carga-${String(h.load_number)}`} />
 
       {open && can('load.assign') && (
         <div className="row">
-          <div><label htmlFor="lp-stop">Parada</label>
+          <div><label htmlFor="lp-stop">{t('Parada')}</label>
             <select id="lp-stop" value={f.stop} onChange={set('stop')}>{d.stops.map((s) => <option key={s.id} value={s.sequence}>{s.sequence} · {s.name}</option>)}</select></div>
-          <div><label htmlFor="lp-orders">Pedidos (separados por coma)</label><input id="lp-orders" value={f.orders} onChange={set('orders')} /></div>
+          <div><label htmlFor="lp-orders">{t('Pedidos (separados por coma)')}</label><input id="lp-orders" value={f.orders} onChange={set('orders')} /></div>
           <button onClick={() => act('load.assign', { stopSequence: Number(f.stop),
-            orders: f.orders.split(',').map((x) => x.trim()).filter(Boolean).map((orderNumber) => ({ orderNumber })) })}>Asignar a la parada</button>
-          <div><label htmlFor="lp-ns">Nueva parada</label><input id="lp-ns" value={f.newStop} onChange={set('newStop')} /></div>
-          <button className="secondary" onClick={() => act('load.stop_add', { name: f.newStop })}>Agregar parada</button>
+            orders: f.orders.split(',').map((x) => x.trim()).filter(Boolean).map((orderNumber) => ({ orderNumber })) })}>{t('Asignar a la parada')}</button>
+          <div><label htmlFor="lp-ns">{t('Nueva parada')}</label><input id="lp-ns" value={f.newStop} onChange={set('newStop')} /></div>
+          <button className="secondary" onClick={() => act('load.stop_add', { name: f.newStop })}>{t('Agregar parada')}</button>
         </div>
       )}
 
       <div className="row">
-        <div><label htmlFor="lp-reason">Motivo (para quitar, cambiar, reabrir o cancelar)</label><input id="lp-reason" value={f.reason} onChange={set('reason')} /></div>
+        <div><label htmlFor="lp-reason">{t('Motivo (para quitar, cambiar, reabrir o cancelar)')}</label><input id="lp-reason" value={f.reason} onChange={set('reason')} /></div>
         {open && can('load.unload_container') && <>
-          <div><label htmlFor="lp-un">Contenedor a bajar</label><input id="lp-un" value={f.unload} onChange={set('unload')} /></div>
-          <button className="secondary" onClick={() => { const r = needReason(); if (r) void act('load.unload_container', { containerCode: f.unload, reason: r }); }}>Bajar contenedor</button>
+          <div><label htmlFor="lp-un">{t('Contenedor a bajar')}</label><input id="lp-un" value={f.unload} onChange={set('unload')} /></div>
+          <button className="secondary" onClick={() => { const r = needReason(); if (r) void act('load.unload_container', { containerCode: f.unload, reason: r }); }}>{t('Bajar contenedor')}</button>
         </>}
         {open && can('load.change_dock') && <>
-          <div><label htmlFor="lp-dock">Andén nuevo</label><input id="lp-dock" value={f.dock} onChange={set('dock')} /></div>
-          <button className="secondary" onClick={() => { const r = needReason(); if (r) void act('load.change_dock', { dockLocationCode: f.dock, reason: r }); }}>Cambiar andén</button>
+          <div><label htmlFor="lp-dock">{t('Andén nuevo')}</label><input id="lp-dock" value={f.dock} onChange={set('dock')} /></div>
+          <button className="secondary" onClick={() => { const r = needReason(); if (r) void act('load.change_dock', { dockLocationCode: f.dock, reason: r }); }}>{t('Cambiar andén')}</button>
         </>}
       </div>
 
       {open && can('load.close') && (
         <div className="row">
-          <div><label htmlFor="lp-seal">Número de sello</label><input id="lp-seal" value={f.seal} onChange={set('seal')} /></div>
-          <div><label htmlFor="lp-partial">Motivo de cierre parcial (solo si faltan contenedores)</label><input id="lp-partial" value={f.partial} onChange={set('partial')} /></div>
-          <button onClick={() => act('load.close', { sealNumber: f.seal || undefined, partialReason: f.partial || undefined })}>Cerrar carga</button>
+          <div><label htmlFor="lp-seal">{t('Número de sello')}</label><input id="lp-seal" value={f.seal} onChange={set('seal')} /></div>
+          <div><label htmlFor="lp-partial">{t('Motivo de cierre parcial (solo si faltan contenedores)')}</label><input id="lp-partial" value={f.partial} onChange={set('partial')} /></div>
+          <button onClick={() => act('load.close', { sealNumber: f.seal || undefined, partialReason: f.partial || undefined })}>{t('Cerrar carga')}</button>
         </div>
       )}
 
       <div className="row" style={{ marginTop: 10 }}>
-        {h.status === 'closed' && can('load.ship') && <button onClick={() => act('load.ship', {})}>Embarcar</button>}
+        {h.status === 'closed' && can('load.ship') && <button onClick={() => act('load.ship', {})}>{t('Embarcar')}</button>}
         {h.status === 'closed' && can('load.reopen') && (
-          <button className="secondary" onClick={() => { const r = needReason(); if (r) void act('load.reopen', { reason: r }); }}>Reabrir (rompe el sello)</button>
+          <button className="secondary" onClick={() => { const r = needReason(); if (r) void act('load.reopen', { reason: r }); }}>{t('Reabrir (rompe el sello)')}</button>
         )}
         {['planned', 'loading', 'closed'].includes(String(h.status)) && can('load.cancel') && (
-          <button className="secondary" onClick={() => { const r = needReason(); if (r && window.confirm('¿Cancelar la carga? Sus pedidos quedan libres para otra.')) void act('load.cancel', { reason: r }); }}>Cancelar carga</button>
+          <button className="secondary" onClick={() => { const r = needReason(); if (r && window.confirm(t('¿Cancelar la carga? Sus pedidos quedan libres para otra.'))) void act('load.cancel', { reason: r }); }}>{t('Cancelar carga')}</button>
         )}
-        {([['manifest', 'Manifiesto'], ['bol', 'Carta porte / BOL'], ['loading_list', 'Lista de carga']] as const).map(([k, label]) => (
+        {([['manifest', t('Manifiesto')], ['bol', t('Carta porte / BOL')], ['loading_list', t('Lista de carga')]] as const).map(([k, label]) => (
           <button key={k} className="secondary" onClick={async () => setDoc(await query<PrintDoc>('view.load_documents', { loadId, document: k }))}>{label}</button>
         ))}
       </div>
@@ -219,9 +219,9 @@ function LoadPanel({ loadId, run, onClose }: { loadId: string; run: (n: string, 
       {doc && (
         <div style={{ marginTop: 12 }}>
           <div className="row">
-            <button onClick={() => frame.current?.contentWindow?.print()}>Imprimir o guardar PDF</button>
-            <button className="secondary" onClick={() => download(`${doc.title}.txt`, doc.text, 'text/plain')}>Descargar texto</button>
-            <button className="secondary" onClick={() => setDoc(null)}>Ocultar</button>
+            <button onClick={() => frame.current?.contentWindow?.print()}>{t('Imprimir o guardar PDF')}</button>
+            <button className="secondary" onClick={() => download(`${doc.title}.txt`, doc.text, 'text/plain')}>{t('Descargar texto')}</button>
+            <button className="secondary" onClick={() => setDoc(null)}>{t('Ocultar')}</button>
           </div>
           {/* Vista previa sin scripts: el documento viene escapado del servidor. */}
           <iframe ref={frame} className="paper" title={doc.title} srcDoc={doc.html} sandbox="allow-same-origin allow-modals" />

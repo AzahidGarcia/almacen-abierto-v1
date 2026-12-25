@@ -4,6 +4,7 @@
 // Fuera de producción también pinta una franja del mismo color arriba de todo.
 import { useEffect, useState } from 'react';
 import { sendRaw } from '../lib/api';
+import { locale, t } from '../lib/i18n';
 
 export interface InfoAmbiente {
   ambiente: 'produccion' | 'pruebas' | 'desarrollo' | 'archivo' | null;
@@ -14,11 +15,16 @@ export interface InfoAmbiente {
 }
 
 let cache: Promise<InfoAmbiente> | null = null;
+let cacheIdioma = '';
 
-/** Lee una sola vez el ambiente del servidor (no cambia mientras corre). */
+/** Lee una sola vez el ambiente del servidor (no cambia mientras corre; al cambiar de idioma se vuelve a leer su nombre). */
 export function useAmbiente(): InfoAmbiente | null {
   const [info, setInfo] = useState<InfoAmbiente | null>(null);
   useEffect(() => {
+    if (cacheIdioma !== locale()) {
+      cache = null;
+      cacheIdioma = locale();
+    }
     cache ??= sendRaw<InfoAmbiente>('/api/environment').catch(() => ({ ambiente: null, label: null, color: null, descripcion: null, salidas: { webhooks: true, impresoras: true } }));
     let vivo = true;
     void cache.then((i) => vivo && setInfo(i));
@@ -41,7 +47,7 @@ export function EnvBadge() {
       <span
         className="pill"
         role="note"
-        aria-label={`Ambiente: ${info.label}. ${info.descripcion ?? ''}`}
+        aria-label={t('Ambiente: {label}. {descripcion}', { label: info.label, descripcion: info.descripcion ?? '' })}
         title={info.descripcion ?? undefined}
         style={{ background: info.color, color: '#fff', textTransform: 'uppercase', letterSpacing: '.04em' }}
       >

@@ -42,7 +42,7 @@ export function ScanField({ type, onValue, requireScan, initial, autoFocus = tru
         onValue(code, true);
       })
       .catch((e) => {
-        if (e?.name !== 'AbortError') setWarn('No se pudo abrir la cámara. Revisa los permisos del navegador.');
+        if (e?.name !== 'AbortError') setWarn(t('No se pudo abrir la cámara. Revisa los permisos del navegador.'));
         setCamera(false);
       });
     return () => ctrl.abort();
@@ -75,7 +75,7 @@ export function ScanField({ type, onValue, requireScan, initial, autoFocus = tru
     times.current = [];
     if (type === 'scan' && requireScan && !scanned) {
       feedback(false);
-      setWarn('Aquí hay que escanear, no escribir.');
+      setWarn(t('Aquí hay que escanear, no escribir.'));
       setWarnSeq((n) => n + 1);
       setValue('');
       return;
@@ -102,20 +102,20 @@ export function ScanField({ type, onValue, requireScan, initial, autoFocus = tru
           }}
           onChange={(e) => setValue(e.target.value)}
           // "Captura: <instrucción>". Las pruebas buscan el campo por "captura".
-          aria-label={label ? `Captura: ${label}` : 'captura'}
+          aria-label={label ? t('Captura: {label}', { label }) : t('captura')}
           aria-invalid={warn ? true : undefined}
           aria-describedby={warn ? warnId : undefined}
         />
         {type === 'scan' && (
-          <button type="button" className="secondary" style={{ flex: '0 0 auto', width: 'auto', marginTop: 0 }} onClick={() => setCamera(!camera)} aria-label={t('camera')} aria-pressed={camera}>
+          <button type="button" className="secondary" style={{ flex: '0 0 auto', width: 'auto', marginTop: 0 }} onClick={() => setCamera(!camera)} aria-label={t('Cámara')} aria-pressed={camera}>
             <Icon name="camera" size={22} />
           </button>
         )}
       </div>
-      {camera && <video ref={video} muted playsInline aria-label="Vista de la cámara para leer el código" />}
+      {camera && <video ref={video} muted playsInline aria-label={t('Vista de la cámara para leer el código')} />}
       {/* role=alert: el lector de pantalla lo lee al aparecer; además queda ligado al campo. */}
       {warn && <p className="notice err" id={warnId} role="alert" key={warnSeq}>{warn}</p>}
-      <button type="button" onClick={submit}>{t('next')}</button>
+      <button type="button" onClick={submit}>{t('Siguiente')}</button>
     </div>
   );
 }

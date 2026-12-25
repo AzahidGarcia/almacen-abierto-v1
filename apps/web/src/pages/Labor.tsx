@@ -6,6 +6,7 @@ import { command, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice } from '../components/ui';
+import { t } from '../lib/i18n';
 
 type Perf = {
   username: string; person: string; shiftDate: string; shift: string; tasks: number; units: number;
@@ -41,11 +42,11 @@ export function Labor() {
   };
 
   const head = (
-    <PageHead icon="stopwatch" title="Labor">
-      Rendimiento = tiempo estándar ganado entre tiempo real de las tareas. El tiempo indirecto (juntas, limpieza, espera) se registra con motivo y se ve aparte.
+    <PageHead icon="stopwatch" title={t('Labor')}>
+      {t('Rendimiento = tiempo estándar ganado entre tiempo real de las tareas. El tiempo indirecto (juntas, limpieza, espera) se registra con motivo y se ve aparte.')}
     </PageHead>
   );
-  if (!warehouse) return <div>{head}<Notice kind="warn">Elige un almacén.</Notice></div>;
+  if (!warehouse) return <div>{head}<Notice kind="warn">{t('Elige un almacén.')}</Notice></div>;
   const rows = perf.data ?? [];
   const sum = (k: keyof Perf) => Math.round(rows.reduce((a, r) => a + Number(r[k] ?? 0), 0));
   const earned = rows.reduce((a, r) => a + r.earnedMinutes, 0);
@@ -58,16 +59,16 @@ export function Labor() {
 
       {can('labor.indirect_start') && (
         <div className="card row">
-          <div><label htmlFor="ir">Mi tiempo indirecto</label>
+          <div><label htmlFor="ir">{t('Mi tiempo indirecto')}</label>
             <select id="ir" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select></div>
-          <button onClick={() => run('labor.indirect_start', { warehouseCode: warehouse, reason })}>Empezar</button>
-          <button className="secondary" onClick={() => run('labor.indirect_stop', {})}>Terminar</button>
+          <button onClick={() => run('labor.indirect_start', { warehouseCode: warehouse, reason })}>{t('Empezar')}</button>
+          <button className="secondary" onClick={() => run('labor.indirect_stop', {})}>{t('Terminar')}</button>
         </div>
       )}
 
       {!isSup && mine.data && (
         <>
-          <h2>Mi rendimiento de hoy</h2>
+          <h2>{t('Mi rendimiento de hoy')}</h2>
           <DataTable rows={mine.data} name="mi-rendimiento" columns={['shiftDate', 'shift', 'tasks', 'units', 'earnedMinutes', 'directMinutes', 'performancePct', 'indirectMinutes']} />
         </>
       )}
@@ -75,45 +76,45 @@ export function Labor() {
       {isSup && (
         <>
           <div className="row" style={{ marginTop: 12 }}>
-            <div><label htmlFor="lf">Desde</label><input id="lf" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-            <div><label htmlFor="lt">Hasta</label><input id="lt" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+            <div><label htmlFor="lf">{t('Desde')}</label><input id="lf" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+            <div><label htmlFor="lt">{t('Hasta')}</label><input id="lt" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           </div>
           {perf.error && <Notice kind="err">{perf.error.message}</Notice>}
           <div className="kpis" style={{ marginTop: 12 }}>
-            <Kpi label="Rendimiento del periodo" value={direct ? `${Math.round((earned / direct) * 100)} %` : '—'} hint="Aproximado: incluye tareas sin estándar" />
-            <Kpi label="Tareas" value={sum('tasks')} />
-            <Kpi label="Minutos indirectos" value={sum('indirectMinutes')} />
-            <Kpi label="Minutos sin registrar" value={sum('unaccountedMinutes')} />
+            <Kpi label={t('Rendimiento del periodo')} value={direct ? `${Math.round((earned / direct) * 100)} %` : '—'} hint={t('Aproximado: incluye tareas sin estándar')} />
+            <Kpi label={t('Tareas')} value={sum('tasks')} />
+            <Kpi label={t('Minutos indirectos')} value={sum('indirectMinutes')} />
+            <Kpi label={t('Minutos sin registrar')} value={sum('unaccountedMinutes')} />
           </div>
-          <h2>Por persona y turno</h2>
+          <h2>{t('Por persona y turno')}</h2>
           <DataTable name="rendimiento"
-            rows={rows.map((r) => ({ ...r, indirectByReason: Object.entries(r.indirectByReason).map(([k, v]) => `${k} ${v} min`).join(', ') }))}
+            rows={rows.map((r) => ({ ...r, indirectByReason: Object.entries(r.indirectByReason).map(([k, v]) => t('{k} {v} min', { k, v })).join(', ') }))}
             columns={['person', 'shiftDate', 'shift', 'tasks', 'units', 'earnedMinutes', 'directMinutes', 'performancePct', 'indirectMinutes', 'indirectByReason',
               'unaccountedMinutes', 'tasksWithoutStandard', 'estimatedTasks', 'tasksWithoutTime']} />
           <p className="muted small">
-            "Sin estándar": tareas de un tipo sin estándar definido (no suman al porcentaje). "Estimadas": tareas confirmadas sin tomarlas antes; su tiempo se cuenta desde la actividad anterior con tope.
+            {t('"Sin estándar": tareas de un tipo sin estándar definido (no suman al porcentaje). "Estimadas": tareas confirmadas sin tomarlas antes; su tiempo se cuenta desde la actividad anterior con tope.')}
           </p>
 
-          <h2>Estándares</h2>
+          <h2>{t('Estándares')}</h2>
           {can('labor.standard_set') && (
             <div className="card row">
-              <div><label htmlFor="sk">Tipo de tarea</label><input id="sk" value={std.taskKind} onChange={(e) => setStd({ ...std, taskKind: e.target.value })} /></div>
-              <div><label htmlFor="sf">Segundos fijos</label><input id="sf" type="number" value={std.fixedSeconds} onChange={(e) => setStd({ ...std, fixedSeconds: Number(e.target.value) })} /></div>
-              <div><label htmlFor="su">Por unidad</label><input id="su" type="number" value={std.perUnitSeconds} onChange={(e) => setStd({ ...std, perUnitSeconds: Number(e.target.value) })} /></div>
-              <div><label htmlFor="sl">Por ubicación</label><input id="sl" type="number" value={std.perLocationSeconds} onChange={(e) => setStd({ ...std, perLocationSeconds: Number(e.target.value) })} /></div>
-              <button onClick={() => run('labor.standard_set', { warehouseCode: warehouse, ...std })}>Guardar estándar</button>
+              <div><label htmlFor="sk">{t('Tipo de tarea')}</label><input id="sk" value={std.taskKind} onChange={(e) => setStd({ ...std, taskKind: e.target.value })} /></div>
+              <div><label htmlFor="sf">{t('Segundos fijos')}</label><input id="sf" type="number" value={std.fixedSeconds} onChange={(e) => setStd({ ...std, fixedSeconds: Number(e.target.value) })} /></div>
+              <div><label htmlFor="su">{t('Por unidad')}</label><input id="su" type="number" value={std.perUnitSeconds} onChange={(e) => setStd({ ...std, perUnitSeconds: Number(e.target.value) })} /></div>
+              <div><label htmlFor="sl">{t('Por ubicación')}</label><input id="sl" type="number" value={std.perLocationSeconds} onChange={(e) => setStd({ ...std, perLocationSeconds: Number(e.target.value) })} /></div>
+              <button onClick={() => run('labor.standard_set', { warehouseCode: warehouse, ...std })}>{t('Guardar estándar')}</button>
             </div>
           )}
           {standards.data && <DataTable rows={standards.data} name="estandares" />}
 
-          <h2>Tiempo indirecto</h2>
+          <h2>{t('Tiempo indirecto')}</h2>
           {indirect.data && (
             <DataTable rows={indirect.data} name="indirecto" columns={['person', 'reason', 'started_at', 'ended_at', 'minutes', 'note']}
               actions={(r) => can('labor.indirect_void') ? (
                 <button className="secondary" onClick={() => {
-                  const why = window.prompt('¿Por qué se anula este registro?');
+                  const why = window.prompt(t('¿Por qué se anula este registro?'));
                   if (why && why.trim().length >= 3) void run('labor.indirect_void', { id: r.id, reason: why.trim() });
-                }}>Anular</button>
+                }}>{t('Anular')}</button>
               ) : null} />
           )}
         </>

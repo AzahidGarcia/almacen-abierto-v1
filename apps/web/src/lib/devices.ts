@@ -16,6 +16,7 @@
 // estándar; abajo se declaran solo las partes que usamos.
 import { useSyncExternalStore } from 'react';
 import { announce } from './announce';
+import { m, t } from './i18n';
 
 // ---------- Tipos mínimos de las API del navegador ----------
 interface HidDevice {
@@ -58,9 +59,7 @@ export const supportsWebSerial = () => !!nav().serial;
 export const supportsWebBluetooth = () => !!nav().bluetooth;
 
 /** Texto simple para cuando el navegador no tiene la función. */
-export const SIN_SOPORTE =
-  'Este navegador no puede conectarse directo a equipos USB o Bluetooth. Usa Chrome o Edge en una computadora o en Android, ' +
-  'o pon el escáner en modo teclado: así funciona en cualquier navegador.';
+export const SIN_SOPORTE = m('Este navegador no puede conectarse directo a equipos USB o Bluetooth. Usa Chrome o Edge en una computadora o en Android, o pon el escáner en modo teclado: así funciona en cualquier navegador.');
 
 // ---------- Estado compartido (lo leen la pistola, Empaque y el asistente) ----------
 export interface LocalDevices {
@@ -179,22 +178,22 @@ async function attachHid(d: HidDevice) {
       if (e.device === hidDevice) {
         hidDevice = null;
         setState({ scanner: null });
-        announce('Se desconectó el escáner. Puedes seguir escribiendo o escaneando en modo teclado.', 'assertive');
+        announce(t('Se desconectó el escáner. Puedes seguir escribiendo o escaneando en modo teclado.'), 'assertive');
       }
     });
   }
-  setState({ scanner: { name: d.productName || 'Escáner USB', via: 'webhid' } });
+  setState({ scanner: { name: d.productName || t('Escáner USB'), via: 'webhid' } });
   save({ hidScanner: { vendorId: d.vendorId, productId: d.productId } });
-  announce(`Escáner conectado: ${d.productName || 'escáner USB'}.`);
+  announce(t('Escáner conectado: {productName}.', { productName: d.productName || t('escáner USB') }));
 }
 
 /** Pide permiso y conecta un escáner USB (llamar desde un clic). */
 export async function connectHidScanner(): Promise<void> {
   const hid = nav().hid;
-  if (!hid) throw new Error(SIN_SOPORTE);
+  if (!hid) throw new Error(t(SIN_SOPORTE));
   // 0x8C = página de uso de escáneres de código de barras (HID POS).
   const [d] = await hid.requestDevice({ filters: [{ usagePage: 0x8c }] });
-  if (!d) throw new Error('No elegiste ningún escáner.');
+  if (!d) throw new Error(t('No elegiste ningún escáner.'));
   await attachHid(d);
 }
 
@@ -210,10 +209,10 @@ const BLE_SERIAL = [
 /** Pide permiso y conecta un escáner de anillo por Bluetooth (llamar desde un clic). */
 export async function connectBleScanner(): Promise<void> {
   const bt = nav().bluetooth;
-  if (!bt) throw new Error(SIN_SOPORTE);
+  if (!bt) throw new Error(t(SIN_SOPORTE));
   const device = await bt.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERIAL.map((s) => s.service) });
   const server = await device.gatt?.connect();
-  if (!server) throw new Error('No se pudo conectar por Bluetooth.');
+  if (!server) throw new Error(t('No se pudo conectar por Bluetooth.'));
   let ch: BleCharacteristic | null = null;
   for (const s of BLE_SERIAL) {
     try {
@@ -225,7 +224,7 @@ export async function connectBleScanner(): Promise<void> {
   }
   if (!ch) {
     device.gatt?.disconnect();
-    throw new Error('Este anillo no tiene puerto serie Bluetooth. Emparéjalo en la configuración de Bluetooth del equipo: funcionará en modo teclado.');
+    throw new Error(t('Este anillo no tiene puerto serie Bluetooth. Emparéjalo en la configuración de Bluetooth del equipo: funcionará en modo teclado.'));
   }
   // El anillo manda el código en pedazos; se junta hasta el Enter (\r o \n).
   let buffer = '';
@@ -241,10 +240,10 @@ export async function connectBleScanner(): Promise<void> {
   await ch.startNotifications();
   device.addEventListener('gattserverdisconnected', () => {
     setState({ scanner: null });
-    announce('Se desconectó el escáner de anillo. Puedes seguir en modo teclado.', 'assertive');
+    announce(t('Se desconectó el escáner de anillo. Puedes seguir en modo teclado.'), 'assertive');
   });
-  setState({ scanner: { name: device.name || 'Escáner de anillo', via: 'web_bluetooth' } });
-  announce(`Escáner de anillo conectado: ${device.name || 'sin nombre'}.`);
+  setState({ scanner: { name: device.name || t('Escáner de anillo'), via: 'web_bluetooth' } });
+  announce(t('Escáner de anillo conectado: {name}.', { name: device.name || t('sin nombre') }));
 }
 
 // ---------- Báscula (WebSerial) ----------
@@ -256,8 +255,8 @@ async function attachScale(port: SerialPortLike, baudRate: number) {
   scalePort = port;
   const info = port.getInfo();
   save({ scale: { usbVendorId: info.usbVendorId, usbProductId: info.usbProductId, baudRate } });
-  setState({ scale: { name: 'Báscula USB', grams: null, stable: false, at: 0 } });
-  announce('Báscula conectada.');
+  setState({ scale: { name: t('Báscula USB'), grams: null, stable: false, at: 0 } });
+  announce(t('Báscula conectada.'));
   if (!serialListening) {
     serialListening = true;
     nav().serial?.addEventListener('disconnect', (e) => {
@@ -307,13 +306,13 @@ async function attachScale(port: SerialPortLike, baudRate: number) {
 function dropScale() {
   scalePort = null;
   setState({ scale: null });
-  announce('Se desconectó la báscula. Puedes escribir el peso a mano.', 'assertive');
+  announce(t('Se desconectó la báscula. Puedes escribir el peso a mano.'), 'assertive');
 }
 
 /** Pide permiso y conecta una báscula USB o serie (llamar desde un clic). */
 export async function connectScale(baudRate = 9600): Promise<void> {
   const serial = nav().serial;
-  if (!serial) throw new Error(SIN_SOPORTE);
+  if (!serial) throw new Error(t(SIN_SOPORTE));
   const port = await serial.requestPort();
   await attachScale(port, baudRate);
 }

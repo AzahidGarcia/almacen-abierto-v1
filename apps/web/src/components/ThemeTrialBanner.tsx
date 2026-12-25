@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { setTrialPackage, trialPackage } from '../lib/theme';
 import { Notice } from './ui';
+import { t } from '../lib/i18n';
 
 export function ThemeTrialBanner() {
   const [paquete, setPaquete] = useState(() => trialPackage());
@@ -16,8 +17,8 @@ export function ThemeTrialBanner() {
   return (
     <div className="theme-trial no-print">
       <Notice kind="warn">
-        Estás viendo el tema de prueba «{paquete.nombre}» solo en este dispositivo.{' '}
-        <button type="button" className="secondary" onClick={() => setTrialPackage(null)}>Quitar tema de prueba</button>
+        {t('Estás viendo el tema de prueba «{nombre}» solo en este dispositivo. ', { nombre: paquete.nombre })}
+        <button type="button" className="secondary" onClick={() => setTrialPackage(null)}>{t('Quitar tema de prueba')}</button>
       </Notice>
     </div>
   );

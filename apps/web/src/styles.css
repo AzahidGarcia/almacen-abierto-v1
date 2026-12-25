@@ -125,6 +125,9 @@ button:is(:not([class]), [class=""], .accent, .danger) .muted, a.button:not(.sec
 .nav a { color: var(--on-nav); text-decoration: none; padding: 8px 10px; border-radius: var(--radius); display: flex; align-items: center; gap: 10px; opacity: .86; }
 .nav a:hover { opacity: 1; background: var(--nav-hover); }
 .nav a.active { opacity: 1; background: var(--nav-active); box-shadow: inset 3px 0 0 var(--accent); }
+/* Selector de idioma del menú: con los colores del menú, no los del formulario. */
+.nav .nav-idioma { width: 100%; margin: 0 0 6px; background: transparent; color: var(--on-nav); border: 1px solid currentColor; opacity: .86; }
+.nav .nav-idioma option { color: initial; background: initial; }
 .nav .count { margin-left: auto; background: var(--accent); color: var(--on-accent); border-radius: var(--radius-pill); padding: 0 7px; font-size: .78em; font-weight: 700; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: var(--weight-strong); min-width: 0; }
 .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

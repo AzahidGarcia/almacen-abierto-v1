@@ -5,6 +5,7 @@
 // real la hace el servidor al ejecutar el comando; aquí solo se guía.
 import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
+import { t } from '../lib/i18n';
 
 export interface CustomFieldDef {
   id: string; entity: string; code: string; label: string; data_type: 'text' | 'number' | 'date' | 'list' | 'boolean';
@@ -27,7 +28,7 @@ export function CustomFieldsEditor({ entity, value, onChange, creating = true }:
   const set = (code: string, x: unknown) => onChange({ ...v, [code]: x });
   return (
     <fieldset className="card" style={{ padding: 12 }}>
-      <legend className="muted small">Campos personalizados</legend>
+      <legend className="muted small">{t('Campos personalizados')}</legend>
       <div className="row">
         {fields.map((f) => {
           const id = `cf-${entity}-${f.code}`;
@@ -44,7 +45,7 @@ export function CustomFieldsEditor({ entity, value, onChange, creating = true }:
             input = (
               <select id={id} value={current === undefined || current === '' ? '' : current ? 'si' : 'no'}
                 onChange={(e) => set(f.code, e.target.value === '' ? '' : e.target.value === 'si')}>
-                <option value="" /><option value="si">Sí</option><option value="no">No</option>
+                <option value="" /><option value="si">{t('Sí')}</option><option value="no">{t('No')}</option>
               </select>
             );
           } else {

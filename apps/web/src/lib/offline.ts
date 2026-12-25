@@ -10,6 +10,7 @@
 // mitad del surtido, el operador sigue viendo sus tareas y escaneando; lo que
 // confirma se encola y se manda al volver la señal.
 import { openDB, type IDBPDatabase } from 'idb';
+import { locale, t } from './i18n';
 
 export interface QueuedCommand {
   key: string;
@@ -107,7 +108,7 @@ export async function syncQueue(): Promise<{ sent: number; failed: number }> {
       try {
         res = await fetch(`/api/commands/${encodeURIComponent(c.name)}`, {
           method: 'POST', credentials: 'same-origin',
-          headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1' },
+          headers: { 'content-type': 'application/json', 'x-almacen-csrf': '1', 'accept-language': locale() },
           body: JSON.stringify({ input: c.input, idempotencyKey: c.key }),
         });
       } catch {
@@ -123,7 +124,7 @@ export async function syncQueue(): Promise<{ sent: number; failed: number }> {
         // 409 o "la tiene otra persona": alguien más trabajó lo mismo mientras no había red.
         const reason = data?.error?.details?.reason;
         const conflict = res.status === 409 || reason === 'task_taken' || reason === 'task_closed';
-        await (await db()).put('queue', { ...c, status: 'failed', conflict, error: data?.error?.message ?? `Error ${res.status}` });
+        await (await db()).put('queue', { ...c, status: 'failed', conflict, error: data?.error?.message ?? t('Error {status}', { status: res.status }) });
         failed += 1;
       }
     }

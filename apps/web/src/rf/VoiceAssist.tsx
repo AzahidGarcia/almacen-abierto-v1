@@ -9,6 +9,7 @@ import { useA11y } from '../lib/a11y';
 import { announce } from '../lib/announce';
 import { feedback } from '../lib/scanner';
 import { canListen, canSpeak, confirmsExpected, isReady, listenOnce, normalizeSpoken, speak, spokenNumber, stopSpeaking } from '../lib/voice';
+import { t } from '../lib/i18n';
 
 export function VoiceAssist({ prompt, expected, isLocation, readyValue, inputType, options, allowListen, disabled, onValue }: {
   /** Instrucción del paso, tal como se ve en pantalla. */
@@ -35,7 +36,7 @@ export function VoiceAssist({ prompt, expected, isLocation, readyValue, inputTyp
   const spoken = [
     prompt,
     expected ? expected.replace(/[-_]/g, ' ') : '',
-    options?.length ? `Opciones: ${options.map((o) => o.label).join(', ')}` : '',
+    options?.length ? t('Opciones: {options}', { options: options.map((o) => o.label).join(', ') }) : '',
   ].filter(Boolean).join('. ');
 
   /** Interpreta lo que se dijo y, si confirma, manda el valor. */
@@ -57,8 +58,10 @@ export function VoiceAssist({ prompt, expected, isLocation, readyValue, inputTyp
     }
     feedback(false);
     const msg = expected
-      ? `No coincide: escuché "${alts[0] ?? ''}". ${isLocation ? 'Di el dígito de control' : 'Di los últimos 4 del código'} o escanea.`
-      : `No entendí "${alts[0] ?? ''}". Escanea o escribe.`;
+      ? isLocation
+        ? t('No coincide: escuché "{alts}". Di el dígito de control o escanea.', { alts: alts[0] ?? '' })
+        : t('No coincide: escuché "{alts}". Di los últimos 4 del código o escanea.', { alts: alts[0] ?? '' })
+      : t('No entendí "{alts}". Escanea o escribe.', { alts: alts[0] ?? '' });
     announce(msg, 'assertive');
     if (prefs.voice) speak(msg, prefs.voiceRate);
   }, [expected, isLocation, options, inputType, readyValue, onValue, prefs.voice, prefs.voiceRate]);
@@ -69,7 +72,7 @@ export function VoiceAssist({ prompt, expected, isLocation, readyValue, inputTyp
     stopRef.current = listenOnce(heard, (err) => {
       setListening(false);
       // "no-speech" o "aborted" son normales: la persona puede escanear o volver a intentar.
-      if (err === 'not-allowed') announce('El navegador no tiene permiso para usar el micrófono.', 'assertive');
+      if (err === 'not-allowed') announce(t('El navegador no tiene permiso para usar el micrófono.'), 'assertive');
     });
   }, [heard]);
 
@@ -109,16 +112,16 @@ export function VoiceAssist({ prompt, expected, isLocation, readyValue, inputTyp
   return (
     <div className="voice-bar">
       {(prefs.voice && canSpeak()) && (
-        <button type="button" className="secondary" onClick={repeat} aria-keyshortcuts="Alt+R">Repetir instrucción</button>
+        <button type="button" className="secondary" onClick={repeat} aria-keyshortcuts="Alt+R">{t('Repetir instrucción')}</button>
       )}
       {listenEnabled && (
         <button type="button" className="secondary" onClick={listen} aria-pressed={listening} disabled={listening}>
-          {listening ? 'Escuchando…' : 'Confirmar por voz'}
+          {listening ? t('Escuchando…') : t('Confirmar por voz')}
         </button>
       )}
       {listening && (
         <span className="listening muted">
-          {expected ? (isLocation ? 'Di el dígito de control' : 'Di los últimos 4 del código') : options?.length ? 'Di la opción' : 'Di la cantidad o "listo"'}
+          {expected ? (isLocation ? t('Di el dígito de control') : t('Di los últimos 4 del código')) : options?.length ? t('Di la opción') : t('Di la cantidad o "listo"')}
         </span>
       )}
     </div>

@@ -8,13 +8,15 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ApiError, query } from '../lib/api';
 import { useSession } from '../lib/session';
 import { EMPTY_VIEW, archiveView, saveView, useViewPrefs, type SavedView, type ViewConfig } from '../lib/viewPrefs';
+import { t } from '../lib/i18n';
+import { nombreColumna } from '../lib/palabras';
 
 /** Llave válida para guardar vistas (igual que en el servidor). */
 const KEY_RE = /^[a-z0-9][a-z0-9_.:-]{0,79}$/;
 export const isViewKey = (k: string | undefined | null): k is string => !!k && KEY_RE.test(k);
 
 /** Nombre de columna legible: from_location → from location. */
-const label = (c: string) => c.replace(/_/g, ' ');
+const label = nombreColumna;
 
 export interface TableView {
   /** Búsqueda general y orden (los mismos nombres que usaba DataTable). */
@@ -67,7 +69,7 @@ export function useTableView(viewKey: string | null, baseCols: string[]): TableV
   };
   const toggleHidden = (col: string) => change({ hidden: cfg.hidden.includes(col) ? cfg.hidden.filter((c) => c !== col) : [...cfg.hidden, col] });
 
-  const fail = (e: unknown) => setMsg({ kind: 'err', text: e instanceof ApiError || e instanceof Error ? e.message : 'No se pudo guardar.' });
+  const fail = (e: unknown) => setMsg({ kind: 'err', text: e instanceof ApiError || e instanceof Error ? e.message : t('No se pudo guardar.') });
 
   /** Guarda como vista nueva (personal o del rol elegido). */
   const saveNew = async () => {
@@ -79,7 +81,7 @@ export function useTableView(viewKey: string | null, baseCols: string[]): TableV
       setChosenId(id);
       setEdits(null);
       setPanel('none');
-      setMsg({ kind: 'ok', text: `Vista "${form.name.trim()}" guardada.` });
+      setMsg({ kind: 'ok', text: t('Vista "{name}" guardada.', { name: form.name.trim() }) });
     } catch (e) {
       fail(e);
     }
@@ -90,7 +92,7 @@ export function useTableView(viewKey: string | null, baseCols: string[]): TableV
     try {
       await saveView(userId, { id: active.id, viewKey, name: active.name, config: { ...cfg, order: ordered }, isDefault: active.isDefault });
       setEdits(null);
-      setMsg({ kind: 'ok', text: `Cambios guardados en "${active.name}".` });
+      setMsg({ kind: 'ok', text: t('Cambios guardados en "{name}".', { name: active.name }) });
     } catch (e) {
       fail(e);
     }
@@ -104,25 +106,25 @@ export function useTableView(viewKey: string | null, baseCols: string[]): TableV
         ? { id: active.id, viewKey, name: active.name, config: active.config, isDefault: on }
         : { viewKey, name: active.name, config: active.config, isDefault: on });
       setChosenId(id);
-      setMsg({ kind: 'ok', text: on ? `"${active.name}" se abrirá al entrar a esta tabla.` : 'Al entrar se abrirá la vista de tu rol o la tabla como viene.' });
+      setMsg({ kind: 'ok', text: on ? t('"{name}" se abrirá al entrar a esta tabla.', { name: active.name }) : t('Al entrar se abrirá la vista de tu rol o la tabla como viene.') });
     } catch (e) {
       fail(e);
     }
   };
   const archive = async () => {
     if (!userId || !active) return;
-    if (!window.confirm(`¿Archivar la vista "${active.name}"? Deja de aparecer; no se borra.`)) return;
+    if (!window.confirm(t('¿Archivar la vista "{name}"? Deja de aparecer; no se borra.', { name: active.name }))) return;
     try {
       await archiveView(userId, active.id);
       setChosenId(null);
       setEdits(null);
-      setMsg({ kind: 'ok', text: `Vista "${active.name}" archivada.` });
+      setMsg({ kind: 'ok', text: t('Vista "{name}" archivada.', { name: active.name }) });
     } catch (e) {
       fail(e);
     }
   };
   const openSave = () => {
-    setForm({ name: active && !active.canEdit ? `${active.name} (mía)` : '', isDefault: false, roleCode: '' });
+    setForm({ name: active && !active.canEdit ? t('{name} (mía)', { name: active.name }) : '', isDefault: false, roleCode: '' });
     setPanel(panel === 'save' ? 'none' : 'save');
     // Administración puede guardar la vista para un rol: se piden los roles una vez.
     if (can('view_pref.role_default') && roles === null) void query<{ code: string; name: string; archived_at: string | null }[]>('view.roles', {})
@@ -138,48 +140,48 @@ export function useTableView(viewKey: string | null, baseCols: string[]): TableV
     <div className="view-bar" style={{ marginBottom: 8 }}>
       <div className="row" style={{ alignItems: 'center' }}>
         <label style={{ flex: '1 1 220px' }}>
-          <span className="small muted">Vista</span>{' '}
+          <span className="small muted">{t('Vista')}</span>{' '}
           <select
             value={activeId ?? ''}
             onChange={(e) => { setChosenId(e.target.value || null); setEdits(null); setMsg(null); }}
-            aria-label="Vista de la tabla"
+            aria-label={t('Vista de la tabla')}
           >
-            <option value="">Como viene</option>
+            <option value="">{t('Como viene')}</option>
             {mine.length > 0 && (
-              <optgroup label="Mis vistas">
-                {mine.map((v) => <option key={v.id} value={v.id}>{v.name}{v.isDefault ? ' (al entrar)' : ''}</option>)}
+              <optgroup label={t('Mis vistas')}>
+                {mine.map((v) => <option key={v.id} value={v.id}>{v.name}{v.isDefault ? ` ${t('(al entrar)')}` : ''}</option>)}
               </optgroup>
             )}
             {ofRole.length > 0 && (
-              <optgroup label="Del rol">
-                {ofRole.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.roleName ?? v.roleCode}{v.isDefault ? ' (al entrar)' : ''}</option>)}
+              <optgroup label={t('Del rol')}>
+                {ofRole.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.roleName ?? v.roleCode}{v.isDefault ? ` ${t('(al entrar)')}` : ''}</option>)}
               </optgroup>
             )}
           </select>
-          {edits && <span className="small muted"> · con cambios sin guardar</span>}
+          {edits && <span className="small muted"> · {t('con cambios sin guardar')}</span>}
         </label>
         <div className="actions" style={{ flex: '0 1 auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" className="secondary" aria-expanded={panel === 'columns'} onClick={() => setPanel(panel === 'columns' ? 'none' : 'columns')}>Columnas</button>
-          <button type="button" className="secondary" aria-pressed={showFilters} onClick={() => setShowFilters(!showFilters)}>Filtros</button>
-          {canSave && edits && active?.canEdit && <button type="button" onClick={() => void saveChanges()}>Guardar cambios</button>}
-          {canSave && <button type="button" className="secondary" aria-expanded={panel === 'save'} onClick={openSave}>Guardar como…</button>}
-          {canSave && active && !isMyDefault && <button type="button" className="secondary" onClick={() => void makeDefault(true)}>Abrir siempre con esta</button>}
-          {canSave && isMyDefault && <button type="button" className="secondary" onClick={() => void makeDefault(false)}>Quitar como inicial</button>}
-          {canSave && active?.canEdit && <button type="button" className="secondary" onClick={() => void archive()}>Archivar</button>}
-          {edits && <button type="button" className="secondary" onClick={() => setEdits(null)}>Descartar cambios</button>}
+          <button type="button" className="secondary" aria-expanded={panel === 'columns'} onClick={() => setPanel(panel === 'columns' ? 'none' : 'columns')}>{t('Columnas')}</button>
+          <button type="button" className="secondary" aria-pressed={showFilters} onClick={() => setShowFilters(!showFilters)}>{t('Filtros')}</button>
+          {canSave && edits && active?.canEdit && <button type="button" onClick={() => void saveChanges()}>{t('Guardar cambios')}</button>}
+          {canSave && <button type="button" className="secondary" aria-expanded={panel === 'save'} onClick={openSave}>{t('Guardar como…')}</button>}
+          {canSave && active && !isMyDefault && <button type="button" className="secondary" onClick={() => void makeDefault(true)}>{t('Abrir siempre con esta')}</button>}
+          {canSave && isMyDefault && <button type="button" className="secondary" onClick={() => void makeDefault(false)}>{t('Quitar como inicial')}</button>}
+          {canSave && active?.canEdit && <button type="button" className="secondary" onClick={() => void archive()}>{t('Archivar')}</button>}
+          {edits && <button type="button" className="secondary" onClick={() => setEdits(null)}>{t('Descartar cambios')}</button>}
         </div>
       </div>
       {msg && <p className={`notice ${msg.kind}`} role={msg.kind === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
       {panel === 'columns' && (
         <fieldset className="card" style={{ padding: 12 }}>
-          <legend>Columnas: marca las que quieres ver y acomódalas</legend>
+          <legend>{t('Columnas: marca las que quieres ver y acomódalas')}</legend>
           {ordered.map((c, i) => (
             <div key={c} className="row" style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
               <label style={{ flex: '1 1 auto' }}>
                 <input type="checkbox" checked={!cfg.hidden.includes(c)} onChange={() => toggleHidden(c)} /> {label(c)}
               </label>
-              <button type="button" className="secondary" style={{ flex: '0 0 auto' }} disabled={i === 0} onClick={() => move(c, -1)} aria-label={`Subir ${label(c)}`}>↑</button>
-              <button type="button" className="secondary" style={{ flex: '0 0 auto' }} disabled={i === ordered.length - 1} onClick={() => move(c, 1)} aria-label={`Bajar ${label(c)}`}>↓</button>
+              <button type="button" className="secondary" style={{ flex: '0 0 auto' }} disabled={i === 0} onClick={() => move(c, -1)} aria-label={t('Subir {label}', { label: label(c) })}>↑</button>
+              <button type="button" className="secondary" style={{ flex: '0 0 auto' }} disabled={i === ordered.length - 1} onClick={() => move(c, 1)} aria-label={t('Bajar {label}', { label: label(c) })}>↓</button>
             </div>
           ))}
         </fieldset>
@@ -187,25 +189,25 @@ export function useTableView(viewKey: string | null, baseCols: string[]): TableV
       {panel === 'save' && (
         <form className="card" style={{ padding: 12 }} onSubmit={(e) => { e.preventDefault(); void saveNew(); }}>
           <div className="row">
-            <label>Nombre de la vista
+            <label>{t('Nombre de la vista')}
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} required />
             </label>
             {roles && roles.length > 0 && (
-              <label>Para
+              <label>{t('Para')}
                 <select value={form.roleCode} onChange={(e) => setForm({ ...form, roleCode: e.target.value })}>
-                  <option value="">Solo yo</option>
-                  {roles.map((r) => <option key={r.code} value={r.code}>Todo el rol {r.name}</option>)}
+                  <option value="">{t('Solo yo')}</option>
+                  {roles.map((r) => <option key={r.code} value={r.code}>{t('Todo el rol {name}', { name: r.name })}</option>)}
                 </select>
               </label>
             )}
           </div>
           <label>
             <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} />{' '}
-            {form.roleCode ? 'Que sea la que se abre para el rol (cada quien puede cambiarla para sí)' : 'Abrir siempre con esta vista'}
+            {form.roleCode ? t('Que sea la que se abre para el rol (cada quien puede cambiarla para sí)') : t('Abrir siempre con esta vista')}
           </label>
           <div className="row">
-            <button type="submit" disabled={!form.name.trim()}>Guardar vista</button>
-            <button type="button" className="secondary" onClick={() => setPanel('none')}>Cancelar</button>
+            <button type="submit" disabled={!form.name.trim()}>{t('Guardar vista')}</button>
+            <button type="button" className="secondary" onClick={() => setPanel('none')}>{t('Cancelar')}</button>
           </div>
         </form>
       )}

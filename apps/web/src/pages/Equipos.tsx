@@ -16,20 +16,22 @@ import {
 import { DataTable, Notice, PageHead } from '../components/ui';
 import { TokenReveal } from '../components/TokenReveal';
 import { Icon } from '../components/Icon';
+import { fechaHora, m, t } from '../lib/i18n';
+import { Trans } from '../components/Trans';
 
 /** Una fila de la bitácora en palabras de la tabla: cuándo, qué, cómo terminó y el detalle. */
 function activityRow(r: ActivityRow) {
   const ev = eventData(r);
   return {
     id: r.id,
-    hora: new Date(r.created_at).toLocaleString(),
-    tipo: r.kind === 'ack' ? 'confirmación' : r.kind,
+    hora: fechaHora(r.created_at),
+    tipo: r.kind === 'ack' ? t('confirmación') : r.kind,
     estado: r.status,
     detalle: JSON.stringify(Object.keys(ev).length ? ev : r.detail ?? {}).slice(0, 200),
   };
 }
 
-const STATE_LABEL = { conectado: 'Conectado', 'sin_señal': 'Sin señal', archivado: 'Archivado', en_navegador: 'En el navegador' } as const;
+const STATE_LABEL = { conectado: m('Conectado'), 'sin_señal': m('Sin señal'), archivado: m('Archivado'), en_navegador: m('En el navegador') } as const;
 
 export function Equipos() {
   const { warehouse, can } = useSession();
@@ -40,11 +42,11 @@ export function Equipos() {
   const [now, setNow] = useState(() => Date.now());
   const { reload } = list;
   useEffect(() => {
-    const t = window.setInterval(() => {
+    const espera = window.setInterval(() => {
       setNow(Date.now());
       void reload();
     }, 30_000);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(espera);
   }, [reload]);
 
   const states = (list.data ?? []).map((d) => deviceState(d, now));
@@ -52,9 +54,9 @@ export function Equipos() {
     id: d.code,
     código: d.code,
     nombre: d.name,
-    tipo: KIND_INFO[d.kind]?.label ?? d.kind,
-    conexión: PROTOCOL_INFO[d.protocol]?.label ?? d.protocol,
-    estado: STATE_LABEL[states[i]!],
+    tipo: t(KIND_INFO[d.kind]?.label ?? d.kind),
+    conexión: t(PROTOCOL_INFO[d.protocol]?.label ?? d.protocol),
+    estado: t(STATE_LABEL[states[i]!]),
     última_señal: BROWSER_PROTOCOLS.includes(d.protocol) ? '—' : sinceText(d.last_seen_at, now),
     almacén: d.warehouse_code ?? '',
   }));
@@ -63,28 +65,28 @@ export function Equipos() {
 
   return (
     <div>
-      <PageHead icon="printer" title="Equipos" actions={can('device.manage') && <Link className="button" to="/equipos/conectar">Conectar un equipo</Link>}>
-        Escáneres, impresoras, básculas, lectores RFID, bandas, voz, luces y robots conectados al almacén. Cada equipo tiene su token y todo lo que hace queda registrado.
+      <PageHead icon="printer" title={t('Equipos')} actions={can('device.manage') && <Link className="button" to="/equipos/conectar">{t('Conectar un equipo')}</Link>}>
+        {t('Escáneres, impresoras, básculas, lectores RFID, bandas, voz, luces y robots conectados al almacén. Cada equipo tiene su token y todo lo que hace queda registrado.')}
       </PageHead>
-      {!warehouse && <Notice kind="warn">Elige un almacén.</Notice>}
+      {!warehouse && <Notice kind="warn">{t('Elige un almacén.')}</Notice>}
       {list.error && <Notice kind="err">{list.error.message}</Notice>}
       {list.data && (
         <p className="muted">
-          {counts.conectado ?? 0} conectados · {counts['sin_señal'] ?? 0} sin señal · {counts.en_navegador ?? 0} en el navegador
-          {showArchived ? ` · ${counts.archivado ?? 0} archivados` : ''}
+          {t('{conectado} conectados · {sin_senal} sin señal · {en_navegador} en el navegador', { conectado: counts.conectado ?? 0, sin_senal: counts['sin_señal'] ?? 0, en_navegador: counts.en_navegador ?? 0 })}
+          {showArchived ? ` · ${t('{n} archivados', { n: counts.archivado ?? 0 })}` : ''}
         </p>
       )}
       <label className="check">
-        <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Mostrar archivados
+        <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> {t('Mostrar archivados')}
       </label>
       {list.data && (
         <DataTable rows={rows} name="equipos" columns={['código', 'nombre', 'tipo', 'conexión', 'estado', 'última_señal', 'almacén']}
           actions={(r) => (
-            <button type="button" className="secondary" aria-label={`Ver ${String(r.código)}`} onClick={() => setSelected(String(r.código))}>Ver</button>
+            <button type="button" className="secondary" aria-label={t('Ver {codigo}', { codigo: String(r.código) })} onClick={() => setSelected(String(r.código))}>{t('Ver')}</button>
           )} />
       )}
       {list.data && !list.data.length && (
-        <p>Aún no hay equipos. <Link to="/equipos/conectar">Conecta el primero con el asistente</Link>: te pregunta paso a paso.</p>
+        <p><Trans t="Aún no hay equipos. <1>Conecta el primero con el asistente</1>: te pregunta paso a paso." partes={[<Link to="/equipos/conectar" />]} /></p>
       )}
       {current && <DeviceDetail key={current.code} device={current} now={now} onChanged={() => void list.reload()} onClose={() => setSelected(null)} />}
     </div>
@@ -123,7 +125,7 @@ function DeviceDetail({ device: d, now, onChanged, onClose }: { device: DeviceRo
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'No se pudo conectar con el servidor.');
+      setError(e instanceof ApiError ? e.message : t('No se pudo conectar con el servidor.'));
     } finally {
       setBusy(false);
     }
@@ -135,26 +137,26 @@ function DeviceDetail({ device: d, now, onChanged, onClose }: { device: DeviceRo
     const r = await devices.test(d.code);
     if (r.status === 'pending_approval') return setInfo(r.message);
     setTest(r);
-    announce(r.ok ? `Respondió${r.latencyMs != null ? ` en ${r.latencyMs} milisegundos` : ''}.` : 'No respondió.', r.ok ? 'polite' : 'assertive');
+    announce(r.ok ? (r.latencyMs != null ? t('Respondió en {ms} milisegundos.', { ms: r.latencyMs }) : t('Respondió.')) : t('No respondió.'), r.ok ? 'polite' : 'assertive');
     onChanged();
     await loadActivity();
   });
   const rotar = () => {
-    if (!window.confirm(`¿Rotar el token de ${d.code}? El token anterior deja de servir: hay que poner el nuevo en el gateway o el sistema que usa este equipo.`)) return;
+    if (!window.confirm(t('¿Rotar el token de {code}? El token anterior deja de servir: hay que poner el nuevo en el gateway o el sistema que usa este equipo.', { code: d.code }))) return;
     void run(async () => {
       const r = doneResult(await devices.rotateToken(d.code));
-      if (!r) return setInfo('El cambio quedó pendiente de aprobación.');
+      if (!r) return setInfo(t('El cambio quedó pendiente de aprobación.'));
       setToken(r.token);
-      announce('Token nuevo generado. Cópialo ahora.');
+      announce(t('Token nuevo generado. Cópialo ahora.'));
     });
   };
   const archivar = () => {
-    const reason = window.prompt(`¿Por qué archivas ${d.code}? (por ejemplo: se descompuso, se vendió)`);
+    const reason = window.prompt(t('¿Por qué archivas {code}? (por ejemplo: se descompuso, se vendió)', { code: d.code }));
     if (!reason?.trim()) return;
     void run(async () => {
       const r = await devices.archive(d.code, reason.trim());
-      if (r.status === 'pending_approval') return setInfo('El archivo quedó pendiente de aprobación.');
-      setInfo('Equipo archivado. Su historial se conserva.');
+      if (r.status === 'pending_approval') return setInfo(t('El archivo quedó pendiente de aprobación.'));
+      setInfo(t('Equipo archivado. Su historial se conserva.'));
       onChanged();
     });
   };
@@ -163,50 +165,50 @@ function DeviceDetail({ device: d, now, onChanged, onClose }: { device: DeviceRo
     <section className="card device-detail" aria-labelledby="equipo-titulo">
       <div className="row" style={{ alignItems: 'center' }}>
         <h2 id="equipo-titulo" ref={head} tabIndex={-1} style={{ flex: '1 1 auto' }}>{d.name} ({d.code})</h2>
-        <button type="button" className="secondary" style={{ flex: '0 0 auto' }} onClick={onClose}>Cerrar detalle</button>
+        <button type="button" className="secondary" style={{ flex: '0 0 auto' }} onClick={onClose}>{t('Cerrar detalle')}</button>
       </div>
       <dl className="shortcuts">
-        <dt>Tipo</dt><dd>{KIND_INFO[d.kind]?.label ?? d.kind}</dd>
-        <dt>Conexión</dt><dd>{PROTOCOL_INFO[d.protocol]?.label ?? d.protocol}</dd>
-        <dt>Estado</dt><dd>{STATE_LABEL[state]}</dd>
-        <dt>Última señal</dt><dd>{inBrowser ? 'Se conecta en cada pistola o computadora; no manda señal al servidor.' : sinceText(d.last_seen_at, now)}</dd>
-        <dt>Almacén</dt><dd>{d.warehouse_code ?? 'Todos'}</dd>
+        <dt>{t('Tipo')}</dt><dd>{t(KIND_INFO[d.kind]?.label ?? d.kind)}</dd>
+        <dt>{t('Conexión')}</dt><dd>{t(PROTOCOL_INFO[d.protocol]?.label ?? d.protocol)}</dd>
+        <dt>{t('Estado')}</dt><dd>{t(STATE_LABEL[state])}</dd>
+        <dt>{t('Última señal')}</dt><dd>{inBrowser ? t('Se conecta en cada pistola o computadora; no manda señal al servidor.') : sinceText(d.last_seen_at, now)}</dd>
+        <dt>{t('Almacén')}</dt><dd>{d.warehouse_code ?? t('Todos')}</dd>
       </dl>
 
       {state !== 'archivado' && (
         <div className="row">
-          {!inBrowser && can('device.manage') && <button type="button" disabled={busy} onClick={probar}>Probar</button>}
-          {can('device.manage') && <button type="button" className="secondary" disabled={busy} onClick={rotar}>Rotar token</button>}
-          {can('device.manage') && <button type="button" className="secondary" disabled={busy} onClick={archivar}>Archivar</button>}
+          {!inBrowser && can('device.manage') && <button type="button" disabled={busy} onClick={probar}>{t('Probar')}</button>}
+          {can('device.manage') && <button type="button" className="secondary" disabled={busy} onClick={rotar}>{t('Rotar token')}</button>}
+          {can('device.manage') && <button type="button" className="secondary" disabled={busy} onClick={archivar}>{t('Archivar')}</button>}
         </div>
       )}
       {inBrowser && state !== 'archivado' && (
-        <p className="muted">Este equipo se prueba en la pantalla donde se conecta: en la pistola (Piso → Conectar escáner o báscula) o con el asistente.</p>
+        <p className="muted">{t('Este equipo se prueba en la pantalla donde se conecta: en la pistola (Piso → Conectar escáner o báscula) o con el asistente.')}</p>
       )}
       <div role="status">{info && <Notice kind="ok" live={false}>{info}</Notice>}</div>
       <div role="alert">{error && <Notice kind="err" live={false}>{error}</Notice>}</div>
       {test && (test.ok ? (
-        <Notice kind="ok" live={false}>Respondió{test.latencyMs != null ? ` en ${test.latencyMs} ms` : ''}. El equipo está bien conectado.</Notice>
+        <Notice kind="ok" live={false}>{test.latencyMs != null ? t('Respondió en {ms} ms.', { ms: test.latencyMs }) : t('Respondió.')} {t('El equipo está bien conectado.')}</Notice>
       ) : (
         <div className="notice err" style={{ display: 'block' }}>
-          <strong>No respondió.</strong> Revisa:
+          <Trans t="<1>No respondió.</1> Revisa:" partes={[<strong />]} />
           <ul>{whatToCheck(d.protocol, test.reason ?? test.message).map((x) => <li key={x}>{x}</li>)}</ul>
-          <p className="small">Motivo técnico: {test.reason ?? test.message}</p>
+          <p className="small">{t('Motivo técnico: {reason}', { reason: test.reason ?? test.message })}</p>
         </div>
       ))}
-      {token && <TokenReveal token={token} label={`Token nuevo de ${d.code}`} />}
+      {token && <TokenReveal token={token} label={t('Token nuevo de {code}', { code: d.code })} />}
 
       <div className="row" style={{ alignItems: 'center', marginTop: 12 }}>
-        <h3 style={{ flex: '1 1 auto' }}>Actividad reciente</h3>
+        <h3 style={{ flex: '1 1 auto' }}>{t('Actividad reciente')}</h3>
         <button type="button" className="secondary" style={{ flex: '0 0 auto' }} onClick={() => void loadActivity()}>
-          <Icon name="replenish" size={18} /> Actualizar
+          <Icon name="replenish" size={18} /> {t('Actualizar')}
         </button>
       </div>
       {activity && (
         <>
-          <h4>Lo que mandó el equipo</h4>
+          <h4>{t('Lo que mandó el equipo')}</h4>
           <DataTable rows={activity.events.map(activityRow)} name={`eventos ${d.code}`} viewKey={false} />
-          <h4>Lo que se le pidió</h4>
+          <h4>{t('Lo que se le pidió')}</h4>
           <DataTable rows={activity.commands.map(activityRow)} name={`órdenes ${d.code}`} viewKey={false} />
         </>
       )}

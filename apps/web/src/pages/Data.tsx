@@ -4,6 +4,7 @@ import { command, query, sendRaw, type CommandResult } from '../lib/api';
 import { useQuery } from '../lib/hooks';
 import { DataTable, Notice, ResultNotice, PageHead } from '../components/ui';
 import { useSession } from '../lib/session';
+import { t } from '../lib/i18n';
 
 type Row = Record<string, unknown>;
 
@@ -28,8 +29,8 @@ export function Migration() {
   // Mientras haya lotes validando o aplicando, se refresca solo.
   useEffect(() => {
     if (!batches.data?.some((b) => ['validating', 'applying'].includes(String(b.status)))) return;
-    const t = setTimeout(() => void batches.reload(), 2000);
-    return () => clearTimeout(t);
+    const espera = setTimeout(() => void batches.reload(), 2000);
+    return () => clearTimeout(espera);
   }, [batches]);
 
   const act = async (name: string, input: unknown) => {
@@ -43,17 +44,17 @@ export function Migration() {
 
   return (
     <div>
-      <PageHead icon="upload" title="Migración">Carga tus datos con plantillas, ensáyalos fila por fila y aplica por lotes que se pueden revertir.</PageHead>
-      <p className="muted">Carga en este orden. Cada archivo se valida primero en ensayo; nada se guarda hasta que lo apliques, y un lote aplicado se puede revertir.</p>
+      <PageHead icon="upload" title={t('Migración')}>{t('Carga tus datos con plantillas, ensáyalos fila por fila y aplica por lotes que se pueden revertir.')}</PageHead>
+      <p className="muted">{t('Carga en este orden. Cada archivo se valida primero en ensayo; nada se guarda hasta que lo apliques, y un lote aplicado se puede revertir.')}</p>
       <div className="card">
         <table>
           <tbody>
             {plan.data?.map((p) => (
               <tr key={p.command}>
                 <td>{p.step}. <strong>{p.label}</strong> <span className="muted">({p.command})</span>
-                  <div className="muted">Obligatorias: {p.columns.filter((c) => c.required).map((c) => c.name).join(', ') || 'ninguna'}</div></td>
+                  <div className="muted">{t('Obligatorias: {columns}', { columns: p.columns.filter((c) => c.required).map((c) => c.name).join(', ') || t('ninguna') })}</div></td>
                 <td style={{ whiteSpace: 'nowrap' }}>
-                  <a href={`/api/import/template/${p.command}?format=xlsx`}>Plantilla Excel</a> · <a href={`/api/import/template/${p.command}`}>CSV</a>
+                  <a href={`/api/import/template/${p.command}?format=xlsx`}>{t('Plantilla Excel')}</a> · <a href={`/api/import/template/${p.command}`}>CSV</a>
                 </td>
               </tr>
             ))}
@@ -61,13 +62,13 @@ export function Migration() {
         </table>
       </div>
       <div className="card">
-        <h2>Subir archivo</h2>
+        <h2>{t('Subir archivo')}</h2>
         <div className="row">
-          <select value={cmd} onChange={(e) => setCmd(e.target.value)} aria-label="Qué vas a cargar">
-            <option value="">¿Qué vas a cargar?</option>
+          <select value={cmd} onChange={(e) => setCmd(e.target.value)} aria-label={t('Qué vas a cargar')}>
+            <option value="">{t('¿Qué vas a cargar?')}</option>
             {plan.data?.map((p) => <option key={p.command} value={p.command}>{p.label}</option>)}
           </select>
-          <input type="file" accept=".csv,.xlsx" disabled={!cmd} aria-label="Archivo" onChange={async (e) => {
+          <input type="file" accept=".csv,.xlsx" disabled={!cmd} aria-label={t('Archivo')} onChange={async (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
             try {
@@ -82,27 +83,27 @@ export function Migration() {
         </div>
         {preview && (
           <>
-            <Notice kind="ok">{preview.inputs.length} registros leídos de {preview.fileName}.</Notice>
+            <Notice kind="ok">{t('{n} registros leídos de {fileName}.', { n: preview.inputs.length, fileName: preview.fileName })}</Notice>
             <pre>{JSON.stringify(preview.inputs.slice(0, 3), null, 2)}</pre>
             <button onClick={async () => {
               await act('import.create', { command: cmd, inputs: preview.inputs, fileName: preview.fileName });
               setPreview(null);
-            }}>Crear lote y validar</button>
+            }}>{t('Crear lote y validar')}</button>
           </>
         )}
         <ResultNotice result={result} />
       </div>
-      <h2>Lotes</h2>
+      <h2>{t('Lotes')}</h2>
       {batches.data && (
         <DataTable rows={batches.data} name="lotes" actions={(b) => (
           <div className="row" style={{ flexWrap: 'nowrap' }}>
-            <button className="secondary" onClick={async () => setRows(await query<Row[]>('view.import_rows', { batchId: b.id }))}>Filas</button>
-            {b.status === 'validated' && <button onClick={() => act('import.apply', { batchId: b.id, skipInvalid: Number(b.invalid_rows) > 0 && window.confirm('Hay filas con error. ¿Aplicar solo las correctas?') })}>Aplicar</button>}
+            <button className="secondary" onClick={async () => setRows(await query<Row[]>('view.import_rows', { batchId: b.id }))}>{t('Filas')}</button>
+            {b.status === 'validated' && <button onClick={() => act('import.apply', { batchId: b.id, skipInvalid: Number(b.invalid_rows) > 0 && window.confirm(t('Hay filas con error. ¿Aplicar solo las correctas?')) })}>{t('Aplicar')}</button>}
             {['applied', 'partially_applied'].includes(String(b.status)) && (
               <button className="danger" onClick={() => {
-                const reason = window.prompt('¿Por qué se revierte este lote?');
+                const reason = window.prompt(t('¿Por qué se revierte este lote?'));
                 if (reason) void act('import.revert', { batchId: b.id, reason });
-              }}>Revertir</button>
+              }}>{t('Revertir')}</button>
             )}
           </div>
         )} />
@@ -125,15 +126,15 @@ export function Integrations() {
   const { can } = useSession();
   return (
     <div>
-      <PageHead icon="plug" title="Integraciones">Cada mensaje externo con su estado, el comando que generó y la opción de reprocesar. También mapeos, webhooks y EDI.</PageHead>
+      <PageHead icon="plug" title={t('Integraciones')}>{t('Cada mensaje externo con su estado, el comando que generó y la opción de reprocesar. También mapeos, webhooks y EDI.')}</PageHead>
       <ResultNotice result={result} />
-      <h2>Sistemas conectados</h2>
+      <h2>{t('Sistemas conectados')}</h2>
       {endpoints.data && <DataTable rows={endpoints.data} name="endpoints" />}
-      <h2>Mensajes recibidos</h2>
+      <h2>{t('Mensajes recibidos')}</h2>
       {inbox.data && (
         <DataTable rows={inbox.data} name="bandeja" actions={(m) => (
           <div className="row" style={{ flexWrap: 'nowrap' }}>
-            <button className="secondary" onClick={async () => setDetail(await query<Row>('view.inbox_message', { id: m.id }))}>Ver</button>
+            <button className="secondary" onClick={async () => setDetail(await query<Row>('view.inbox_message', { id: m.id }))}>{t('Ver')}</button>
             {['rejected', 'needs_review'].includes(String(m.status)) && can('ai.ask') && (
               <button className="secondary" onClick={async () => {
                 try {
@@ -141,7 +142,7 @@ export function Integrations() {
                 } catch (e) {
                   setResult(e as Error);
                 }
-              }}>Explicar</button>
+              }}>{t('Explicar')}</button>
             )}
             {['rejected', 'needs_review'].includes(String(m.status)) && <button onClick={async () => {
               try {
@@ -150,31 +151,31 @@ export function Integrations() {
                 setResult(e as Error);
               }
               setTimeout(() => void inbox.reload(), 1500);
-            }}>Reprocesar</button>}
+            }}>{t('Reprocesar')}</button>}
           </div>
         )} />
       )}
       {explained && (
         <div className="card">
-          <h2>Qué pasó y qué hacer</h2>
+          <h2>{t('Qué pasó y qué hacer')}</h2>
           <p>{explained.explanation}</p>
           <ol>{explained.steps.map((p) => <li key={p}>{p}</li>)}</ol>
-          <button className="secondary" onClick={() => setExplained(null)}>Cerrar</button>
+          <button className="secondary" onClick={() => setExplained(null)}>{t('Cerrar')}</button>
         </div>
       )}
-      {detail && <div className="card"><button className="secondary" onClick={() => setDetail(null)}>Cerrar</button><pre>{JSON.stringify(detail, null, 2)}</pre></div>}
-      <h2>Mapeos</h2>
+      {detail && <div className="card"><button className="secondary" onClick={() => setDetail(null)}>{t('Cerrar')}</button><pre>{JSON.stringify(detail, null, 2)}</pre></div>}
+      <h2>{t('Mapeos')}</h2>
       {mappings.data && <DataTable rows={mappings.data} name="mapeos" columns={['endpoint', 'message_type', 'version', 'target_command', 'created_at']} />}
       <div className="card">
-        <h2>Nuevo mapeo</h2>
+        <h2>{t('Nuevo mapeo')}</h2>
         <div className="row">
-          <input placeholder="Endpoint" value={draft.endpointCode} onChange={(e) => setDraft({ ...draft, endpointCode: e.target.value })} aria-label="Endpoint" />
-          <input placeholder="Tipo (pedido@1)" value={draft.messageType} onChange={(e) => setDraft({ ...draft, messageType: e.target.value })} aria-label="Tipo de mensaje" />
-          <input placeholder="Comando destino" value={draft.targetCommand} onChange={(e) => setDraft({ ...draft, targetCommand: e.target.value })} aria-label="Comando destino" />
+          <input placeholder={t('Endpoint')} value={draft.endpointCode} onChange={(e) => setDraft({ ...draft, endpointCode: e.target.value })} aria-label={t('Endpoint')} />
+          <input placeholder={t('Tipo (pedido@1)')} value={draft.messageType} onChange={(e) => setDraft({ ...draft, messageType: e.target.value })} aria-label={t('Tipo de mensaje')} />
+          <input placeholder={t('Comando destino')} value={draft.targetCommand} onChange={(e) => setDraft({ ...draft, targetCommand: e.target.value })} aria-label={t('Comando destino')} />
         </div>
         <div className="row">
-          <div><label htmlFor="mp">Mapeo (JSON)</label><textarea id="mp" rows={10} value={draft.mapping} onChange={(e) => setDraft({ ...draft, mapping: e.target.value })} /></div>
-          <div><label htmlFor="sm">Mensaje de ejemplo</label><textarea id="sm" rows={10} value={draft.sample} onChange={(e) => setDraft({ ...draft, sample: e.target.value })} /></div>
+          <div><label htmlFor="mp">{t('Mapeo (JSON)')}</label><textarea id="mp" rows={10} value={draft.mapping} onChange={(e) => setDraft({ ...draft, mapping: e.target.value })} /></div>
+          <div><label htmlFor="sm">{t('Mensaje de ejemplo')}</label><textarea id="sm" rows={10} value={draft.sample} onChange={(e) => setDraft({ ...draft, sample: e.target.value })} /></div>
         </div>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="secondary" onClick={async () => {
@@ -183,7 +184,7 @@ export function Integrations() {
             } catch (e) {
               setTested({ error: (e as Error).message });
             }
-          }}>Probar</button>
+          }}>{t('Probar')}</button>
           <button onClick={async () => {
             try {
               setResult(await command('mapping.publish', { endpointCode: draft.endpointCode, messageType: draft.messageType, targetCommand: draft.targetCommand, mapping: JSON.parse(draft.mapping) }));
@@ -191,11 +192,11 @@ export function Integrations() {
             } catch (e) {
               setResult(e as Error);
             }
-          }}>Publicar versión nueva</button>
+          }}>{t('Publicar versión nueva')}</button>
         </div>
         {tested !== null && <pre>{JSON.stringify(tested, null, 2)}</pre>}
       </div>
-      <h2>Avisos (webhooks)</h2>
+      <h2>{t('Avisos (webhooks)')}</h2>
       {hooks.data && <DataTable rows={hooks.data} name="webhooks" />}
     </div>
   );

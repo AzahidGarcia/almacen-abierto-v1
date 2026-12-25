@@ -3,8 +3,10 @@ import { useMemo, type ReactNode } from 'react';
 import { ApiError, shortTrace, type CommandResult } from '../lib/api';
 import { t } from '../lib/i18n';
 import { cell, download, toCsv } from '../lib/csv';
+import { nombreColumna, nombreEstado, nombreTabla } from '../lib/palabras';
 import { Icon } from './Icon';
 import { isViewKey, useTableView } from './ViewBar';
+import { Trans } from './Trans';
 
 /**
  * Aviso de color. Por defecto es una región viva (alert/status) para que el
@@ -55,7 +57,7 @@ const STATUS_KIND: Record<string, string> = {
 };
 export function StatusBadge({ value }: { value: unknown }) {
   const v = String(value ?? '');
-  return <span className={`badge ${STATUS_KIND[v] ?? ''}`}>{v.replace(/_/g, ' ')}</span>;
+  return <span className={`badge ${STATUS_KIND[v] ?? ''}`}>{nombreEstado(v)}</span>;
 }
 
 /** Mensaje entendible para cualquier error o resultado de comando. */
@@ -63,13 +65,13 @@ export function describeResult(r: CommandResult | Error | null): { kind: 'ok' | 
   if (!r) return null;
   // trace: código de rastreo del error, para que soporte lo encuentre (pantalla Errores).
   if (r instanceof ApiError) return { kind: 'err', text: r.message, trace: r.traceId };
-  if (r instanceof Error) return { kind: 'err', text: 'No se pudo conectar con el servidor.' };
-  if (r.status === 'queued') return { kind: 'warn', text: t('offlineSaved') };
-  if (r.status === 'pending_approval') return { kind: 'warn', text: `${t('pendingApproval')} ${r.reason ?? ''}` };
-  if (r.status === 'dry_run') return { kind: 'ok', text: 'Ensayo correcto: así quedaría, pero no se guardó nada.' };
+  if (r instanceof Error) return { kind: 'err', text: t('No se pudo conectar con el servidor.') };
+  if (r.status === 'queued') return { kind: 'warn', text: t('Sin señal: quedó guardado y se enviará solo al volver la red.') };
+  if (r.status === 'pending_approval') return { kind: 'warn', text: `${t('Quedó pendiente de aprobación por otra persona.')} ${r.reason ?? ''}` };
+  if (r.status === 'dry_run') return { kind: 'ok', text: t('Ensayo correcto: así quedaría, pero no se guardó nada.') };
   // Avisos de reglas propias que no detienen el trabajo.
   const warnings = (r.result as { ruleWarnings?: string[] } | null)?.ruleWarnings;
-  if (Array.isArray(warnings) && warnings.length) return { kind: 'warn', text: `Hecho, con avisos: ${warnings.join(' · ')}` };
+  if (Array.isArray(warnings) && warnings.length) return { kind: 'warn', text: t('Hecho, con avisos: {warnings}', { warnings: warnings.join(' · ') }) };
   return { kind: 'ok', text: 'Hecho.' };
 }
 
@@ -87,9 +89,8 @@ export function TraceCode({ traceId }: { traceId?: string }) {
   if (!traceId) return null;
   return (
     <small className="trace-code" style={{ display: 'block', marginTop: 4, opacity: 0.85 }}>
-      Código de rastreo:{' '}
-      <code title={traceId} data-testid="trace-code" style={{ userSelect: 'all', cursor: 'copy' }}
-        onClick={() => void navigator.clipboard?.writeText(traceId).catch(() => undefined)}>{shortTrace(traceId)}</code>
+      <Trans t="Código de rastreo: <1/>" partes={[<code title={traceId} data-testid="trace-code" style={{ userSelect: 'all', cursor: 'copy' }}
+        onClick={() => void navigator.clipboard?.writeText(traceId).catch(() => undefined)}>{shortTrace(traceId)}</code>]} />
     </small>
   );
 }
@@ -125,13 +126,13 @@ export function DataTable({ rows, columns, actions, name = 'datos', viewKey }: {
     <div>
       {view.bar}
       <div className="row" style={{ marginBottom: 8 }}>
-        <input placeholder={t('search')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('search')} />
+        <input placeholder={t('Buscar')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t('Buscar')} />
         <button className="secondary" style={{ flex: '0 0 auto' }} onClick={() => download(`${name}.csv`, toCsv(shown))} disabled={!shown.length}>
-          {t('exportCsv')}
+          {t('Exportar CSV')}
         </button>
       </div>
       {/* Región con foco para poder desplazar la tabla con el teclado (WCAG 2.1.1). */}
-      <div className="table-wrap" tabIndex={0} role="region" aria-label={`Tabla ${name}`}>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Tabla {name}', { name: nombreTabla(name) })}>
         <table>
           <thead>
             <tr>
@@ -139,18 +140,18 @@ export function DataTable({ rows, columns, actions, name = 'datos', viewKey }: {
                 // El encabezado ordena con clic, Enter o Espacio y anuncia el orden (aria-sort).
                 <th key={c} scope="col" aria-sort={sort?.col === c ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
                   <button type="button" className="sort" onClick={() => setSort({ col: c, dir: sort?.col === c ? (-sort.dir as 1 | -1) : 1 })}>
-                    {c.replace(/_/g, ' ')}
+                    {nombreColumna(c)}
                   </button>
                 </th>
               ))}
-              {actions && <th scope="col"><span className="sr-only">Acciones</span></th>}
+              {actions && <th scope="col"><span className="sr-only">{t('Acciones')}</span></th>}
             </tr>
             {view.showFilters && (
               // Filtro por columna: escribe parte del valor (se guarda con la vista).
               <tr>
                 {cols.map((c) => (
                   <th key={c}>
-                    <input value={colFilters[c] ?? ''} onChange={(e) => view.setColFilter(c, e.target.value)} aria-label={`Filtrar ${c.replace(/_/g, ' ')}`} placeholder="contiene…" />
+                    <input value={colFilters[c] ?? ''} onChange={(e) => view.setColFilter(c, e.target.value)} aria-label={t('Filtrar {c}', { c: nombreColumna(c) })} placeholder={t('contiene…')} />
                   </th>
                 ))}
                 {actions && <th />}
@@ -171,8 +172,8 @@ export function DataTable({ rows, columns, actions, name = 'datos', viewKey }: {
           </tbody>
         </table>
       </div>
-      {!rows.length && <Empty>Todavía no hay datos aquí.</Empty>}
-      <p className="muted small">{shown.length} de {rows.length}</p>
+      {!rows.length && <Empty>{t('Todavía no hay datos aquí.')}</Empty>}
+      <p className="muted small">{t('{n} de {n2}', { n: shown.length, n2: rows.length })}</p>
     </div>
   );
 }
