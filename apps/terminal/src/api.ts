@@ -8,6 +8,7 @@
 // manda como Authorization: Bearer. Con Bearer el servidor no pide la
 // cabecera CSRF (no hay cookie que un sitio ajeno pueda aprovechar).
 import { randomUUID } from 'node:crypto';
+import { IDIOMA_BASE, traductorDe, type Idioma } from './textos.js';
 
 /** Error que regresó el servidor (o la red). */
 export class ErrorApi extends Error {
@@ -33,6 +34,7 @@ export type Fetch = typeof fetch;
 
 export class ClienteApi {
   token: string | null = null;
+  private idioma: Idioma = IDIOMA_BASE;
 
   /**
    * @param base dirección del servidor (http://app:8080)
@@ -41,8 +43,17 @@ export class ClienteApi {
    */
   constructor(private base: string, private origen?: string, private hacerFetch: Fetch = fetch) {}
 
+  /** Idioma en que el servidor contesta sus textos (encabezado Accept-Language). */
+  ponerIdioma(idioma: Idioma) {
+    this.idioma = idioma;
+  }
+
   private async pedir<T>(ruta: string, cuerpo?: unknown): Promise<T> {
-    const headers: Record<string, string> = { 'content-type': 'application/json', 'user-agent': 'almacen-terminal' };
+    const { t } = traductorDe(this.idioma);
+    const headers: Record<string, string> = {
+      'content-type': 'application/json', 'user-agent': 'almacen-terminal',
+      'accept-language': this.idioma === 'pseudo' ? IDIOMA_BASE : this.idioma,
+    };
     if (this.token) headers.authorization = `Bearer ${this.token}`;
     if (this.origen) headers['x-forwarded-for'] = this.origen;
     let res: Response;
@@ -54,13 +65,13 @@ export class ClienteApi {
         signal: AbortSignal.timeout(30_000),
       });
     } catch {
-      throw new ErrorApi('sin_red', 'Sin conexion con el servidor. Enter para reintentar.', 0);
+      throw new ErrorApi('sin_red', t('Sin conexion con el servidor. Enter para reintentar.'), 0);
     }
     const data = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string; details?: unknown; traceId?: string }; mfaRequired?: boolean };
-    if (res.status === 401 && data.mfaRequired) throw new ErrorApi('mfa_required', 'Escribe el codigo de tu app de autenticacion.', 401);
+    if (res.status === 401 && data.mfaRequired) throw new ErrorApi('mfa_required', t('Escribe el codigo de tu app de autenticacion.'), 401);
     if (!res.ok && res.status !== 202) {
       const e = data.error ?? {};
-      throw new ErrorApi(e.code ?? 'error', e.message ?? `Error ${res.status}`, res.status, e.details, res.headers.get('x-trace-id') ?? e.traceId);
+      throw new ErrorApi(e.code ?? 'error', e.message ?? t('Error {status}', { status: res.status }), res.status, e.details, res.headers.get('x-trace-id') ?? e.traceId);
     }
     return data as T;
   }

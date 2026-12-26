@@ -1,0 +1,287 @@
+{
+ "Acomodo de {sku} dejado a medias: lo que falta quedó libre.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Almacén": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Almacén abierto": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Aquí hay que escanear, no escribir.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Atras": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Avisos: {avisos}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Ayuda": [
+  "apps/terminal/src/sesion.ts",
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Borrar: corrige": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Cancelar": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Captura al menos una línea antes de terminar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Captura el dato que pide la regla.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Cerrar recepción": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Cerrar recibo": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Comando sin confirmar descartado: revisa en la tarea si se aplicó.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Comando: {nombre}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Confirma: {label}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Contraseña:": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Cualquier tecla sigue": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Código de 6 dígitos:": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Código de tu app de autenticación.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "De {origen}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "De {origen} a {destino}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Debes cambiar tu contraseña: entra una vez desde el navegador.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Dejar a medias": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Demasiados intentos fallidos desde esta pistola. Espera 15 minutos.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Empezar otro": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Enter reintentar": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Enter vuelve a buscar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Entraste desde otra terminal. Esta se cerró.": [
+  "apps/terminal/src/registro.ts"
+ ],
+ "Enviando...": [
+  "apps/terminal/src/conexion.ts"
+ ],
+ "Error inesperado en la terminal.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Error {status}": [
+  "apps/terminal/src/api.ts"
+ ],
+ "Escanea o escribe y Enter.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el codigo de tu app de autenticacion.": [
+  "apps/terminal/src/api.ts"
+ ],
+ "Escribe el motivo.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el número de la opción.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el número de la tarea.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el número de una opción.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el número del almacén.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el número del flujo.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe el número del idioma.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe tu contraseña.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe tu usuario.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Escribe un número.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Este paso no se puede saltar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Excepciones": [
+  "apps/terminal/src/sesion.ts",
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Falta: {label}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Faltante en {from_location}: encontraste {valor} de {sku}. Se pidió conteo.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Fin de turno": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Hecho.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Idioma": [
+  "apps/terminal/src/sesion.ts",
+  "apps/terminal/src/teclas.ts"
+ ],
+ "La regla del almacén pide:": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Las dos capturas no coinciden. Vuelve a capturar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Leíste {raw}, no coincide. Escanea otra vez o vuelve a leer {raw} para seguir (el sistema lo valida).": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Línea cancelada: no se mandó nada.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Línea {n} guardada. {tecla} para terminar el conteo.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Líneas: {n}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Mas datos": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Nada que capturar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "No hay tareas pendientes.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "No tienes almacenes asignados.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Nueva sugerida: {nueva}.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Origen sin saldo": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Origen {from_location} sin saldo: se movieron {valor} y se pidió conteo.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Pendiente de aprobación.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Piezas encontradas en {from_location}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Piso {almacen}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Rastreo: {codigo}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Reconteo": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Redibujar": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Reportar faltante": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Salir": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Saltar paso": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Sesión cerrada por inactividad. Vuelve a conectar.": [
+  "apps/terminal/src/conexion.ts"
+ ],
+ "Sesión cerrada.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sesión renovada. Enter reintenta el comando (no se duplica).": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sesión renovada: sigue donde ibas.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sesión retomada donde la dejaste.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sesión retomada. Hay un comando sin confirmar: Enter para reintentar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sin conexion con el servidor. Enter para reintentar.": [
+  "apps/terminal/src/api.ts"
+ ],
+ "Sin conexión": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sin conexión con el servidor. Enter reintenta (no se duplica).": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Sist: {sku}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Terminar conteo ({n} líneas)|Terminar conteo ({n} líneas)": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Terminar/Cerrar": [
+  "apps/terminal/src/teclas.ts"
+ ],
+ "Tu rol no tiene flujos de piso.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Tu sesión expiró. Vuelve a entrar.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Ubicación llena": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Ubicación {to_location} reportada llena.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Usuario:": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "Usuario: {usuario}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "a {destino}": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "{label}: listo.": [
+  "apps/terminal/src/sesion.ts"
+ ],
+ "¿Por qué lo dejas a medias?": [
+  "apps/terminal/src/sesion.ts"
+ ]
+}

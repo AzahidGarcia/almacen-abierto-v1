@@ -14,11 +14,13 @@
 // idempotencia que se guarda antes de mandarlo; si hay que reintentar, se
 // usa la misma y el servidor no lo aplica dos veces.
 import {
-  buildCommandInput, checkValue, choiceLabel, countLine, doneMessage, gs1Values, isVisible, needsItemInfo, nextIndex, parseGs1,
+  CHOICE_LABEL, buildCommandInput, checkValue, choiceLabel, countLine, doneMessage, gs1Values, isVisible, needsItemInfo, nextIndex, parseGs1,
   speedFor, suggested, type EngineStep, type ItemInfo, type LineState, type RfSpeed, type SpeedSetting,
 } from '../../server/src/modules/rf-engine.js';
+import { pasosTraducidos, traduceRevision } from '../../web/src/rf/textos-motor.js';
 import { ClienteApi, ErrorApi, nuevaLlave, type ResultadoComando } from './api.js';
 import type { Vista } from './pantalla.js';
+import { IDIOMAS, IDIOMA_BASE, m, nombreIdioma, pideUnicode, traductorDe, type Idioma, type Traductor } from './textos.js';
 import { NOMBRE_ACCION, teclaDe, type Accion, type MapaTeclas, type Tecla } from './teclas.js';
 
 /** Un flujo como lo regresa view.rf_flows (igual que RfFlow de RfRunner.tsx). */
@@ -32,8 +34,8 @@ type Tarea = Record<string, string | number | null> & { id: string };
 
 /** Recibo y devolución: al terminar se cierran (igual que la pistola del navegador). */
 const CERRAR_PREVIO: Record<string, { command: string; field: string; label: string }> = {
-  receive: { command: 'receipt.close', field: 'receiptId', label: 'Cerrar recibo' },
-  return_receive: { command: 'rma.receive_close', field: 'returnReceiptId', label: 'Cerrar recepción' },
+  receive: { command: 'receipt.close', field: 'receiptId', label: m('Cerrar recibo') },
+  return_receive: { command: 'rma.receive_close', field: 'returnReceiptId', label: m('Cerrar recepción') },
 };
 
 /** Botones de excepción de la pistola, por tipo de tarea (los mismos de RfRunner.tsx). */
@@ -41,7 +43,7 @@ type Excepcion = { id: string; etiqueta: string; pide?: { etiqueta: string; tipo
 
 type Modo =
   | 'usuario' | 'clave' | 'totp' | 'almacen' | 'menu' | 'tareas' | 'paso' | 'regla' | 'excepciones' | 'excepcion_dato'
-  | 'reintentar' | 'ayuda' | 'adios';
+  | 'reintentar' | 'idioma' | 'ayuda' | 'adios';
 
 /** Comando que se está mandando o que falló por red (se reintenta con la misma llave). */
 interface Pendiente {
@@ -52,7 +54,6 @@ interface Pendiente {
 }
 
 const lleno = (v: unknown) => v !== undefined && v !== null && v !== '';
-const corto = (traceId?: string) => (traceId ? ` Rastreo: ${traceId.slice(0, 8)}` : '');
 
 export interface OpcionesSesion {
   teclas: MapaTeclas;
@@ -62,6 +63,12 @@ export interface OpcionesSesion {
   esperaArticuloMs?: number;
   /** Límite de intentos fallidos de esta pistola (por su dirección). */
   limite?: { bloqueado(): boolean; fallo(): void };
+  /** Idioma con el que empieza (TERMINAL_IDIOMA). */
+  idioma?: Idioma;
+  /** Idioma que esta persona usó la última vez, si se recuerda; y cómo recordarlo. */
+  idiomaDe?: { leer(usuario: string): Idioma | undefined; guardar(usuario: string, idioma: Idioma): void };
+  /** La pistola acepta acentos y otros alfabetos (TERMINAL_ACENTOS). */
+  unicode?: boolean;
 }
 
 export class SesionRf {
@@ -124,7 +131,34 @@ export class SesionRf {
   /** Las teclas se atienden una por una (una sesión puede tener dos conexiones un instante al retomar). */
   private cola: Promise<void> = Promise.resolve();
 
-  constructor(public api: ClienteApi, private opciones: OpcionesSesion) {}
+  // --- idioma ---
+  idioma: Idioma = IDIOMA_BASE;
+  private tr: Traductor = traductorDe(IDIOMA_BASE);
+  /** true si la persona lo eligió en esta conexión (entonces no se cambia por el que tenía guardado). */
+  private idiomaElegido = false;
+  private modoAntesDeIdioma: Modo = 'usuario';
+  private pasosCache: { de: EngineStep[]; idioma: Idioma; pasos: EngineStep[] } | null = null;
+
+  constructor(public api: ClienteApi, private opciones: OpcionesSesion) {
+    this.ponerIdioma(opciones.idioma ?? IDIOMA_BASE);
+  }
+
+  /** Traduce un texto de la terminal al idioma de esta sesión. */
+  t(texto: string, vars?: Parameters<Traductor['t']>[1], contexto?: string): string {
+    return this.tr.t(texto, vars, contexto);
+  }
+
+  /** Cambia el idioma de la pantalla y el que se le pide al servidor (errores, flujos). */
+  ponerIdioma(idioma: Idioma) {
+    this.idioma = idioma;
+    this.tr = traductorDe(idioma);
+    this.api.ponerIdioma(idioma);
+  }
+
+  /** ¿Esta pantalla se manda en UTF-8? (porque la pistola lo acepta o porque el idioma no cabe en ASCII) */
+  get unicode() {
+    return !!this.opciones.unicode || pideUnicode(this.idioma);
+  }
 
   // =====================================================================
   // Entrada de teclas
@@ -187,13 +221,13 @@ export class SesionRf {
   private async enter(valor: string, escaneado = false) {
     switch (this.modo) {
       case 'usuario':
-        if (!valor) return this.aviso('Escribe tu usuario.');
+        if (!valor) return this.aviso(this.t('Escribe tu usuario.'));
         this.usuario = valor.toLowerCase();
         this.mensaje = null;
         this.modo = 'clave';
         return;
       case 'clave':
-        if (!valor) return this.aviso('Escribe tu contraseña.');
+        if (!valor) return this.aviso(this.t('Escribe tu contraseña.'));
         this.clave = valor;
         return this.entrar();
       case 'totp':
@@ -201,7 +235,7 @@ export class SesionRf {
       case 'almacen': {
         const w = this.elegido(valor, this.almacenes);
         if (w === 'pagina') return;
-        if (!w) return this.aviso('Escribe el número del almacén.');
+        if (!w) return this.aviso(this.t('Escribe el número del almacén.'));
         this.almacen = w.code;
         return this.irAlMenu();
       }
@@ -211,7 +245,7 @@ export class SesionRf {
         if (!valor && (this.pagina + 1) * this.porPagina >= lista.length) return this.irAlMenu();
         const f = this.elegido(valor, lista);
         if (f === 'pagina') return;
-        if (!f) return this.aviso('Escribe el número del flujo.');
+        if (!f) return this.aviso(this.t('Escribe el número del flujo.'));
         return this.abrirFlujo(f);
       }
       case 'tareas': {
@@ -226,7 +260,7 @@ export class SesionRf {
         }
         const n = Number(valor);
         const tk = Number.isInteger(n) ? this.tareas[n - 1] : undefined;
-        if (!tk) return this.aviso('Escribe el número de la tarea.');
+        if (!tk) return this.aviso(this.t('Escribe el número de la tarea.'));
         return this.tomar(tk);
       }
       case 'paso':
@@ -237,11 +271,25 @@ export class SesionRf {
         const lista = this.excepciones();
         const n = Number(valor);
         const ex = Number.isInteger(n) ? lista[n - 1] : undefined;
-        if (!ex) return this.aviso('Escribe el número de la opción.');
+        if (!ex) return this.aviso(this.t('Escribe el número de la opción.'));
         return this.elegirExcepcion(ex);
       }
       case 'excepcion_dato':
         return this.hacerExcepcion(this.excepcion!, valor || this.excepcion!.pide?.valor || '');
+      case 'idioma': {
+        const i = this.elegido(valor, [...IDIOMAS]);
+        if (i === 'pagina') return;
+        if (!i) return this.aviso(this.t('Escribe el número del idioma.'));
+        this.ponerIdioma(i.codigo);
+        this.idiomaElegido = true;
+        this.mensaje = null;
+        this.pagina = 0;
+        this.modo = this.modoAntesDeIdioma;
+        if (this.usuario && this.modo !== 'usuario') this.opciones.idiomaDe?.guardar(this.usuario, i.codigo);
+        // Los nombres de los flujos vienen del servidor: se piden otra vez en el idioma nuevo.
+        if (this.modo === 'menu') return this.irAlMenu();
+        return;
+      }
       case 'reintentar':
         if (this.pendiente) return this.enviar(this.pendiente);
         this.modo = 'paso';
@@ -262,6 +310,16 @@ export class SesionRf {
       return;
     }
     switch (a) {
+      case 'idioma':
+        // Solo donde no hay una captura a medias: en la entrada, los almacenes y el menú.
+        if (this.modo === 'usuario' || this.modo === 'almacen' || this.modo === 'menu') {
+          this.modoAntesDeIdioma = this.modo;
+          this.modo = 'idioma';
+          this.entrada = '';
+          this.pagina = 0;
+          this.mensaje = null;
+        }
+        return;
       case 'cancelar':
         // Borra lo tecleado; si no había nada, cancela la línea (no se manda nada).
         if (this.entrada) {
@@ -280,7 +338,7 @@ export class SesionRf {
         }
         if (this.modo === 'paso') {
           this.resetSteps();
-          this.mensaje = { tipo: 'aviso', texto: 'Línea cancelada: no se mandó nada.' };
+          this.mensaje = { tipo: 'aviso', texto: this.t('Línea cancelada: no se mandó nada.') };
         }
         return;
       case 'atras':
@@ -319,7 +377,7 @@ export class SesionRf {
     if (this.opciones.limite?.bloqueado()) {
       this.clave = '';
       this.modo = 'usuario';
-      return this.aviso('Demasiados intentos fallidos desde esta pistola. Espera 15 minutos.');
+      return this.aviso(this.t('Demasiados intentos fallidos desde esta pistola. Espera 15 minutos.'));
     }
     this.ocupado = true;
     try {
@@ -327,12 +385,12 @@ export class SesionRf {
       if (out.mustChangePassword) {
         await this.api.salir();
         this.modo = 'usuario';
-        return this.aviso('Debes cambiar tu contraseña: entra una vez desde el navegador.');
+        return this.aviso(this.t('Debes cambiar tu contraseña: entra una vez desde el navegador.'));
       }
     } catch (e) {
       if (e instanceof ErrorApi && e.code === 'mfa_required') {
         this.modo = 'totp';
-        this.mensaje = { tipo: 'aviso', texto: 'Código de tu app de autenticación.' };
+        this.mensaje = { tipo: 'aviso', texto: this.t('Código de tu app de autenticación.') };
         return;
       }
       this.clave = '';
@@ -348,12 +406,15 @@ export class SesionRf {
     }
     this.clave = ''; // la contraseña no se guarda
     this.mensaje = null;
+    // Idioma: el que acaba de elegir o, si no eligió, el que usó la última vez.
+    if (this.idiomaElegido) this.opciones.idiomaDe?.guardar(this.usuario, this.idioma);
+    else this.ponerIdioma(this.opciones.idiomaDe?.leer(this.usuario) ?? this.idioma);
     if (this.modoAntesDeExpirar && this.usuarioExpirado === this.usuario) {
       // Volvió a entrar después de que expiró la sesión del servidor: sigue donde iba.
       this.modo = this.modoAntesDeExpirar;
       this.modoAntesDeExpirar = null;
       this.usuarioExpirado = null;
-      this.mensaje = { tipo: 'aviso', texto: this.pendiente ? 'Sesión renovada. Enter reintenta el comando (no se duplica).' : 'Sesión renovada: sigue donde ibas.' };
+      this.mensaje = { tipo: 'aviso', texto: this.pendiente ? this.t('Sesión renovada. Enter reintenta el comando (no se duplica).') : this.t('Sesión renovada: sigue donde ibas.') };
       if (this.pendiente) this.modo = 'reintentar';
       return;
     }
@@ -366,6 +427,7 @@ export class SesionRf {
     // ¿Había una sesión de esta persona (señal perdida)? Se retoma con el token nuevo.
     const vieja = this.opciones.alEntrar?.(this.usuario, this);
     if (vieja && vieja !== this) {
+      vieja.ponerIdioma(this.idioma);
       await vieja.adoptar(this.api);
       this.reemplazo = vieja;
       this.modo = 'adios';
@@ -392,7 +454,7 @@ export class SesionRf {
     } else if (!whs.length) {
       this.modo = 'usuario';
       await this.api.salir();
-      this.aviso('No tienes almacenes asignados.');
+      this.aviso(this.t('No tienes almacenes asignados.'));
     } else this.modo = 'almacen';
   }
 
@@ -404,8 +466,9 @@ export class SesionRf {
     await this.cola.catch(() => undefined);
     const viejo = this.api;
     this.api = api;
+    api.ponerIdioma(this.idioma);
     if (viejo !== api) await viejo.salir();
-    this.mensaje = { tipo: 'aviso', texto: this.pendiente ? 'Sesión retomada. Hay un comando sin confirmar: Enter para reintentar.' : 'Sesión retomada donde la dejaste.' };
+    this.mensaje = { tipo: 'aviso', texto: this.pendiente ? this.t('Sesión retomada. Hay un comando sin confirmar: Enter para reintentar.') : this.t('Sesión retomada donde la dejaste.') };
   }
 
   private hasPermission(name: string) {
@@ -454,7 +517,11 @@ export class SesionRf {
   }
   private get pasos(): EngineStep[] {
     if (!this.flujo) return [];
-    return this.enPrevio ? this.flujo.setup!.steps : this.flujo.steps;
+    const de = this.enPrevio ? this.flujo.setup!.steps : this.flujo.steps;
+    if (this.pasosCache?.de !== de || this.pasosCache.idioma !== this.idioma) {
+      this.pasosCache = { de, idioma: this.idioma, pasos: pasosTraducidos(this.tr.t, de, CHOICE_LABEL) };
+    }
+    return this.pasosCache.pasos;
   }
   private get comandoActual() {
     return this.enPrevio ? this.flujo!.setup!.command : this.flujo!.command;
@@ -563,19 +630,19 @@ export class SesionRf {
     if (!step || this.idx === null) return;
     this.mensaje = null;
     // "Solo escaneo": se rechaza lo tecleado a mano (como en el navegador).
-    if (input && step.input === 'scan' && this.flujo?.requireScan && !escaneado) return this.aviso('Aquí hay que escanear, no escribir.');
+    if (input && step.input === 'scan' && this.flujo?.requireScan && !escaneado) return this.aviso(this.t('Aquí hay que escanear, no escribir.'));
     let raw = input;
     if (step.input === 'choice' && step.options) {
       // Opciones: se escribe el número (1, 2…) o el valor.
       const n = Number(raw);
       const op = Number.isInteger(n) && n >= 1 ? step.options[n - 1] : step.options.find((o) => o.toLowerCase() === raw.toLowerCase());
-      if (!op) return this.aviso('Escribe el número de una opción.');
+      if (!op) return this.aviso(this.t('Escribe el número de una opción.'));
       raw = op;
     }
     if (!raw) {
       // Enter sin nada: en un paso opcional es Saltar; en uno obligatorio se pide el dato.
       if (step.optional) return this.saltar();
-      return this.aviso(`Falta: ${step.label}`);
+      return this.aviso(this.t('Falta: {label}', { label: step.label }));
     }
     // Etiqueta GS1-128: un escaneo llena artículo, lote, caducidad, serie y cantidad.
     let fills: Record<string, string> = {};
@@ -593,12 +660,12 @@ export class SesionRf {
       else {
         this.mismatch = raw;
         this.errores++;
-        this.mensaje = { tipo: 'aviso', texto: `Leíste ${raw}, no coincide. Escanea otra vez o vuelve a leer ${raw} para seguir (el sistema lo valida).` };
+        this.mensaje = { tipo: 'aviso', texto: this.t('Leíste {raw}, no coincide. Escanea otra vez o vuelve a leer {raw} para seguir (el sistema lo valida).', { raw }) };
         return;
       }
     }
     // Validación extra del paso (la pone el Diseñador de flujos).
-    const noValido = checkValue(step, raw);
+    const noValido = traduceRevision(this.tr.t, checkValue(step, raw), step);
     if (noValido) return this.aviso(noValido);
     if (step.confirmTwice && this.pendingConfirm === null) {
       this.pendingConfirm = raw;
@@ -606,7 +673,7 @@ export class SesionRf {
     }
     if (step.confirmTwice && this.pendingConfirm !== raw) {
       this.pendingConfirm = null;
-      return this.aviso('Las dos capturas no coinciden. Vuelve a capturar.');
+      return this.aviso(this.t('Las dos capturas no coinciden. Vuelve a capturar.'));
     }
     this.pendingConfirm = null;
     this.mismatch = null;
@@ -627,7 +694,7 @@ export class SesionRf {
   private async saltar() {
     const step = this.idx === null ? undefined : this.pasos[this.idx];
     if (!step || this.idx === null) return;
-    if (!step.optional) return this.aviso('Este paso no se puede saltar.');
+    if (!step.optional) return this.aviso(this.t('Este paso no se puede saltar.'));
     const vals = { ...this.values };
     delete vals[step.field];
     await this.goFrom(vals, this.idx, this.item, this.extras);
@@ -645,7 +712,7 @@ export class SesionRf {
       // Conteo: guarda la línea y vuelve a empezar; "Terminar" (F9) manda todo.
       this.lines = [...this.lines, countLine(this.flujo!.steps, r.values)];
       this.resetSteps();
-      this.mensaje = { tipo: 'ok', texto: `Línea ${this.lines.length} guardada. ${teclaDe(this.opciones.teclas, 'terminar')} para terminar el conteo.` };
+      this.mensaje = { tipo: 'ok', texto: this.t('Línea {n} guardada. {tecla} para terminar el conteo.', { n: this.lines.length, tecla: teclaDe(this.opciones.teclas, 'terminar') }) };
     } else await this.finish(r.values);
   }
 
@@ -663,7 +730,7 @@ export class SesionRf {
   }
 
   private terminarConteo() {
-    if (!this.lines.length) return this.aviso('Captura al menos una línea antes de terminar.');
+    if (!this.lines.length) return this.aviso(this.t('Captura al menos una línea antes de terminar.'));
     return this.finish(this.values, this.lines);
   }
 
@@ -681,7 +748,7 @@ export class SesionRf {
         // Sin red: se queda guardado con su llave; Enter lo reintenta sin duplicar.
         this.modo = 'reintentar';
         this.errores++;
-        this.mensaje = { tipo: 'error', texto: 'Sin conexión con el servidor. Enter reintenta (no se duplica).' };
+        this.mensaje = { tipo: 'error', texto: this.t('Sin conexión con el servidor. Enter reintenta (no se duplica).') };
         return;
       }
       this.pendiente = null;
@@ -715,10 +782,10 @@ export class SesionRf {
 
   /** Mensaje de un resultado (como describeResult de la pistola del navegador). */
   private describir(out: ResultadoComando, hecho: string | null): Vista['mensaje'] {
-    if (out.status === 'pending_approval') return { tipo: 'aviso', texto: `Pendiente de aprobación. ${out.reason ?? ''}`.trim() };
+    if (out.status === 'pending_approval') return { tipo: 'aviso', texto: `${this.t('Pendiente de aprobación.')} ${out.reason ?? ''}`.trim() };
     const avisos = (out.result as { ruleWarnings?: string[] } | null)?.ruleWarnings;
-    const texto = hecho ?? 'Hecho.';
-    return avisos?.length ? { tipo: 'aviso', texto: `${texto} Avisos: ${avisos.join(' - ')}` } : { tipo: 'ok', texto };
+    const texto = hecho ?? this.t('Hecho.');
+    return avisos?.length ? { tipo: 'aviso', texto: `${texto} ${this.t('Avisos: {avisos}', { avisos: avisos.join(' - ') })}` } : { tipo: 'ok', texto };
   }
 
   /** Tras terminar una tarea: recarga la lista y, si el almacén lo usa, toma sola la siguiente. */
@@ -733,7 +800,7 @@ export class SesionRf {
   private async contestarRegla(valor: string) {
     const ask = this.ruleAsk;
     if (!ask) return;
-    if (!valor) return this.aviso('Captura el dato que pide la regla.');
+    if (!valor) return this.aviso(this.t('Captura el dato que pide la regla.'));
     const missing = ask.fields.find((f) => f.field.startsWith('data.') && ask.data[f.field.slice(5)] === undefined);
     if (!missing) return;
     const data = { ...ask.data, [missing.field.slice(5)]: valor };
@@ -749,6 +816,11 @@ export class SesionRf {
   private atras() {
     // En el menú y en la lista de almacenes, Atrás no hace nada: para salir está F4.
     if (this.modo === 'menu' || this.modo === 'almacen' || this.modo === 'usuario') return;
+    if (this.modo === 'idioma') {
+      this.modo = this.modoAntesDeIdioma;
+      this.pagina = 0;
+      return;
+    }
     if (this.modo === 'clave' || this.modo === 'totp') {
       this.modo = 'usuario';
       return;
@@ -777,7 +849,7 @@ export class SesionRf {
     if (this.modo === 'reintentar') {
       // Se avisa: el comando pudo haber llegado al servidor aunque no hubo respuesta.
       this.pendiente = null;
-      this.mensaje = { tipo: 'aviso', texto: 'Comando sin confirmar descartado: revisa en la tarea si se aplicó.' };
+      this.mensaje = { tipo: 'aviso', texto: this.t('Comando sin confirmar descartado: revisa en la tarea si se aplicó.') };
       this.modo = 'paso';
       return;
     }
@@ -812,14 +884,14 @@ export class SesionRf {
     const out: Excepcion[] = [];
     const t = this.tarea;
     const k = this.flujo?.taskKind;
-    if (t && k === 'pick') out.push({ id: 'pick.short', etiqueta: 'Reportar faltante', pide: { etiqueta: `Piezas encontradas en ${t.from_location}`, tipo: 'number', valor: '0' } });
+    if (t && k === 'pick') out.push({ id: 'pick.short', etiqueta: this.t('Reportar faltante'), pide: { etiqueta: this.t('Piezas encontradas en {from_location}', { from_location: t.from_location }), tipo: 'number', valor: '0' } });
     if (t && k === 'putaway') {
-      out.push({ id: 'putaway.report_full', etiqueta: 'Ubicación llena' });
-      out.push({ id: 'putaway.pause', etiqueta: 'Dejar a medias', pide: { etiqueta: '¿Por qué lo dejas a medias?', tipo: 'text', valor: 'Fin de turno' } });
+      out.push({ id: 'putaway.report_full', etiqueta: this.t('Ubicación llena') });
+      out.push({ id: 'putaway.pause', etiqueta: this.t('Dejar a medias'), pide: { etiqueta: this.t('¿Por qué lo dejas a medias?'), tipo: 'text', valor: this.t('Fin de turno') } });
     }
-    if (t && k === 'replenish') out.push({ id: 'replenish.short', etiqueta: 'Origen sin saldo', pide: { etiqueta: `Piezas encontradas en ${t.from_location}`, tipo: 'number', valor: '0' } });
-    if (this.flujo?.linesField && !this.enPrevio) out.push({ id: 'terminar', etiqueta: `Terminar conteo (${this.lines.length} líneas)` });
-    if (this.setupId && this.flujo?.repeat) out.push({ id: 'cerrar', etiqueta: CERRAR_PREVIO[this.flujo.id]?.label ?? 'Empezar otro' });
+    if (t && k === 'replenish') out.push({ id: 'replenish.short', etiqueta: this.t('Origen sin saldo'), pide: { etiqueta: this.t('Piezas encontradas en {from_location}', { from_location: t.from_location }), tipo: 'number', valor: '0' } });
+    if (this.flujo?.linesField && !this.enPrevio) out.push({ id: 'terminar', etiqueta: this.tr.tn(this.lines.length, 'Terminar conteo ({n} líneas)', 'Terminar conteo ({n} líneas)') });
+    if (this.setupId && this.flujo?.repeat) out.push({ id: 'cerrar', etiqueta: this.t(CERRAR_PREVIO[this.flujo.id]?.label ?? 'Empezar otro') });
     return out;
   }
 
@@ -844,8 +916,8 @@ export class SesionRf {
 
   private async hacerExcepcion(ex: Excepcion, valor: string) {
     const t = this.tarea!;
-    if (ex.pide?.tipo === 'number' && Number.isNaN(Number(valor))) return this.aviso('Escribe un número.');
-    if (ex.pide?.tipo === 'text' && !valor.trim()) return this.aviso('Escribe el motivo.');
+    if (ex.pide?.tipo === 'number' && Number.isNaN(Number(valor))) return this.aviso(this.t('Escribe un número.'));
+    if (ex.pide?.tipo === 'text' && !valor.trim()) return this.aviso(this.t('Escribe el motivo.'));
     const llave = nuevaLlave();
     this.modo = 'paso';
     if (ex.id === 'pick.short') {
@@ -854,7 +926,7 @@ export class SesionRf {
         nombre: 'pick.short', llave, setup: false,
         payload: { taskId: t.id, locationCode: t.from_location, sku: t.sku, foundQty: Number(valor), lotCode: t.lot_code ?? undefined, reason: 'Faltante reportado en piso' },
         alTerminar: async (out) => {
-          this.mensaje = out.status === 'done' ? { tipo: 'ok', texto: `Faltante en ${t.from_location}: encontraste ${Number(valor)} de ${t.sku}. Se pidió conteo.` } : this.describir(out, null);
+          this.mensaje = out.status === 'done' ? { tipo: 'ok', texto: this.t('Faltante en {from_location}: encontraste {valor} de {sku}. Se pidió conteo.', { from_location: t.from_location, valor: Number(valor), sku: t.sku }) } : this.describir(out, null);
           await this.afterTask();
         },
       });
@@ -864,7 +936,7 @@ export class SesionRf {
         nombre: 'putaway.report_full', llave, setup: false, payload: { taskId: t.id, reason: 'full' },
         alTerminar: (out) => {
           const nueva = out.status === 'done' ? ((out.result as { newLocation?: string | null }).newLocation ?? null) : null;
-          this.mensaje = out.status === 'done' ? { tipo: 'ok', texto: `Ubicación ${t.to_location} reportada llena.${nueva ? ` Nueva sugerida: ${nueva}.` : ''}` } : this.describir(out, null);
+          this.mensaje = out.status === 'done' ? { tipo: 'ok', texto: `${this.t('Ubicación {to_location} reportada llena.', { to_location: t.to_location })}${nueva ? ` ${this.t('Nueva sugerida: {nueva}.', { nueva })}` : ''}` } : this.describir(out, null);
           if (out.status === 'done') {
             this.tarea = { ...t, to_location: nueva };
             this.resetSteps();
@@ -876,7 +948,7 @@ export class SesionRf {
       await this.enviar({
         nombre: 'putaway.pause', llave, setup: false, payload: { taskId: t.id, reason: valor },
         alTerminar: async () => {
-          this.mensaje = { tipo: 'ok', texto: `Acomodo de ${t.sku} dejado a medias: lo que falta quedó libre.` };
+          this.mensaje = { tipo: 'ok', texto: this.t('Acomodo de {sku} dejado a medias: lo que falta quedó libre.', { sku: t.sku }) };
           this.tarea = null;
           await this.cargarTareas();
           this.modo = 'tareas';
@@ -886,7 +958,7 @@ export class SesionRf {
       await this.enviar({
         nombre: 'replenish.short', llave, setup: false, payload: { taskId: t.id, foundQty: Number(valor), reason: 'Origen sin saldo reportado en piso' },
         alTerminar: async () => {
-          this.mensaje = { tipo: 'ok', texto: `Origen ${t.from_location} sin saldo: se movieron ${Number(valor)} y se pidió conteo.` };
+          this.mensaje = { tipo: 'ok', texto: this.t('Origen {from_location} sin saldo: se movieron {valor} y se pidió conteo.', { from_location: t.from_location, valor: Number(valor) }) };
           await this.afterTask();
         },
       });
@@ -904,7 +976,7 @@ export class SesionRf {
     await this.enviar({
       nombre: close.command, payload: { [close.field]: this.setupId }, llave: nuevaLlave(), setup: false,
       alTerminar: () => {
-        this.mensaje = { tipo: 'ok', texto: `${close.label}: listo.` };
+        this.mensaje = { tipo: 'ok', texto: this.t('{label}: listo.', { label: this.t(close.label) }) };
         this.setupId = null;
         this.modo = 'paso';
         this.resetSteps();
@@ -930,13 +1002,13 @@ export class SesionRf {
         this.modoAntesDeExpirar = this.modo === 'reintentar' ? 'paso' : this.modo;
         this.usuarioExpirado = this.usuario;
         this.modo = 'usuario';
-        this.mensaje = { tipo: 'error', texto: 'Tu sesión expiró. Vuelve a entrar.' };
+        this.mensaje = { tipo: 'error', texto: this.t('Tu sesión expiró. Vuelve a entrar.') };
         return;
       }
-      this.mensaje = { tipo: 'error', texto: `${e.message}${corto(e.traceId)}` };
+      this.mensaje = { tipo: 'error', texto: `${e.message}${e.traceId ? ` ${this.t('Rastreo: {codigo}', { codigo: e.traceId.slice(0, 8) })}` : ''}` };
       return;
     }
-    this.mensaje = { tipo: 'error', texto: 'Error inesperado en la terminal.' };
+    this.mensaje = { tipo: 'error', texto: this.t('Error inesperado en la terminal.') };
     console.error('[terminal]', e);
   }
 
@@ -947,7 +1019,7 @@ export class SesionRf {
   /** Arma la vista para una pantalla de ancho × alto. */
   vista(ancho: number, alto: number): Vista {
     const k = this.opciones.teclas;
-    const pie = (...acciones: Accion[]) => acciones.map((a) => `${teclaDe(k, a)} ${NOMBRE_ACCION[a]}`).filter((s) => !s.startsWith(' ')).join(' ');
+    const pie = (...acciones: Accion[]) => acciones.map((a) => `${teclaDe(k, a)} ${this.t(NOMBRE_ACCION[a])}`).filter((s) => !s.startsWith(' ')).join(' ');
     // Filas libres para listas: alto menos título, entrada, pie y mensaje.
     this.porPagina = Math.max(1, alto - 3 - (this.mensaje ? 1 : 0) - 1);
     const entrada = { valor: this.entrada, oculta: this.modo === 'clave' };
@@ -959,50 +1031,56 @@ export class SesionRf {
     const paginas = (n: number) => (n > this.porPagina ? `${this.pagina + 1}/${Math.ceil(n / this.porPagina)}` : '');
     switch (this.modo) {
       case 'usuario':
-        return { titulo: 'Almacén abierto', lineas: ['Usuario:'], ...base, pie: pie('ayuda') };
+        return { titulo: this.t('Almacén abierto'), lineas: [this.t('Usuario:')], ...base, pie: pie('ayuda', 'idioma') };
+      case 'idioma':
+        // El título va también en inglés para quien no entienda el idioma actual.
+        return {
+          titulo: this.idioma.startsWith('en') ? 'Language' : `${this.t('Idioma')}/Language`, tituloDerecha: paginas(IDIOMAS.length),
+          lineas: lista([...IDIOMAS], (i, n) => `${n} ${nombreIdioma(i.codigo, this.unicode)}`), ...base, pie: pie('atras'),
+        };
       case 'clave':
-        return { titulo: 'Almacén abierto', lineas: [`Usuario: ${this.usuario}`, 'Contraseña:'], ...base, pie: pie('atras') };
+        return { titulo: this.t('Almacén abierto'), lineas: [this.t('Usuario: {usuario}', { usuario: this.usuario }), this.t('Contraseña:')], ...base, pie: pie('atras') };
       case 'totp':
-        return { titulo: 'Almacén abierto', lineas: ['Código de 6 dígitos:'], ...base, pie: pie('atras') };
+        return { titulo: this.t('Almacén abierto'), lineas: [this.t('Código de 6 dígitos:')], ...base, pie: pie('atras') };
       case 'almacen':
-        return { titulo: 'Almacén', tituloDerecha: paginas(this.almacenes.length), lineas: lista(this.almacenes, (w, n) => `${n} ${w.code} ${w.name}`), ...base, pie: pie('salir') };
+        return { titulo: this.t('Almacén'), tituloDerecha: paginas(this.almacenes.length), lineas: lista(this.almacenes, (w, n) => `${n} ${w.code} ${w.name}`), ...base, pie: pie('salir') };
       case 'menu': {
         const fl = this.flujosPermitidos();
-        return { titulo: `Piso ${this.almacen ?? ''}`, tituloDerecha: paginas(fl.length), lineas: fl.length ? lista(fl, (f, n) => `${n} ${f.title}`) : ['Tu rol no tiene flujos de piso.'], ...base, pie: pie('ayuda', 'salir') };
+        return { titulo: this.t('Piso {almacen}', { almacen: this.almacen ?? '' }), tituloDerecha: paginas(fl.length), lineas: fl.length ? lista(fl, (f, n) => `${n} ${f.title}`) : [this.t('Tu rol no tiene flujos de piso.')], ...base, pie: pie('ayuda', 'salir') };
       }
       case 'tareas':
         return {
           titulo: this.flujo!.title, tituloDerecha: paginas(this.tareas.length),
           lineas: this.tareas.length
             ? lista(this.tareas, (t, n) => `${n} ${t.from_location ?? t.to_location ?? ''} ${t.sku ?? ''}${t.qty ? ` x${t.qty}` : ''}`)
-            : ['No hay tareas pendientes.', 'Enter vuelve a buscar.'],
+            : [this.t('No hay tareas pendientes.'), this.t('Enter vuelve a buscar.')],
           ...base, pie: pie('ayuda', 'salir'),
         };
       case 'paso':
         return this.vistaPaso(base, pie);
       case 'regla': {
         const f = this.ruleAsk?.fields.find((x) => x.field.startsWith('data.') && this.ruleAsk!.data[x.field.slice(5)] === undefined);
-        return { titulo: this.flujo?.title ?? '', lineas: ['La regla del almacén pide:', f?.label ?? ''], ...base, pie: pie('cancelar') };
+        return { titulo: this.flujo?.title ?? '', lineas: [this.t('La regla del almacén pide:'), f?.label ?? ''], ...base, pie: pie('cancelar') };
       }
       case 'excepciones':
-        return { titulo: 'Excepciones', lineas: this.excepciones().map((e, i) => `${i + 1} ${e.etiqueta}`), ...base, pie: pie('atras') };
+        return { titulo: this.t('Excepciones'), lineas: this.excepciones().map((e, i) => `${i + 1} ${e.etiqueta}`), ...base, pie: pie('atras') };
       case 'excepcion_dato':
         return { titulo: this.excepcion?.etiqueta ?? '', lineas: [this.excepcion?.pide?.etiqueta ?? ''], ...base, pie: pie('atras') };
       case 'reintentar':
-        return { titulo: this.flujo?.title ?? 'Sin conexión', lineas: [`Comando: ${this.pendiente?.nombre ?? ''}`], ...base, entrada: null, pie: `Enter reintentar ${pie('salir')}` };
+        return { titulo: this.flujo?.title ?? this.t('Sin conexión'), lineas: [this.t('Comando: {nombre}', { nombre: this.pendiente?.nombre ?? '' })], ...base, entrada: null, pie: `${this.t('Enter reintentar')} ${pie('salir')}` };
       case 'ayuda': {
         // En pantallas chicas la ayuda va por páginas: cualquier tecla pasa a la siguiente.
         this.filasAyuda = Math.max(1, alto - 2);
         const todas = this.lineasAyuda();
         const paginasAyuda = Math.ceil(todas.length / this.filasAyuda);
         return {
-          titulo: 'Ayuda', tituloDerecha: paginasAyuda > 1 ? `${this.paginaAyuda + 1}/${paginasAyuda}` : '',
+          titulo: this.t('Ayuda'), tituloDerecha: paginasAyuda > 1 ? `${this.paginaAyuda + 1}/${paginasAyuda}` : '',
           lineas: todas.slice(this.paginaAyuda * this.filasAyuda, (this.paginaAyuda + 1) * this.filasAyuda),
-          mensaje: null, entrada: null, pie: 'Cualquier tecla sigue',
+          mensaje: null, entrada: null, pie: this.t('Cualquier tecla sigue'),
         };
       }
       case 'adios':
-        return { titulo: 'Almacén abierto', lineas: ['Sesión cerrada.'], mensaje: null, entrada: null, pie: '' };
+        return { titulo: this.t('Almacén abierto'), lineas: [this.t('Sesión cerrada.')], mensaje: null, entrada: null, pie: '' };
     }
   }
 
@@ -1010,9 +1088,9 @@ export class SesionRf {
   private lineasAyuda(): string[] {
     const k = this.opciones.teclas;
     return [
-      'Escanea o escribe y Enter.',
-      ...(Object.keys(NOMBRE_ACCION) as Accion[]).filter((a) => k[a].length).map((a) => `${k[a].join('/')} ${NOMBRE_ACCION[a]}`),
-      'Borrar: corrige',
+      this.t('Escanea o escribe y Enter.'),
+      ...(Object.keys(NOMBRE_ACCION) as Accion[]).filter((a) => k[a].length).map((a) => `${k[a].join('/')} ${this.t(NOMBRE_ACCION[a])}`),
+      this.t('Borrar: corrige'),
     ];
   }
 
@@ -1021,26 +1099,29 @@ export class SesionRf {
     const step = this.idx === null ? undefined : this.pasos[this.idx];
     const t = this.tarea;
     if (!step) {
-      return { titulo: f.title, lineas: ['Nada que capturar.'], ...base, entrada: null, pie: pie('salir') };
+      return { titulo: f.title, lineas: [this.t('Nada que capturar.')], ...base, entrada: null, pie: pie('salir') };
     }
     // Avance: en qué paso vas de los que se ven.
     const shown = this.pasos.map((s, i) => ({ s, i })).filter(({ s }) => isVisible(s, this.lineState(), this.pasos));
     const pos = Math.max(1, shown.findIndex(({ i }) => i === this.idx) + 1);
     const lineas: string[] = [];
-    lineas.push(this.pendingConfirm !== null ? `Confirma: ${step.label}` : step.label);
+    lineas.push(this.pendingConfirm !== null ? this.t('Confirma: {label}', { label: step.label }) : step.label);
     const expected = step.expect && t ? t[step.expect] : undefined;
     if (lleno(expected)) lineas.push(`-> ${String(expected)}`);
     if (step.input === 'choice' && step.options) step.options.forEach((o, i) => lineas.push(`${i + 1} ${choiceLabel(this.pasos, step.field, o)}`));
     if (t) {
       lineas.push(`${t.sku ?? ''}${t.qty ? ` x${t.qty}` : ''}${t.lot_code ? ` L ${t.lot_code}` : ''}`.trim());
-      if (t.from_location || t.to_location) lineas.push(`${t.from_location ? `De ${t.from_location}` : ''}${t.to_location ? ` a ${t.to_location}` : ''}`.trim());
+      if (t.from_location || t.to_location) {
+        lineas.push(t.from_location && t.to_location ? this.t('De {origen} a {destino}', { origen: t.from_location, destino: t.to_location })
+          : t.from_location ? this.t('De {origen}', { origen: t.from_location }) : this.t('a {destino}', { destino: t.to_location }));
+      }
     }
     if (this.countInfo) {
-      if (this.countInfo.attempt > 1) lineas.push('Reconteo');
+      if (this.countInfo.attempt > 1) lineas.push(this.t('Reconteo'));
       if (this.countInfo.reason) lineas.push(this.countInfo.reason);
-      for (const e of this.countInfo.expected ?? []) lineas.push(`Sist: ${e.sku}${e.lot_code ? ` L ${e.lot_code}` : ''} ${e.qty}`);
+      for (const e of this.countInfo.expected ?? []) lineas.push(`${this.t('Sist: {sku}', { sku: e.sku })}${e.lot_code ? ` L ${e.lot_code}` : ''} ${e.qty}`);
     }
-    if (f.linesField && !this.enPrevio && this.lines.length) lineas.push(`Líneas: ${this.lines.length}`);
+    if (f.linesField && !this.enPrevio && this.lines.length) lineas.push(this.t('Líneas: {n}', { n: this.lines.length }));
     const teclas: Accion[] = ['ayuda', 'atras'];
     if (step.optional) teclas.push('saltar');
     if (this.excepciones().length) teclas.push('acciones');

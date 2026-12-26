@@ -11,15 +11,16 @@
 // ESC [ 11 ~; consola Linux: ESC [ [ A). Aquí se aceptan las tres. Para
 // pistolas sin teclas de función hay atajos con Ctrl. Todo se puede cambiar
 // con TERMINAL_TECLAS.
+import { m } from './textos.js';
 
 /** Acciones que se pueden asignar a una tecla. */
-export const ACCIONES = ['ayuda', 'saltar', 'atras', 'salir', 'mas', 'acciones', 'terminar', 'cancelar', 'redibujar'] as const;
+export const ACCIONES = ['ayuda', 'saltar', 'atras', 'salir', 'mas', 'acciones', 'terminar', 'cancelar', 'idioma', 'redibujar'] as const;
 export type Accion = (typeof ACCIONES)[number];
 
-/** Qué hace cada acción (para la pantalla de ayuda). */
+/** Qué hace cada acción (para la pantalla de ayuda). Se traduce al pintar. */
 export const NOMBRE_ACCION: Record<Accion, string> = {
-  ayuda: 'Ayuda', saltar: 'Saltar paso', atras: 'Atras', salir: 'Salir', mas: 'Mas datos',
-  acciones: 'Excepciones', terminar: 'Terminar/Cerrar', cancelar: 'Cancelar', redibujar: 'Redibujar',
+  ayuda: m('Ayuda'), saltar: m('Saltar paso'), atras: m('Atras'), salir: m('Salir'), mas: m('Mas datos'),
+  acciones: m('Excepciones'), terminar: m('Terminar/Cerrar'), cancelar: m('Cancelar'), idioma: m('Idioma'), redibujar: m('Redibujar'),
 };
 
 export type MapaTeclas = Record<Accion, string[]>;
@@ -34,6 +35,7 @@ export const TECLAS_DE_FABRICA: MapaTeclas = {
   acciones: ['F6', 'Ctrl-O'],
   terminar: ['F9', 'Ctrl-T'],
   cancelar: ['Ctrl-X'],
+  idioma: ['F7', 'Ctrl-G'],
   redibujar: ['Ctrl-L'],
 };
 
@@ -58,6 +60,10 @@ export function mapaDeTeclas(texto?: string): MapaTeclas {
       if (RESERVADAS.has(t)) throw new Error(`TERMINAL_TECLAS: ${t} la usa la terminal (Enter, Tab, Borrar o pausa) y no se puede asignar.`);
     }
     mapa[accion as Accion] = lista;
+  }
+  // Idioma se agregó después: si una instalación ya usaba F7 o Ctrl-G para otra cosa, gana lo suyo.
+  if (!/(^|;)\s*idioma\s*=/.test(texto)) {
+    mapa.idioma = mapa.idioma.filter((t) => !ACCIONES.some((a) => a !== 'idioma' && mapa[a].includes(t)));
   }
   // Una tecla solo puede hacer una cosa.
   const vistas = new Map<string, Accion>();

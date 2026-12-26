@@ -53,6 +53,12 @@ export class Conexion {
     const api = new ClienteApi(cfg.apiUrl, datos.origen, datos.hacerFetch);
     this.sesion = new SesionRf(api, {
       teclas: cfg.teclas,
+      idioma: cfg.idioma,
+      unicode: cfg.acentos,
+      idiomaDe: {
+        leer: (usuario) => this.registro.idiomas.get(usuario),
+        guardar: (usuario, idioma) => void this.registro.idiomas.set(usuario, idioma),
+      },
       alEntrar: (usuario, nueva) => this.registro.alEntrar(usuario, nueva, this),
       limite: {
         bloqueado: () => this.registro.limite.bloqueado(datos.origen ?? 'desconocido'),
@@ -94,7 +100,7 @@ export class Conexion {
   private async atender(t: Parameters<SesionRf['atender']>[0]) {
     // Si tarda (comando o consulta), se avisa en pantalla que se está trabajando.
     const aviso = setTimeout(() => {
-      if (this.sesion.ocupado && !this.cerrada) this.dibujar({ tipo: 'aviso', texto: 'Enviando...' });
+      if (this.sesion.ocupado && !this.cerrada) this.dibujar({ tipo: 'aviso', texto: this.sesion.t('Enviando...') });
     }, 250);
     try {
       await this.sesion.atender(t);
@@ -124,6 +130,7 @@ export class Conexion {
     if (this.cerrada) return;
     const vista = this.sesion.vista(this.pantalla.ancho, this.pantalla.alto);
     if (mensaje) vista.mensaje = mensaje;
+    this.pantalla.acentos = this.sesion.unicode;
     let out = this.pantalla.dibujar(vista);
     if (this.sesion.errores !== this.erroresVistos) {
       if (this.cfg.sonido) out = `\x07${out}`;
@@ -144,7 +151,7 @@ export class Conexion {
   expulsar(texto: string, avisarRegistro = false) {
     if (this.cerrada) return;
     // El aviso se parte al ancho de la pantalla (algunas terminales no saltan de renglón solas).
-    const renglones = partir(aTexto(texto, this.cfg.acentos), this.pantalla.ancho).slice(0, this.pantalla.alto);
+    const renglones = partir(aTexto(texto, this.sesion.unicode), this.pantalla.ancho).slice(0, this.pantalla.alto);
     this.canal.escribir(`\x1b[H\x1b[2J${renglones.map((r, i) => `\x1b[${i + 1};1H${r}`).join('')}`);
     this.cerrar(avisarRegistro);
   }
@@ -154,7 +161,7 @@ export class Conexion {
     if (!this.cfg.inactividadMs) return;
     this.inactividad = setTimeout(() => {
       // La tarea en curso queda guardada un rato (TERMINAL_RETOMA_MIN) para retomarla al volver a entrar.
-      this.expulsar('Sesión cerrada por inactividad. Vuelve a conectar.', true);
+      this.expulsar(this.sesion.t('Sesión cerrada por inactividad. Vuelve a conectar.'), true);
     }, this.cfg.inactividadMs);
     this.inactividad.unref?.();
   }

@@ -15,6 +15,8 @@
 //   TERMINAL_TELNET_PUERTO    puerto telnet (2323)
 //   TERMINAL_PERFIL           perfil de pantalla por defecto: auto, 20x16, 16x8, 40x8, 80x24 (auto)
 //   TERMINAL_ACENTOS          true para mandar acentos y ñ (UTF-8); por defecto solo ASCII
+//   TERMINAL_IDIOMA           idioma con el que empiezan las pistolas: es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR,
+//                             pt-PT o de (es-MX). Cada persona lo cambia con F7. Chino y japonés van en UTF-8.
 //   TERMINAL_SONIDO           false para no mandar el pitido (BEL) en errores (encendido)
 //   TERMINAL_INACTIVIDAD_MIN  minutos sin teclas antes de cerrar la conexión (10)
 //   TERMINAL_RETOMA_MIN       minutos que se guarda la tarea en curso tras desconectarse (30)
@@ -23,6 +25,7 @@
 
 import { PERFILES, type PerfilPantalla } from './pantalla.js';
 import { mapaDeTeclas, type MapaTeclas } from './teclas.js';
+import { IDIOMAS, IDIOMA_BASE, idiomaValido, type Idioma } from './textos.js';
 
 export interface ConfigTerminal {
   apiUrl: string;
@@ -35,6 +38,7 @@ export interface ConfigTerminal {
   telnetPuerto: number;
   perfil: 'auto' | PerfilPantalla;
   acentos: boolean;
+  idioma: Idioma;
   sonido: boolean;
   inactividadMs: number;
   retomaMs: number;
@@ -59,6 +63,8 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): ConfigTerminal
   if (perfil !== 'auto' && !(perfil in PERFILES)) {
     throw new Error(`TERMINAL_PERFIL="${perfil}" no existe. Usa auto, ${Object.keys(PERFILES).join(', ')}.`);
   }
+  const idioma = env.TERMINAL_IDIOMA?.trim() ? idiomaValido(env.TERMINAL_IDIOMA) : IDIOMA_BASE;
+  if (!idioma) throw new Error(`TERMINAL_IDIOMA="${env.TERMINAL_IDIOMA}" no existe. Usa ${IDIOMAS.map((i) => i.codigo).join(', ')}.`);
   return {
     apiUrl: (env.TERMINAL_API_URL ?? 'http://localhost:8080').replace(/\/+$/, ''),
     host: env.TERMINAL_HOST ?? '0.0.0.0',
@@ -70,6 +76,7 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): ConfigTerminal
     telnetPuerto: numero(env.TERMINAL_TELNET_PUERTO, 2323),
     perfil: perfil as ConfigTerminal['perfil'],
     acentos: siNo(env.TERMINAL_ACENTOS, false),
+    idioma,
     sonido: siNo(env.TERMINAL_SONIDO, true),
     inactividadMs: numero(env.TERMINAL_INACTIVIDAD_MIN, 10) * 60_000,
     retomaMs: numero(env.TERMINAL_RETOMA_MIN, 30) * 60_000,

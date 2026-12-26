@@ -13,6 +13,9 @@ COPY apps/terminal/src apps/terminal/src
 COPY apps/terminal/tsconfig.json apps/terminal/tsconfig.json
 # El motor de pasos es el mismo archivo que usa la pistola del navegador (no una copia).
 COPY apps/server/src/modules/rf-engine.ts apps/server/src/modules/rf-engine.ts
+# El traductor y los textos del motor también son los de la app web.
+COPY apps/web/src/lib/i18n-nucleo.ts apps/web/src/lib/i18n-nucleo.ts
+COPY apps/web/src/rf/textos-motor.ts apps/web/src/rf/textos-motor.ts
 # La llave de host se guarda en un volumen (se crea sola la primera vez).
 RUN mkdir -p /llaves && chown node:node /llaves
 ENV TERMINAL_SSH_LLAVE_ARCHIVO=/llaves/ssh_host_ed25519_key

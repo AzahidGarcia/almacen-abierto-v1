@@ -21,6 +21,7 @@ Con Docker Compose: perfil `terminal` (`docker/terminal/Dockerfile`). Telnet sol
 | `src/servidor.ts` | Escucha SSH (`servidor-ssh.ts`) y, si se enciende, telnet (`servidor-telnet.ts`) |
 | `src/sesion.ts` | Una persona en la pistola: entrar, elegir flujo, capturar cada paso y mandar el comando (motor `apps/server/src/modules/rf-engine.ts`) |
 | `src/pantalla.ts` | Dibuja la pantalla en perfiles 20x16, 16x8, 40x8 y 80x24 |
+| `src/textos.ts`, `src/idiomas/` | Idioma de cada pistola (F7) y sus catálogos; doble ancho de chino y japonés en `src/pantalla.ts` |
 | `src/teclas.ts` | Mapa de teclas (F1 ayuda, F3 atrás…), cambiable con `TERMINAL_TECLAS` |
 | `src/registro.ts` | Retoma la tarea en curso si la pistola pierde la señal |
 | `src/api.ts` | Cliente del WMS con llave de idempotencia por comando |

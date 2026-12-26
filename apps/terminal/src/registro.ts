@@ -11,6 +11,7 @@
 import type { Conexion } from './conexion.js';
 import { LimiteEntradas } from './limite.js';
 import type { SesionRf } from './sesion.js';
+import type { Idioma } from './textos.js';
 
 interface Entrada {
   sesion: SesionRf;
@@ -22,6 +23,8 @@ export class RegistroSesiones {
   private porUsuario = new Map<string, Entrada>();
   /** Intentos fallidos de entrada por pistola. */
   readonly limite: LimiteEntradas;
+  /** Último idioma que usó cada persona (se olvida al reiniciar el servidor de terminal). */
+  readonly idiomas = new Map<string, Idioma>();
 
   constructor(private retomaMs: number, intentosMax = 10) {
     this.limite = new LimiteEntradas(intentosMax);
@@ -37,7 +40,7 @@ export class RegistroSesiones {
     const prev = this.porUsuario.get(usuario);
     if (prev && prev.sesion !== nueva && prev.sesion.modo !== 'adios') {
       if (prev.vence) clearTimeout(prev.vence);
-      if (prev.conexion && prev.conexion !== conexion) prev.conexion.expulsar('Entraste desde otra terminal. Esta se cerró.');
+      if (prev.conexion && prev.conexion !== conexion) prev.conexion.expulsar(prev.sesion.t('Entraste desde otra terminal. Esta se cerró.'));
       this.porUsuario.set(usuario, { sesion: prev.sesion, conexion, vence: null });
       return prev.sesion;
     }
