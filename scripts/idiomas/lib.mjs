@@ -96,6 +96,9 @@ export const rutaCatalogo = (paquete, idioma) => path.join(RAIZ, PAQUETES[paquet
 /** Orden alfabético estable, igual en cualquier computadora. */
 export const ordenar = (obj) => Object.fromEntries(Object.entries(obj).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
+/** ¿Falta traducir? No está en el catálogo o se dejó en blanco. */
+export const sinTraducir = (v) => v === undefined || v === '' || (typeof v === 'object' && v !== null && Object.values(v).every((x) => x === ''));
+
 /**
  * Junta los textos de un paquete.
  * Regresa { textos: { llave: { archivos, plural? } }, problemas: [] }. Un problema es algo
@@ -107,6 +110,7 @@ export function extraer(paquete) {
   for (const archivo of archivosDe(paquete)) {
     const rel = path.relative(RAIZ, archivo).split(path.sep).join('/');
     const anota = (k, plural) => {
+      if (!k) return; // t('') no dice nada
       const e = (textos[k] ??= { archivos: [], ...(plural ? { plural: true } : {}) });
       if (!e.archivos.includes(rel)) e.archivos.push(rel);
     };

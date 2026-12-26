@@ -21,18 +21,21 @@ Todo texto que ve una persona sale de un catálogo. La clave es el propio texto 
 | `<Trans t="Abre <1>Ajustes</1>" partes={[<b />]} />` | `"Abre <1>Ajustes</1>"` (`<1>…</1>` envuelve; `<2/>` pone el elemento tal cual) |
 | `m('Tarima')` o `marcas([...], 'contexto')` en una constante | Solo marca: se traduce al pintar con `t(valor)` |
 
-Reglas: frases completas (nunca pedazos sumados ni `${}` en la clave); nada de `t()` al cargar un archivo; los datos que escribió la gente y los valores internos no se traducen, solo su etiqueta. Nombres de columnas y estados de las tablas: `apps/web/src/lib/palabras.ts`.
+Reglas: frases completas (nunca pedazos sumados ni `${}` en la clave); nada de `t()` al cargar un archivo; los datos que escribió la gente y los valores internos no se traducen, solo su etiqueta. Nombres de columnas, estados y valores de lista de las tablas: `apps/web/src/lib/palabras.ts`.
 
 **Catálogos:** `apps/web/src/idiomas/`, `apps/terminal/src/idiomas/`, `apps/desktop/ui/idiomas/` y `apps/server/src/idiomas/`, un `<idioma>.json` cada uno. Las variantes `es-419`, `en-GB` y `pt-PT` solo llevan lo que cambia; `pt-PT` cae a `pt-BR` y luego al español.
 
 ```bash
 node scripts/idiomas/extrae-textos.mjs                       # reescribe textos.<paquete>.json (clave → archivos)
 node scripts/idiomas/extrae-textos.mjs --faltan ja --paquete web   # lo que falta traducir, listo para llenar
+node scripts/idiomas/extrae-textos.mjs --unir ja traducido.json --paquete web   # lo agrega al catálogo, en orden
 node scripts/idiomas/revisa-textos.mjs                       # faltantes, sobrantes, variables, marcas y plurales
 node scripts/idiomas/sin-traducir.mjs                        # texto visible que no pasa por el traductor
 ```
 
-Las cuatro aceptan `--paquete web,terminal,desktop,server`. Lo que a propósito no se traduce está en `excepciones.json` con su razón.
+**Para traducir:** saca lo que falta (`--faltan de --paquete web > de.json`), llena los valores sin tocar las claves, únelo con `--unir` y corre `revisa-textos.mjs`. Lo que quede en blanco cuenta como faltante. Lo que va después de `||` en la clave es contexto: no se traduce.
+
+Todas aceptan `--paquete web,terminal,desktop,server`. Lo que a propósito no se traduce está en `excepciones.json` con su razón.
 
 **Idioma por defecto:** `VITE_IDIOMA` al construir la web (`--build-arg VITE_IDIOMA=en` en Docker) y `TERMINAL_IDIOMA` en la terminal; sin ellos, `es-MX`. Lo que elige cada persona se guarda en la cookie `idioma`. No se usa el idioma del navegador.
 

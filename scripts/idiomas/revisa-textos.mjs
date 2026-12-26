@@ -3,7 +3,7 @@
 // Faltantes y sobrantes solo se cuentan (lo que falta sale en español). Termina
 // con error por lo que sí rompe: variables, marcas <1> o formas plurales distintas.
 import { existsSync } from 'node:fs';
-import { IDIOMAS, VARIANTES, extraer, leerJson, paquetesPedidos, rutaCatalogo } from './lib.mjs';
+import { IDIOMAS, VARIANTES, extraer, leerJson, paquetesPedidos, rutaCatalogo, sinTraducir } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const variables = (s) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((x) => x[1]))].sort().join(',');
@@ -21,7 +21,7 @@ for (const p of paquetesPedidos(args)) {
       continue;
     }
     const cat = leerJson(ruta);
-    const llaves = Object.keys(cat);
+    const llaves = Object.keys(cat).filter((k) => !sinTraducir(cat[k])); // en blanco = falta
     const sobrantes = llaves.filter((k) => !textos[k]);
     const faltan = total - (llaves.length - sobrantes.length);
     console.log(`${p}/${idioma}: ${llaves.length - sobrantes.length} de ${total}${idioma in VARIANTES ? ' (variante: solo lo distinto)' : `, faltan ${faltan}`}${sobrantes.length ? `, sobran ${sobrantes.length}` : ''}`);
