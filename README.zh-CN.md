@@ -1,9 +1,9 @@
-<!-- fuente: README.md a2eb52c532d1 -->
+<!-- fuente: README.md 57a58b6df22e -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · **简体中文** · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md)
 
-> almacen-abierto 是西班牙语，意思是“开放仓库”。应用界面，以及文中链接的手册和截图目前仍是西班牙语，正在翻译中。如果哪里读起来别扭，欢迎提 issue 告诉我们怎么改。
+> almacen-abierto 是西班牙语，意思是“开放仓库”。用户手册已有中文版；其他手册、应用界面和截图目前仍是西班牙语。如果哪里读起来别扭，欢迎提 issue 告诉我们怎么改。
 
 ![仓库里的叉车和货架，旁边是带助手的库存页面：助手提出一次移库建议，并在不保存的情况下试运行](docs/portada.png)
 
@@ -11,7 +11,7 @@
 
 ## 一屏速览
 
-- **使用系统**：看[用户手册](docs/manuales/usuario/estandar.md)（现场作业和主管）和[管理手册](docs/manuales/administracion/estandar.md)（仓库、规则、用户）。[用 Docker Compose 安装](#无需编程即可安装docker-compose)。
+- **使用系统**：看[用户手册](docs/zh-CN/manuales/usuario/estandar.md)（现场作业和主管）和[管理手册](docs/manuales/administracion/estandar.md)（仓库、规则、用户）。[用 Docker Compose 安装](#无需编程即可安装docker-compose)。
 - **改代码，或者让 AI 帮你改**：看 [AGENTS.md](AGENTS.md)（规则、命令、该改哪个文件）和 [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)（什么代码在哪里）。`apps/` 下的每个包都有一份一屏就能看完的 README。
 - **全部文档**：给人看的是 [docs/README.md](docs/README.md)，给 AI 助手看的是 [llms.txt](llms.txt)。
 - **工作原理**：每次改动都是一条命令，有自己的权限、审计和事务；库存只能移动，任何数据都不会被删除（[一分钟看懂](#一分钟看懂工作原理)）。
@@ -137,7 +137,7 @@ flowchart LR
 |---|---|---|---|---|
 | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-menu.png?raw=true" width="150" alt="RF 菜单"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-recibir.png?raw=true" width="150" alt="收货"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-contar.png?raw=true" width="150" alt="盘点"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-mover-paso.png?raw=true" width="150" alt="移库"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true" width="150" alt="手机菜单"> |
 
-所有页面的分步说明都在[用户手册](docs/manuales/usuario/estandar.md)里。
+所有页面的分步说明都在[用户手册](docs/zh-CN/manuales/usuario/estandar.md)里。
 
 ---
 
@@ -213,13 +213,13 @@ flowchart TB
 
 ## 手册
 
-每种手册都有一个标准版和三个行业版，配有各自的截图，展示系统如何适配。
+每种手册都有一个标准版和四个行业版（技术手册没有汽配版），配有各自的截图，展示系统如何适配。
 
-| 手册 | 写给谁 | 标准版 | 医药 | 冷链 | 服饰 |
-|---|---|---|---|---|---|
-| 用户手册 | 现场作业和主管：每个页面和每个 RF 流程 | [标准版](docs/manuales/usuario/estandar.md) | [医药](docs/manuales/usuario/farmacia.md) | [冷链](docs/manuales/usuario/frio.md) | [服饰](docs/manuales/usuario/moda.md) |
-| 管理手册 | 负责配置仓库、自定义规则、角色、字段和报表的人 | [标准版](docs/manuales/administracion/estandar.md) | [医药](docs/manuales/administracion/farmacia.md) | [冷链](docs/manuales/administracion/frio.md) | [服饰](docs/manuales/administracion/moda.md) |
-| 技术手册 | 负责安装、维护或开发的人 | [标准版](docs/manuales/tecnico/estandar.md) | [医药](docs/manuales/tecnico/farmacia.md) | [冷链](docs/manuales/tecnico/frio.md) | [服饰](docs/manuales/tecnico/moda.md) |
+| 手册 | 写给谁 | 标准版 | 医药 | 冷链 | 服饰 | 汽配 |
+|---|---|---|---|---|---|---|
+| 用户手册 | 现场作业和主管：每个页面和每个 RF 流程 | [标准版](docs/zh-CN/manuales/usuario/estandar.md) | [医药](docs/zh-CN/manuales/usuario/farmacia.md) | [冷链](docs/zh-CN/manuales/usuario/frio.md) | [服饰](docs/zh-CN/manuales/usuario/moda.md) | [汽配](docs/zh-CN/manuales/usuario/refacciones.md) |
+| 管理手册 | 负责配置仓库、自定义规则、角色、字段和报表的人 | [标准版](docs/manuales/administracion/estandar.md) | [医药](docs/manuales/administracion/farmacia.md) | [冷链](docs/manuales/administracion/frio.md) | [服饰](docs/manuales/administracion/moda.md) | [汽配](docs/manuales/administracion/refacciones.md) |
+| 技术手册 | 负责安装、维护或开发的人 | [标准版](docs/manuales/tecnico/estandar.md) | [医药](docs/manuales/tecnico/farmacia.md) | [冷链](docs/manuales/tecnico/frio.md) | [服饰](docs/manuales/tecnico/moda.md) | — |
 
 另外还有：[生产环境运维](docs/OPERACION.md) · [设计决策](docs/DECISIONES.md) · [集成与 EDI](docs/integraciones.md) · [数据迁移](docs/migracion.md) · [AI](docs/ia.md) · [安全](docs/seguridad.md) · [命令地图](docs/MAPA.md) · [完整目录](docs/README.md)。
 

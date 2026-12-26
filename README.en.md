@@ -1,9 +1,9 @@
-<!-- fuente: README.md a2eb52c532d1 -->
+<!-- fuente: README.md 57a58b6df22e -->
 # almacen-abierto
 
 [Español](README.md) · **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md)
 
-> The app, the manuals and the screenshots linked here are still in Spanish. We are translating them. If something reads oddly, open an issue with your correction.
+> The user manuals are available in English. For now, the other manuals, the app screens and the screenshots are still in Spanish. If something reads oddly, open an issue with your correction.
 
 ![A warehouse with forklifts and racks, next to the inventory screen with the assistant, which proposes a movement and does a dry run without saving](docs/portada.png)
 
@@ -16,7 +16,7 @@ cold chain, fashion, spare parts and other industries.
 
 ## At a glance
 
-- **Use it:** [user manual](docs/manuales/usuario/estandar.md) (floor staff and supervisors) and [administration manual](docs/manuales/administracion/estandar.md) (warehouses, rules, users). [Install with Docker Compose](#install-without-coding-docker-compose).
+- **Use it:** [user manual](docs/en/manuales/usuario/estandar.md) (floor staff and supervisors) and [administration manual](docs/manuales/administracion/estandar.md) (warehouses, rules, users). [Install with Docker Compose](#install-without-coding-docker-compose).
 - **Code it, or ask an AI for changes:** [AGENTS.md](AGENTS.md) (rules, commands, which file to open) and [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (what lives where). Each package in `apps/` has a one-screen README.
 - **All the documentation:** [docs/README.md](docs/README.md) for people and [llms.txt](llms.txt) for AI assistants.
 - **How it works:** every change is a command with permissions, an audit record and its own transaction; inventory only moves, nothing is deleted ([in one minute](#how-it-works-in-one-minute)).
@@ -171,7 +171,7 @@ Each process has its own research, with exceptions, sources and a gap matrix, in
 |---|---|---|---|---|
 | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-menu.png?raw=true" width="150" alt="RF menu"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-recibir.png?raw=true" width="150" alt="Receive"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-contar.png?raw=true" width="150" alt="Count"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-mover-paso.png?raw=true" width="150" alt="Move"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true" width="150" alt="Phone menu"> |
 
-The [user manual](docs/manuales/usuario/estandar.md) explains every screen step by
+The [user manual](docs/en/manuales/usuario/estandar.md) explains every screen step by
 step.
 
 ---
@@ -260,14 +260,14 @@ Details in the [technical manual](docs/manuales/tecnico/estandar.md#1-arquitectu
 
 ## Manuals
 
-Each type of manual has a standard version and three industry versions that show how
-the system adapts, with screenshots of each one.
+Every manual has a standard version and four industry versions (the technical one has no
+spare parts version) that show how the system adapts, with screenshots of each one.
 
-| Manual | Who it's for | Standard | Pharma | Cold chain | Fashion |
-|---|---|---|---|---|---|
-| User | Floor staff and supervisors: every screen and RF flow | [standard](docs/manuales/usuario/estandar.md) | [pharma](docs/manuales/usuario/farmacia.md) | [cold chain](docs/manuales/usuario/frio.md) | [fashion](docs/manuales/usuario/moda.md) |
-| Administration | Whoever sets up warehouses, custom rules, roles, fields and reports | [standard](docs/manuales/administracion/estandar.md) | [pharma](docs/manuales/administracion/farmacia.md) | [cold chain](docs/manuales/administracion/frio.md) | [fashion](docs/manuales/administracion/moda.md) |
-| Technical | Whoever installs, maintains or codes | [standard](docs/manuales/tecnico/estandar.md) | [pharma](docs/manuales/tecnico/farmacia.md) | [cold chain](docs/manuales/tecnico/frio.md) | [fashion](docs/manuales/tecnico/moda.md) |
+| Manual | Who it's for | Standard | Pharma | Cold chain | Fashion | Spare parts |
+|---|---|---|---|---|---|---|
+| User | Floor staff and supervisors: every screen and RF flow | [standard](docs/en/manuales/usuario/estandar.md) | [pharma](docs/en/manuales/usuario/farmacia.md) | [cold chain](docs/en/manuales/usuario/frio.md) | [fashion](docs/en/manuales/usuario/moda.md) | [spare parts](docs/en/manuales/usuario/refacciones.md) |
+| Administration | Whoever sets up warehouses, custom rules, roles, fields and reports | [standard](docs/manuales/administracion/estandar.md) | [pharma](docs/manuales/administracion/farmacia.md) | [cold chain](docs/manuales/administracion/frio.md) | [fashion](docs/manuales/administracion/moda.md) | [spare parts](docs/manuales/administracion/refacciones.md) |
+| Technical | Whoever installs, maintains or codes | [standard](docs/manuales/tecnico/estandar.md) | [pharma](docs/manuales/tecnico/farmacia.md) | [cold chain](docs/manuales/tecnico/frio.md) | [fashion](docs/manuales/tecnico/moda.md) | — |
 
 Also: [running in production](docs/OPERACION.md) ·
 [design decisions](docs/DECISIONES.md) · [integrations and EDI](docs/integraciones.md) ·

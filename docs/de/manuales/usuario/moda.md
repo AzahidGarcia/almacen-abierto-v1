@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/moda.md b4afbc61d123 -->
+<!-- fuente: docs/manuales/usuario/moda.md 0742ffb8fb04 -->
 # Benutzerhandbuch · Mode und E-Commerce (Paso Firme)
 
 [Español](../../../manuales/usuario/moda.md) · [English](../../../en/manuales/usuario/moda.md) · [简体中文](../../../zh-CN/manuales/usuario/moda.md) · [日本語](../../../ja/manuales/usuario/moda.md) · [Português](../../../pt-BR/manuales/usuario/moda.md) · **Deutsch**
@@ -165,7 +165,7 @@ flowchart LR
 ```
 
 Angenommen wird mit **Annehmen** aus dem [Standard](estandar.md#71-ware-annehmen). In der Mode gibt es weder Charge
-noch MHD: Wähle bei diesen Schritten **Überspringen**.
+noch MHD, deshalb erscheinen diese Schritte nicht (nur ohne Netz; dann tippe auf **Überspringen**).
 
 1. Tor `REC-01`, Lieferavis `ASN-MOD-1`.
 2. Scanne den Einzelkarton jedes Paars (oder den Umkarton, wenn er mit seinem Faktor angelegt

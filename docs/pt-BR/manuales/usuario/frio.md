@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/frio.md 673b0bfea9ce -->
+<!-- fuente: docs/manuales/usuario/frio.md 15c93f893ef1 -->
 # Manual do usuário · Frigorífico (Cumbre Fría)
 
 [Español](../../../manuales/usuario/frio.md) · [English](../../../en/manuales/usuario/frio.md) · [简体中文](../../../zh-CN/manuales/usuario/frio.md) · [日本語](../../../ja/manuales/usuario/frio.md) · **Português** · [Deutsch](../../../de/manuales/usuario/frio.md)
@@ -103,7 +103,7 @@ Todos com **lote** e **validade**. As fontes estão em
 ```mermaid
 flowchart LR
   REC[REC-01<br/>doca com túnel] -->|0 a 4 °C| REF[Câmara REF<br/>F1-.. e F2-..<br/>refrigeração]
-  REC -->|-18 °C ou menos| CON[Câmara CON<br/>C1-..<br/>congelamento]
+  REC -->|-15 °C ou menos| CON[Câmara CON<br/>C1-..<br/>congelamento]
   REC -->|congelado acima da temperatura| CCUA[C-CUA<br/>quarentena congelada]
   CCUA -->|aprovado| CON
   CCUA -->|rejeitado| CM[C-MERMA / avariado]
@@ -194,7 +194,7 @@ Exemplo do cenário: outro caminhão traz iogurte a **9 °C**.
 2. Aparece em vermelho: *FRI-YOPLAIT-NAT-1KG chegou a 9 °C, fora da faixa 0 a 4 °C.
    Não é recebido: registre como recusa na doca (receipt.refuse).*
 3. Abra **Recusar na doca**: item `FRI-YOPLAIT-NAT-1KG`, quantidade `40`,
-   motivo `temperature`, observação "Chegou a 9 °C".
+   motivo **Temperatura**, observação "Chegou a 9 °C".
 
 > [!NOTE]
 > O critério de recusar refrigerados acima de 4 °C segue a
@@ -210,8 +210,8 @@ flowchart LR
   A(["Congelado acima de -15 °C"]) --> B["Entra em quarentena C-CUA<br/>com inspeção e divergência"]
   B --> C["A Qualidade abre uma caixa"]
   C --> D{"Cristais de gelo<br/>dentro do pacote?"}
-  D -->|sim| E(["rejected: vai para avariado<br/>e é destruído com evidência"])
-  D -->|não| F(["approved: é endereçado<br/>na câmara CON"])
+  D -->|sim| E(["Rejeitada: vai para avariado<br/>e é destruído com evidência"])
+  D -->|não| F(["Aprovada: é endereçado<br/>na câmara CON"])
 ```
 
 Um congelado acima de -15 °C não é recusado automaticamente: pode ser só a
@@ -225,9 +225,9 @@ Exemplo do cenário: os nuggets chegam a **-12 °C**.
 3. A Qualidade abre uma caixa e confere. Se há **cristais de gelo** dentro do
    pacote, houve descongelamento.
 4. Parecer (cartão **Inspecionar** ou **Recebimento → Rejeitar**):
-   `rejected`, o que foi rejeitado vai para **Avariado**, observação "Amostra com cristais de
+   **Rejeitada**, o que foi rejeitado vai para **Avariado**, observação "Amostra com cristais de
    gelo: houve descongelamento".
-5. Se estava bom: `approved` e é endereçado na câmara CON.
+5. Se estava bom: **Aprovada** e é endereçado na câmara CON.
 
 ![Recebimento com a inspeção do congelado acima da temperatura](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/frio/escritorio/recepcion.png?raw=true)
 
@@ -334,8 +334,8 @@ congelado com refrigerado ao sugerir caixas.
 
 ```mermaid
 flowchart TD
-  A(["Lote que não pode mais sair"]) --> B{"Venceu de verdade?"}
-  B -->|não, a data estava errada| C(["inventory.lot_update:<br/>é correção, não perda"])
+  A(["Lote que não pode mais sair"]) --> B{"A validade foi<br/>registrada certo?"}
+  B -->|não| C(["inventory.lot_update:<br/>é correção, não perda"])
   B -->|sim| D["inventory.adjust: shrinkage,<br/>CADUCIDAD, delta negativo"]
   D --> E["Simular e Executar"]
   E --> F{"Passa do limite?"}
@@ -356,9 +356,9 @@ O que não pode mais sair é baixado como **perda**, não como erro.
    pendente de aprovação.
 
 > [!IMPORTANT]
-> Perda por vencimento é perda de verdade: aparece em **Indicadores → Ajustes por tipo**. Se
-> o leite não venceu e só a validade foi registrada errada, não é perda:
-> corrige-se a data com `inventory.lot_update` (veja o
+> Perda por vencimento é perda de verdade: aparece em **Indicadores → Ajustes por tipo**. Um
+> lote que ainda não venceu também é perda se já não cumpre a validade mínima e não
+> pode sair. Se a validade só foi registrada errada, não é perda: corrige-se a data com `inventory.lot_update` (veja o
 > [padrão, seção 13](estandar.md#13-corrigir-um-erro-sem-que-ele-vire-falta)).
 
 ---
@@ -394,7 +394,7 @@ as tarefas salvas (veja o [padrão, 12.2](estandar.md#122-sem-rede-e-conflito-ao
 
 | Aconteceu isto | Mensagem ou sinal | O que você faz |
 |---|---|---|
-| Refrigerado acima de 4 °C | *…chegou a 9 °C, fora da faixa 0 a 4 °C. Não é recebido…* | Recusar na doca, `temperature`. |
+| Refrigerado acima de 4 °C | *…chegou a 9 °C, fora da faixa 0 a 4 °C. Não é recebido…* | Recusar na doca, motivo **Temperatura**. |
 | Congelado acima de -15 °C | Entra em quarentena (`C-CUA`) | A Qualidade confere se há cristais de gelo e dá o parecer. |
 | Congelado na refrigeração (ou o contrário) | *…é congelado e o endereço … é refrigerado.* | Endereçar na câmara certa. |
 | Dois lotes em uma posição | *O endereço … não permite misturar lotes.* | Usar outra posição vazia. |

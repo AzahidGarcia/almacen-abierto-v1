@@ -1,9 +1,9 @@
-<!-- fuente: README.md a2eb52c532d1 -->
+<!-- fuente: README.md 57a58b6df22e -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · **日本語** · [Português](README.pt-BR.md) · [Deutsch](README.de.md)
 
-> アプリ本体と、リンク先のマニュアル・スクリーンショットは現在スペイン語で、順次翻訳を進めています。不自然な日本語を見つけたら、修正案を添えてissueでお知らせください。
+> ユーザーマニュアルは日本語で読めます。その他のマニュアル、アプリの画面、スクリーンショットは、今のところスペイン語です。不自然な日本語を見つけたら、修正案を添えてissueでお知らせください。
 
 ![フォークリフトと棚が並ぶ倉庫と、在庫画面。アシスタントが在庫の移動を提案し、保存せずに試算している](docs/portada.png)
 
@@ -11,7 +11,7 @@
 
 ## ひと目でわかる概要
 
-- **使う**：[ユーザーマニュアル](docs/manuales/usuario/estandar.md)（現場と監督者向け）と[管理者マニュアル](docs/manuales/administracion/estandar.md)（倉庫、ルール、ユーザー）。[Docker Composeでインストールする](#プログラミング不要のインストールdocker-compose)。
+- **使う**：[ユーザーマニュアル](docs/ja/manuales/usuario/estandar.md)（現場と監督者向け）と[管理者マニュアル](docs/manuales/administracion/estandar.md)（倉庫、ルール、ユーザー）。[Docker Composeでインストールする](#プログラミング不要のインストールdocker-compose)。
 - **開発する、またはAIに変更を頼む**：[AGENTS.md](AGENTS.md)（ルール、コマンド、どのファイルを見るか）と[MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)（何がどこにあるか）。`apps/`の各パッケージには、1画面に収まるREADMEがあります。
 - **すべてのドキュメント**：人が読むなら[docs/README.md](docs/README.md)、AIアシスタントに読ませるなら[llms.txt](llms.txt)。
 - **仕組み**：変更はすべて、権限チェック、監査ログ、専用のトランザクションを伴うコマンドとして実行されます。在庫は移動するだけで、何も削除されません（[1分でわかる仕組み](#1分でわかる仕組み)）。
@@ -137,7 +137,7 @@ flowchart LR
 |---|---|---|---|---|
 | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-menu.png?raw=true" width="150" alt="RFメニュー"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-recibir.png?raw=true" width="150" alt="入庫"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-contar.png?raw=true" width="150" alt="棚卸"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-mover-paso.png?raw=true" width="150" alt="移動"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true" width="150" alt="スマートフォンのメニュー"> |
 
-すべての画面の使い方は、[ユーザーマニュアル](docs/manuales/usuario/estandar.md)で手順を追って説明しています。
+すべての画面の使い方は、[ユーザーマニュアル](docs/ja/manuales/usuario/estandar.md)で手順を追って説明しています。
 
 ---
 
@@ -213,13 +213,13 @@ flowchart TB
 
 ## マニュアル
 
-どのマニュアルにも標準版と3つの業種版があり、システムをどう合わせるかを、それぞれのスクリーンショットつきで紹介しています。
+どのマニュアルにも標準版と4つの業種版があり（技術マニュアルに自動車部品版はありません）、システムをどう合わせるかを、それぞれのスクリーンショットつきで紹介しています。
 
-| マニュアル | 対象者 | 標準 | 薬局 | コールドチェーン | アパレル |
-|---|---|---|---|---|---|
-| ユーザー | 現場と監督者：全画面とハンディターミナルの全フロー | [標準](docs/manuales/usuario/estandar.md) | [薬局](docs/manuales/usuario/farmacia.md) | [コールドチェーン](docs/manuales/usuario/frio.md) | [アパレル](docs/manuales/usuario/moda.md) |
-| 管理者 | 倉庫、独自ルール、ロール、項目、レポートを設定する人 | [標準](docs/manuales/administracion/estandar.md) | [薬局](docs/manuales/administracion/farmacia.md) | [コールドチェーン](docs/manuales/administracion/frio.md) | [アパレル](docs/manuales/administracion/moda.md) |
-| 技術 | インストール、保守、開発をする人 | [標準](docs/manuales/tecnico/estandar.md) | [薬局](docs/manuales/tecnico/farmacia.md) | [コールドチェーン](docs/manuales/tecnico/frio.md) | [アパレル](docs/manuales/tecnico/moda.md) |
+| マニュアル | 対象者 | 標準 | 薬局 | コールドチェーン | アパレル | 自動車部品 |
+|---|---|---|---|---|---|---|
+| ユーザー | 現場と監督者：全画面とハンディターミナルの全フロー | [標準](docs/ja/manuales/usuario/estandar.md) | [薬局](docs/ja/manuales/usuario/farmacia.md) | [コールドチェーン](docs/ja/manuales/usuario/frio.md) | [アパレル](docs/ja/manuales/usuario/moda.md) | [自動車部品](docs/ja/manuales/usuario/refacciones.md) |
+| 管理者 | 倉庫、独自ルール、ロール、項目、レポートを設定する人 | [標準](docs/manuales/administracion/estandar.md) | [薬局](docs/manuales/administracion/farmacia.md) | [コールドチェーン](docs/manuales/administracion/frio.md) | [アパレル](docs/manuales/administracion/moda.md) | [自動車部品](docs/manuales/administracion/refacciones.md) |
+| 技術 | インストール、保守、開発をする人 | [標準](docs/manuales/tecnico/estandar.md) | [薬局](docs/manuales/tecnico/farmacia.md) | [コールドチェーン](docs/manuales/tecnico/frio.md) | [アパレル](docs/manuales/tecnico/moda.md) | — |
 
 その他の資料：[本番運用](docs/OPERACION.md) · [設計上の決定](docs/DECISIONES.md) · [外部連携とEDI](docs/integraciones.md) · [データ移行](docs/migracion.md) · [AI](docs/ia.md) · [セキュリティ](docs/seguridad.md) · [コマンド一覧](docs/MAPA.md) · [全体の目次](docs/README.md)
 

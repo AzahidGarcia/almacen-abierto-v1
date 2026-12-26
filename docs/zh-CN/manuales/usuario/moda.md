@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/moda.md b4afbc61d123 -->
+<!-- fuente: docs/manuales/usuario/moda.md 0742ffb8fb04 -->
 # 用户手册 · 服饰与电商（Paso Firme）
 
 [Español](../../../manuales/usuario/moda.md) · [English](../../../en/manuales/usuario/moda.md) · **简体中文** · [日本語](../../../ja/manuales/usuario/moda.md) · [Português](../../../pt-BR/manuales/usuario/moda.md) · [Deutsch](../../../de/manuales/usuario/moda.md)
@@ -151,7 +151,7 @@ flowchart LR
   F -->|否| H(["上架到存储区 R1-…"])
 ```
 
-用[标准版](estandar.md#71-收货)的**收货**来收。服饰没有批次和效期：这些步骤点**跳过**。
+用[标准版](estandar.md#71-收货)的**收货**来收。服饰没有批次和效期，所以这些步骤不会出现（只有断网时才会显示，这时点**跳过**）。
 
 1. 月台 `REC-01`，到货通知 `ASN-MOD-1`。
 2. 扫描每双鞋的鞋盒（如果整箱建档时设了换算系数，也可以扫整箱），再填数量。

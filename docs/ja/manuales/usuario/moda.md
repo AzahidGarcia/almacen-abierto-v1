@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/moda.md b4afbc61d123 -->
+<!-- fuente: docs/manuales/usuario/moda.md 0742ffb8fb04 -->
 # ユーザーマニュアル · アパレルとEC（Paso Firme）
 
 [Español](../../../manuales/usuario/moda.md) · [English](../../../en/manuales/usuario/moda.md) · [简体中文](../../../zh-CN/manuales/usuario/moda.md) · **日本語** · [Português](../../../pt-BR/manuales/usuario/moda.md) · [Deutsch](../../../de/manuales/usuario/moda.md)
@@ -151,7 +151,7 @@ flowchart LR
   F -->|いいえ| H(["保管エリア R1-… に棚入れ"])
 ```
 
-[標準版](estandar.md#71-商品を入庫する)の**入庫**を使います。アパレルにはロットも期限もないので、その手順は**スキップ**します。
+[標準版](estandar.md#71-商品を入庫する)の**入庫**を使います。アパレルにはロットも期限もないので、その手順は表示されません（オフラインのときだけ表示されるので、**スキップ**を押します）。
 
 1. バース`REC-01`、ASN `ASN-MOD-1`。
 2. 1足ずつ個箱をスキャンし（マスターカートンが入数付きで登録されていれば、カートンでも可）、数量を入力します。

@@ -169,9 +169,9 @@ flowchart TD
   C -->|sí| D["Temperatura °C obligatoria"]
   C -->|no| E
   D --> D1{"¿Entre 2 y 8 °C?"}
-  D1 -->|no| X1["No se recibe: Rechazar en<br/>andén con temperature, 6.1"]
+  D1 -->|no| X1["No se recibe: Rechazar en<br/>andén por Temperatura, 6.1"]
   D1 -->|sí| E{"¿Vida útil de 180 días o más?"}
-  E -->|no| X2["No se recibe: Rechazar en<br/>andén con short_shelf_life, 6.2"]
+  E -->|no| X2["No se recibe: Rechazar en<br/>andén por Vida corta, 6.2"]
   E -->|sí| F["Hecho: entra en cuarentena<br/>con su inspección INS-…"]
   F --> G(["Tarea de acomodo a su cuarentena:<br/>CUA, R-CUA o K-CUA"])
 ```
@@ -202,10 +202,10 @@ registrador del camión marcó 3 horas fuera de rango).
 2. Sale en rojo: *FAR-HUMULIN-N-PEN llegó a 11 °C, fuera del rango 2 a 8 °C.
    No se recibe: regístralo como rechazo en andén (receipt.refuse).*
 3. Toca **Atrás** hasta el menú y abre **Rechazar en andén**.
-4. Artículo `FAR-HUMULIN-N-PEN`, cantidad `5`, motivo `temperature`, nota
+4. Artículo `FAR-HUMULIN-N-PEN`, cantidad `5`, motivo **Temperatura**, nota
    "Llegó a 11 °C; el registrador del camión marcó 3 h fuera de rango".
-5. **Hecho.** El rechazo aparece en **Recepción → Discrepancias** como
-   *Rechazado en andén* para el reclamo al laboratorio.
+5. **Hecho.** El rechazo aparece en **Recepción → Discrepancias e
+   investigaciones** como *Rechazado en andén* para el reclamo al laboratorio.
 
 > [!WARNING]
 > No "enfríes y recibas". Una insulina que pasó horas fuera de 2 a 8 °C puede
@@ -217,7 +217,7 @@ Una amoxicilina llega con **60 días** de vida y el mínimo para recibir es 180:
 
 - Sale: *FAR-AMOXIL-500-12 lote AMOX1C caduca en 60 días y el mínimo para
   recibir es 180. No se recibe: regístralo como rechazo en andén (receipt.refuse).*
-- Recházala con motivo `short_shelf_life` y nota "Caduca en 60 días".
+- Recházala con motivo **Vida corta** y nota "Caduca en 60 días".
 
 Al terminar el camión, **Cerrar recibo** como en el estándar.
 
@@ -231,8 +231,8 @@ Diagrama base: [dictaminar del estándar](estandar.md#101-dictaminar-una-inspecc
 flowchart LR
   A(["En cuarentena"]) --> B["Responsable sanitario revisa<br/>certificado y documentos"]
   B --> C{"Dictamen"}
-  C -->|approved| D(["Tarea de acomodo a GEN, RED o CTRL"])
-  C -->|rejected o partial| E(["Dañado o devolución al laboratorio"])
+  C -->|Aprobada| D(["Tarea de acomodo a GEN, RED o CTRL"])
+  C -->|Rechazada o Parcial| E(["Dañado o devolución al laboratorio"])
   O["Operador de piso"] -.->|intenta dictaminar| X["Sin permiso: quien recibe<br/>no libera"]
 ```
 
@@ -246,8 +246,9 @@ documentación del lote y libera:
 **En la pistola** (tarjeta **Inspeccionar**):
 
 1. *Escanea la inspección (INS-…)*.
-2. *Dictamen*: `approved` si todo está bien.
-3. *Motivo / nota*: por ejemplo "Certificado de análisis revisado".
+2. *Dictamen*: **Aprobada** si todo está bien.
+3. *Motivo / nota*: por ejemplo "Certificado de análisis revisado". Está detrás de
+   **Más datos**: tócalo antes de elegir el *Dictamen*.
 4. **Hecho.** Se crea la tarea para acomodar lo liberado a su zona (GEN, RED o CTRL).
 
 **En la computadora**: **Recepción → Inspecciones de calidad pendientes →
@@ -400,9 +401,9 @@ con la tarjeta **Contar** del [estándar](estandar.md#77-contar).
 
 | Pasó esto | Mensaje | Qué haces |
 |---|---|---|
-| Insulina fuera de 2 a 8 °C | *…llegó a 11 °C, fuera del rango 2 a 8 °C. No se recibe…* | Rechazar en andén, motivo `temperature`. |
-| Lote con poca vida | *…caduca en 60 días y el mínimo para recibir es 180…* | Rechazar en andén, motivo `short_shelf_life`. |
-| Lote caducado | *El lote … está caducado… No se recibe* | Rechazar en andén, motivo `expired`. |
+| Insulina fuera de 2 a 8 °C | *…llegó a 11 °C, fuera del rango 2 a 8 °C. No se recibe…* | Rechazar en andén, motivo **Temperatura**. |
+| Lote con poca vida | *…caduca en 60 días y el mínimo para recibir es 180…* | Rechazar en andén, motivo **Vida corta**. |
+| Lote caducado | *El lote … está caducado… No se recibe* | Rechazar en andén, motivo **Caducado**. |
 | Controlado fuera de la jaula | *…es un artículo controlado: solo se guarda en ubicaciones controladas…* | Regresarlo a `K-…` y avisar. |
 | Insulina a un anaquel de ambiente | *…es refrigerado y la ubicación … es de ambiente.* | Acomodar en `R-…`. |
 | Dos presentaciones en el mismo hueco | *La ubicación … no admite mezclar artículos (ya tiene …).* | Usar otro hueco. |

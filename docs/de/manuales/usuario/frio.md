@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/frio.md 673b0bfea9ce -->
+<!-- fuente: docs/manuales/usuario/frio.md 15c93f893ef1 -->
 # Benutzerhandbuch · Kühllager (Cumbre Fría)
 
 [Español](../../../manuales/usuario/frio.md) · [English](../../../en/manuales/usuario/frio.md) · [简体中文](../../../zh-CN/manuales/usuario/frio.md) · [日本語](../../../ja/manuales/usuario/frio.md) · [Português](../../../pt-BR/manuales/usuario/frio.md) · **Deutsch**
@@ -104,7 +104,7 @@ Abschnitt 4.3.
 ```mermaid
 flowchart LR
   REC["REC-01<br/>Tor mit Schleuse"] -->|0 bis 4 °C| REF["Kühlraum REF<br/>F1-.. und F2-..<br/>Kühlung"]
-  REC -->|-18 °C oder kälter| CON["Tiefkühlraum CON<br/>C1-..<br/>Tiefkühlung"]
+  REC -->|-15 °C oder kälter| CON["Tiefkühlraum CON<br/>C1-..<br/>Tiefkühlung"]
   REC -->|zu warme Tiefkühlware| CCUA["C-CUA<br/>Tiefkühl-Quarantäne"]
   CCUA -->|freigegeben| CON
   CCUA -->|abgelehnt| CM["C-MERMA / beschädigt"]
@@ -193,7 +193,7 @@ Beispiel aus dem Szenario: Ein anderer Lkw bringt Joghurt mit **9 °C**.
 2. In Rot erscheint: *FRI-YOPLAIT-NAT-1KG kam mit 9 °C an, außerhalb des Bereichs 0 bis
    4 °C. Keine Annahme: Erfasse es als Abweisung am Tor (receipt.refuse).*
 3. Öffne **Am Tor abweisen**: Artikel `FRI-YOPLAIT-NAT-1KG`, Menge `40`, Grund
-   `temperature`, Notiz „Kam mit 9 °C an“.
+   **Temperatur**, Notiz „Kam mit 9 °C an“.
 
 > [!NOTE]
 > Dass Kühlware über 4 °C abgewiesen wird, folgt der mexikanischen Norm
@@ -209,8 +209,8 @@ flowchart LR
   A(["Tiefkühlware wärmer als -15 °C"]) --> B["Kommt in Quarantäne C-CUA<br/>mit Prüfung und Abweichung"]
   B --> C["Die Qualität öffnet einen Karton"]
   C --> D{"Eiskristalle<br/>im Beutel?"}
-  D -->|ja| E(["rejected: gilt als beschädigt und<br/>wird mit Nachweis vernichtet"])
-  D -->|nein| F(["approved: wird im<br/>Tiefkühlraum CON eingelagert"])
+  D -->|ja| E(["Abgelehnt: gilt als beschädigt und<br/>wird mit Nachweis vernichtet"])
+  D -->|nein| F(["Freigegeben: wird im<br/>Tiefkühlraum CON eingelagert"])
 ```
 
 Tiefkühlware, die wärmer als -15 °C ist, wird nicht automatisch abgewiesen: Es kann sein,
@@ -224,9 +224,9 @@ Beispiel aus dem Szenario: Die Nuggets kommen mit **-12 °C** an.
 2. Unter **Wareneingang** erscheinen die Abweichung *Temperatur* und die offene Prüfung.
 3. Die Qualität öffnet einen Karton und sieht nach. Sind **Eiskristalle** im Beutel, war die
    Ware angetaut.
-4. Prüfentscheid (Karte **Prüfen** oder **Wareneingang → Ablehnen**): `rejected`, Abgelehntes geht
+4. Prüfentscheid (Karte **Prüfen** oder **Wareneingang → Ablehnen**): **Abgelehnt**, Abgelehntes geht
    nach **Beschädigt**, Notiz „Probe mit Eiskristallen: Ware war angetaut“.
-5. Ist alles in Ordnung: `approved`, und die Ware wird im Tiefkühlraum CON eingelagert.
+5. Ist alles in Ordnung: **Freigegeben**, und die Ware wird im Tiefkühlraum CON eingelagert.
 
 ![Wareneingang mit der Prüfung der zu warmen Tiefkühlware](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/frio/escritorio/recepcion.png?raw=true)
 
@@ -331,8 +331,8 @@ Tiefkühlware nicht mit Kühlware.
 
 ```mermaid
 flowchart TD
-  A(["Charge, die nicht mehr rausdarf"]) --> B{"Ist sie wirklich abgelaufen?"}
-  B -->|"nein, das Datum war falsch"| C(["inventory.lot_update:<br/>ist eine Korrektur, kein Schwund"])
+  A(["Charge, die nicht mehr rausdarf"]) --> B{"Ist das MHD<br/>richtig erfasst?"}
+  B -->|nein| C(["inventory.lot_update:<br/>ist eine Korrektur, kein Schwund"])
   B -->|ja| D["inventory.adjust: shrinkage,<br/>CADUCIDAD, negatives delta"]
   D --> E["Probelauf und Ausführen"]
   E --> F{"Über dem Schwellenwert?"}
@@ -352,9 +352,10 @@ Was nicht mehr rausdarf, wird als **Schwund** ausgebucht, nicht als Fehler.
    auf Freigabe.
 
 > [!IMPORTANT]
-> Schwund ist ein echter Verlust: Du siehst ihn unter **Kennzahlen → Korrekturen nach Art**. Ist die
-> Milch gar nicht abgelaufen und nur das MHD falsch erfasst, ist es kein Schwund: Das Datum korrigierst
-> du mit `inventory.lot_update` (siehe [Standard, Abschnitt 13](estandar.md#13-einen-fehler-korrigieren-ohne-dass-er-als-fehlmenge-endet)).
+> Schwund ist ein echter Verlust: Du siehst ihn unter **Kennzahlen → Korrekturen nach Art**. Auch eine
+> Charge, die noch nicht abgelaufen ist, zählt als Schwund, wenn sie die Mindestrestlaufzeit nicht mehr
+> erfüllt und deshalb nicht rausdarf. Ist nur das MHD falsch erfasst, ist es kein Schwund: Das Datum
+> korrigierst du mit `inventory.lot_update` (siehe [Standard, Abschnitt 13](estandar.md#13-einen-fehler-korrigieren-ohne-dass-er-als-fehlmenge-endet)).
 
 ---
 
@@ -389,7 +390,7 @@ In Kühlräumen fällt das WLAN gern aus. Das Terminal arbeitet mit den gespeich
 
 | Das ist passiert | Meldung oder Anzeichen | Was du tust |
 |---|---|---|
-| Kühlware über 4 °C | *… kam mit 9 °C an, außerhalb des Bereichs 0 bis 4 °C. Keine Annahme …* | Am Tor abweisen, `temperature`. |
+| Kühlware über 4 °C | *… kam mit 9 °C an, außerhalb des Bereichs 0 bis 4 °C. Keine Annahme …* | Am Tor abweisen, Grund **Temperatur**. |
 | Tiefkühlware wärmer als -15 °C | Kommt in Quarantäne (`C-CUA`) | Die Qualität sieht nach Eiskristallen und entscheidet. |
 | Tiefkühlware in den Kühlraum (oder umgekehrt) | *… ist Tiefkühlware und der Lagerplatz … ist gekühlt.* | Im richtigen Raum einlagern. |
 | Zwei Chargen auf einem Platz | *Auf dem Lagerplatz … dürfen keine Chargen gemischt werden.* | Einen anderen leeren Platz nehmen. |

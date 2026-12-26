@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/farmacia.md 5d5775c0d535 -->
+<!-- fuente: docs/manuales/usuario/farmacia.md 032f7e74c878 -->
 # Benutzerhandbuch · Apotheke (Botica Alameda)
 
 [Español](../../../manuales/usuario/farmacia.md) · [English](../../../en/manuales/usuario/farmacia.md) · [简体中文](../../../zh-CN/manuales/usuario/farmacia.md) · [日本語](../../../ja/manuales/usuario/farmacia.md) · [Português](../../../pt-BR/manuales/usuario/farmacia.md) · **Deutsch**
@@ -173,9 +173,9 @@ flowchart TD
   C -->|ja| D["Temperatur °C ist Pflicht"]
   C -->|nein| E
   D --> D1{"Zwischen 2 und 8 °C?"}
-  D1 -->|nein| X1["Keine Annahme: Am Tor abweisen<br/>mit temperature, 6.1"]
+  D1 -->|nein| X1["Keine Annahme: Am Tor abweisen<br/>wegen Temperatur, 6.1"]
   D1 -->|ja| E{"Restlaufzeit 180 Tage oder mehr?"}
-  E -->|nein| X2["Keine Annahme: Am Tor abweisen<br/>mit short_shelf_life, 6.2"]
+  E -->|nein| X2["Keine Annahme: Am Tor abweisen<br/>wegen kurzer Restlaufzeit, 6.2"]
   E -->|ja| F["Erledigt: kommt in Quarantäne<br/>mit Prüfung INS-…"]
   F --> G(["Einlageraufgabe in die passende<br/>Quarantäne: CUA, R-CUA oder K-CUA"])
 ```
@@ -205,9 +205,9 @@ an (der Datenlogger im Lkw zeigte 3 Stunden außerhalb des Bereichs).
 2. In Rot erscheint: *FAR-HUMULIN-N-PEN kam mit 11 °C an, außerhalb des Bereichs 2 bis
    8 °C. Keine Annahme: Erfasse es als Abweisung am Tor (receipt.refuse).*
 3. Tippe auf **Zurück** bis zum Menü und öffne **Am Tor abweisen**.
-4. Artikel `FAR-HUMULIN-N-PEN`, Menge `5`, Grund `temperature`, Notiz „Kam mit 11 °C
+4. Artikel `FAR-HUMULIN-N-PEN`, Menge `5`, Grund **Temperatur**, Notiz „Kam mit 11 °C
    an; der Datenlogger im Lkw zeigte 3 Std. außerhalb des Bereichs“.
-5. **Erledigt.** Die Abweisung steht unter **Wareneingang → Abweichungen** als *Am Tor
+5. **Erledigt.** Die Abweisung steht unter **Wareneingang → Abweichungen und Klärungen** als *Am Tor
    abgewiesen*, für die Reklamation beim Hersteller.
 
 > [!WARNING]
@@ -222,7 +222,7 @@ Ein Amoxicillin kommt mit **60 Tagen** Restlaufzeit an, für die Annahme sind mi
 
 - Es erscheint: *FAR-AMOXIL-500-12 Charge AMOX1C läuft in 60 Tagen ab, für die Annahme
   sind mindestens 180 nötig. Keine Annahme: Erfasse es als Abweisung am Tor (receipt.refuse).*
-- Weise es mit dem Grund `short_shelf_life` und der Notiz „Läuft in 60 Tagen ab“ ab.
+- Weise es mit dem Grund **Kurze Restlaufzeit** und der Notiz „Läuft in 60 Tagen ab“ ab.
 
 Ist der Lkw fertig, folgt **Wareneingang abschließen** wie im Standard.
 
@@ -236,8 +236,8 @@ Grunddiagramm: [Prüfung entscheiden im Standard](estandar.md#101-eine-prüfung-
 flowchart LR
   A(["In Quarantäne"]) --> B["Fachlich verantwortliche Person<br/>prüft Zertifikat und Papiere"]
   B --> C{"Prüfentscheid"}
-  C -->|approved| D(["Einlageraufgabe nach GEN, RED oder CTRL"])
-  C -->|rejected oder partial| E(["Beschädigt oder zurück an den Hersteller"])
+  C -->|Freigegeben| D(["Einlageraufgabe nach GEN, RED oder CTRL"])
+  C -->|Abgelehnt oder Teilweise| E(["Beschädigt oder zurück an den Hersteller"])
   O["Lagerpersonal"] -.->|versucht zu entscheiden| X["Keine Berechtigung: Wer annimmt,<br/>gibt nicht frei"]
 ```
 
@@ -251,8 +251,9 @@ der Charge und gibt frei:
 **Am Handscanner** (Karte **Prüfen**):
 
 1. *Scanne die Prüfung (INS-…)*.
-2. *Prüfentscheid*: `approved`, wenn alles stimmt.
-3. *Grund / Notiz*: zum Beispiel „Analysenzertifikat geprüft“.
+2. *Prüfentscheid*: **Freigegeben**, wenn alles stimmt.
+3. *Grund / Notiz*: zum Beispiel „Analysenzertifikat geprüft“. Das Feld steckt hinter
+   **Mehr Angaben**: Tippe darauf, bevor du den *Prüfentscheid* auswählst.
 4. **Erledigt.** Es entsteht die Aufgabe, das Freigegebene in seine Zone einzulagern (GEN,
    RED oder CTRL).
 
@@ -401,9 +402,9 @@ mit der Karte **Zählen** aus dem [Standard](estandar.md#77-zählen).
 
 | Das ist passiert | Meldung | Was du tust |
 |---|---|---|
-| Insulin außerhalb von 2 bis 8 °C | *… kam mit 11 °C an, außerhalb des Bereichs 2 bis 8 °C. Keine Annahme …* | Am Tor abweisen, Grund `temperature`. |
-| Charge mit kurzer Restlaufzeit | *… läuft in 60 Tagen ab, für die Annahme sind mindestens 180 nötig …* | Am Tor abweisen, Grund `short_shelf_life`. |
-| Abgelaufene Charge | *Die Charge … ist abgelaufen … Keine Annahme* | Am Tor abweisen, Grund `expired`. |
+| Insulin außerhalb von 2 bis 8 °C | *… kam mit 11 °C an, außerhalb des Bereichs 2 bis 8 °C. Keine Annahme …* | Am Tor abweisen, Grund **Temperatur**. |
+| Charge mit kurzer Restlaufzeit | *… läuft in 60 Tagen ab, für die Annahme sind mindestens 180 nötig …* | Am Tor abweisen, Grund **Kurze Restlaufzeit**. |
+| Abgelaufene Charge | *Die Charge … ist abgelaufen … Keine Annahme* | Am Tor abweisen, Grund **Abgelaufen**. |
 | Kontrollpflichtiges außerhalb des Käfigs | *… ist ein kontrollpflichtiger Artikel: Er darf nur auf gesicherten Lagerplätzen liegen …* | Nach `K-…` zurückbringen und Bescheid geben. |
 | Insulin in ein Regal bei Raumtemperatur | *… ist Kühlware und der Lagerplatz … hat Raumtemperatur.* | Auf `R-…` einlagern. |
 | Zwei Packungsgrößen im selben Fach | *Auf dem Lagerplatz … dürfen keine Artikel gemischt werden (dort liegt schon …).* | Ein anderes Fach nehmen. |

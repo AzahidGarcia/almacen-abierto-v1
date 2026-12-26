@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/farmacia.md 5d5775c0d535 -->
+<!-- fuente: docs/manuales/usuario/farmacia.md 032f7e74c878 -->
 # User manual · Pharma (Botica Alameda)
 
 [Español](../../../manuales/usuario/farmacia.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/farmacia.md) · [日本語](../../../ja/manuales/usuario/farmacia.md) · [Português](../../../pt-BR/manuales/usuario/farmacia.md) · [Deutsch](../../../de/manuales/usuario/farmacia.md)
@@ -171,9 +171,9 @@ flowchart TD
   C -->|yes| D["Temperature °C is required"]
   C -->|no| E
   D --> D1{"Between 2 and 8 °C?"}
-  D1 -->|no| X1["Don't receive it: Refuse at<br/>dock with temperature, 6.1"]
+  D1 -->|no| X1["Don't receive it: Refuse at<br/>dock for Temperature, 6.1"]
   D1 -->|yes| E{"Shelf life of 180 days or more?"}
-  E -->|no| X2["Don't receive it: Refuse at<br/>dock with short_shelf_life, 6.2"]
+  E -->|no| X2["Don't receive it: Refuse at<br/>dock for Short shelf life, 6.2"]
   E -->|yes| F["Done: goes into quarantine<br/>with its inspection INS-…"]
   F --> G(["Putaway task to its quarantine:<br/>CUA, R-CUA or K-CUA"])
 ```
@@ -202,9 +202,9 @@ truck's recorder showed 3 hours out of range).
 2. You see in red: *FAR-HUMULIN-N-PEN arrived at 11 °C, outside the range 2 to 8 °C. Don't
    receive it: record it as refused at the dock (receipt.refuse).*
 3. Tap **Back** until you reach the menu, and open **Refuse at dock**.
-4. Item `FAR-HUMULIN-N-PEN`, quantity `5`, reason `temperature`, note "Arrived at 11 °C;
+4. Item `FAR-HUMULIN-N-PEN`, quantity `5`, reason **Temperature**, note "Arrived at 11 °C;
    the truck's recorder showed 3 h out of range".
-5. **Done.** The refusal appears in **Receiving → Discrepancies** as *Refused at dock* for
+5. **Done.** The refusal appears in **Receiving → Discrepancies and investigations** as *Refused at dock* for
    the claim with the laboratory.
 
 > [!WARNING]
@@ -217,7 +217,7 @@ An amoxicillin arrives with **60 days** of shelf life, and the minimum to receiv
 
 - You see: *FAR-AMOXIL-500-12 lot AMOX1C expires in 60 days and the minimum to receive
   is 180. Don't receive it: record it as refused at the dock (receipt.refuse).*
-- Refuse it with the reason `short_shelf_life` and the note "Expires in 60 days".
+- Refuse it with the reason **Short shelf life** and the note "Expires in 60 days".
 
 When you finish the truck, **Close receipt** as in the standard.
 
@@ -231,8 +231,8 @@ Base diagram: [deciding an inspection in the standard manual](estandar.md#101-de
 flowchart LR
   A(["In quarantine"]) --> B["The responsible person checks the<br/>certificate and documents"]
   B --> C{"Decision"}
-  C -->|approved| D(["Putaway task to GEN, RED or CTRL"])
-  C -->|rejected or partial| E(["Damaged or return to the laboratory"])
+  C -->|Approved| D(["Putaway task to GEN, RED or CTRL"])
+  C -->|Rejected or Partial| E(["Damaged or return to the laboratory"])
   O["Floor operator"] -.->|tries to decide| X["No permission: whoever receives<br/>doesn't release"]
 ```
 
@@ -246,8 +246,9 @@ documentation, and releases it:
 **On the scanner** (**Inspect** card):
 
 1. *Scan the inspection (INS-…)*.
-2. *Decision*: `approved` if everything is fine.
-3. *Reason / note*: for example "Certificate of analysis checked".
+2. *Decision*: **Approved** if everything is fine.
+3. *Reason / note*: for example "Certificate of analysis checked". It's behind
+   **More details**: tap it before you choose the *Decision*.
 4. **Done.** A task is created to put away what was released in its zone (GEN, RED or CTRL).
 
 **On the computer**: **Receiving → Pending quality inspections → Approve**, or **Reject** /
@@ -398,9 +399,9 @@ Controlled substances and insulin are counted often (cycle count). You count wit
 
 | This happened | Message | What you do |
 |---|---|---|
-| Insulin outside 2 to 8 °C | *…arrived at 11 °C, outside the range 2 to 8 °C. Don't receive it…* | Refuse at dock, reason `temperature`. |
-| Lot with little shelf life left | *…expires in 60 days and the minimum to receive is 180…* | Refuse at dock, reason `short_shelf_life`. |
-| Expired lot | *Lot … is expired… Don't receive it* | Refuse at dock, reason `expired`. |
+| Insulin outside 2 to 8 °C | *…arrived at 11 °C, outside the range 2 to 8 °C. Don't receive it…* | Refuse at dock, reason **Temperature**. |
+| Lot with little shelf life left | *…expires in 60 days and the minimum to receive is 180…* | Refuse at dock, reason **Short shelf life**. |
+| Expired lot | *Lot … is expired… Don't receive it* | Refuse at dock, reason **Expired**. |
 | Controlled substance outside the cage | *…is a controlled item: it's only stored in controlled locations…* | Return it to `K-…` and let someone know. |
 | Insulin on an ambient shelf | *…is refrigerated and location … is ambient.* | Put it away in `R-…`. |
 | Two pack sizes in the same slot | *Location … doesn't allow mixed items (it already has …).* | Use another slot. |

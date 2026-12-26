@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/refacciones.md 6bf7d1d431bb -->
+<!-- fuente: docs/manuales/usuario/refacciones.md 6bef6700d530 -->
 # ユーザーマニュアル · 自動車部品（El Pistón）
 
 [Español](../../../manuales/usuario/refacciones.md) · [English](../../../en/manuales/usuario/refacciones.md) · [简体中文](../../../zh-CN/manuales/usuario/refacciones.md) · **日本語** · [Português](../../../pt-BR/manuales/usuario/refacciones.md) · [Deutsch](../../../de/manuales/usuario/refacciones.md)
@@ -111,7 +111,7 @@ flowchart LR
   A(["入庫の明細"]) --> B{"どの品目？"}
   B -->|タイヤ| C["ロット：DOTの週と年"]
   B -->|その他| D["ロット：製造日"]
-  C --> E["期限：スキップ"]
+  C --> E["期限：表示されない"]
   D --> E
   E --> F(["入庫完了"])
   A -.->|ロットなし| X["ロット管理の品目：<br/>ロットを入力する"]
@@ -119,8 +119,8 @@ flowchart LR
 
 [標準版](estandar.md#71-商品を入庫する)の**入庫**を使います。
 
-- 「ロット」：必須です。ラベルにある製造日を入力します（この例では、2026年11月19日なら`F20261119`）。タイヤでは、側面にあるDOTコードの末尾4桁（週と年）です。`4726`は2026年の第47週を表します（デモのタイヤのロットは`DOT126`です）。
-- 「期限」：**スキップ**（使いません）。
+- 「ロット」：必須です。ラベルにある製造日を入力します（この例では、2026年11月19日なら`F20261119`）。タイヤでは、側面にあるDOTコードの末尾4桁（週と年）です。`4726`は2026年の第47週を表します。デモのASNに入っている`DOT126`はサンプルのロットで、この形式ではありません。
+- 「期限」：使わないので表示されません（オフラインのときだけ表示されるので、**スキップ**を押します）。
 
 | パソコン | スマートフォン |
 |---|---|

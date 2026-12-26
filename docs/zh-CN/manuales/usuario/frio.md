@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/frio.md 673b0bfea9ce -->
+<!-- fuente: docs/manuales/usuario/frio.md 15c93f893ef1 -->
 # 用户手册 · 冷库（Cumbre Fría）
 
 [Español](../../../manuales/usuario/frio.md) · [English](../../../en/manuales/usuario/frio.md) · **简体中文** · [日本語](../../../ja/manuales/usuario/frio.md) · [Português](../../../pt-BR/manuales/usuario/frio.md) · [Deutsch](../../../de/manuales/usuario/frio.md)
@@ -92,7 +92,7 @@
 ```mermaid
 flowchart LR
   REC["REC-01<br/>带通道的月台"] -->|0 至 4 °C| REF["REF 库<br/>F1-.. 和 F2-..<br/>冷藏"]
-  REC -->|-18 °C 或更低| CON["CON 库<br/>C1-..<br/>冷冻"]
+  REC -->|-15 °C 或更低| CON["CON 库<br/>C1-..<br/>冷冻"]
   REC -->|回温的冷冻品| CCUA["C-CUA<br/>冷冻隔离"]
   CCUA -->|合格| CON
   CCUA -->|不合格| CM["C-MERMA / 破损"]
@@ -176,7 +176,7 @@ flowchart TD
 
 1. 录入 `9`。
 2. 出现红字：*FRI-YOPLAIT-NAT-1KG 到货温度 9 °C，超出 0 至 4 °C 的范围。不能收货：请登记为月台拒收（receipt.refuse）。*
-3. 打开**月台拒收**：商品 `FRI-YOPLAIT-NAT-1KG`，数量 `40`，原因 `temperature`，备注“到货时 9 °C”。
+3. 打开**月台拒收**：商品 `FRI-YOPLAIT-NAT-1KG`，数量 `40`，原因选**温度**，备注“到货时 9 °C”。
 
 > [!NOTE]
 > 冷藏品高于 4 °C 就拒收，依据的是墨西哥官方标准 NOM-251-SSA1-2009（食品卫生规范）。你的仓库可以按品类或按商品修改这个范围。
@@ -190,8 +190,8 @@ flowchart LR
   A(["冷冻品高于 -15 °C"]) --> B["进入隔离位 C-CUA，<br/>带检验单和差异记录"]
   B --> C["质检打开一箱"]
   C --> D{"袋子里<br/>有冰晶吗？"}
-  D -->|有| E(["rejected：转为破损，<br/>留证据后销毁"])
-  D -->|没有| F(["approved：上架到<br/>CON 库"])
+  D -->|有| E(["不合格：转为破损，<br/>留证据后销毁"])
+  D -->|没有| F(["合格：上架到<br/>CON 库"])
 ```
 
 高于 -15 °C 的冷冻品不会自动拒收：可能只是外层回温。它会**冻结入库**，由质检决定。
@@ -201,8 +201,8 @@ flowchart LR
 1. 录入 `-12`。出现**已完成。**：这一行已**进入隔离**，带有检验单号（INS-…），并会上架到 `C-CUA`。
 2. **收货管理**里出现差异*温度*和待处理的检验。
 3. 质检打开一箱查看。如果袋子里有**冰晶**，说明曾经解冻过。
-4. 判定（**检验**卡片，或**收货管理 → 不合格**）：`rejected`，不合格品去向选**破损**，备注“抽样发现冰晶：曾经解冻”。
-5. 如果没问题：`approved`，上架到 CON 库。
+4. 判定（**检验**卡片，或**收货管理 → 不合格**）：选**不合格**，不合格品去向选**破损**，备注“抽样发现冰晶：曾经解冻”。
+5. 如果没问题：选**合格**，上架到 CON 库。
 
 ![收货管理，有回温冷冻品的检验](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/frio/escritorio/recepcion.png?raw=true)
 
@@ -293,8 +293,8 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A(["不能再出库的批次"]) --> B{"真的到期了吗？"}
-  B -->|没有，是日期录错了| C(["inventory.lot_update：<br/>这是更正，不是损耗"])
+  A(["不能再出库的批次"]) --> B{"效期录对了吗？"}
+  B -->|没有| C(["inventory.lot_update：<br/>这是更正，不是损耗"])
   B -->|是| D["inventory.adjust：shrinkage、<br/>CADUCIDAD、负的 delta"]
   D --> E["试运行，再执行"]
   E --> F{"超过阈值吗？"}
@@ -310,7 +310,7 @@ flowchart TD
 3. 点**试运行（不保存）**，检查后点**执行**。如果超过阈值，就要等待审批。
 
 > [!IMPORTANT]
-> 损耗是真实的损失：会显示在**指标 → 按类型统计的调整**里。如果牛奶没有过期，只是效期录错了，那就不是损耗：用 `inventory.lot_update` 更正日期（见[标准版第 13 节](estandar.md#13-更正差错别让它变成缺货)）。
+> 损耗是真实的损失：会显示在**指标 → 按类型统计的调整**里。还没到期的批次，如果剩余效期已经达不到最低要求、无法出库，也算损耗。如果只是效期录错了，就不是损耗：用 `inventory.lot_update` 更正日期（见[标准版第 13 节](estandar.md#13-更正差错别让它变成缺货)）。
 
 ---
 
@@ -343,7 +343,7 @@ flowchart LR
 
 | 发生了什么 | 提示或迹象 | 你该怎么做 |
 |---|---|---|
-| 冷藏品高于 4 °C | *……到货温度 9 °C，超出 0 至 4 °C 的范围。不能收货……* | 月台拒收，`temperature`。 |
+| 冷藏品高于 4 °C | *……到货温度 9 °C，超出 0 至 4 °C 的范围。不能收货……* | 月台拒收，原因选**温度**。 |
 | 冷冻品高于 -15 °C | 进入隔离（`C-CUA`） | 质检查看有没有冰晶，再判定。 |
 | 冷冻品放到冷藏库（或反过来） | *……是冷冻品，而库位……是冷藏库位。* | 上架到对应的冷库。 |
 | 一个位置有两个批次 | *库位……不允许批次混放。* | 换一个空位。 |

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/moda.md b4afbc61d123 -->
+<!-- fuente: docs/manuales/usuario/moda.md 0742ffb8fb04 -->
 # User manual · Fashion and e-commerce (Paso Firme)
 
 [Español](../../../manuales/usuario/moda.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/moda.md) · [日本語](../../../ja/manuales/usuario/moda.md) · [Português](../../../pt-BR/manuales/usuario/moda.md) · [Deutsch](../../../de/manuales/usuario/moda.md)
@@ -163,7 +163,7 @@ flowchart LR
 ```
 
 You receive with the [standard](estandar.md#71-receive-goods) **Receive** card. In fashion there's no
-lot or expiration date: **Skip** those steps.
+lot or expiration date, so those steps don't appear (you only see them offline; tap **Skip** there).
 
 1. Dock door `REC-01`, notice `ASN-MOD-1`.
 2. Scan the individual box of each pair (or the master case, if it's registered with its

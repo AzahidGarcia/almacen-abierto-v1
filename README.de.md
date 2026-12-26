@@ -1,10 +1,10 @@
-<!-- fuente: README.md a2eb52c532d1 -->
+<!-- fuente: README.md 57a58b6df22e -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · **Deutsch**
 
-> Die App, die Handbücher und die verlinkten Screenshots sind noch auf Spanisch
-> und werden gerade übersetzt. Klingt hier etwas schief? Dann eröffne bitte ein
+> Die Benutzerhandbücher gibt es bereits auf Deutsch. Die übrigen Handbücher,
+> die App selbst und die Screenshots sind vorerst noch auf Spanisch. Klingt hier etwas schief? Dann eröffne bitte ein
 > Issue mit deinem Korrekturvorschlag.
 
 ![Ein Lager mit Gabelstapler und Regalen, daneben die Bestandsansicht mit dem Assistenten, der eine Bewegung vorschlägt und sie ohne Speichern durchspielt](docs/portada.png)
@@ -20,7 +20,7 @@ Branchen ein.
 
 ## Auf einen Blick
 
-- **Benutzen:** [Benutzerhandbuch](docs/manuales/usuario/estandar.md) (Lagerhalle und Schichtleitung) und [Administrationshandbuch](docs/manuales/administracion/estandar.md) (Lager, Regeln, Benutzer). [Mit Docker Compose installieren](#installieren-ohne-programmieren-docker-compose).
+- **Benutzen:** [Benutzerhandbuch](docs/de/manuales/usuario/estandar.md) (Lagerhalle und Schichtleitung) und [Administrationshandbuch](docs/manuales/administracion/estandar.md) (Lager, Regeln, Benutzer). [Mit Docker Compose installieren](#installieren-ohne-programmieren-docker-compose).
 - **Selbst programmieren oder eine KI ändern lassen:** [AGENTS.md](AGENTS.md) (Regeln, Befehle, welche Datei wofür) und [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (was wo liegt). Jedes Paket in `apps/` hat ein README, das auf eine Bildschirmseite passt.
 - **Die gesamte Dokumentation:** [docs/README.md](docs/README.md) für Menschen und [llms.txt](llms.txt) für KI-Assistenten.
 - **So funktioniert es:** Jede Änderung ist ein Befehl mit Berechtigungen, Audit-Log und eigener Transaktion. Bestand wird nur bewegt, nichts wird gelöscht ([in einer Minute](#in-einer-minute-erklärt)).
@@ -181,7 +181,7 @@ Zu jedem Prozess gibt es eine Recherche mit Ausnahmen, Quellen und einer
 |---|---|---|---|---|
 | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-menu.png?raw=true" width="150" alt="RF-Menü"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-recibir.png?raw=true" width="150" alt="Annehmen"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-contar.png?raw=true" width="150" alt="Zählen"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-mover-paso.png?raw=true" width="150" alt="Umlagern"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true" width="150" alt="Menü am Handy"> |
 
-Alle Seiten sind im [Benutzerhandbuch](docs/manuales/usuario/estandar.md)
+Alle Seiten sind im [Benutzerhandbuch](docs/de/manuales/usuario/estandar.md)
 Schritt für Schritt erklärt.
 
 ---
@@ -275,14 +275,14 @@ Mehr dazu im [technischen Handbuch](docs/manuales/tecnico/estandar.md#1-arquitec
 
 ## Handbücher
 
-Jedes Handbuch gibt es in einer Standardfassung und in drei Branchenfassungen.
-Sie zeigen mit eigenen Screenshots, wie sich das System anpasst.
+Jedes Handbuch gibt es in einer Standardfassung und in vier Branchenfassungen
+(beim technischen Handbuch fehlt die für Autoteile). Sie zeigen mit eigenen Screenshots, wie sich das System anpasst.
 
-| Handbuch | Für wen | Standard | Apotheke | Kühlkette | Mode |
-|---|---|---|---|---|---|
-| Benutzung | Lagerhalle und Schichtleitung: jede Seite und jeder RF-Ablauf | [Standard](docs/manuales/usuario/estandar.md) | [Apotheke](docs/manuales/usuario/farmacia.md) | [Kühlkette](docs/manuales/usuario/frio.md) | [Mode](docs/manuales/usuario/moda.md) |
-| Administration | Wer Lager, eigene Regeln, Rollen, Felder und Berichte einrichtet | [Standard](docs/manuales/administracion/estandar.md) | [Apotheke](docs/manuales/administracion/farmacia.md) | [Kühlkette](docs/manuales/administracion/frio.md) | [Mode](docs/manuales/administracion/moda.md) |
-| Technik | Wer installiert, wartet oder programmiert | [Standard](docs/manuales/tecnico/estandar.md) | [Apotheke](docs/manuales/tecnico/farmacia.md) | [Kühlkette](docs/manuales/tecnico/frio.md) | [Mode](docs/manuales/tecnico/moda.md) |
+| Handbuch | Für wen | Standard | Apotheke | Kühlkette | Mode | Autoteile |
+|---|---|---|---|---|---|---|
+| Benutzung | Lagerhalle und Schichtleitung: jede Seite und jeder RF-Ablauf | [Standard](docs/de/manuales/usuario/estandar.md) | [Apotheke](docs/de/manuales/usuario/farmacia.md) | [Kühlkette](docs/de/manuales/usuario/frio.md) | [Mode](docs/de/manuales/usuario/moda.md) | [Autoteile](docs/de/manuales/usuario/refacciones.md) |
+| Administration | Wer Lager, eigene Regeln, Rollen, Felder und Berichte einrichtet | [Standard](docs/manuales/administracion/estandar.md) | [Apotheke](docs/manuales/administracion/farmacia.md) | [Kühlkette](docs/manuales/administracion/frio.md) | [Mode](docs/manuales/administracion/moda.md) | [Autoteile](docs/manuales/administracion/refacciones.md) |
+| Technik | Wer installiert, wartet oder programmiert | [Standard](docs/manuales/tecnico/estandar.md) | [Apotheke](docs/manuales/tecnico/farmacia.md) | [Kühlkette](docs/manuales/tecnico/frio.md) | [Mode](docs/manuales/tecnico/moda.md) | — |
 
 Außerdem: [Produktivbetrieb](docs/OPERACION.md) ·
 [Designentscheidungen](docs/DECISIONES.md) · [Integrationen und EDI](docs/integraciones.md) ·

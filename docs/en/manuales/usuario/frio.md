@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/frio.md 673b0bfea9ce -->
+<!-- fuente: docs/manuales/usuario/frio.md 15c93f893ef1 -->
 # User manual · Cold storage (Cumbre Fría)
 
 [Español](../../../manuales/usuario/frio.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/frio.md) · [日本語](../../../ja/manuales/usuario/frio.md) · [Português](../../../pt-BR/manuales/usuario/frio.md) · [Deutsch](../../../de/manuales/usuario/frio.md)
@@ -102,7 +102,7 @@ All of them have a **lot** and an **expiration date**. The sources are in
 ```mermaid
 flowchart LR
   REC[REC-01<br/>dock with tunnel] -->|0 to 4 °C| REF[REF cold room<br/>F1-.. and F2-..<br/>refrigeration]
-  REC -->|-18 °C or below| CON[CON cold room<br/>C1-..<br/>freezing]
+  REC -->|-15 °C or below| CON[CON cold room<br/>C1-..<br/>freezing]
   REC -->|warm frozen goods| CCUA[C-CUA<br/>frozen quarantine]
   CCUA -->|approved| CON
   CCUA -->|rejected| CM[C-MERMA / damaged]
@@ -190,7 +190,7 @@ Example from the scenario: another truck brings yogurt at **9 °C**.
 2. You see in red: *FRI-YOPLAIT-NAT-1KG arrived at 9 °C, outside the range 0 to 4 °C. Don't
    receive it: record it as refused at the dock (receipt.refuse).*
 3. Open **Refuse at dock**: item `FRI-YOPLAIT-NAT-1KG`, quantity `40`, reason
-   `temperature`, note "Arrived at 9 °C".
+   **Temperature**, note "Arrived at 9 °C".
 
 > [!NOTE]
 > Refusing refrigerated goods above 4 °C follows NOM-251-SSA1-2009 (Mexico's standard for
@@ -205,8 +205,8 @@ flowchart LR
   A(["Frozen goods above -15 °C"]) --> B["Go into quarantine C-CUA<br/>with an inspection and a discrepancy"]
   B --> C["Quality opens a case"]
   C --> D{"Ice crystals<br/>inside the bag?"}
-  D -->|yes| E(["rejected: goes to damaged<br/>and is destroyed with evidence"])
-  D -->|no| F(["approved: put away<br/>in the CON cold room"])
+  D -->|yes| E(["Rejected: goes to damaged<br/>and is destroyed with evidence"])
+  D -->|no| F(["Approved: put away<br/>in the CON cold room"])
 ```
 
 Frozen goods above -15 °C aren't refused automatically: it may only be the outer layer.
@@ -219,9 +219,9 @@ Example from the scenario: the nuggets arrive at **-12 °C**.
 2. The *Temperature* discrepancy and the pending inspection appear in **Receiving**.
 3. Quality opens a case and checks it. If there are **ice crystals** inside the bag, it
    thawed at some point.
-4. Decision (**Inspect** card or **Receiving → Reject**): `rejected`, rejected goods go to
+4. Decision (**Inspect** card or **Receiving → Reject**): **Rejected**, rejected goods go to
    **Damaged**, note "Sample with ice crystals: it had thawed".
-5. If it was fine: `approved`, and it's put away in the CON cold room.
+5. If it was fine: **Approved**, and it's put away in the CON cold room.
 
 ![Receiving with the inspection of warm frozen goods](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/frio/escritorio/recepcion.png?raw=true)
 
@@ -325,8 +325,8 @@ refrigerated goods when it suggests boxes.
 
 ```mermaid
 flowchart TD
-  A(["Lot that can't go out anymore"]) --> B{"Has it really expired?"}
-  B -->|no, the date was wrong| C(["inventory.lot_update:<br/>it's a correction, not shrinkage"])
+  A(["Lot that can't go out anymore"]) --> B{"Was the expiration date<br/>entered correctly?"}
+  B -->|no| C(["inventory.lot_update:<br/>it's a correction, not shrinkage"])
   B -->|yes| D["inventory.adjust: shrinkage,<br/>CADUCIDAD, negative delta"]
   D --> E["Dry run, then Run"]
   E --> F{"Is it over the threshold?"}
@@ -346,8 +346,9 @@ What can't go out anymore is written off as **shrinkage**, not as an error.
    approval.
 
 > [!IMPORTANT]
-> Shrinkage is a real loss: you can see it in **Metrics → Adjustments by type**. If the
-> milk didn't expire and the date was simply entered wrong, it isn't shrinkage: correct the
+> Shrinkage is a real loss: you can see it in **Metrics → Adjustments by type**. A lot
+> that hasn't expired yet is also shrinkage if it no longer meets the minimum shelf life and
+> can't go out. If the expiration date was simply entered wrong, it isn't shrinkage: correct the
 > date with `inventory.lot_update` (see
 > [standard manual, section 13](estandar.md#13-correcting-a-mistake-so-it-doesnt-end-up-as-a-shortage)).
 
@@ -384,7 +385,7 @@ Wi-Fi often fails inside cold rooms. The terminal keeps working with the saved t
 
 | This happened | Message or sign | What you do |
 |---|---|---|
-| Refrigerated goods above 4 °C | *…arrived at 9 °C, outside the range 0 to 4 °C. Don't receive it…* | Refuse at dock, `temperature`. |
+| Refrigerated goods above 4 °C | *…arrived at 9 °C, outside the range 0 to 4 °C. Don't receive it…* | Refuse at dock, reason **Temperature**. |
 | Frozen goods above -15 °C | They go into quarantine (`C-CUA`) | Quality checks for ice crystals and decides. |
 | Frozen goods into refrigeration (or the other way around) | *…is frozen and location … is refrigerated.* | Put them away in the right cold room. |
 | Two lots in one position | *Location … doesn't allow mixed lots.* | Use another empty position. |

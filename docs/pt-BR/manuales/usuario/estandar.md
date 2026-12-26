@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 6de2ece6926d -->
+<!-- fuente: docs/manuales/usuario/estandar.md 7b89b34fd337 -->
 # Manual do usuário · almacen-abierto (produto padrão)
 
 [Español](../../../manuales/usuario/estandar.md) · [English](../../../en/manuales/usuario/estandar.md) · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · **Português** · [Deutsch](../../../de/manuales/usuario/estandar.md)
@@ -773,12 +773,12 @@ O que pode acontecer ao receber e o que fazer:
 |---|---|---|
 | *ALI-YOG-1L exige informar a temperatura…* | É refrigerado. | Meça com o termômetro e informe. |
 | *…chegou a 9 °C, fora da faixa… Não é recebido: registre como recusa na doca* | Cadeia fria rompida. | Use [Recusar na doca](#72-recusar-na-doca). |
-| *O lote … está vencido… Não é recebido* | Já venceu. | Recusar na doca com o motivo `expired`. |
+| *O lote … está vencido… Não é recebido* | Já venceu. | Recusar na doca com o motivo **Vencido**. |
 | *…vence em N dias e o mínimo para receber é M* | Validade curta. | Conforme o seu armazém, é rejeitado, bloqueado ou pede aprovação: siga o que a mensagem disser. |
 | *Ficou pendente de aprovação por outra pessoa. Receber 130 de … quando o ASN espera 120 (tolerância 5%)* | Chegou a mais. | Continue com o resto; o supervisor decide em **Aprovações**. |
 | *… não está no ASN…* | Não estava anunciado. | Avise o supervisor; conforme o seu armazém, é recebido às cegas, rejeitado ou pede aprovação. |
 | *Não encontrei o item "…". Se não estiver cadastrado, receba-o como desconhecido* | O código não existe. | Use [Item desconhecido](#73-item-desconhecido). |
-| *… não tem a unidade CAJA. Unidades válidas: PZA e as cadastradas* | A unidade de medida não está cadastrada. | Informe em unidades avulsas ou peça que cadastrem a unidade de medida. |
+| *… não tem a unidade CJA. Unidades válidas: PZA e as cadastradas* | A unidade de medida não está cadastrada. | Informe em unidades avulsas ou peça que cadastrem a unidade de medida. |
 | *O número de série … já existe no armazém* | Etiqueta repetida. | Não receba: avise o supervisor. |
 
 > [!TIP]
@@ -1789,10 +1789,10 @@ flowchart TD
 
 | Cartão | Passos | O que o sistema confere |
 |---|---|---|
-| **Montar palete** | Endereço onde você monta → etiqueta do palete (vazio = nova) → *Tipo de palete (GMA-48X40, EUR-1200X800…)* → item **ou a caixa dele** → lote → quantidade (é pedida **duas vezes**). Se você escaneou a caixa, a quantidade vai em caixas. | Que você não ultrapasse as caixas por camada × camadas (TI × HI), a altura nem o peso. |
+| **Montar palete** | Endereço onde você monta → etiqueta do palete (vazio = nova) → *Tipo de palete (GMA-48X40, EUR-1200X800…)*, opcional e em **Mais dados** → item **ou a caixa dele** → lote → quantidade (é pedida **duas vezes**). Se você escaneou a caixa, a quantidade vai em caixas. | Que você não ultrapasse as caixas por camada × camadas (TI × HI), a altura nem o peso. |
 | **Caixa no palete** | Palete → cada caixa que você coloca. | Não se põe um palete dentro de uma caixa, nem uma caixa de outro depositante, nem nada em um palete fechado. |
 | **Mover palete completo** | Palete → endereço de destino. | Se algo está reservado para um pedido, diz qual e não move. |
-| **Fechar palete** | Palete → altura medida (cm) → peso da balança (kg), se você tiver. | Se passar do limite do armazém, do tipo de palete ou do cliente, diz qual e de quem é. |
+| **Fechar palete** | Palete → altura medida (cm) → peso da balança (kg), se você tiver. Os dois ficam em **Mais dados**: toque ali antes de escanear o palete. | Se passar do limite do armazém, do tipo de palete ou do cliente, diz qual e de quem é. |
 | **Desmontar palete** | Palete → motivo. | As caixas ficam soltas, a mercadoria fica no endereço e a etiqueta não é mais usada. |
 
 A tela **Contêineres** mostra a árvore de um LPN com suas unidades, peso e
@@ -2218,7 +2218,8 @@ flowchart LR
 
 1. **Receber transferência** → *Escaneie o número da transferência*.
 2. Para cada item: item, lote, quantidade, *Escaneie onde vai deixar*,
-   *Status: bom ou avariado* (já vem "bom").
+   *Status: bom ou avariado* (já vem "bom"). O status fica em **Mais dados**: se algo
+   chegou avariado, toque ali antes de escanear onde vai deixar.
 
 <!-- rf-diagrama-traspaso:inicio -->
 <details>
@@ -2902,12 +2903,12 @@ flowchart TD
 
 1. Toque em **Inspecionar**.
 2. *Escaneie a inspeção (INS-…)*: a etiqueta ou o número que o recebimento dá.
-3. *Parecer*: botões `approved` (aprovado), `rejected` (rejeitado) ou
-   `partial` (parcial).
+3. *Parecer*: botões **Aprovada**, **Rejeitada** ou **Parcial**.
 4. Se for parcial: *Quantidade aprovada* e *Quantidade rejeitada* (devem somar o que foi
    inspecionado e nenhuma pode ser zero).
-5. *O que foi rejeitado vai para*: **Avariado** ou `return_to_vendor` (devolver ao fornecedor).
-6. *Motivo / observação*: obrigatória se você rejeitar algo.
+5. *O que foi rejeitado vai para*: **Avariado** ou **Devolver ao fornecedor**.
+6. *Motivo / observação*: obrigatória se você rejeitar algo. Fica em **Mais dados**:
+   toque ali antes de escolher o *Parecer* e a observação aparece no final.
 7. **Feito.** O que foi aprovado sai da quarentena com sua tarefa de endereçamento; o que foi
    rejeitado fica como avariado ou pronto para devolver.
 
@@ -3099,7 +3100,7 @@ flowchart TD
 | **Você encontrou em outra posição** | Cartão **Separar de outro endereço** → mesma tarefa → endereço de onde você retira, item, quantidade, motivo. | Passa a reserva para esse endereço e confirma. |
 | **Falta o item e há substituto** | Cartão **Substituir item** → endereço do substituto, substituto, lote, quantidade, motivo. | Só se o substituto está cadastrado e o cliente o aceita (*O cliente deste pedido não aceita substitutos.*). |
 | **Item desconhecido** ao receber | Cartão **Item desconhecido**. | Bloqueia e abre uma investigação. |
-| **Chegou avariado** | Em **Receber**: *Quantas vieram avariadas* e motivo; se você não aceita, **Recusar na doca** com `damaged`. | O que está avariado entra como avariado, ou não entra e fica como reclamação. |
+| **Chegou avariado** | Em **Receber**: *Quantas vieram avariadas* e motivo; se você não aceita, **Recusar na doca** com o motivo **Avariado**. | O que está avariado entra como avariado, ou não entra e fica como reclamação. |
 | **Endereço cheio** ao endereçar | Na tarefa, **Endereço cheio**. | Sugere outro e anota. |
 | **O endereço não serve** (temperatura, perigoso, mistura, peso) | Leia a mensagem e procure outro endereço. | Não move nada. |
 | **Origem sem saldo** no ressuprimento | Na tarefa, **Origem sem saldo**. | Move o que há, pede contagem, procura outra origem. |

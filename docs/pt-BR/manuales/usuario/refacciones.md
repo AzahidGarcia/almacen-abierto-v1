@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/refacciones.md 6bf7d1d431bb -->
+<!-- fuente: docs/manuales/usuario/refacciones.md 6bef6700d530 -->
 # Manual do usuário · Autopeças (El Pistón)
 
 [Español](../../../manuales/usuario/refacciones.md) · [English](../../../en/manuales/usuario/refacciones.md) · [简体中文](../../../zh-CN/manuales/usuario/refacciones.md) · [日本語](../../../ja/manuales/usuario/refacciones.md) · **Português** · [Deutsch](../../../de/manuales/usuario/refacciones.md)
@@ -124,7 +124,7 @@ flowchart LR
   A(["Linha em Receber"]) --> B{"Qual item?"}
   B -->|pneu| C["Lote: semana e ano do DOT"]
   B -->|outro| D["Lote: data de fabricação"]
-  C --> E["Validade: Pular"]
+  C --> E["Validade: não é pedida"]
   D --> E
   E --> F(["Recebido"])
   A -.->|sem lote| X["É controlado por lote:<br/>informe o lote"]
@@ -135,8 +135,10 @@ Com **Receber** do [padrão](estandar.md#71-receber-mercadoria):
 - *Lote*: obrigatório. Digite a data de fabricação que está na etiqueta
   (no exemplo, `F20261119` para 19 de novembro de 2026). Nos pneus,
   os quatro dígitos do final do código DOT na lateral (semana e ano:
-  `4726` é a semana 47 de 2026; na demo, o lote do pneu é `DOT126`).
-- *Validade*: **Pular** (não se aplica).
+  `4726` é a semana 47 de 2026). O aviso da demo traz `DOT126`, um lote
+  de exemplo que não segue esse formato.
+- *Validade*: não se aplica e o passo não aparece (só surge sem rede; aí toque em
+  **Pular**).
 
 | Computador | Celular |
 |---|---|

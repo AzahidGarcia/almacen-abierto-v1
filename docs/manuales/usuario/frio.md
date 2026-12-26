@@ -100,7 +100,7 @@ Todos con **lote** y **caducidad**. Las fuentes están en
 ```mermaid
 flowchart LR
   REC[REC-01<br/>andén con túnel] -->|0 a 4 °C| REF[Cámara REF<br/>F1-.. y F2-..<br/>refrigeración]
-  REC -->|-18 °C o menos| CON[Cámara CON<br/>C1-..<br/>congelación]
+  REC -->|-15 °C o menos| CON[Cámara CON<br/>C1-..<br/>congelación]
   REC -->|congelado tibio| CCUA[C-CUA<br/>cuarentena congelada]
   CCUA -->|aprobado| CON
   CCUA -->|rechazado| CM[C-MERMA / dañado]
@@ -191,7 +191,7 @@ Ejemplo del escenario: otro camión trae yogur a **9 °C**.
 2. Sale en rojo: *FRI-YOPLAIT-NAT-1KG llegó a 9 °C, fuera del rango 0 a 4 °C.
    No se recibe: regístralo como rechazo en andén (receipt.refuse).*
 3. Abre **Rechazar en andén**: artículo `FRI-YOPLAIT-NAT-1KG`, cantidad `40`,
-   motivo `temperature`, nota "Llegó a 9 °C".
+   motivo **Temperatura**, nota "Llegó a 9 °C".
 
 > [!NOTE]
 > El criterio de rechazo de refrigerados arriba de 4 °C sigue la
@@ -207,8 +207,8 @@ flowchart LR
   A(["Congelado arriba de -15 °C"]) --> B["Entra en cuarentena C-CUA<br/>con inspección y discrepancia"]
   B --> C["Calidad abre una caja"]
   C --> D{"¿Cristales de hielo<br/>dentro de la bolsa?"}
-  D -->|sí| E(["rejected: va a dañado<br/>y se destruye con evidencia"])
-  D -->|no| F(["approved: se acomoda<br/>en la cámara CON"])
+  D -->|sí| E(["Rechazada: va a dañado<br/>y se destruye con evidencia"])
+  D -->|no| F(["Aprobada: se acomoda<br/>en la cámara CON"])
 ```
 
 Un congelado arriba de -15 °C no se rechaza en automático: puede ser solo la
@@ -222,9 +222,9 @@ Ejemplo del escenario: los nuggets llegan a **-12 °C**.
 3. Calidad abre una caja y revisa. Si hay **cristales de hielo** dentro de la
    bolsa, hubo descongelamiento.
 4. Dictamen (tarjeta **Inspeccionar** o **Recepción → Rechazar**):
-   `rejected`, lo rechazado va a **Dañado**, nota "Muestra con cristales de
+   **Rechazada**, lo rechazado va a **Dañado**, nota "Muestra con cristales de
    hielo: hubo descongelamiento".
-5. Si estaba bien: `approved` y se acomoda en la cámara CON.
+5. Si estaba bien: **Aprobada** y se acomoda en la cámara CON.
 
 ![Recepción con la inspección del congelado tibio](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/frio/escritorio/recepcion.png?raw=true)
 
@@ -331,8 +331,8 @@ congelado con refrigerado al sugerir cajas.
 
 ```mermaid
 flowchart TD
-  A(["Lote que ya no puede salir"]) --> B{"¿Venció de verdad?"}
-  B -->|no, la fecha estaba mal| C(["inventory.lot_update:<br/>es corrección, no merma"])
+  A(["Lote que ya no puede salir"]) --> B{"¿La caducidad está<br/>bien capturada?"}
+  B -->|no| C(["inventory.lot_update:<br/>es corrección, no merma"])
   B -->|sí| D["inventory.adjust: shrinkage,<br/>CADUCIDAD, delta negativo"]
   D --> E["Ensayar y Ejecutar"]
   E --> F{"¿Pasa del umbral?"}
@@ -353,9 +353,10 @@ Lo que ya no puede salir se da de baja como **merma**, no como error.
    pendiente de aprobación.
 
 > [!IMPORTANT]
-> La merma sí es pérdida real: se ve en **Indicadores → Ajustes por tipo**. Si
-> la leche no venció y solo se capturó mal la caducidad, no es merma: se
-> corrige la fecha con `inventory.lot_update` (ver
+> La merma sí es pérdida real: se ve en **Indicadores → Ajustes por tipo**. Un
+> lote que aún no vence también es merma si ya no cumple la vida mínima y no
+> puede salir. Si lo que pasó es que se capturó mal la caducidad, no es merma:
+> se corrige la fecha con `inventory.lot_update` (ver
 > [estándar, sección 13](estandar.md#13-corregir-un-error-sin-que-termine-como-faltante)).
 
 ---
@@ -391,7 +392,7 @@ las tareas guardadas (ver [estándar, 12.2](estandar.md#122-sin-red-y-conflicto-
 
 | Pasó esto | Mensaje o señal | Qué haces |
 |---|---|---|
-| Refrigerado arriba de 4 °C | *…llegó a 9 °C, fuera del rango 0 a 4 °C. No se recibe…* | Rechazar en andén, `temperature`. |
+| Refrigerado arriba de 4 °C | *…llegó a 9 °C, fuera del rango 0 a 4 °C. No se recibe…* | Rechazar en andén, motivo **Temperatura**. |
 | Congelado arriba de -15 °C | Entra a cuarentena (`C-CUA`) | Calidad revisa cristales de hielo y dictamina. |
 | Congelado a refrigeración (o al revés) | *…es congelado y la ubicación … es refrigerado.* | Acomodar en su cámara. |
 | Dos lotes en una posición | *La ubicación … no admite mezclar lotes.* | Usar otra posición vacía. |

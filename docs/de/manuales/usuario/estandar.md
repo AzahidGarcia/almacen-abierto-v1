@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 6de2ece6926d -->
+<!-- fuente: docs/manuales/usuario/estandar.md 7b89b34fd337 -->
 # Benutzerhandbuch · almacen-abierto (Standardprodukt)
 
 [Español](../../../manuales/usuario/estandar.md) · [English](../../../en/manuales/usuario/estandar.md) · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · [Português](../../../pt-BR/manuales/usuario/estandar.md) · **Deutsch**
@@ -792,12 +792,12 @@ Was bei der Annahme passieren kann und was du dann tust:
 |---|---|---|
 | *Für ALI-YOG-1L muss die Temperatur erfasst werden …* | Es ist Kühlware. | Miss mit dem Thermometer und trage den Wert ein. |
 | *… kam mit 9 °C an, außerhalb des Bereichs … Keine Annahme: Erfasse es als Abweisung am Tor* | Die Kühlkette ist unterbrochen. | Nutze [Am Tor abweisen](#72-am-tor-abweisen). |
-| *Die Charge … ist abgelaufen … Keine Annahme* | Das Datum ist überschritten. | Am Tor abweisen mit dem Grund `expired`. |
+| *Die Charge … ist abgelaufen … Keine Annahme* | Das Datum ist überschritten. | Am Tor abweisen mit dem Grund **Abgelaufen**. |
 | *… läuft in N Tagen ab, für die Annahme sind mindestens M nötig* | Kurze Restlaufzeit. | Je nach Lager wird abgelehnt, gesperrt oder eine Freigabe verlangt: Halte dich an die Meldung. |
 | *Wartet auf Freigabe durch eine andere Person. Annahme von 130 …, das Lieferavis erwartet 120 (Toleranz 5 %)* | Es kam zu viel. | Mach mit dem Rest weiter; die Schichtleitung entscheidet unter **Freigaben**. |
 | *… steht nicht im Lieferavis …* | Die Ware war nicht angekündigt. | Sag der Schichtleitung Bescheid; je nach Lager wird blind angenommen, abgelehnt oder eine Freigabe verlangt. |
 | *Artikel „…“ nicht gefunden. Ist er nicht angelegt, nimm ihn als unbekannt an* | Den Code gibt es nicht. | Nutze [Unbekannter Artikel](#73-unbekannter-artikel). |
-| *… hat keine Einheit CAJA. Gültige Einheiten: PZA und die angelegten* | Die Einheit ist nicht angelegt. | Erfasse in Stück oder lass die Einheit anlegen. |
+| *… hat keine Einheit CJA. Gültige Einheiten: PZA und die angelegten* | Die Einheit ist nicht angelegt. | Erfasse in Stück oder lass die Einheit anlegen. |
 | *Die Seriennummer … gibt es schon im Lager* | Das Etikett ist doppelt. | Nimm das Stück nicht an: Sag der Schichtleitung Bescheid. |
 
 > [!TIP]
@@ -1816,10 +1816,10 @@ flowchart TD
 
 | Karte | Schritte | Was das System prüft |
 |---|---|---|
-| **Palette aufbauen** | Lagerplatz, an dem du aufbaust → Palettenetikett (leer = neu) → *Palettentyp (GMA-48X40, EUR-1200X800 …)* → Artikel **oder sein Karton** → Charge → Menge (wird **zweimal** abgefragt). Hast du den Karton gescannt, zählt die Menge in Kartons. | Dass du die Kartons pro Lage × Lagen (TI × HI), die Höhe und das Gewicht nicht überschreitest. |
+| **Palette aufbauen** | Lagerplatz, an dem du aufbaust → Palettenetikett (leer = neu) → *Palettentyp (GMA-48X40, EUR-1200X800 …)*, freiwillig und hinter **Mehr Angaben** → Artikel **oder sein Karton** → Charge → Menge (wird **zweimal** abgefragt). Hast du den Karton gescannt, zählt die Menge in Kartons. | Dass du die Kartons pro Lage × Lagen (TI × HI), die Höhe und das Gewicht nicht überschreitest. |
 | **Karton auf Palette** | Palette → jeder Karton, den du darauflegst. | Eine Palette passt nicht in einen Karton, und Kartons eines anderen Mandanten oder auf eine abgeschlossene Palette gehen auch nicht. |
 | **Ganze Palette umlagern** | Palette → Ziel-Lagerplatz. | Ist etwas für einen Auftrag reserviert, nennt es den Auftrag und lagert nicht um. |
-| **Palette abschließen** | Palette → gemessene Höhe (cm) → Gewicht von der Waage (kg), falls du sie hast. | Wird die Grenze des Lagers, des Palettentyps oder des Kunden überschritten, sagt es, welche und von wem sie ist. |
+| **Palette abschließen** | Palette → gemessene Höhe (cm) → Gewicht von der Waage (kg), falls du sie hast. Beides steckt hinter **Mehr Angaben**: Tippe darauf, bevor du die Palette scannst. | Wird die Grenze des Lagers, des Palettentyps oder des Kunden überschritten, sagt es, welche und von wem sie ist. |
 | **Palette auflösen** | Palette → Grund. | Die Kartons sind wieder lose, die Ware liegt auf dem Lagerplatz und das Etikett wird nicht mehr benutzt. |
 
 Die Seite **Ladeeinheiten** zeigt den Baum einer LPN mit Stückzahl, berechnetem Gewicht
@@ -2249,7 +2249,8 @@ flowchart LR
 
 1. **Umlagerung annehmen** → *Scanne die Nummer der Umlagerung*.
 2. Für jeden Artikel: Artikel, Charge, Menge, *Scanne, wo du es ablegst*, *Zustand: bueno
-   (gut) oder dañado (beschädigt)* (vorgegeben ist „bueno“).
+   (gut) oder dañado (beschädigt)* (vorgegeben ist „bueno“). Der Zustand steckt hinter **Mehr Angaben**: Ist
+   etwas beschädigt angekommen, tippe darauf, bevor du scannst, wo du es ablegst.
 
 <!-- rf-diagrama-traspaso:inicio -->
 <details>
@@ -2922,11 +2923,12 @@ flowchart TD
 
 1. Tippe auf **Prüfen**.
 2. *Scanne die Prüfung (INS-…)*: das Etikett oder die Nummer aus dem Wareneingang.
-3. *Prüfentscheid*: Buttons `approved` (freigegeben), `rejected` (abgelehnt) oder `partial` (teilweise).
+3. *Prüfentscheid*: Buttons **Freigegeben**, **Abgelehnt** oder **Teilweise**.
 4. Bei teilweise: *Freigegebene Menge* und *Abgelehnte Menge* (zusammen müssen sie die geprüfte Menge
    ergeben, und keine darf null sein).
-5. *Abgelehntes geht nach*: **Beschädigt** oder `return_to_vendor` (zurück an den Lieferanten).
-6. *Grund / Notiz*: Pflicht, sobald du etwas ablehnst.
+5. *Abgelehntes geht nach*: **Beschädigt** oder **An Lieferanten zurück**.
+6. *Grund / Notiz*: Pflicht, sobald du etwas ablehnst. Das Feld steckt hinter **Mehr Angaben**: Tippe darauf,
+   bevor du den *Prüfentscheid* auswählst, dann kommt die Notiz am Ende.
 7. **Erledigt.** Freigegebenes verlässt die Quarantäne mit einer Einlageraufgabe; Abgelehntes gilt als
    beschädigt oder ist bereit zur Rücksendung.
 
@@ -3114,7 +3116,7 @@ flowchart TD
 | **In einem anderen Fach gefunden** | Karte **Von anderem Lagerplatz** → dieselbe Aufgabe → Lagerplatz, von dem du nimmst, Artikel, Menge, Grund. | Es überträgt die Reservierung auf diesen Lagerplatz und bestätigt. |
 | **Artikel fehlt, aber es gibt Ersatz** | Karte **Artikel ersetzen** → Lagerplatz des Ersatzartikels, Ersatzartikel, Charge, Menge, Grund. | Nur, wenn der Ersatzartikel hinterlegt ist und der Kunde ihn akzeptiert (*Der Kunde dieses Auftrags akzeptiert keine Ersatzartikel.*). |
 | **Unbekannter Artikel** bei der Annahme | Karte **Unbekannter Artikel**. | Es sperrt die Ware und eröffnet eine Klärung. |
-| **Beschädigt angekommen** | Unter **Annehmen**: *Wie viele sind beschädigt?* und Schadensart; nimmst du es nicht an, **Am Tor abweisen** mit `damaged`. | Beschädigtes kommt als beschädigt in den Bestand oder gar nicht und bleibt als Reklamation vermerkt. |
+| **Beschädigt angekommen** | Unter **Annehmen**: *Wie viele sind beschädigt?* und Schadensart; nimmst du es nicht an, **Am Tor abweisen** mit dem Grund **Beschädigt**. | Beschädigtes kommt als beschädigt in den Bestand oder gar nicht und bleibt als Reklamation vermerkt. |
 | **Lagerplatz voll** beim Einlagern | In der Aufgabe: **Lagerplatz voll**. | Es schlägt einen anderen vor und notiert das. |
 | **Der Lagerplatz ist ungeeignet** (Temperatur, Gefahrgut, Mischung, Gewicht) | Lies die Meldung und such einen anderen Lagerplatz. | Es bewegt nichts. |
 | **Quelle ohne Bestand** beim Nachschub | In der Aufgabe: **Quelle ohne Bestand**. | Es lagert um, was da ist, fordert eine Zählung an und sucht eine andere Quelle. |

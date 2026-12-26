@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/refacciones.md 6bf7d1d431bb -->
+<!-- fuente: docs/manuales/usuario/refacciones.md 6bef6700d530 -->
 # User manual · Spare parts (El Pistón)
 
 [Español](../../../manuales/usuario/refacciones.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/refacciones.md) · [日本語](../../../ja/manuales/usuario/refacciones.md) · [Português](../../../pt-BR/manuales/usuario/refacciones.md) · [Deutsch](../../../de/manuales/usuario/refacciones.md)
@@ -124,7 +124,7 @@ flowchart LR
   A(["Line in Receive"]) --> B{"Which item?"}
   B -->|tire| C["Lot: week and year from the DOT code"]
   B -->|other| D["Lot: manufacturing date"]
-  C --> E["Expiration date: Skip"]
+  C --> E["Expiration date: not asked"]
   D --> E
   E --> F(["Received"])
   A -.->|no lot| X["It's tracked by lot:<br/>enter the lot"]
@@ -134,9 +134,10 @@ With the [standard](estandar.md#71-receive-goods) **Receive** card:
 
 - *Lot*: required. Type the manufacturing date shown on the label (in the example,
   `F20261119` for November 19, 2026). For tires, the last four digits of the DOT code on the
-  sidewall (week and year: `4726` is week 47 of 2026; in the demo, the tire's lot is
-  `DOT126`).
-- *Expiration date*: **Skip** (doesn't apply).
+  sidewall (week and year: `4726` is week 47 of 2026). The demo's notice uses
+  `DOT126`, a sample lot that doesn't follow that format.
+- *Expiration date*: doesn't apply, so the step doesn't appear (you only see it offline; tap
+  **Skip** there).
 
 | Computer | Phone |
 |---|---|

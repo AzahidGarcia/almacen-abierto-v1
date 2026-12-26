@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/refacciones.md 6bf7d1d431bb -->
+<!-- fuente: docs/manuales/usuario/refacciones.md 6bef6700d530 -->
 # Benutzerhandbuch · Autoteile (El Pistón)
 
 [Español](../../../manuales/usuario/refacciones.md) · [English](../../../en/manuales/usuario/refacciones.md) · [简体中文](../../../zh-CN/manuales/usuario/refacciones.md) · [日本語](../../../ja/manuales/usuario/refacciones.md) · [Português](../../../pt-BR/manuales/usuario/refacciones.md) · **Deutsch**
@@ -124,7 +124,7 @@ flowchart LR
   A(["Position unter Annehmen"]) --> B{"Welcher Artikel?"}
   B -->|Reifen| C["Charge: Woche und Jahr aus dem DOT"]
   B -->|anderer| D["Charge: Herstellungsdatum"]
-  C --> E["MHD: Überspringen"]
+  C --> E["MHD: wird nicht abgefragt"]
   D --> E
   E --> F(["Angenommen"])
   A -.->|ohne Charge| X["Wird mit Charge geführt:<br/>Gib die Charge ein"]
@@ -134,8 +134,10 @@ Mit **Annehmen** aus dem [Standard](estandar.md#71-ware-annehmen):
 
 - *Charge*: Pflicht. Gib das Herstellungsdatum vom Etikett ein (im Beispiel `F20261119` für den 19.
   November 2026). Bei Reifen sind es die letzten vier Ziffern des DOT-Codes an der Seitenwand (Woche und
-  Jahr: `4726` ist Woche 47 im Jahr 2026; in der Demo heißt die Charge des Reifens `DOT126`).
-- *MHD*: **Überspringen** (gibt es hier nicht).
+  Jahr: `4726` ist Woche 47 im Jahr 2026). Im Lieferavis der Demo steht `DOT126`, eine
+  Beispielcharge, die diesem Format nicht folgt.
+- *MHD*: Gibt es hier nicht, der Schritt erscheint also nicht (nur ohne Netz; dann tippe auf
+  **Überspringen**).
 
 | Computer | Handy |
 |---|---|

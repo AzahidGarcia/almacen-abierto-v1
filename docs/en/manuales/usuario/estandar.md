@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 6de2ece6926d -->
+<!-- fuente: docs/manuales/usuario/estandar.md 7b89b34fd337 -->
 # User manual · almacen-abierto (standard product)
 
 [Español](../../../manuales/usuario/estandar.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · [Português](../../../pt-BR/manuales/usuario/estandar.md) · [Deutsch](../../../de/manuales/usuario/estandar.md)
@@ -771,12 +771,12 @@ What can happen while receiving, and what to do:
 |---|---|---|
 | *ALI-YOG-1L requires a temperature…* | It's refrigerated. | Measure it with the thermometer and enter it. |
 | *…arrived at 9 °C, outside the range… Don't receive it: record it as refused at the dock* | The cold chain was broken. | Use [Refuse at dock](#72-refuse-at-dock). |
-| *Lot … is expired… Don't receive it* | It's already past its date. | Refuse at dock with the reason `expired`. |
+| *Lot … is expired… Don't receive it* | It's already past its date. | Refuse at dock with the reason **Expired**. |
 | *…expires in N days and the minimum to receive is M* | Short shelf life. | Depending on your warehouse, it's refused, held or sent for approval: follow what the message says. |
 | *Waiting for approval by another person. Receive 130 of … when the ASN expects 120 (tolerance 5%)* | Too many arrived. | Carry on with the rest; the supervisor decides in **Approvals**. |
 | *… is not on the ASN…* | It wasn't announced. | Let the supervisor know; depending on your warehouse, it's received blind, refused or sent for approval. |
 | *I couldn't find the item "…". If it isn't registered, receive it as unknown* | The code doesn't exist. | Use [Unknown item](#73-unknown-item). |
-| *… doesn't have the unit CAJA. Valid units: PZA and the registered ones* | The unit isn't registered. | Enter the quantity in pieces or ask for the unit to be registered. |
+| *… doesn't have the unit CJA. Valid units: PZA and the registered ones* | The unit isn't registered. | Enter the quantity in pieces or ask for the unit to be registered. |
 | *Serial number … already exists in the warehouse* | Repeated label. | Don't receive it: let the supervisor know. |
 
 > [!TIP]
@@ -1786,10 +1786,10 @@ flowchart TD
 
 | Card | Steps | What the system checks |
 |---|---|---|
-| **Build pallet** | Location where you're building → pallet label (blank = new) → *Pallet type (GMA-48X40, EUR-1200X800…)* → item **or its case** → lot → quantity (asked **twice**). If you scanned the case, the quantity is in cases. | That you don't exceed cases per layer × layers (TI × HI), the height or the weight. |
+| **Build pallet** | Location where you're building → pallet label (blank = new) → *Pallet type (GMA-48X40, EUR-1200X800…)*, optional and behind **More details** → item **or its case** → lot → quantity (asked **twice**). If you scanned the case, the quantity is in cases. | That you don't exceed cases per layer × layers (TI × HI), the height or the weight. |
 | **Case to pallet** | Pallet → each case you add. | You can't put a pallet inside a case, or add a case from another owner, or add to a closed pallet. |
 | **Move full pallet** | Pallet → destination location. | If something is reserved for an order, it tells you which one and doesn't move the pallet. |
-| **Close pallet** | Pallet → measured height (cm) → scale weight (kg), if you have them. | If it goes over the limit of the warehouse, the pallet type or the customer, it says which limit and whose it is. |
+| **Close pallet** | Pallet → measured height (cm) → scale weight (kg), if you have them. Both are behind **More details**: tap it before you scan the pallet. | If it goes over the limit of the warehouse, the pallet type or the customer, it says which limit and whose it is. |
 | **Break down pallet** | Pallet → reason. | The cases are loose again, the goods stay in the location and the label is no longer used. |
 
 The **Containers** screen shows an LPN's tree with its pieces, calculated weight and
@@ -2213,7 +2213,8 @@ flowchart LR
 
 1. **Receive transfer** → *Scan the transfer number*.
 2. For each item: item, lot, quantity, *Scan where you're leaving it*, *Condition:
-   good or damaged* ("good" is already filled in).
+   good or damaged* ("good" is already filled in). The condition is behind **More details**: if
+   something arrived damaged, tap it before you scan where you're leaving it.
 
 <!-- rf-diagrama-traspaso:inicio -->
 <details>
@@ -2888,11 +2889,12 @@ flowchart TD
 
 1. Tap **Inspect**.
 2. *Scan the inspection (INS-…)*: the label or the number given at receiving.
-3. *Decision*: the buttons are `approved`, `rejected` and `partial`.
+3. *Decision*: the buttons are **Approved**, **Rejected** and **Partial**.
 4. If it's partial: *Quantity approved* and *Quantity rejected* (they must add up to
    what was inspected, and neither can be zero).
-5. *Rejected goods go to*: **Damaged** or `return_to_vendor` (return to supplier).
-6. *Reason / note*: required if you reject anything.
+5. *Rejected goods go to*: **Damaged** or **Return to supplier**.
+6. *Reason / note*: required if you reject anything. It's behind **More details**: tap it
+   before you choose the *Decision*, and the note comes up at the end.
 7. **Done.** What was approved leaves quarantine with its putaway task; what was rejected
    is marked as damaged or ready to return.
 
@@ -3081,7 +3083,7 @@ flowchart TD
 | **You found it in another spot** | **Pick from another location** card → same task → location you're taking from, item, quantity, reason. | Moves the reservation to that location and confirms. |
 | **The item is missing and there's a substitute** | **Substitute item** card → substitute's location, substitute, lot, quantity, reason. | Only if the substitute is registered and the customer accepts it (*This order's customer doesn't accept substitutes.*). |
 | **Unknown item** when receiving | **Unknown item** card. | Puts it on hold and opens an investigation. |
-| **It arrived damaged** | In **Receive**: *How many are damaged* and the reason; if you don't accept it, **Refuse at dock** with `damaged`. | Damaged goods come in as damaged, or don't come in and stay on record as a claim. |
+| **It arrived damaged** | In **Receive**: *How many are damaged* and the reason; if you don't accept it, **Refuse at dock** with the reason **Damaged**. | Damaged goods come in as damaged, or don't come in and stay on record as a claim. |
 | **Location full** when putting away | In the task, **Location full**. | Suggests another and records it. |
 | **The location doesn't work** (temperature, hazardous, mixing, weight) | Read the message and look for another location. | Doesn't move anything. |
 | **Source out of stock** in replenishment | In the task, **Source out of stock**. | Moves what's there, requests a count, looks for another source. |

@@ -259,14 +259,15 @@ Detalle en el [manual técnico](docs/manuales/tecnico/estandar.md#1-arquitectura
 
 ## Manuales
 
-Cada tipo de manual tiene una versión estándar y tres de nicho que muestran
-cómo se adapta el sistema, con capturas de cada uno.
+Hay una versión estándar de cada manual y cuatro de nicho (el técnico no tiene
+la de refacciones) que muestran cómo se adapta el sistema, con capturas de cada
+uno.
 
-| Manual | Para quién | Estándar | Farmacia | Cadena fría | Moda |
-|---|---|---|---|---|---|
-| Usuario | Piso y supervisión: cada pantalla y flujo RF | [estándar](docs/manuales/usuario/estandar.md) | [farmacia](docs/manuales/usuario/farmacia.md) | [frío](docs/manuales/usuario/frio.md) | [moda](docs/manuales/usuario/moda.md) |
-| Administración | Quien configura almacenes, reglas propias, roles, campos y reportes | [estándar](docs/manuales/administracion/estandar.md) | [farmacia](docs/manuales/administracion/farmacia.md) | [frío](docs/manuales/administracion/frio.md) | [moda](docs/manuales/administracion/moda.md) |
-| Técnico | Quien instala, mantiene o programa | [estándar](docs/manuales/tecnico/estandar.md) | [farmacia](docs/manuales/tecnico/farmacia.md) | [frío](docs/manuales/tecnico/frio.md) | [moda](docs/manuales/tecnico/moda.md) |
+| Manual | Para quién | Estándar | Farmacia | Cadena fría | Moda | Refacciones |
+|---|---|---|---|---|---|---|
+| Usuario | Piso y supervisión: cada pantalla y flujo RF | [estándar](docs/manuales/usuario/estandar.md) | [farmacia](docs/manuales/usuario/farmacia.md) | [frío](docs/manuales/usuario/frio.md) | [moda](docs/manuales/usuario/moda.md) | [refacciones](docs/manuales/usuario/refacciones.md) |
+| Administración | Quien configura almacenes, reglas propias, roles, campos y reportes | [estándar](docs/manuales/administracion/estandar.md) | [farmacia](docs/manuales/administracion/farmacia.md) | [frío](docs/manuales/administracion/frio.md) | [moda](docs/manuales/administracion/moda.md) | [refacciones](docs/manuales/administracion/refacciones.md) |
+| Técnico | Quien instala, mantiene o programa | [estándar](docs/manuales/tecnico/estandar.md) | [farmacia](docs/manuales/tecnico/farmacia.md) | [frío](docs/manuales/tecnico/frio.md) | [moda](docs/manuales/tecnico/moda.md) | — |
 
 Además: [operación en producción](docs/OPERACION.md) ·
 [decisiones de diseño](docs/DECISIONES.md) · [integraciones y EDI](docs/integraciones.md) ·

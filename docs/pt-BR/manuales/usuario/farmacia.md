@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/farmacia.md 5d5775c0d535 -->
+<!-- fuente: docs/manuales/usuario/farmacia.md 032f7e74c878 -->
 # Manual do usuário · Farmácia (Botica Alameda)
 
 [Español](../../../manuales/usuario/farmacia.md) · [English](../../../en/manuales/usuario/farmacia.md) · [简体中文](../../../zh-CN/manuales/usuario/farmacia.md) · [日本語](../../../ja/manuales/usuario/farmacia.md) · **Português** · [Deutsch](../../../de/manuales/usuario/farmacia.md)
@@ -172,9 +172,9 @@ flowchart TD
   C -->|sim| D["Temperatura °C obrigatória"]
   C -->|não| E
   D --> D1{"Entre 2 e 8 °C?"}
-  D1 -->|não| X1["Não se recebe: Recusar na<br/>doca com temperature, 6.1"]
+  D1 -->|não| X1["Não se recebe: Recusar na<br/>doca por Temperatura, 6.1"]
   D1 -->|sim| E{"Validade de 180 dias ou mais?"}
-  E -->|não| X2["Não se recebe: Recusar na<br/>doca com short_shelf_life, 6.2"]
+  E -->|não| X2["Não se recebe: Recusar na<br/>doca por Validade curta, 6.2"]
   E -->|sim| F["Feito: entra em quarentena<br/>com sua inspeção INS-…"]
   F --> G(["Tarefa de endereçamento para a quarentena:<br/>CUA, R-CUA ou K-CUA"])
 ```
@@ -205,10 +205,10 @@ registrador do caminhão marcou 3 horas fora da faixa).
 2. Aparece em vermelho: *FAR-HUMULIN-N-PEN chegou a 11 °C, fora da faixa 2 a 8 °C.
    Não é recebido: registre como recusa na doca (receipt.refuse).*
 3. Toque em **Voltar** até o menu e abra **Recusar na doca**.
-4. Item `FAR-HUMULIN-N-PEN`, quantidade `5`, motivo `temperature`, observação
+4. Item `FAR-HUMULIN-N-PEN`, quantidade `5`, motivo **Temperatura**, observação
    "Chegou a 11 °C; o registrador do caminhão marcou 3 h fora da faixa".
-5. **Feito.** A recusa aparece em **Recebimento → Divergências** como
-   *Recusado na doca* para a reclamação ao laboratório.
+5. **Feito.** A recusa aparece em **Recebimento → Divergências e
+   investigações** como *Recusado na doca* para a reclamação ao laboratório.
 
 > [!WARNING]
 > Não "resfrie e receba". Uma insulina que passou horas fora de 2 a 8 °C pode
@@ -220,7 +220,7 @@ Uma amoxicilina chega com **60 dias** de validade e o mínimo para receber é 18
 
 - Aparece: *FAR-AMOXIL-500-12 lote AMOX1C vence em 60 dias e o mínimo para
   receber é 180. Não é recebido: registre como recusa na doca (receipt.refuse).*
-- Recuse com o motivo `short_shelf_life` e a observação "Vence em 60 dias".
+- Recuse com o motivo **Validade curta** e a observação "Vence em 60 dias".
 
 Ao terminar o caminhão, **Fechar recebimento**, como no padrão.
 
@@ -234,8 +234,8 @@ Diagrama base: [dar o parecer, do padrão](estandar.md#101-dar-o-parecer-de-uma-
 flowchart LR
   A(["Em quarentena"]) --> B["Responsável técnico confere<br/>certificado e documentos"]
   B --> C{"Parecer"}
-  C -->|approved| D(["Tarefa de endereçamento para GEN, RED ou CTRL"])
-  C -->|rejected ou partial| E(["Avariado ou devolução ao laboratório"])
+  C -->|Aprovada| D(["Tarefa de endereçamento para GEN, RED ou CTRL"])
+  C -->|Rejeitada ou Parcial| E(["Avariado ou devolução ao laboratório"])
   O["Operador do galpão"] -.->|tenta dar o parecer| X["Sem permissão: quem recebe<br/>não libera"]
 ```
 
@@ -249,8 +249,9 @@ documentação do lote e libera:
 **No coletor** (cartão **Inspecionar**):
 
 1. *Escaneie a inspeção (INS-…)*.
-2. *Parecer*: `approved` se estiver tudo certo.
-3. *Motivo / observação*: por exemplo, "Certificado de análise conferido".
+2. *Parecer*: **Aprovada** se estiver tudo certo.
+3. *Motivo / observação*: por exemplo, "Certificado de análise conferido". Fica em
+   **Mais dados**: toque ali antes de escolher o *Parecer*.
 4. **Feito.** É criada a tarefa para endereçar o que foi liberado na sua zona (GEN, RED ou CTRL).
 
 **No computador**: **Recebimento → Inspeções de qualidade pendentes →
@@ -403,9 +404,9 @@ com o cartão **Contar** do [padrão](estandar.md#77-contar).
 
 | Aconteceu isto | Mensagem | O que você faz |
 |---|---|---|
-| Insulina fora de 2 a 8 °C | *…chegou a 11 °C, fora da faixa 2 a 8 °C. Não é recebido…* | Recusar na doca, motivo `temperature`. |
-| Lote com pouca validade | *…vence em 60 dias e o mínimo para receber é 180…* | Recusar na doca, motivo `short_shelf_life`. |
-| Lote vencido | *O lote … está vencido… Não é recebido* | Recusar na doca, motivo `expired`. |
+| Insulina fora de 2 a 8 °C | *…chegou a 11 °C, fora da faixa 2 a 8 °C. Não é recebido…* | Recusar na doca, motivo **Temperatura**. |
+| Lote com pouca validade | *…vence em 60 dias e o mínimo para receber é 180…* | Recusar na doca, motivo **Validade curta**. |
+| Lote vencido | *O lote … está vencido… Não é recebido* | Recusar na doca, motivo **Vencido**. |
 | Controlado fora da gaiola | *…é um item controlado: só pode ser guardado em endereços controlados…* | Devolver a `K-…` e avisar. |
 | Insulina em uma prateleira de temperatura ambiente | *…é refrigerado e o endereço … é de temperatura ambiente.* | Endereçar em `R-…`. |
 | Duas apresentações na mesma posição | *O endereço … não permite misturar itens (já tem …).* | Usar outra posição. |

@@ -1,9 +1,9 @@
-<!-- fuente: README.md a2eb52c532d1 -->
+<!-- fuente: README.md 57a58b6df22e -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Português** · [Deutsch](README.de.md)
 
-> O aplicativo, os manuais e as capturas de tela com link nesta página ainda estão em espanhol e estão sendo traduzidos. Se alguma frase soar estranha, abra uma issue com a correção.
+> Os manuais do usuário já estão em português. Por enquanto, os demais manuais, as telas do aplicativo e as capturas continuam em espanhol. Se alguma frase soar estranha, abra uma issue com a correção.
 
 ![Um armazém com empilhadeira e estantes, ao lado da tela de estoque com o assistente, que propõe uma movimentação e a simula sem salvar](docs/portada.png)
 
@@ -17,7 +17,7 @@ farmácia, cadeia fria, moda, autopeças e outros nichos. O nome quer dizer
 
 ## Em uma tela
 
-- **Usar:** [manual do usuário](docs/manuales/usuario/estandar.md) (operação e supervisão) e [de administração](docs/manuales/administracion/estandar.md) (armazéns, regras, usuários). [Instalar com Docker Compose](#instalar-sem-programar-docker-compose).
+- **Usar:** [manual do usuário](docs/pt-BR/manuales/usuario/estandar.md) (operação e supervisão) e [de administração](docs/manuales/administracion/estandar.md) (armazéns, regras, usuários). [Instalar com Docker Compose](#instalar-sem-programar-docker-compose).
 - **Programar ou pedir mudanças a uma IA:** [AGENTS.md](AGENTS.md) (regras, comandos, qual arquivo abrir) e [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (o que fica onde). Cada pacote de `apps/` traz um README de uma tela.
 - **Toda a documentação:** [docs/README.md](docs/README.md) para pessoas e [llms.txt](llms.txt) para assistentes de IA.
 - **Como funciona:** cada mudança é um comando com permissões, auditoria e transação própria; o estoque só se movimenta, nada se apaga ([em um minuto](#como-funciona-em-um-minuto)).
@@ -176,7 +176,7 @@ Cada processo tem sua pesquisa, com exceções, fontes e matriz de lacunas, em
 | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-menu.png?raw=true" width="150" alt="Menu RF"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-recibir.png?raw=true" width="150" alt="Receber"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-contar.png?raw=true" width="150" alt="Contar"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/rf-mover-paso.png?raw=true" width="150" alt="Mover"> | <img src="https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true" width="150" alt="Menu do celular"> |
 
 Todas as telas, explicadas passo a passo, estão no
-[manual do usuário](docs/manuales/usuario/estandar.md).
+[manual do usuário](docs/pt-BR/manuales/usuario/estandar.md).
 
 ---
 
@@ -264,14 +264,14 @@ Mais detalhes no [manual técnico](docs/manuales/tecnico/estandar.md#1-arquitect
 
 ## Manuais
 
-Cada tipo de manual tem uma versão padrão e três de nicho que mostram
-como o sistema se adapta, com capturas de cada um.
+Cada manual tem uma versão padrão e quatro de nicho (o técnico não tem a de
+autopeças) que mostram como o sistema se adapta, com capturas de cada um.
 
-| Manual | Para quem | Padrão | Farmácia | Cadeia fria | Moda |
-|---|---|---|---|---|---|
-| Usuário | Operação e supervisão: cada tela e fluxo RF | [padrão](docs/manuales/usuario/estandar.md) | [farmácia](docs/manuales/usuario/farmacia.md) | [cadeia fria](docs/manuales/usuario/frio.md) | [moda](docs/manuales/usuario/moda.md) |
-| Administração | Quem configura armazéns, regras próprias, perfis, campos e relatórios | [padrão](docs/manuales/administracion/estandar.md) | [farmácia](docs/manuales/administracion/farmacia.md) | [cadeia fria](docs/manuales/administracion/frio.md) | [moda](docs/manuales/administracion/moda.md) |
-| Técnico | Quem instala, mantém ou programa | [padrão](docs/manuales/tecnico/estandar.md) | [farmácia](docs/manuales/tecnico/farmacia.md) | [cadeia fria](docs/manuales/tecnico/frio.md) | [moda](docs/manuales/tecnico/moda.md) |
+| Manual | Para quem | Padrão | Farmácia | Cadeia fria | Moda | Autopeças |
+|---|---|---|---|---|---|---|
+| Usuário | Operação e supervisão: cada tela e fluxo RF | [padrão](docs/pt-BR/manuales/usuario/estandar.md) | [farmácia](docs/pt-BR/manuales/usuario/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/usuario/frio.md) | [moda](docs/pt-BR/manuales/usuario/moda.md) | [autopeças](docs/pt-BR/manuales/usuario/refacciones.md) |
+| Administração | Quem configura armazéns, regras próprias, perfis, campos e relatórios | [padrão](docs/manuales/administracion/estandar.md) | [farmácia](docs/manuales/administracion/farmacia.md) | [cadeia fria](docs/manuales/administracion/frio.md) | [moda](docs/manuales/administracion/moda.md) | [autopeças](docs/manuales/administracion/refacciones.md) |
+| Técnico | Quem instala, mantém ou programa | [padrão](docs/manuales/tecnico/estandar.md) | [farmácia](docs/manuales/tecnico/farmacia.md) | [cadeia fria](docs/manuales/tecnico/frio.md) | [moda](docs/manuales/tecnico/moda.md) | — |
 
 Veja também: [operação em produção](docs/OPERACION.md) ·
 [decisões de design](docs/DECISIONES.md) · [integrações e EDI](docs/integraciones.md) ·

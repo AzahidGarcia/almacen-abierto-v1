@@ -769,12 +769,12 @@ Lo que puede pasar al recibir y qué hacer:
 |---|---|---|
 | *ALI-YOG-1L requiere capturar la temperatura…* | Es refrigerado. | Mide con el termómetro y captura. |
 | *…llegó a 9 °C, fuera del rango… No se recibe: regístralo como rechazo en andén* | Cadena de frío rota. | Usa [Rechazar en andén](#72-rechazar-en-andén). |
-| *El lote … está caducado… No se recibe* | Ya venció. | Rechazar en andén con motivo `expired`. |
+| *El lote … está caducado… No se recibe* | Ya venció. | Rechazar en andén con motivo **Caducado**. |
 | *…caduca en N días y el mínimo para recibir es M* | Vida útil corta. | Según tu almacén se rechaza, se retiene o pide aprobación: sigue lo que diga el mensaje. |
 | *Quedó pendiente de aprobación por otra persona. Recibir 130 de … cuando el ASN espera 120 (tolerancia 5%)* | Llegó de más. | Sigue con lo demás; el supervisor decide en **Aprobaciones**. |
 | *… no viene en el ASN…* | No estaba anunciado. | Avisa al supervisor; según tu almacén se recibe en ciega, se rechaza o pide aprobación. |
 | *No encontré el artículo "…". Si no está dado de alta, recíbelo como desconocido* | El código no existe. | Usa [Artículo desconocido](#73-artículo-desconocido). |
-| *… no tiene la unidad CAJA. Unidades válidas: PZA y las dadas de alta* | La unidad no está dada de alta. | Captura en piezas o pide que den de alta la unidad. |
+| *… no tiene la unidad CJA. Unidades válidas: PZA y las dadas de alta* | La unidad no está dada de alta. | Captura en piezas o pide que den de alta la unidad. |
 | *La serie … ya existe en el almacén* | Etiqueta repetida. | No la recibas: avisa al supervisor. |
 
 > [!TIP]
@@ -1784,10 +1784,10 @@ flowchart TD
 
 | Tarjeta | Pasos | Qué revisa el sistema |
 |---|---|---|
-| **Armar tarima** | Ubicación donde armas → etiqueta de la tarima (vacío = nueva) → *Tipo de tarima (GMA-48X40, EUR-1200X800…)* → artículo **o su caja** → lote → cantidad (se pide **dos veces**). Si escaneaste la caja, la cantidad va en cajas. | Que no pases las cajas por cama × camas (TI × HI), la altura ni el peso. |
+| **Armar tarima** | Ubicación donde armas → etiqueta de la tarima (vacío = nueva) → *Tipo de tarima (GMA-48X40, EUR-1200X800…)*, opcional y detrás de **Más datos** → artículo **o su caja** → lote → cantidad (se pide **dos veces**). Si escaneaste la caja, la cantidad va en cajas. | Que no pases las cajas por cama × camas (TI × HI), la altura ni el peso. |
 | **Caja a tarima** | Tarima → cada caja que subes. | No se mete una tarima en una caja, ni una caja de otro dueño, ni a una tarima cerrada. |
 | **Mover tarima completa** | Tarima → ubicación destino. | Si algo está reservado para un pedido, te dice cuál y no la mueve. |
-| **Cerrar tarima** | Tarima → altura medida (cm) → peso de báscula (kg), si los tienes. | Si se pasa del límite del almacén, del tipo de tarima o del cliente, dice cuál y de quién es. |
+| **Cerrar tarima** | Tarima → altura medida (cm) → peso de báscula (kg), si los tienes. Los dos están detrás de **Más datos**: tócalo antes de escanear la tarima. | Si se pasa del límite del almacén, del tipo de tarima o del cliente, dice cuál y de quién es. |
 | **Desarmar tarima** | Tarima → motivo. | Las cajas quedan sueltas, la mercancía en la ubicación y la etiqueta ya no se usa. |
 
 La pantalla **Contenedores** muestra el árbol de un LPN con sus piezas, peso y
@@ -2213,7 +2213,8 @@ flowchart LR
 
 1. **Recibir traspaso** → *Escanea el número del traspaso*.
 2. Por cada artículo: artículo, lote, cantidad, *Escanea dónde lo dejas*,
-   *Estado: bueno o dañado* (viene "bueno").
+   *Estado: bueno o dañado* (viene "bueno"). El estado está detrás de **Más
+   datos**: si algo llegó dañado, tócalo antes de escanear dónde lo dejas.
 
 <!-- rf-diagrama-traspaso:inicio -->
 <details>
@@ -2896,12 +2897,12 @@ flowchart TD
 
 1. Toca **Inspeccionar**.
 2. *Escanea la inspección (INS-…)*: la etiqueta o el número que da la recepción.
-3. *Dictamen*: botones `approved` (aprobado), `rejected` (rechazado) o
-   `partial` (parcial).
+3. *Dictamen*: botones **Aprobada**, **Rechazada** o **Parcial**.
 4. Si es parcial: *Cantidad aprobada* y *Cantidad rechazada* (deben sumar lo
    inspeccionado y ninguna puede ser cero).
-5. *Lo rechazado va a*: **Dañado** o `return_to_vendor` (devolver a proveedor).
-6. *Motivo / nota*: obligatoria si rechazas algo.
+5. *Lo rechazado va a*: **Dañado** o **Devolver a proveedor**.
+6. *Motivo / nota*: obligatoria si rechazas algo. Está detrás de **Más datos**:
+   tócalo antes de elegir el *Dictamen* y la nota sale al final.
 7. **Hecho.** Lo aprobado sale de cuarentena con su tarea de acomodo; lo
    rechazado queda como dañado o listo para devolver.
 
@@ -3093,7 +3094,7 @@ flowchart TD
 | **Lo encontraste en otro hueco** | Tarjeta **Surtir de otra ubicación** → misma tarea → ubicación donde tomas, artículo, cantidad, motivo. | Pasa la reserva a esa ubicación y confirma. |
 | **Falta el artículo y hay sustituto** | Tarjeta **Sustituir artículo** → ubicación del sustituto, sustituto, lote, cantidad, motivo. | Solo si el sustituto está registrado y el cliente lo acepta (*El cliente de este pedido no acepta sustitutos.*). |
 | **Artículo desconocido** al recibir | Tarjeta **Artículo desconocido**. | Lo retiene y abre investigación. |
-| **Llegó dañado** | En **Recibir**: *Cuántas vienen dañadas* y motivo; si no lo aceptas, **Rechazar en andén** con `damaged`. | Lo dañado entra como dañado, o no entra y queda como reclamo. |
+| **Llegó dañado** | En **Recibir**: *Cuántas vienen dañadas* y motivo; si no lo aceptas, **Rechazar en andén** con motivo **Dañado**. | Lo dañado entra como dañado, o no entra y queda como reclamo. |
 | **Ubicación llena** al acomodar | En la tarea, **Ubicación llena**. | Sugiere otra y lo anota. |
 | **La ubicación no sirve** (temperatura, peligroso, mezcla, peso) | Lee el mensaje y busca otra ubicación. | No mueve nada. |
 | **Origen sin saldo** en reabasto | En la tarea, **Origen sin saldo**. | Mueve lo que hay, pide conteo, busca otro origen. |

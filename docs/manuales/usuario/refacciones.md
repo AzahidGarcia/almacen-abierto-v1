@@ -121,7 +121,7 @@ flowchart LR
   A(["Línea en Recibir"]) --> B{"¿Qué artículo?"}
   B -->|llanta| C["Lote: semana y año del DOT"]
   B -->|otro| D["Lote: fecha de fabricación"]
-  C --> E["Caducidad: Saltar"]
+  C --> E["Caducidad: no se pregunta"]
   D --> E
   E --> F(["Recibido"])
   A -.->|sin lote| X["Se controla por lote:<br/>captura el lote"]
@@ -132,8 +132,10 @@ Con **Recibir** del [estándar](estandar.md#71-recibir-mercancía):
 - *Lote*: obligatorio. Escribe la fecha de fabricación que trae la etiqueta
   (en el ejemplo, `F20261119` para el 19 de noviembre de 2026). En llantas,
   los cuatro dígitos del final del código DOT en el costado (semana y año:
-  `4726` es la semana 47 de 2026; en la demo el lote de la llanta es `DOT126`).
-- *Caducidad*: **Saltar** (no aplica).
+  `4726` es la semana 47 de 2026). El aviso de la demo trae `DOT126`, un lote
+  de ejemplo que no sigue ese formato.
+- *Caducidad*: no aplica y el paso no aparece (solo sale sin red; ahí toca
+  **Saltar**).
 
 | Computadora | Celular |
 |---|---|

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/refacciones.md 6bf7d1d431bb -->
+<!-- fuente: docs/manuales/usuario/refacciones.md 6bef6700d530 -->
 # 用户手册 · 汽配（El Pistón）
 
 [Español](../../../manuales/usuario/refacciones.md) · [English](../../../en/manuales/usuario/refacciones.md) · **简体中文** · [日本語](../../../ja/manuales/usuario/refacciones.md) · [Português](../../../pt-BR/manuales/usuario/refacciones.md) · [Deutsch](../../../de/manuales/usuario/refacciones.md)
@@ -111,7 +111,7 @@ flowchart LR
   A(["收货中的一行"]) --> B{"是什么商品？"}
   B -->|轮胎| C["批次：DOT 码的周和年"]
   B -->|其他| D["批次：生产日期"]
-  C --> E["效期：跳过"]
+  C --> E["效期：不询问"]
   D --> E
   E --> F(["已收货"])
   A -.->|没有批次| X["按批次管理：<br/>请录入批次"]
@@ -119,8 +119,8 @@ flowchart LR
 
 用[标准版](estandar.md#71-收货)的**收货**：
 
-- *批次*：必填。填标签上的生产日期（示例中 2026 年 11 月 19 日写作 `F20261119`）。轮胎填胎侧 DOT 码末尾的四位数字（周和年：`4726` 就是 2026 年第 47 周；演示里轮胎的批次是 `DOT126`）。
-- *效期*：点**跳过**（不适用）。
+- *批次*：必填。填标签上的生产日期（示例中 2026 年 11 月 19 日写作 `F20261119`）。轮胎填胎侧 DOT 码末尾的四位数字（周和年：`4726` 就是 2026 年第 47 周）。演示的到货通知里用的是 `DOT126`，这只是示例批次，不按这个格式。
+- *效期*：不适用，这一步不会出现（只有断网时才会显示，这时点**跳过**）。
 
 | 电脑 | 手机 |
 |---|---|

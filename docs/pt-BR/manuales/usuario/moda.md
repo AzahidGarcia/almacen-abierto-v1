@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/moda.md b4afbc61d123 -->
+<!-- fuente: docs/manuales/usuario/moda.md 0742ffb8fb04 -->
 # Manual do usuário · Moda e e-commerce (Paso Firme)
 
 [Español](../../../manuales/usuario/moda.md) · [English](../../../en/manuales/usuario/moda.md) · [简体中文](../../../zh-CN/manuales/usuario/moda.md) · [日本語](../../../ja/manuales/usuario/moda.md) · **Português** · [Deutsch](../../../de/manuales/usuario/moda.md)
@@ -164,7 +164,8 @@ flowchart LR
 ```
 
 Recebe-se com **Receber** do [padrão](estandar.md#71-receber-mercadoria). Em
-moda não há lote nem validade: use **Pular** nesses passos.
+moda não há lote nem validade: esses passos não aparecem (só surgem sem rede; aí
+toque em **Pular**).
 
 1. Doca `REC-01`, aviso `ASN-MOD-1`.
 2. Escaneie a caixa individual de cada par (ou a caixa máster, se estiver

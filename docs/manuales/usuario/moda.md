@@ -161,7 +161,8 @@ flowchart LR
 ```
 
 Se recibe con **Recibir** del [estándar](estandar.md#71-recibir-mercancía). En
-moda no hay lote ni caducidad: **Saltar** esos pasos.
+moda no hay lote ni caducidad: esos pasos no aparecen (solo salen sin red; ahí
+toca **Saltar**).
 
 1. Andén `REC-01`, aviso `ASN-MOD-1`.
 2. Escanea la caja individual de cada par (o la caja master si está dada de
