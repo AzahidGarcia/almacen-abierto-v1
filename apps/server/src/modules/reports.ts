@@ -228,7 +228,7 @@ export const REPORT_SOURCES: Record<string, Source> = {
       ...whCols,
       receipt_number: { label: m('Recibo'), expr: 'r.receipt_number', type: 'text' },
       receipt_status: { label: m('Estado del recibo'), expr: 'r.status', type: 'text' },
-      document: { label: 'ASN / OC', expr: 'a.asn_number', type: 'text' },
+      document: { label: m('ASN / OC'), expr: 'a.asn_number', type: 'text' },
       supplier: { label: m('Proveedor'), expr: 'sp.code', type: 'text' },
       owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
       ...itemCols,
@@ -394,9 +394,9 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
   const grouped = def.groupBy.length > 0 || def.aggregates.length > 0;
   const outCols: { key: string; label: string; type: ColType; sql: string }[] = [];
   if (grouped) {
-    for (const k of def.groupBy) { const c = get(k, 'agrupar'); outCols.push({ key: k, label: c.label, type: c.type, sql: c.expr }); }
+    for (const k of def.groupBy) { const c = get(k, t('agrupar')); outCols.push({ key: k, label: c.label, type: c.type, sql: c.expr }); }
     for (const a of def.aggregates) {
-      const c = get(a.column, 'totales');
+      const c = get(a.column, t('totales'));
       if (a.fn !== 'count' && a.fn !== 'min' && a.fn !== 'max' && c.type !== 'number') throw invalid(a.fn === 'sum' ? t('Solo se puede sumar una columna numérica; "{label}" no lo es.', { label: t(c.label) }) : t('Solo se puede promediar una columna numérica; "{label}" no lo es.', { label: t(c.label) }));
       const column = minuscula(c.label);
       const label = {
@@ -409,7 +409,7 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
     if (!outCols.length) throw invalid(t('Elige al menos una columna para agrupar o un total.'));
   } else {
     if (!def.columns.length) throw invalid(t('Elige al menos una columna.'));
-    for (const k of def.columns) { const c = get(k, 'columnas'); outCols.push({ key: k, label: c.label, type: c.type, sql: c.expr }); }
+    for (const k of def.columns) { const c = get(k, t('columnas')); outCols.push({ key: k, label: c.label, type: c.type, sql: c.expr }); }
   }
 
   // 2) WHERE: organización + alcance del usuario + filtros del reporte.
@@ -424,7 +424,7 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
     where.push(source.ownerNullable ? `(${source.ownerCol} IS NULL OR ${inList})` : inList);
   }
   for (const f of def.filters) {
-    const c = get(f.column, 'filtros');
+    const c = get(f.column, t('filtros'));
     const e = c.type === 'text' ? `${c.expr}::text` : c.expr;
     switch (f.op) {
       case 'empty': where.push(`(${c.expr}) IS NULL`); break;

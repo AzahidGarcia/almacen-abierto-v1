@@ -2,6 +2,7 @@
 // Devuelve el patrón como anchos de módulo (barra, espacio, barra, ...), listo
 // para dibujarse en SVG o en una imagen. Es lo mismo que hace una impresora
 // Zebra con ^BC; aquí sirve para la vista previa y las pruebas.
+import { t } from '../idiomas/index.js';
 
 // Anchos de barras y espacios de cada valor 0-106 (106 = parada).
 const PATTERNS = [
@@ -27,7 +28,7 @@ export function isCode128B(text: string): boolean {
 
 /** Valores Code 128 (inicio, datos, dígito verificador, parada). */
 export function code128Values(text: string): number[] {
-  if (!isCode128B(text)) throw new Error('Code 128 solo admite letras, números y signos ASCII.');
+  if (!isCode128B(text)) throw new Error(t('Code 128 solo admite letras, números y signos ASCII.'));
   const data = [...text].map((c) => c.charCodeAt(0) - 32);
   const checksum = (START_B + data.reduce((sum, v, i) => sum + v * (i + 1), 0)) % 103;
   return [START_B, ...data, checksum, STOP];
@@ -54,7 +55,7 @@ export function isGs1Numeric(digits: string): boolean {
 }
 
 export function gs1128Values(digits: string): number[] {
-  if (!isGs1Numeric(digits)) throw new Error('GS1-128 aquí solo admite un número par de dígitos.');
+  if (!isGs1Numeric(digits)) throw new Error(t('GS1-128 aquí solo admite un número par de dígitos.'));
   const data = [FNC1];
   for (let k = 0; k < digits.length; k += 2) data.push(Number(digits.slice(k, k + 2)));
   const checksum = (START_C + data.reduce((sum, v, i) => sum + v * (i + 1), 0)) % 103;

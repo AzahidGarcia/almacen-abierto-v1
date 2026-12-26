@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { resolveSetting } from '../core/config.js';
-import { conflict, forbidden, invalid, missing, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { applyMovement, reserve } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import { itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';

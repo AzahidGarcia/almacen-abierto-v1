@@ -290,7 +290,7 @@ export class CommandBus {
       // Congelamos en una transacción aparte para que quede aunque esta falle.
       await this.sql.begin(async (t2) => {
         if (actor.kind === 'user') {
-          await t2`UPDATE wms.app_user SET frozen_at = now(), frozen_reason = ${`Ráfaga de acciones destructivas (${name})`}
+          await t2`UPDATE wms.app_user SET frozen_at = now(), frozen_reason = ${t('Ráfaga de acciones destructivas ({name})', { name })}
                    WHERE id = ${actor.id} AND frozen_at IS NULL`;
         } else if (actor.kind === 'api_key') {
           await t2`UPDATE wms.api_key SET revoked_at = now() WHERE id = ${actor.id} AND revoked_at IS NULL`;

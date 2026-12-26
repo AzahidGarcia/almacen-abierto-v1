@@ -388,7 +388,7 @@ export function registerInventoryControl(r: Registry) {
         await assertOwnersCompatible(ctx.tx, ctx.orgId, { lpnId: to.id, ownerIds: (await lpnBalances(ctx.tx, subtree.map((t) => t.id))).map((b) => b.owner_id), warehouseId: w.id, code: to.code });
         await ctx.tx`UPDATE wms.lpn SET parent_lpn_id = ${to.id} WHERE id = ANY(${children.map((c) => c.id)})`;
       }
-      await ctx.tx`UPDATE wms.lpn SET status = 'void', parent_lpn_id = NULL, void_reason = ${`Unido en ${to.code}`} WHERE id = ${from.id}`;
+      await ctx.tx`UPDATE wms.lpn SET status = 'void', parent_lpn_id = NULL, void_reason = ${t('Unido en {code}', { code: to.code })} WHERE id = ${from.id}`;
       for (const [l, other] of [[from, to], [to, from]] as const) {
         await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: l.id, event: 'merge', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, toLocationId: destLoc,
           detail: { from: from.code, into: to.code, other: other.code, movements: ids.length, children: children.map((c) => c.code) } });
@@ -519,7 +519,7 @@ export function registerInventoryControl(r: Registry) {
       const [entry] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.task (org_id, warehouse_id, kind, priority, item_id, owner_id, lot_id, from_location_id, to_location_id, qty, payload, created_by)
         VALUES (${ctx.orgId}, ${w.id}, 'move', 60, ${item.id}, ${b.owner_id}, ${b.lot_id}, ${from.id}, ${to.id}, ${qty},
-                ${ctx.tx.json({ reason: 'consolidación' })}, ${ctx.actor.id}) RETURNING id`;
+                ${ctx.tx.json({ reason: t('consolidación') })}, ${ctx.actor.id}) RETURNING id`;
       return { taskId: entry!.id, qty };
     },
   });

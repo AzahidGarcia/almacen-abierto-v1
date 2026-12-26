@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { ADJUST_APPROVAL_UNITS, CORRECTION_WINDOW_HOURS, resolveSetting } from '../core/config.js';
-import { conflict, invalid, missing, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement } from '../core/inventory.js';
 import { assertOwnerInScope } from '../core/owner-scope.js';
 import { suggestPutaway } from '../core/putaway.js';
@@ -495,7 +495,7 @@ export function registerInbound(r: Registry) {
           note: t('Identificado como {sku}: {resolution}', { sku: i.sku, resolution: i.resolution }), reference: { kind: 'receipt', id: rec.id },
         });
         await ctx.tx`UPDATE wms.receipt_line SET voided = true, voided_at = now(), voided_by = ${ctx.actor.id},
-                     void_reason = ${`Identificado como ${i.sku}`} WHERE id = ${d!.receipt_line_id}`;
+                     void_reason = ${t('Identificado como {sku}', { sku: i.sku })} WHERE id = ${d!.receipt_line_id}`;
         result = await receiveCore(ctx, rec, { sku: i.sku, qty: d!.qty, lotCode: i.lotCode, expiryDate: i.expiryDate, serial: i.serial }, {
           locationId: d!.detail.locationId, movementType: 'correct', correctsMovementId: original.id, replacesLineId: d!.receipt_line_id,
           allowClosed: true, approved: true,
@@ -582,14 +582,14 @@ export function registerInbound(r: Registry) {
           throw conflict(t('Esa línea ya se acomodó (todo o en parte). Regresa la mercancía al andén o corrige el acomodo con movement.correct antes de corregir la recepción.'));
         }
         if (row && row.status !== 'cancelled') {
-          await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), payload = payload || ${ctx.tx.json({ cancelReason: 'Línea de recepción corregida' })}
+          await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), payload = payload || ${ctx.tx.json({ cancelReason: t('Línea de recepción corregida') })}
                        WHERE id = ${l!.putaway_task_id}`;
         }
       }
       if (l!.inspection_id) {
         const [insp] = await ctx.tx<{ status: string }[]>`SELECT status FROM wms.inbound_inspection WHERE id = ${l!.inspection_id} FOR UPDATE`;
         if (insp && insp.status !== 'pending') throw conflict(t('Calidad ya dictaminó esa línea; corrige con movement.correct sobre los movimientos de calidad.'));
-        await ctx.tx`UPDATE wms.inbound_inspection SET status = 'cancelled', note = ${`Línea corregida: ${i.reason}`} WHERE id = ${l!.inspection_id}`;
+        await ctx.tx`UPDATE wms.inbound_inspection SET status = 'cancelled', note = ${t('Línea corregida: {reason}', { reason: i.reason })} WHERE id = ${l!.inspection_id}`;
       }
       // 1) Revierte lo recibido (movimiento inverso, categoría error humano).
       const reversalId = await reverseMovement(ctx, await loadMovement(ctx, l!.movement_id), t('Corrección de recepción: {reason}', { reason: i.reason }));
@@ -682,7 +682,7 @@ export function registerInbound(r: Registry) {
           await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now() WHERE id = ${l.putaway_task_id} AND status <> 'cancelled'`;
         }
         if (l.inspection_id) {
-          await ctx.tx`UPDATE wms.inbound_inspection SET status = 'cancelled', note = ${`Recepción anulada: ${i.reason}`} WHERE id = ${l.inspection_id} AND status = 'pending'`;
+          await ctx.tx`UPDATE wms.inbound_inspection SET status = 'cancelled', note = ${t('Recepción anulada: {reason}', { reason: i.reason })} WHERE id = ${l.inspection_id} AND status = 'pending'`;
         }
         const m = await loadMovement(ctx, l.movement_id);
         await reverseMovement(ctx, m, t('Anulación de {receipt_number}: {reason}', { receipt_number: rec.receipt_number, reason: i.reason }), 'void');
@@ -694,7 +694,7 @@ export function registerInbound(r: Registry) {
       }
       // Las investigaciones y discrepancias abiertas de esta recepción se cierran.
       await ctx.tx`UPDATE wms.receipt_discrepancy SET status = 'resolved', resolved_at = now(), resolved_by = ${ctx.actor.id},
-                   resolution = ${`Recepción anulada: ${i.reason}`} WHERE receipt_id = ${rec.id} AND status = 'open'`;
+                   resolution = ${t('Recepción anulada: {reason}', { reason: i.reason })} WHERE receipt_id = ${rec.id} AND status = 'open'`;
       await ctx.tx`UPDATE wms.receipt SET status = 'void', closed_at = coalesce(closed_at, now()) WHERE id = ${rec.id}`;
       if (rec.asn_id) await ctx.tx`UPDATE wms.asn SET status = 'receiving' WHERE id = ${rec.asn_id} AND status = 'closed'`;
       await ctx.audit('receipt.void', 'receipt', rec.id, null, { ...i, lines: lines.length });

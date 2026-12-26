@@ -23,7 +23,7 @@ import { defineSetting, resolveSetting } from './config.js';
 import { loadRules } from './custom-rules.js';
 import { destinationRuleCount } from './location-rules.js';
 import type { CommandContext } from './types.js';
-import { m, t } from '../idiomas/index.js';
+import { m } from '../idiomas/index.js';
 
 export const MOVE_FAST_PATH = defineSetting({
   key: 'inventory.move_fast_path',

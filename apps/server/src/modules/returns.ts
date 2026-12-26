@@ -210,12 +210,12 @@ export async function disposeStock(ctx: CommandContext, p: {
 export async function createReturnPutaway(ctx: CommandContext, p: {
   warehouseId: string; itemId: string; ownerId: string; lotId: string | null; serial: string | null; fromLocationId: string; qty: number; rmaId: string | null;
 }) {
-  const [t] = await ctx.tx<{ id: string }[]>`
+  const [nueva] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.task (org_id, warehouse_id, kind, item_id, owner_id, lot_id, from_location_id, qty, payload, reference_kind, reference_id, created_by)
     VALUES (${ctx.orgId}, ${p.warehouseId}, 'putaway', ${p.itemId}, ${p.ownerId}, ${p.lotId}, ${p.fromLocationId}, ${p.qty},
-            ${ctx.tx.json({ status: 'available', serial: p.serial, reason: 'Devolución para reacomodo' })}, 'rma', ${p.rmaId}, ${ctx.actor.id})
+            ${ctx.tx.json({ status: 'available', serial: p.serial, reason: t('Devolución para reacomodo') })}, 'rma', ${p.rmaId}, ${ctx.actor.id})
     RETURNING id`;
-  return t!.id;
+  return nueva!.id;
 }
 
 /** Resultado por artículo de una RMA: lo que necesita ventas para reembolsar o reponer. */
@@ -446,7 +446,7 @@ export function registerReturns(r: Registry) {
         const number = `RMA-SIN-${String(seq!.n).padStart(6, '0')}`;
         const [created] = await ctx.tx<{ id: string }[]>`
           INSERT INTO wms.rma (org_id, warehouse_id, owner_id, rma_number, order_id, kind, status, reason, created_by, updated_by)
-          VALUES (${ctx.orgId}, ${w.id}, ${owner.id}, ${number}, ${orderId}, 'blind', 'receiving', ${i.reason ?? 'Llegó sin autorización'},
+          VALUES (${ctx.orgId}, ${w.id}, ${owner.id}, ${number}, ${orderId}, 'blind', 'receiving', ${i.reason ?? t('Llegó sin autorización')},
                   ${ctx.actor.id}, ${ctx.actor.id}) RETURNING id`;
         rma = await loadRma(ctx, created!.id);
         await ctx.audit('rma.create_blind', 'rma', rma.id, null, { ...i, rmaNumber: number });

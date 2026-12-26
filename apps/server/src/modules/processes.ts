@@ -228,7 +228,7 @@ export function registerProcesses(r: Registry) {
       if (row.status === 'published') throw conflict(t('La versión {version} ya está publicada.', { version }));
       // Se revisa otra vez contra el sistema de hoy: un ajuste, un rol o una regla pudo cambiar desde el borrador.
       const v = await validation(ctx, i.processId, row.definition, scope.warehouseId);
-      failIfErrors(v, 'publicar');
+      failIfErrors(v, t('publicar'));
       const avisos = v.problemas.filter((p) => p.nivel === 'aviso' && p.codigo !== 'version_nueva');
       if (avisos.length && !i.aceptoAvisos) {
         throw invalid(tn(avisos.length, 'Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', 'Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', { list: avisos.map((a) => a.mensaje).join(' ') }), { problemas: v.problemas });

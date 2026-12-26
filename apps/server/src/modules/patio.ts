@@ -14,7 +14,7 @@
 // salida lo revisa. Así los dos módulos no dependen uno del otro.
 import { z } from 'zod';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, missing, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import type { Registry } from '../core/registry.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
@@ -188,6 +188,8 @@ export async function findEquipment(ctx: CommandContext, warehouseId: string, nu
 }
 
 const placeOf = (e: { slot_code: string | null; door_code: string | null }) => e.door_code ?? e.slot_code ?? 'caseta';
+/** El mismo lugar para mostrarlo: "caseta" se traduce; los códigos no. */
+const lugar = (code: string) => (code === 'caseta' ? t('caseta') : code);
 const label = (e: { number: string; carrier_code: string | null }) => `${e.number}${e.carrier_code ? ` (${e.carrier_code})` : ''}`;
 
 async function logEvent(ctx: CommandContext, e: { id: string; warehouse_id: string }, kind: string, from: string | null, to: string | null, details: Record<string, unknown> = {}) {
@@ -371,7 +373,7 @@ export function registerPatio(r: Registry) {
       if (door.blocked_at) throw conflict(t('La puerta {code} ya está bloqueada: {blocked_reason}.', { code: door.code, blocked_reason: door.blocked_reason }));
       await ctx.tx`UPDATE wms.dock_door SET blocked_at = now(), blocked_reason = ${i.reason}, blocked_by = ${ctx.actor.id} WHERE id = ${door.id}`;
       const cancelled = await ctx.tx<{ id: string }[]>`
-        UPDATE wms.yard_move SET status = 'cancelled', finished_at = now(), exception = ${`Puerta ${door.code} bloqueada: ${i.reason}`}
+        UPDATE wms.yard_move SET status = 'cancelled', finished_at = now(), exception = ${t('Puerta {code} bloqueada: {reason}', { code: door.code, reason: i.reason })}
         WHERE to_door_id = ${door.id} AND status IN ('open','assigned') RETURNING id`;
       const occ = await occupant(ctx.tx, { doorId: door.id });
       await ctx.audit('yard.door_block', 'dock_door', door.id, null, i);
@@ -755,11 +757,11 @@ export function registerPatio(r: Registry) {
       const where = placeOf(e);
       // El equipo debe estar donde el patiero dice que lo recogió.
       if (i.fromCode && i.fromCode !== where && !(where === 'caseta' && i.fromCode.toLowerCase() === 'caseta')) {
-        throw conflict(t('El equipo {e} no está en {fromCode}: el sistema lo tiene en {where}. Si de verdad estaba ahí, corrige su ubicación (yard.correct_location) y vuelve a confirmar.', { e: label(e), fromCode: i.fromCode, where }));
+        throw conflict(t('El equipo {e} no está en {fromCode}: el sistema lo tiene en {where}. Si de verdad estaba ahí, corrige su ubicación (yard.correct_location) y vuelve a confirmar.', { e: label(e), fromCode: i.fromCode, where: lugar(where) }));
       }
-      if (!i.fromCode && where !== 'caseta') throw invalid(t('Escanea dónde recogiste el equipo (el sistema lo tiene en {where}).', { where }));
+      if (!i.fromCode && where !== 'caseta') throw invalid(t('Escanea dónde recogiste el equipo (el sistema lo tiene en {where}).', { where: lugar(where) }));
       const dest = await placeByCode(ctx.tx, w.id, i.toCode);
-      if (dest.code === where) throw conflict(t('El equipo {e} ya está en {where}.', { e: label(e), where }));
+      if (dest.code === where) throw conflict(t('El equipo {e} ya está en {where}.', { e: label(e), where: lugar(where) }));
 
       // Tarea: la indicada o la pendiente del equipo.
       const [m] = await ctx.tx<{ id: string; to_slot_id: string | null; to_door_id: string | null; to_code: string; started_at: Date | null; assigned_to: string | null }[]>`
@@ -838,7 +840,7 @@ export function registerPatio(r: Registry) {
       const e = await findEquipment(ctx, w.id, i.number, i.carrierCode);
       const where = placeOf(e);
       const dest = await placeByCode(ctx.tx, w.id, i.placeCode);
-      if (dest.code === where) throw conflict(t('El sistema ya tiene a {e} en {where}.', { e: label(e), where }));
+      if (dest.code === where) throw conflict(t('El sistema ya tiene a {e} en {where}.', { e: label(e), where: lugar(where) }));
       const occ = await occupant(ctx.tx, dest.kind === 'door' ? { doorId: dest.door.id } : { slotId: dest.slot.id });
       if (occ) throw conflict(t('{code} tiene registrado el equipo {occ}: corrige primero ese.', { code: dest.code, occ: label(occ) }));
       await ctx.tx`UPDATE wms.yard_equipment SET slot_id = ${dest.kind === 'slot' ? dest.slot.id : null}, door_id = ${dest.kind === 'door' ? dest.door.id : null} WHERE id = ${e.id}`;
@@ -890,7 +892,7 @@ export function registerPatio(r: Registry) {
                                      WHERE equipment_id = ${e.id} AND status IN ('open','assigned') RETURNING id`;
       await ctx.tx`UPDATE wms.yard_equipment SET status = 'departed', departed_at = now(), slot_id = NULL, door_id = NULL,
                    seal_departure = ${i.sealNumber ?? null}, driver_name = coalesce(${i.driverName ?? null}, driver_name), plate = coalesce(${i.plate ?? null}, plate),
-                   note = CASE WHEN ${i.leaveLoadedReason ?? null}::text IS NULL THEN note ELSE concat_ws(' · ', note, ${`Sale cargado: ${i.leaveLoadedReason ?? ''}`}::text) END
+                   note = CASE WHEN ${i.leaveLoadedReason ?? null}::text IS NULL THEN note ELSE concat_ws(' · ', note, ${t('Sale cargado: {reason}', { reason: i.leaveLoadedReason })}::text) END
                    WHERE id = ${e.id}`;
       const dwellMin = Math.round((Date.now() - e.arrived_at.getTime()) / 60_000);
       await logEvent(ctx, e, 'check_out', placeOf(e), 'salida', { seal: i.sealNumber ?? null, dwellMin, leaveLoadedReason: i.leaveLoadedReason ?? null, cancelledMoves: cancelled.length });

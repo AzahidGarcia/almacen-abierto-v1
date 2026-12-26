@@ -77,8 +77,8 @@ async function locationCode(db: Db, id: string | null) {
  */
 async function nestInto(ctx: CommandContext, child: LpnRow, parent: LpnRow) {
   if (child.id === parent.id) throw invalid(t('Un LPN no puede ir dentro de sí mismo.'));
-  assertUsable(child, 'anidar');
-  assertUsable(parent, 'meterle otro LPN');
+  assertUsable(child, t('anidar'));
+  assertUsable(parent, t('meterle otro LPN'));
   const childTree = await lpnSubtree(ctx.tx, child.id);
   if (childTree.some((t) => t.id === parent.id)) throw invalid(t('{code} está dentro de {code2}: no se puede meter {code2} en {code} (sería un círculo).', { code: parent.code, code2: child.code }));
   if (child.nest_rank >= parent.nest_rank) {
@@ -280,7 +280,7 @@ export function registerContainers(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const child = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
-      assertUsable(child, 'desanidar');
+      assertUsable(child, t('desanidar'));
       if (!child.parent_lpn_id) throw invalid(t('{code} no está dentro de otro LPN.', { code: child.code }));
       const [parent] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.lpn WHERE id = ${child.parent_lpn_id} FOR UPDATE`;
       if (parent!.status !== 'active') throw conflict(t('{code} va dentro de {code2}, que está cerrada: reábrela para sacarlo.', { code: child.code, code2: parent!.code }));
@@ -305,7 +305,7 @@ export function registerContainers(r: Registry) {
       const [rootR, toR] = await Promise.all([settle(lpnByCode(ctx.tx, w.id, i.lpnCode, true)), settle(locationByCode(ctx.tx, w.id, i.toLocationCode))]);
       if ('error' in rootR) throw rootR.error;
       const root = rootR.value;
-      assertUsable(root, 'mover');
+      assertUsable(root, t('mover'));
       if ('error' in toR) throw toR.error;
       const to = toR.value;
       if (root.parent_lpn_id) {
@@ -424,7 +424,7 @@ export function registerContainers(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
-      assertUsable(lpn, 'cerrar');
+      assertUsable(lpn, t('cerrar'));
       if (lpn.status === 'closed') throw conflict(t('El LPN {code} ya está cerrado.', { code: lpn.code }));
       const check = await closeCheck(ctx, lpn.id, { weightKg: i.weightKg, heightCm: i.heightCm });
       if (!check.measures.units && !check.children) throw invalid(t('El LPN {code} está vacío: no hay nada que cerrar.', { code: lpn.code }));
@@ -446,7 +446,7 @@ export function registerContainers(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
-      assertUsable(lpn, 'reabrir');
+      assertUsable(lpn, t('reabrir'));
       if (lpn.status !== 'closed') throw conflict(t('El LPN {code} no está cerrado.', { code: lpn.code }));
       await ctx.tx`UPDATE wms.lpn SET status = 'active', closed_at = NULL, closed_by = NULL WHERE id = ${lpn.id}`;
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: lpn.id, event: 'reopen', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, detail: { reason: i.reason } });
@@ -464,7 +464,7 @@ export function registerContainers(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
-      assertUsable(lpn, 'desarmar');
+      assertUsable(lpn, t('desarmar'));
       if (lpn.parent_lpn_id) {
         const [p] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.lpn WHERE id = ${lpn.parent_lpn_id}`;
         if (p!.status !== 'active') throw conflict(t('{code} va dentro de {code2}, que está cerrada: reábrela primero.', { code: lpn.code, code2: p!.code }));
@@ -503,7 +503,7 @@ export function registerContainers(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
-      assertUsable(lpn, 'vaciar');
+      assertUsable(lpn, t('vaciar'));
       if (lpn.status === 'closed') throw conflict(t('El LPN {code} está cerrado: reábrelo para vaciarlo.', { code: lpn.code }));
       const kids = (await lpnSubtree(ctx.tx, lpn.id)).filter((t) => t.depth === 1);
       if (kids.length) throw conflict(t('{code} trae {n} LPN adentro ({kids}): desármalo primero.', { code: lpn.code, n: kids.length, kids: kids.map((k) => k.code).join(', ') }));

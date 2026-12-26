@@ -520,7 +520,7 @@ export function registerLoads(r: Registry) {
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'cambiar');
+      assertStatus(load, ['planned', 'loading'], t('cambiar'));
       const [before] = await ctx.tx<{ carrier_id: string | null; driver_name: string | null; departure_from: Date | null; departure_to: Date | null }[]>`
         SELECT carrier_id, driver_name, departure_from, departure_to FROM wms.load WHERE id = ${load.id}`;
       const from = i.departureFrom ? new Date(i.departureFrom) : before!.departure_from;
@@ -657,7 +657,7 @@ export function registerLoads(r: Registry) {
       const [row] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.load WHERE org_id = ${ctx.orgId} AND warehouse_id = ${w.id} AND load_number = ${i.loadNumber}`;
       if (!row) throw missing(t('No encontré la carga "{loadNumber}" en este almacén.', { loadNumber: i.loadNumber }));
       const load = await loadById(ctx, row.id);
-      assertStatus(load, ['planned', 'loading'], 'cargar');
+      assertStatus(load, ['planned', 'loading'], t('cargar'));
       const dock = await dockByCode(ctx, w.id, i.dockLocationCode);
       if (load.dock_location_id && load.dock_location_id !== dock.id) {
         const [planned] = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.location WHERE id = ${load.dock_location_id}`;
@@ -818,7 +818,7 @@ export function registerLoads(r: Registry) {
       // Lo que estaba arriba de la unidad anterior se vuelve a verificar al pasarlo a la nueva.
       const reset = await ctx.tx<{ id: string }[]>`
         UPDATE wms.load_container SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id},
-               remove_reason = ${`Cambio de unidad: ${i.reason}`}
+               remove_reason = ${t('Cambio de unidad: {reason}', { reason: i.reason })}
         WHERE load_id = ${load.id} AND status = 'loaded' RETURNING id`;
       const cap = await checkCapacity(ctx, await loadById(ctx, load.id));
       await ctx.audit('load.change_vehicle', 'load', load.id, before, { ...i, containersToRescan: reset.length });
@@ -845,7 +845,7 @@ export function registerLoads(r: Registry) {
     },
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'cerrar');
+      assertStatus(load, ['planned', 'loading'], t('cerrar'));
 
       // Sello: obligatorio según ajuste (salvo que la etapa "Sello al cerrar la carga"
       // esté apagada en el proceso Surtido y embarque publicado), con formato válido y sin repetirse.
@@ -885,7 +885,7 @@ export function registerLoads(r: Registry) {
         const toRemove = new Set([...check.missing.map((m) => m.order_number), ...check.notReady.map((n) => n.order_number)]);
         for (const orderNumber of toRemove) {
           await ctx.tx`UPDATE wms.load_order lo SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id},
-                       remove_reason = ${`Cierre parcial: ${i.partialReason}`}
+                       remove_reason = ${t('Cierre parcial: {reason}', { reason: i.partialReason })}
                        FROM wms.outbound_order o WHERE o.id = lo.order_id AND lo.load_id = ${load.id} AND lo.status = 'assigned' AND o.order_number = ${orderNumber}`;
           removedOrders.push(orderNumber);
         }
@@ -922,7 +922,7 @@ export function registerLoads(r: Registry) {
     },
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['closed'], 'reabrir');
+      assertStatus(load, ['closed'], t('reabrir'));
       await ctx.tx`UPDATE wms.load SET status = 'loading',
                    voided_seals = CASE WHEN seal_number IS NULL THEN voided_seals ELSE voided_seals || seal_number END,
                    seal_number = NULL, sealed_at = NULL, sealed_by = NULL, closed_at = NULL, closed_by = NULL, partial_close_reason = NULL
@@ -941,7 +941,7 @@ export function registerLoads(r: Registry) {
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['closed'], 'embarcar');
+      assertStatus(load, ['closed'], t('embarcar'));
       // Algo pudo cambiar después del cierre (por ejemplo, otra caja empacada para un pedido de la carga).
       const check = await closeCheck(ctx, load);
       if (check.missing.length || check.notReady.length) {
@@ -988,13 +988,13 @@ export function registerLoads(r: Registry) {
     },
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading', 'closed'], 'cancelar');
+      assertStatus(load, ['planned', 'loading', 'closed'], t('cancelar'));
       // Lista para el montacarguista: lo que hay que bajar y regresar a preparación.
       const toUnload = await ctx.tx<{ code: string }[]>`
-        UPDATE wms.load_container lc SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${`Carga cancelada: ${i.reason}`}
+        UPDATE wms.load_container lc SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${t('Carga cancelada: {reason}', { reason: i.reason })}
         FROM wms.container c WHERE c.id = lc.container_id AND lc.load_id = ${load.id} AND lc.status = 'loaded' RETURNING c.code`;
       const orders = await ctx.tx<{ id: string }[]>`
-        UPDATE wms.load_order SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${`Carga cancelada: ${i.reason}`}
+        UPDATE wms.load_order SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${t('Carga cancelada: {reason}', { reason: i.reason })}
         WHERE load_id = ${load.id} AND status = 'assigned' RETURNING id`;
       await ctx.tx`UPDATE wms.load SET status = 'cancelled', cancel_reason = ${i.reason},
                    voided_seals = CASE WHEN seal_number IS NULL THEN voided_seals ELSE voided_seals || seal_number END, seal_number = NULL

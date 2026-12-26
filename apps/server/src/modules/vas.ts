@@ -650,7 +650,7 @@ export function registerVas(r: Registry) {
           const [tk] = await ctx.tx<{ id: string }[]>`
             INSERT INTO wms.task (org_id, warehouse_id, kind, item_id, owner_id, lot_id, from_location_id, qty, payload, reference_kind, reference_id, created_by)
             VALUES (${ctx.orgId}, ${taskRow.warehouse_id}, 'putaway', ${taskRow.item_id}, ${taskRow.owner_id}, ${taskRow.lot_id}, ${taskRow.location_id}, ${qty},
-                    ${ctx.tx.json({ status: 'available', serial: taskRow.serial, reason: 'Reacondicionado apto' })}, 'vas_task', ${taskRow.id}, ${ctx.actor.id})
+                    ${ctx.tx.json({ status: 'available', serial: taskRow.serial, reason: t('Reacondicionado apto') })}, 'vas_task', ${taskRow.id}, ${ctx.actor.id})
             RETURNING id`;
           putawayTaskId = tk!.id;
         }

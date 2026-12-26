@@ -663,13 +663,13 @@ export async function returnPickedToStock(ctx: CommandContext, allocationId: str
   const qty = a!.picked_qty - a!.shipped_qty;
   await ctx.tx`UPDATE wms.allocation SET status = 'cancelled' WHERE id = ${a!.id}`;
   if (qty <= 0 || !a!.staged_location_id) return null;
-  const [t] = await ctx.tx<{ id: string }[]>`
+  const [nueva] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.task (org_id, warehouse_id, kind, priority, item_id, owner_id, lot_id, from_location_id, to_location_id, qty,
                           payload, reference_kind, reference_id, created_by)
     VALUES (${ctx.orgId}, ${a!.warehouse_id}, 'move', 20, ${a!.item_id}, ${a!.owner_id}, ${a!.lot_id}, ${a!.staged_location_id}, ${a!.location_id}, ${qty},
-            ${ctx.tx.json({ reason: `Reacomodo: ${reason}`, returnOfAllocation: a!.id })}, 'order', ${a!.order_id}, ${ctx.actor.id})
+            ${ctx.tx.json({ reason: t('Reacomodo: {reason}', { reason }), returnOfAllocation: a!.id })}, 'order', ${a!.order_id}, ${ctx.actor.id})
     RETURNING id`;
-  return t!.id;
+  return nueva!.id;
 }
 
 /** Anula líneas de caja (desempaque) sin borrarlas. */
@@ -741,6 +741,8 @@ export async function unwindOrder(ctx: CommandContext, orderId: string, reason: 
   return { releasedAllocations: released, returnTasks, cancelledContainers: boxes.length };
 }
 
+const motivoFaltante = (reason: string) => t('Faltante en surtido: {reason}', { reason });
+
 /**
  * Faltante en una tarea: quita lo que falta, opcionalmente pide conteo de la
  * ubicación, intenta asignar desde otras ubicaciones (con el mismo método de
@@ -750,8 +752,9 @@ export async function shortTask(ctx: CommandContext, t: TaskRow, missing: number
   const orderIds = await releaseShort(ctx, t, missing, reason);
   if (opts.count) {
     // Conteo de investigación en la ubicación: mientras esté abierto, no se asigna de ahí.
+    const motivo = motivoFaltante(reason);
     await ctx.tx`INSERT INTO wms.task (org_id, warehouse_id, kind, priority, from_location_id, payload, reference_kind, reference_id, created_by)
-                 VALUES (${ctx.orgId}, ${t.warehouse_id}, 'count', 10, ${t.from_location_id}, ${ctx.tx.json({ attempt: 2, blind: true, reason: `Faltante en surtido: ${reason}` })},
+                 VALUES (${ctx.orgId}, ${t.warehouse_id}, 'count', 10, ${t.from_location_id}, ${ctx.tx.json({ attempt: 2, blind: true, reason: motivo })},
                          'task', ${t.id}, ${ctx.actor.id})`;
   }
   return { missing, ...(await reallocateAfterShort(ctx, t, orderIds, reason)) };
@@ -968,7 +971,7 @@ export async function replenishForWave(ctx: CommandContext, wave: { id: string; 
         await ctx.tx`INSERT INTO wms.task (org_id, warehouse_id, kind, priority, group_id, item_id, owner_id, lot_id, from_location_id, to_location_id, qty,
                                            reference_kind, reference_id, payload, created_by)
                      VALUES (${ctx.orgId}, ${wave.warehouse_id}, 'replenish', 25, ${wave.id}, ${d.item_id}, ${d.owner_id}, ${s.lot_id}, ${s.location_id}, ${rule.location_id}, ${qty},
-                             'wave', ${wave.id}, ${ctx.tx.json({ reason: 'Reabasto previo a la ola' })}, ${ctx.actor.id})`;
+                             'wave', ${wave.id}, ${ctx.tx.json({ reason: t('Reabasto previo a la ola') })}, ${ctx.actor.id})`;
         bring -= qty;
         need -= qty;
         created += 1;

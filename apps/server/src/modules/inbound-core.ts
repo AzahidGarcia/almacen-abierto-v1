@@ -254,7 +254,7 @@ export async function recordDiscrepancy(ctx: CommandContext, d: {
     VALUES (${ctx.orgId}, ${d.warehouseId}, ${d.receiptId ?? null}, ${d.asnId ?? null}, ${d.asnLineId ?? null}, ${d.receiptLineId ?? null},
             ${d.itemId ?? null}, ${d.kind}, ${d.qty ?? null}, ${d.expectedQty ?? null}, ${d.receivedQty ?? null}, ${d.scannedCode ?? null},
             ${d.description ?? null}, ${d.reasonCode ?? null}, ${ctx.tx.json((d.detail ?? {}) as never)}, ${open ? 'open' : 'resolved'},
-            ${open ? null : ctx.tx`now()`}, ${open ? null : 'Informativa'}, ${ctx.actor.id})
+            ${open ? null : ctx.tx`now()`}, ${open ? null : t('Informativa')}, ${ctx.actor.id})
     RETURNING id`;
   await ctx.emit('receipt.discrepancy', {
     discrepancyId: row!.id, kind: d.kind, receiptId: d.receiptId ?? null, asnId: d.asnId ?? null, itemId: d.itemId ?? null, qty: d.qty ?? null,

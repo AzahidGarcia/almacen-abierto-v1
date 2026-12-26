@@ -45,9 +45,10 @@ async function takeHeldStock(ctx: CommandContext, insp: InspectionRow): Promise<
   if (tasks.some((t) => t.done_qty > 0)) {
     throw conflict(t('El acomodo de {inspection_number} va a la mitad: termínalo antes de dictaminar o devolver.', { inspection_number: insp.inspection_number }));
   }
+  const motivo = t('Dictamen de calidad {number}', { number: insp.inspection_number });
   for (const t of tasks) {
     await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(),
-                 payload = payload || ${ctx.tx.json({ cancelReason: `Dictamen de calidad ${insp.inspection_number}` })} WHERE id = ${t.id}`;
+                 payload = payload || ${ctx.tx.json({ cancelReason: motivo })} WHERE id = ${t.id}`;
   }
   return tasks[0]?.from_location_id ?? insp.location_id;
 }

@@ -10,7 +10,7 @@ import { motivoBloqueo, salidaPermitida } from '../core/ambiente.js';
 import { renderZplSvg, validateZpl } from '../labels/zpl.js';
 import type { Registry } from '../core/registry.js';
 import { REQUIRE_PACKING, resolveSetting } from '../core/config.js';
-import { conflict, invalid, missing, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { assertScope } from '../core/authz.js';
 import { applyMovement } from '../core/inventory.js';
 import { settle } from '../core/settle.js';
@@ -626,12 +626,12 @@ export function registerOutbound(r: Registry) {
       });
       let putawayTaskId: string | null = null;
       if (i.disposition === 'restock' && loc.role === 'returns') {
-        const [t] = await ctx.tx<{ id: string }[]>`
+        const [nueva] = await ctx.tx<{ id: string }[]>`
           INSERT INTO wms.task (org_id, warehouse_id, kind, item_id, owner_id, lot_id, from_location_id, qty, payload, reference_kind, reference_id, created_by)
           VALUES (${ctx.orgId}, ${w.id}, 'putaway', ${item.id}, ${item.owner_id}, ${lot?.id ?? null}, ${loc.id}, ${units},
-                  ${ctx.tx.json({ status: 'available', serial: i.serial ?? null, reason: 'Devolución para reacomodo' })}, 'return', ${orderId}, ${ctx.actor.id})
+                  ${ctx.tx.json({ status: 'available', serial: i.serial ?? null, reason: t('Devolución para reacomodo') })}, 'return', ${orderId}, ${ctx.actor.id})
           RETURNING id`;
-        putawayTaskId = t!.id;
+        putawayTaskId = nueva!.id;
       }
       await ctx.emit('return.received', { movementId, sku: item.sku, qty: units, disposition: i.disposition, orderNumber: i.orderNumber ?? null });
       return { movementId, putawayTaskId };

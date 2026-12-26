@@ -164,7 +164,7 @@ export function registerFlows(r: Registry, services: () => Services) {
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       const v = await validation(ctx, i.flowId, i.definicion, scope.warehouseId);
-      if (!v.flujo) failIfErrors(v, 'ensayar');
+      if (!v.flujo) failIfErrors(v, t('ensayar'));
       const flow = v.flujo!;
       let task: Record<string, unknown> | null = null;
       if (i.taskId) {
@@ -250,7 +250,7 @@ export function registerFlows(r: Registry, services: () => Services) {
       if (row.status === 'published') throw conflict(t('La versión {version} ya está publicada.', { version }));
       // Se vuelve a revisar contra el sistema de hoy: un comando o una regla pudo cambiar desde el borrador.
       const v = await validation(ctx, i.flowId, row.definition, scope.warehouseId);
-      failIfErrors(v, 'publicar');
+      failIfErrors(v, t('publicar'));
       const avisos = v.problemas.filter((p) => p.nivel === 'aviso' && p.codigo !== 'version_nueva');
       if (avisos.length && !i.aceptoAvisos) {
         throw invalid(tn(avisos.length, 'Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', 'Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', { list: avisos.map((a) => a.mensaje).join(' ') }), { problemas: v.problemas });

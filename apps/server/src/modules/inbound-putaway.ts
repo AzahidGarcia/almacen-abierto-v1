@@ -150,7 +150,7 @@ export function registerInboundPutaway(r: Registry) {
       // Si la llena era la intermedia del primer paso, se va directo a la final.
       await ctx.tx`UPDATE wms.task SET to_location_id = ${next?.locationId ?? null}, updated_by = ${ctx.actor.id},
                    payload = payload || ${ctx.tx.json({ excluded, step: p.step === 1 ? null : (p.step ?? null), strategy: next?.strategy ?? null,
-                     reason: next?.reason ?? 'Sin ubicación disponible: elige una y avisa al supervisor' })}
+                     reason: next?.reason ?? t('Sin ubicación disponible: elige una y avisa al supervisor') })}
                    WHERE id = ${taskRow.id}`;
       await recordDiscrepancy(ctx, {
         warehouseId: taskRow.warehouse_id, kind: next?.overflow || !next ? 'putaway_overflow' : 'putaway_override', receiptId: taskRow.reference_kind === 'receipt' ? taskRow.reference_id : null,
@@ -207,7 +207,7 @@ export function registerInboundPutaway(r: Registry) {
         const roles = rolesForStatus(taskRow.payload.status ?? 'available');
         if (!roles.includes(to.role)) throw invalid(t('{code} es de tipo {role}; para esta mercancía sirve: {roles}.', { code: to.code, role: to.role, roles: roles.join(', ') }));
         await ctx.tx`UPDATE wms.task SET to_location_id = ${to.id},
-                     payload = payload || ${ctx.tx.json({ strategy: 'supervisor', reason: 'Destino elegido por el supervisor', step: null })} WHERE id = ${taskRow.id}`;
+                     payload = payload || ${ctx.tx.json({ strategy: 'supervisor', reason: t('Destino elegido por el supervisor'), step: null })} WHERE id = ${taskRow.id}`;
       }
       const held = tasks.filter((t) => t.payload.held);
       for (const t of held) await ctx.tx`UPDATE wms.task SET payload = payload || ${ctx.tx.json({ held: false })} WHERE id = ${t.id}`;

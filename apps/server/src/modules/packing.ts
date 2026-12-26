@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, missing, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { checkPallet, combineLimits, planPallets, type CaseSpec, type Limits, type PalletSpec } from '../core/pallet.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db, Tx } from '../db/client.js';

@@ -351,8 +351,9 @@ export function registerCounts(r: Registry) {
       if (open.length && !i.cancelUncounted) {
         throw conflict(t('Faltan {n} ubicaciones por contar (por ejemplo {open}). Cuéntalas o confirma cancelUncounted.', { n: open.length, open: open.slice(0, 5).map((o) => o.code).join(', ') }), { uncounted: open.map((o) => o.code) });
       }
+      const motivoCierre = t('Cierre del plan: {note}', { note: i.note });
       for (const t of open) {
-        await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), payload = payload || ${ctx.tx.json({ cancelReason: `Cierre del plan: ${i.note}` })} WHERE id = ${t.id}`;
+        await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), payload = payload || ${ctx.tx.json({ cancelReason: motivoCierre })} WHERE id = ${t.id}`;
       }
       await ctx.tx`UPDATE wms.count_plan SET status = 'closed', closed_at = now(), closed_by = ${ctx.actor.id}, close_note = ${i.note} WHERE id = ${plan.id}`;
       await ctx.audit('count.plan_close', 'count_plan', plan.id, { status: 'open' }, { status: 'closed', note: i.note, uncounted: open.map((o) => o.code) });

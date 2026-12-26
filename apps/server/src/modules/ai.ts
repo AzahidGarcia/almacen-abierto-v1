@@ -73,7 +73,7 @@ export function readableQueries(services: Services, actor: Actor) {
 }
 
 async function assertEnabled(services: Services, actor: Actor, permission: string) {
-  if (!hasPermission(actor.permissions, permission)) throw forbidden(t('No tienes el permiso \"{permission}\".', { permission: permission }));
+  if (!hasPermission(actor.permissions, permission)) throw forbidden(t('No tienes el permiso "{permission}".', { permission: permission }));
   const enabled = (await resolveSetting<boolean>(services.sql, actor.orgId, AI_ENABLED.key)).value;
   if (!enabled) throw forbidden(t('El asistente de IA está apagado para esta organización.'));
 }

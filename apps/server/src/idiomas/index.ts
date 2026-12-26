@@ -42,18 +42,22 @@ export const conIdioma = <T>(idioma: Idioma, fn: () => T): T => peticion.run({ i
  * es una elección de la persona.
  */
 export function idiomaDePeticion(encabezado: string | undefined, cookie: string | undefined): Idioma {
-  return idiomaValido(encabezado) ?? idiomaValido(cookie) ?? idiomaValido(process.env.IDIOMA_POR_DEFECTO) ?? IDIOMA_BASE;
+  return idiomaValido(encabezado) ?? idiomaValido(cookie) ?? idiomaInstalacion();
 }
 
+/** Idioma de la instalación (IDIOMA_POR_DEFECTO) o español. */
+export const idiomaInstalacion = (): Idioma => idiomaValido(process.env.IDIOMA_POR_DEFECTO) ?? IDIOMA_BASE;
+
 /**
- * Texto fijo de una etiqueta ZPL. La etiqueta es lo que se le entrega a una
- * persona: sale en el idioma de la petición aunque se imprima desde un comando.
- * La letra de fábrica de las impresoras Zebra (^A0) no trae chino ni japonés
- * (saldrían cuadros vacíos), así que en esos idiomas el texto fijo va en
- * inglés, o en español si no hay catálogo en inglés.
+ * Texto fijo de una etiqueta ZPL. La lee quien está en el piso o el
+ * transportista, no solo quien la pidió, y la orden de impresión se guarda en
+ * la base: por eso sale siempre en el idioma de la instalación, no en el de la
+ * petición. La letra de fábrica de las impresoras Zebra (^A0) no trae chino ni
+ * japonés (saldría en blanco o con cuadros), así que en esas instalaciones el
+ * texto fijo va en inglés, o en español si no hay catálogo en inglés.
  */
 export function textoEtiqueta(fn: () => string): string {
-  const idioma = idiomaActual();
+  const idioma = idiomaInstalacion();
   return conIdioma(idioma === 'ja' || idioma === 'zh-CN' ? 'en' : idioma, fn);
 }
 
