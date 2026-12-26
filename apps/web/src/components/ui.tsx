@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { ApiError, shortTrace, type CommandResult } from '../lib/api';
 import { t } from '../lib/i18n';
 import { cell, download, toCsv } from '../lib/csv';
-import { nombreColumna, nombreEstado, nombreTabla } from '../lib/palabras';
+import { nombreColumna, nombreEstado, nombreTabla, textoBuscable, textoCelda } from '../lib/palabras';
 import { Icon } from './Icon';
 import { isViewKey, useTableView } from './ViewBar';
 import { Trans } from './Trans';
@@ -115,10 +115,10 @@ export function DataTable({ rows, columns, actions, name = 'datos', viewKey }: {
   const cols = view.visible;
   const shown = useMemo(() => {
     const f = filter.toLowerCase();
-    let out = f ? rows.filter((r) => cols.some((c) => cell(r[c]).toLowerCase().includes(f))) : rows;
+    let out = f ? rows.filter((r) => cols.some((c) => textoBuscable(c, r[c]).toLowerCase().includes(f))) : rows;
     // Filtros por columna de la vista: la celda debe contener el texto.
     const byCol = Object.entries(colFilters).filter(([, v]) => v);
-    if (byCol.length) out = out.filter((r) => byCol.every(([c, v]) => cell(r[c]).toLowerCase().includes(v.toLowerCase())));
+    if (byCol.length) out = out.filter((r) => byCol.every(([c, v]) => textoBuscable(c, r[c]).toLowerCase().includes(v.toLowerCase())));
     if (sort) out = [...out].sort((a, b) => (cell(a[sort.col]) > cell(b[sort.col]) ? sort.dir : -sort.dir));
     return out;
   }, [rows, filter, sort, cols, colFilters]);
@@ -163,7 +163,7 @@ export function DataTable({ rows, columns, actions, name = 'datos', viewKey }: {
               <tr key={(r.id as string) ?? i}>
                 {cols.map((c) => (
                   <td key={c} className={typeof r[c] === 'number' ? 'num' : undefined}>
-                    {c === 'status' || c === 'estado' || c.endsWith('_status') ? <StatusBadge value={r[c]} /> : cell(r[c])}
+                    {c === 'status' || c === 'estado' || c.endsWith('_status') ? <StatusBadge value={r[c]} /> : textoCelda(c, r[c])}
                   </td>
                 ))}
                 {actions && <td>{actions(r)}</td>}

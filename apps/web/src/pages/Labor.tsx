@@ -7,6 +7,7 @@ import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice } from '../components/ui';
 import { t } from '../lib/i18n';
+import { nombreValor } from '../lib/palabras';
 
 type Perf = {
   username: string; person: string; shiftDate: string; shift: string; tasks: number; units: number;
@@ -60,7 +61,7 @@ export function Labor() {
       {can('labor.indirect_start') && (
         <div className="card row">
           <div><label htmlFor="ir">{t('Mi tiempo indirecto')}</label>
-            <select id="ir" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select></div>
+            <select id="ir" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r} value={r}>{nombreValor(r)}</option>)}</select></div>
           <button onClick={() => run('labor.indirect_start', { warehouseCode: warehouse, reason })}>{t('Empezar')}</button>
           <button className="secondary" onClick={() => run('labor.indirect_stop', {})}>{t('Terminar')}</button>
         </div>

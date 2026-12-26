@@ -1,13 +1,4 @@
 {
- "": [
-  "apps/web/src/pages/Campos.tsx",
-  "apps/web/src/pages/Cargas.tsx",
-  "apps/web/src/pages/ConectarEquipo.tsx",
-  "apps/web/src/pages/Disenador.tsx",
-  "apps/web/src/pages/DisenadorProcesos.tsx",
-  "apps/web/src/pages/Patio.tsx",
-  "apps/web/src/pages/Reportes.tsx"
- ],
  "\"Saltar al contenido\", para no recorrer el menú.": [
   "apps/web/src/components/AccessibilityPrefs.tsx"
  ],
@@ -6090,6 +6081,9 @@
  "abc||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "abc||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "abs value||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6114,10 +6108,19 @@
  "actor name||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "adjacent||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "adjust||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "after||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "aisle||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "aisle||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "ajustes||nombre de tabla": [
@@ -6127,6 +6130,9 @@
   "apps/web/src/pages/Disenador.tsx"
  ],
  "alertas||nombre de tabla": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "allergen||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "allocated||estado": [
@@ -6140,6 +6146,9 @@
  ],
  "ambiente sin marca": [
   "apps/web/src/pages/Ambientes.tsx"
+ ],
+ "ambient||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
  ],
  "apagada": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
@@ -6171,6 +6180,9 @@
  "arrived||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "asn||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "assigned name||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6192,19 +6204,31 @@
  "authorized||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "authorized||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "author||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "available||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "aviso||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "bandeja||nombre de tabla": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "batch||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "bay||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "before||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "below||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "bien": [
@@ -6214,6 +6238,9 @@
   "apps/web/src/pages/Chatbot.tsx"
  ],
  "blind||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "blind||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "bloqueada": [
@@ -6234,7 +6261,22 @@
  "borrador v{lastDraft}": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
+ "both||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "box||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "build||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "bulk||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "by||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "cage||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "cajas||nombre de columna": [
@@ -6247,6 +6289,12 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "cancelled||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "cantilever||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "capacitacion||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "capacity m3||nombre de columna": [
@@ -6267,10 +6315,22 @@
  "carrier||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "carrier||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "carton_flow||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "caseta||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "case||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "category||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "chemical||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "children||nombre de columna": [
@@ -6291,6 +6351,12 @@
  "closed||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "close||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "cluster||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "cobro||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6300,7 +6366,19 @@
  "codigo": [
   "apps/web/src/pages/Campos.tsx"
  ],
+ "cold||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "command name||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "command_expired||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "command_failed||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "command_text||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "command||nombre de columna": [
@@ -6360,10 +6438,28 @@
  "containers loaded||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "container||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "contiene…": [
   "apps/web/src/components/ui.tsx"
  ],
  "control voz||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "controlled||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "conveyor||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "correction||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "correct||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "count_variance||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "counted by name||nombre de columna": [
@@ -6372,7 +6468,13 @@
  "counted qty||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "counterbalance||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "count||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "count||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "created at||nombre de columna": [
@@ -6381,10 +6483,16 @@
  "created by name||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "create||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "cuarentena": [
   "apps/web/src/pages/Appearance.tsx"
  ],
  "customer name||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "customer||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "código||nombre de columna": [
@@ -6397,6 +6505,12 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "damaged||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "damaged||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "damage||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "datos||nombre de tabla": [
@@ -6425,6 +6539,9 @@
  "dead||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "dekit||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "del almacén": [
   "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx"
@@ -6432,10 +6549,19 @@
  "delivered||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "deny||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "departed||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "department||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "departure from||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "descanso||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "description||nombre de columna": [
@@ -6443,6 +6569,9 @@
  ],
  "después del paso {i}": [
   "apps/web/src/pages/Disenador.tsx"
+ ],
+ "destroy||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
  ],
  "destrucciones||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
@@ -6468,10 +6597,22 @@
  "disabled||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "discrete||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "dismantle||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "dismissed||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "divert_failed||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "dock||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "dock||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "documentos||nombre de tabla": [
@@ -6483,7 +6624,13 @@
  "done||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "double_deep||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "draft||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "drive_in||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "due||nombre de columna": [
@@ -6493,6 +6640,12 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "dwellMinutes||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "early_arrival||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "early||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "earnedMinutes||nombre de columna": [
@@ -6525,6 +6678,9 @@
  "empty||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "empty||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "en navegador||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6549,6 +6705,9 @@
  "entity||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "entry||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "equipo-patio||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6562,6 +6721,9 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "error||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "error||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "es el alto del campo de captura de la pistola": [
@@ -6597,6 +6759,9 @@
  "esperan llegar, otra entrega o cerrarse": [
   "apps/web/src/pages/Recepcion.tsx"
  ],
+ "espera||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "estado||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6607,6 +6772,9 @@
   "apps/web/src/pages/Ambientes.tsx"
  ],
  "event type||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "event_failed||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "eventos||nombre de tabla": [
@@ -6630,10 +6798,16 @@
  "excepciones-seguridad||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "exclude||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "exclusions||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "executed||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "exit||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "expired||estado": [
@@ -6652,10 +6826,16 @@
   "apps/web/src/pages/Chatbot.tsx",
   "apps/web/src/pages/Errores.tsx"
  ],
+ "false||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "familias||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
  "families||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "family||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "filas||nombre de tabla": [
@@ -6670,6 +6850,27 @@
  "flags||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "floor_block||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "floor||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "flow_rack||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "flow||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "food_safety||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "found||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "fragile||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "from location||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6682,7 +6883,19 @@
  "frozen||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "frozen||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "fuente||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "gateway||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "gift_wrap||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "good||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "granted by||nombre de columna": [
@@ -6715,6 +6928,9 @@
  "hace {s} s": [
   "apps/web/src/lib/deviceApi.ts"
  ],
+ "hazard||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "held qty||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6739,10 +6955,16 @@
  "http://ollama.interno:11434/v1": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
+ "human_error||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "id||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "impact||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "import||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "in progress||estado": [
@@ -6757,10 +6979,19 @@
  "in yard||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "inbound||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "include||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "indirectMinutes||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "indirecto||nombre de tabla": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "inner||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "input||nombre de columna": [
@@ -6781,6 +7012,9 @@
  "inventario||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "in||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "is sscc||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6790,13 +7024,28 @@
  "item.codes": [
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
+ "item_class||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "item_warehouse (artículo en {warehouse})": [
   "apps/web/src/pages/Admin.tsx"
  ],
  "items||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "items||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "item||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "item||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "junta||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "keyed_entry||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "key||nombre de columna": [
@@ -6808,10 +7057,16 @@
  "kit sku||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "kit||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "la regla del editor": [
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
  "label||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "label||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "last counted||nombre de columna": [
@@ -6823,10 +7078,25 @@
  "last seen at||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "late_arrival||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "late||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "layer||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "level||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "light_assembly||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "light_module||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "limpieza||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "line no||nombre de columna": [
@@ -6856,22 +7126,37 @@
  "loaded||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "loaded||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "loading||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
  "location code||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "location_type||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "locations||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "locations||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "location||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "location||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "locked||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "locks||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "login_failed||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "los avisos \"{estado}\"": [
@@ -6889,10 +7174,16 @@
  "lot code||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "lot_mismatch||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "lote {lot_code}": [
   "apps/web/src/rf/RfRunner.tsx"
  ],
  "lotes||nombre de tabla": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "lot||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "lpnCode": [
@@ -6902,6 +7193,18 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "lpn||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "lpn||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "macro||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "mantenimiento||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "manual||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "mapeos||nombre de tabla": [
@@ -6922,6 +7225,9 @@
  "mensaje, comando o pantalla": [
   "apps/web/src/pages/Errores.tsx"
  ],
+ "merge||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "message type||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -6931,13 +7237,25 @@
  "method||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "mezzanine||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "mi-rendimiento||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
  "minutes||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "mobile||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "moisture||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "movement type||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "move||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "movimientos-patio||nombre de tabla": [
@@ -6953,6 +7271,9 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "needs review||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "nest||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "next due||nombre de columna": [
@@ -7004,10 +7325,19 @@
  "no show||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "no_appointment||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "nombre||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "none||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "none||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "not_on_asn||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "note||nombre de columna": [
@@ -7034,6 +7364,9 @@
  "oculto": [
   "apps/web/src/pages/Disenador.tsx"
  ],
+ "odor||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "ok||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7043,13 +7376,25 @@
  "on hold||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "on_time||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "only||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "opc.tcp://192.168.1.20:4840": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
  "opcional": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
+ "opened||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "open||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "operational||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "ordenes-armado||nombre de tabla": [
@@ -7058,7 +7403,19 @@
  "order number||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "order_line||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "order_picker||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "orders||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "order||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "org||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "origen-grupos||nombre de tabla": [
@@ -7067,7 +7424,19 @@
  "origen||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "other||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "otro||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "outbound||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "outcome||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "out||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "overdue days||nombre de columna": [
@@ -7076,19 +7445,46 @@
  "over||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "over||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "owner code||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "owner||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "owner||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pack_container||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "packed||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pallet_double||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pallet_flow||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pallet_jack||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pallet_single||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pallet||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "parent code||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "parent||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "parking||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "partially allocated||estado": [
@@ -7098,6 +7494,9 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "partial||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "partner||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "pasillo {aisle}": [
@@ -7148,7 +7547,13 @@
  "person||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "pharma||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "pick sequence||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pick_unit||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "picked||estado": [
@@ -7158,6 +7563,15 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "picking||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pick||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "piece||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "pistola||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "placed at||nombre de columna": [
@@ -7196,6 +7610,12 @@
  "preferred zone codes||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "printer||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "print||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "priority||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7217,6 +7637,24 @@
  "published||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "purchase_order||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "push_back||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "putaway_overflow||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "putaway_override||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "putaway_unit||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "putaway||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "qty done||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7227,6 +7665,9 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "quarantine||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "quarantine||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "queued||estado": [
@@ -7256,6 +7697,9 @@
  "reabasto||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "reach_truck||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "reason code||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7265,13 +7709,25 @@
  "receipt number||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "receipt||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "receive_unit||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "received||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
  "received||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "receive||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "receiving||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "receiving||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "recepciones||nombre de tabla": [
@@ -7280,11 +7736,20 @@
  "recibir_y_acomodar": [
   "apps/web/src/pages/DisenadorComandos.tsx"
  ],
+ "recondition||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "recount||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
  "refrigerada": [
   "apps/web/src/pages/Patio.tsx"
+ ],
+ "refrigerated||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "refused||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
  ],
  "ref||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
@@ -7301,6 +7766,9 @@
  "rejected||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "relabel||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "released||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7310,10 +7778,19 @@
  "rendimiento||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "reopen||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "reorderPoint||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "replenishing||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "replenish||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "report_export||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "reporte||nombre de tabla": [
@@ -7331,6 +7808,9 @@
  "respuesta||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "restock||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "restricciones||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7340,10 +7820,19 @@
  "retired||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "return_unit||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "returned||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
  "returned||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "returns||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "return||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "reverted from||nombre de columna": [
@@ -7355,10 +7844,22 @@
  "revoked at||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "rfid_reader||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "rfid||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "rma number||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "rma||nombre de tabla": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "robot_error||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "robot_fleet||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "rol {rol}": [
@@ -7376,6 +7877,9 @@
  "rtv||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "rtv||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "rule version||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7388,7 +7892,16 @@
  "safetyStock||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "scale||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "scanned code||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "scanner||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "scan||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "scheduled||estado": [
@@ -7445,6 +7958,9 @@
  "según el programa ABC": [
   "apps/web/src/pages/Control.tsx"
  ],
+ "selective||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "sensible": [
   "apps/web/src/pages/Roles.tsx"
  ],
@@ -7460,10 +7976,22 @@
  "serial||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "servidor||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "shelf||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "shelving||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "shiftDate||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "shift||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "ship_order||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "shipped||estado": [
@@ -7472,7 +8000,22 @@
  "shipped||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "shipping||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "ship||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "short_shelf_life||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "short||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "short||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "shrinkage||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "si no coincide con {expect}: aviso y vuelve a escanear": [
@@ -7502,6 +8045,9 @@
  "sin tipo": [
   "apps/web/src/pages/Contenedores.tsx"
  ],
+ "size||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "sku||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7511,10 +8057,19 @@
  "solo si {showIf}": [
   "apps/web/src/pages/Disenador.tsx"
  ],
+ "sorter||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "source||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "split||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "staged||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "staging||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "started at||nombre de columna": [
@@ -7526,19 +8081,34 @@
  "status||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "status||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "stock status||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
  "stops||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "storage_unit_day||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "storage||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "strategy||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "subfamily||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "sugerido: {default}": [
   "apps/web/src/pages/Disenador.tsx"
  ],
  "supplier name||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "supplier||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "system qty||nombre de columna": [
@@ -7587,6 +8157,9 @@
  "temperature class||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "temperature||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "testing||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7605,10 +8178,22 @@
  "todo alcanza": [
   "apps/web/src/pages/Olas.tsx"
  ],
+ "tote||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "tracking number||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "tractor||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "trailer number||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "trailer||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "transfer||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "traspasos||nombre de tabla": [
@@ -7616,6 +8201,12 @@
  ],
  "traza <1/>": [
   "apps/web/src/pages/Chatbot.tsx"
+ ],
+ "truck||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "true||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
  ],
  "type code||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
@@ -7627,6 +8218,15 @@
   "apps/web/src/pages/Olas.tsx"
  ],
  "units||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "unknown_item||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "unnest||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "unscheduled||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "usa \"tema.accent\" para que se mida el contraste": [
@@ -7698,6 +8298,9 @@
  "value||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "value||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "variance value||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7720,6 +8323,9 @@
   "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
+ "virtual||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "vista-previa-faltantes||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7729,10 +8335,19 @@
  "vista-previa||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "vna_turret||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "voice||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "voided||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
  "void||estado": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "void||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "volume pct||nombre de columna": [
@@ -7741,10 +8356,25 @@
  "waiting||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "walkie_stacker||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "warehouse||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "wash||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "webhooks||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "web||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
  "weight pct||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "weight||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "where||nombre de columna": [
@@ -7754,6 +8384,9 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "wo number||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "worker||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "y la ubicación": [
@@ -7775,6 +8408,12 @@
   "apps/web/src/lib/palabras.ts"
  ],
  "zone name||nombre de columna": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "zone_pass||valor de lista": [
+  "apps/web/src/lib/palabras.ts"
+ ],
+ "zone||valor de lista": [
   "apps/web/src/lib/palabras.ts"
  ],
  "{boxes} cajas · {pallets} tarimas · {units} piezas · {weightKg} kg": [

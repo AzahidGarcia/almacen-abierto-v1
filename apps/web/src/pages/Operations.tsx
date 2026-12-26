@@ -9,6 +9,7 @@ import { ScanField } from '../rf/ScanField';
 import { formatKg, useLocalDevices } from '../lib/devices';
 import { ConnectLocalDevices, DeviceIndicator } from '../components/LocalDevices';
 import { Trans } from '../components/Trans';
+import { nombreValor } from '../lib/palabras';
 
 export function Inventory() {
   const { warehouse } = useSession();
@@ -45,7 +46,7 @@ export function Tasks() {
       <PageHead icon="tasks" title={t('Tareas')}>{t('Trabajo de piso pendiente: acomodo, surtido, conteo, reabasto y movimientos.')}</PageHead>
       <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ maxWidth: 240 }} aria-label={t('Tipo de tarea')}>
         <option value="">{t('Todas')}</option>
-        {['putaway', 'pick', 'count', 'replenish', 'move'].map((k) => <option key={k}>{k}</option>)}
+        {['putaway', 'pick', 'count', 'replenish', 'move'].map((k) => <option key={k} value={k}>{nombreValor(k)}</option>)}
       </select>
       <ResultNotice result={result} />
       {tasks.data && (

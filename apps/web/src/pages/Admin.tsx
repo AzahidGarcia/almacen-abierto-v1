@@ -9,6 +9,7 @@ import { useSession } from '../lib/session';
 import { fechaHora, t } from '../lib/i18n';
 import { DataTable, Notice, ResultNotice, PageHead } from '../components/ui';
 import { SchemaForm } from '../components/SchemaForm';
+import { nombreValor } from '../lib/palabras';
 
 export function Approvals() {
   const { me } = useSession();
@@ -75,7 +76,7 @@ export function Settings() {
             <div>
               <label htmlFor="sc">{t('Nivel')}</label>
               <select id="sc" value={scope} onChange={(e) => setScope(e.target.value)}>
-                {edit.scopes.map((s) => <option key={s}>{s}</option>)}
+                {edit.scopes.map((s) => <option key={s} value={s}>{nombreValor(s)}</option>)}
                 {/* Artículo en este almacén: se permite donde el ajuste admite artículo y almacén. */}
                 {edit.scopes.includes('item') && edit.scopes.includes('warehouse') && <option value="item_warehouse">{t('item_warehouse (artículo en {warehouse})', { warehouse: warehouse ?? t('el almacén') })}</option>}
               </select>
