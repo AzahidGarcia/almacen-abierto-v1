@@ -14,6 +14,7 @@
 //
 // Lo usan cli/check.ts (después de restaurar) y GET /api/doctor.
 import type { Db } from '../db/client.js';
+import { t } from '../idiomas/index.js';
 
 export interface PrivilegeReport {
   role: string;
@@ -60,11 +61,11 @@ export async function appRolePrivileges(db: Db): Promise<PrivilegeReport> {
 /** Avisos en español para la pantalla de diagnóstico y la revisión por consola. */
 export function privilegeWarnings(p: PrivilegeReport): string[] {
   const w: string[] = [];
-  if (p.isSuperuser) w.push(`La aplicación se conecta como superusuario (${p.role}). Usa el rol wms_app (ver docs/seguridad.md).`);
-  if (p.ownedTables > 0) w.push(`El rol de la app (${p.role}) es dueño de ${p.ownedTables} tablas: podría borrarlas o desactivar sus triggers. Migra con otro usuario (MIGRATION_DATABASE_URL).`);
-  if (p.canDelete || p.canTruncate) w.push(`El rol de la app (${p.role}) tiene permiso de borrar o vaciar tablas. Usa el rol wms_app sin DELETE ni TRUNCATE.`);
-  if (p.bypassRls) w.push(`El rol de la app (${p.role}) se salta el aislamiento por organización (BYPASSRLS).`);
-  if (p.canCreateRole || p.canCreateDb) w.push(`El rol de la app (${p.role}) puede crear roles o bases: quítale CREATEROLE y CREATEDB.`);
-  if (p.canCreateInSchema) w.push(`El rol de la app (${p.role}) puede crear objetos en los esquemas wms o public: revoca CREATE.`);
+  if (p.isSuperuser) w.push(t('La aplicación se conecta como superusuario ({role}). Usa el rol wms_app (ver docs/seguridad.md).', { role: p.role }));
+  if (p.ownedTables > 0) w.push(t('El rol de la app ({role}) es dueño de {ownedTables} tablas: podría borrarlas o desactivar sus triggers. Migra con otro usuario (MIGRATION_DATABASE_URL).', { role: p.role, ownedTables: p.ownedTables }));
+  if (p.canDelete || p.canTruncate) w.push(t('El rol de la app ({role}) tiene permiso de borrar o vaciar tablas. Usa el rol wms_app sin DELETE ni TRUNCATE.', { role: p.role }));
+  if (p.bypassRls) w.push(t('El rol de la app ({role}) se salta el aislamiento por organización (BYPASSRLS).', { role: p.role }));
+  if (p.canCreateRole || p.canCreateDb) w.push(t('El rol de la app ({role}) puede crear roles o bases: quítale CREATEROLE y CREATEDB.', { role: p.role }));
+  if (p.canCreateInSchema) w.push(t('El rol de la app ({role}) puede crear objetos en los esquemas wms o public: revoca CREATE.', { role: p.role }));
   return w;
 }

@@ -39,6 +39,7 @@ import { appEnv } from '../core/ambiente.js';
 import { observeHttp, registerObservabilityRoutes } from '../obs/http.js';
 import { trackError, wasTracked } from '../obs/errores.js';
 import { currentTraceId } from '../obs/trace.js';
+import { conIdioma, guardandoEnEspanol, idiomaActual, idiomaDePeticion, t } from '../idiomas/index.js';
 
 type Env = { Variables: { actor: Actor | null; viaCookie: boolean; sessionId: string | null } };
 
@@ -59,10 +60,12 @@ export function createApp(services: Services, options: AppOptions = {}) {
   const { sql, registry, bus } = services;
   const app = new Hono<Env>();
 
-  // Primero: código de rastreo (x-trace-id), registro y métricas de cada petición (obs/http.ts).
+  // Idioma de la petición: todo lo que sigue responde en él (src/idiomas/index.ts).
+  app.use('*', (c, next) => conIdioma(idiomaDePeticion(c.req.header('accept-language'), getCookie(c, 'idioma')), next));
+  // Código de rastreo (x-trace-id), registro y métricas de cada petición (obs/http.ts).
   app.use('*', observeHttp());
   app.use('*', securityHeaders);
-  app.use('/api/*', bodyLimit({ maxSize: 30 * 1024 * 1024, onError: (c) => c.json({ error: { code: 'too_large', message: 'El envío es demasiado grande.' } }, 413) }));
+  app.use('/api/*', bodyLimit({ maxSize: 30 * 1024 * 1024, onError: (c) => c.json({ error: { code: 'too_large', message: t('El envío es demasiado grande.') } }, 413) }));
   // La API de equipos tiene su propio límite POR EQUIPO (http/devices.ts): un gateway
   // con muchos equipos sale de una sola IP y no debe chocar con el límite por IP.
   const ipLimit = rateLimit({ windowMs: 60_000, max: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 600), key: (c) => clientIp(c) });
@@ -98,14 +101,14 @@ export function createApp(services: Services, options: AppOptions = {}) {
     // CSRF: con cookie, toda escritura exige una cabecera propia que un
     // sitio ajeno no puede mandar sin permiso CORS.
     if (c.get('viaCookie') && c.req.method !== 'GET' && c.req.header('x-almacen-csrf') !== '1') {
-      return c.json({ error: { code: 'csrf', message: 'Falta la cabecera de protección CSRF.' } }, 403);
+      return c.json({ error: { code: 'csrf', message: t('Falta la cabecera de protección CSRF.') } }, 403);
     }
     await next();
   });
 
   const requireActor = (c: Context<Env>): Actor => {
     const actor = c.get('actor');
-    if (!actor) throw new AppError('unauthenticated', 'Inicia sesión para continuar.', 401);
+    if (!actor) throw new AppError('unauthenticated', t('Inicia sesión para continuar.'), 401);
     return actor;
   };
 
@@ -114,7 +117,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
     if (actor.kind !== 'user' || !actor.id) return;
     if (target.startsWith('me.') || target === 'view.me' || target === 'view.theme' || target === 'view.my_accessibility') return;
     const [u] = await sql<{ mfa_enabled: boolean; must_change_password: boolean }[]>`SELECT mfa_enabled, must_change_password FROM wms.app_user WHERE id = ${actor.id}`;
-    if (u?.must_change_password) throw forbidden('Cambia tu contraseña temporal antes de continuar.', { mustChangePassword: true });
+    if (u?.must_change_password) throw forbidden(t('Cambia tu contraseña temporal antes de continuar.'), { mustChangePassword: true });
     const required = (await resolveSetting<string[]>(sql, actor.orgId, MFA_REQUIRED_ROLES.key)).value;
     if (!required.length) return;
     const roles = await userRoleCodes(sql, actor.id);
@@ -122,7 +125,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
     // se llame distinto de "admin" (un rol de administración creado a mano).
     const fullAccess = required.includes('*') && actor.permissions.includes('*');
     if ((fullAccess || roles.some((r) => required.includes(r))) && !u?.mfa_enabled) {
-      throw forbidden('Tu rol requiere segundo factor (MFA). Actívalo en tu perfil para continuar.', { mfaSetupRequired: true });
+      throw forbidden(t('Tu rol requiere segundo factor (MFA). Actívalo en tu perfil para continuar.'), { mfaSetupRequired: true });
     }
   };
 
@@ -144,9 +147,13 @@ export function createApp(services: Services, options: AppOptions = {}) {
     return c.json({ error: { code: e.code, message: e.message, details: e.details, traceId: currentTraceId() } }, e.status as 400);
   });
 
-  // La API completa en OpenAPI 3.1, generada del registro de comandos.
-  const openapi = buildOpenApi(registry.describe());
-  app.get('/api/openapi.json', (c) => c.json(openapi));
+  // La API completa en OpenAPI 3.1, generada del registro de comandos (una vez por idioma).
+  const openapi = new Map<string, unknown>();
+  app.get('/api/openapi.json', (c) => {
+    const idioma = idiomaActual();
+    if (!openapi.has(idioma)) openapi.set(idioma, buildOpenApi(registry.describe()));
+    return c.json(openapi.get(idioma) as object);
+  });
 
   app.get('/api/health', async (c) => {
     await sql`SELECT 1`;
@@ -168,9 +175,9 @@ export function createApp(services: Services, options: AppOptions = {}) {
     }), body);
     // Sin SETUP_TOKEN configurado no se puede crear desde la web: evita que
     // un desconocido tome una instalación recién publicada.
-    if (!expected || !safeEqual(sha256(input.setupToken), sha256(expected))) throw forbidden('Token de instalación inválido.');
+    if (!expected || !safeEqual(sha256(input.setupToken), sha256(expected))) throw forbidden(t('Token de instalación inválido.'));
     const [row] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.organization`;
-    if ((row?.n ?? 0) > 0) throw forbidden('La instalación ya está configurada.');
+    if ((row?.n ?? 0) > 0) throw forbidden(t('La instalación ya está configurada.'));
     const out = await bootstrapOrganization(sql, input);
     return c.json({ ok: true, orgId: out.orgId });
   });
@@ -185,7 +192,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
       SELECT id, org_id, password_hash, locked_until, archived_at, mfa_enabled, mfa_secret, failed_logins, must_change_password
       FROM wms.app_user WHERE username = ${input.username}`;
     const ok = await verifyPassword(input.password, u?.password_hash ?? DUMMY_HASH);
-    const bad = () => new AppError('bad_credentials', 'Usuario o contraseña incorrectos.', 401);
+    const bad = () => new AppError('bad_credentials', t('Usuario o contraseña incorrectos.'), 401);
     // Cada intento fallido queda en security_event: el detector de actividad
     // anormal (core/anomalias.ts) avisa si hay muchos en poco tiempo.
     const logFailure = (reason: string) => recordSecurityEvent(sql, {
@@ -197,7 +204,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
     }
     if (u.locked_until && u.locked_until > new Date()) {
       await logFailure('locked');
-      throw new AppError('locked', 'Usuario bloqueado temporalmente por intentos fallidos. Intenta más tarde.', 423);
+      throw new AppError('locked', t('Usuario bloqueado temporalmente por intentos fallidos. Intenta más tarde.'), 423);
     }
     if (!ok) {
       await logFailure('bad_password');
@@ -216,11 +223,11 @@ export function createApp(services: Services, options: AppOptions = {}) {
       const step = u.mfa_secret ? totpStep(u.mfa_secret, input.totp) : null;
       if (step === null) {
         await logFailure('bad_totp');
-        throw new AppError('bad_totp', 'El código del segundo factor no es válido.', 401);
+        throw new AppError('bad_totp', t('El código del segundo factor no es válido.'), 401);
       }
       // Un mismo código no sirve dos veces.
       const fresh = await sql`UPDATE wms.app_user SET mfa_last_step = ${step} WHERE id = ${u.id} AND (mfa_last_step IS NULL OR mfa_last_step < ${step}) RETURNING id`;
-      if (!fresh[0]) throw new AppError('bad_totp', 'Ese código ya se usó. Espera el siguiente.', 401);
+      if (!fresh[0]) throw new AppError('bad_totp', t('Ese código ya se usó. Espera el siguiente.'), 401);
     }
     const token = randomToken();
     const hours = await sessionHours(u.org_id);
@@ -245,7 +252,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
   app.get('/api/auth/session', async (c) => {
     const actor = requireActor(c);
     const id = c.get('sessionId');
-    if (!id) throw invalid('Esta consulta es para sesiones de persona, no para llaves de API.');
+    if (!id) throw invalid(t('Esta consulta es para sesiones de persona, no para llaves de API.'));
     const [s] = await sql<{ expires_at: Date; max_at: Date }[]>`
       SELECT expires_at, created_at + make_interval(days => ${SESSION_MAX_DAYS}) AS max_at FROM wms.session WHERE id = ${id}`;
     const [u] = await sql<{ a11y_prefs: A11yPrefs }[]>`SELECT a11y_prefs FROM wms.app_user WHERE id = ${actor.id}`;
@@ -262,14 +269,14 @@ export function createApp(services: Services, options: AppOptions = {}) {
   app.post('/api/auth/session/extend', async (c) => {
     const actor = requireActor(c);
     const id = c.get('sessionId');
-    if (!id) throw invalid('Esta acción es para sesiones de persona, no para llaves de API.');
+    if (!id) throw invalid(t('Esta acción es para sesiones de persona, no para llaves de API.'));
     const hours = await sessionHours(actor.orgId);
     const [s] = await sql<{ expires_at: Date }[]>`
       UPDATE wms.session
       SET expires_at = least(now() + make_interval(hours => ${hours}), created_at + make_interval(days => ${SESSION_MAX_DAYS}))
       WHERE id = ${id} AND revoked_at IS NULL AND expires_at > now()
       RETURNING expires_at`;
-    if (!s) throw new AppError('unauthenticated', 'La sesión ya expiró. Vuelve a entrar.', 401);
+    if (!s) throw new AppError('unauthenticated', t('La sesión ya expiró. Vuelve a entrar.'), 401);
     await sql`INSERT INTO wms.audit_log (org_id, actor_kind, actor_id, action, entity, entity_id, after)
               VALUES (${actor.orgId}, 'user', ${actor.id}, 'auth.session_extend', 'session', ${id}, ${sql.json({ expiresAt: s.expires_at.toISOString() })})`;
     // La cookie también se renueva para que el navegador no la tire antes.
@@ -292,11 +299,11 @@ export function createApp(services: Services, options: AppOptions = {}) {
 
   app.post('/api/auth/change-password', async (c) => {
     const actor = requireActor(c);
-    if (actor.kind !== 'user') throw forbidden('Solo para personas.');
+    if (actor.kind !== 'user') throw forbidden(t('Solo para personas.'));
     const input = parseInput(z.object({ currentPassword: z.string(), newPassword: z.string().min(10).max(200) }), await c.req.json());
     const [u] = await sql<{ password_hash: string }[]>`SELECT password_hash FROM wms.app_user WHERE id = ${actor.id}`;
-    if (!u || !(await verifyPassword(input.currentPassword, u.password_hash))) throw invalid('La contraseña actual no coincide.');
-    if (input.currentPassword === input.newPassword) throw invalid('La nueva contraseña debe ser distinta.');
+    if (!u || !(await verifyPassword(input.currentPassword, u.password_hash))) throw invalid(t('La contraseña actual no coincide.'));
+    if (input.currentPassword === input.newPassword) throw invalid(t('La nueva contraseña debe ser distinta.'));
     await sql.begin(async (tx) => {
       await tx`UPDATE wms.app_user SET password_hash = ${await hashPassword(input.newPassword)}, must_change_password = false WHERE id = ${actor.id}`;
       // Cierra las demás sesiones.
@@ -325,7 +332,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
     await enforceMfa(actor, name);
     const body = (await c.req.json().catch(() => ({}))) as { input?: unknown; idempotencyKey?: string; dryRun?: boolean; ruleData?: unknown };
     const idempotencyKey = c.req.header('idempotency-key') ?? body.idempotencyKey;
-    if (idempotencyKey && idempotencyKey.length > 200) throw invalid('La llave de idempotencia es demasiado larga.');
+    if (idempotencyKey && idempotencyKey.length > 200) throw invalid(t('La llave de idempotencia es demasiado larga.'));
     // ruleData: datos extra que pidió una regla propia (por ejemplo un segundo escaneo).
     const ruleData = sanitizeRuleData(body.ruleData);
     const out = await bus.execute(actor, name, body.input ?? {}, { idempotencyKey, dryRun: !!body.dryRun, ruleData });
@@ -348,25 +355,25 @@ export function createApp(services: Services, options: AppOptions = {}) {
     const actor = requireActor(c);
     await enforceMfa(actor, 'ai.ask');
     const input = parseInput(askInput, await c.req.json());
-    return c.json(await guardedAi(services, actor, 'consulta', input.question, () => askAi(services, actor, input)));
+    return c.json(await guardandoEnEspanol(() => guardedAi(services, actor, 'consulta', input.question, () => askAi(services, actor, input))));
   });
   app.post('/api/ai/propose', aiLimit, async (c) => {
     const actor = requireActor(c);
     await enforceMfa(actor, 'ai.propose');
     const input = parseInput(proposeInput, await c.req.json());
-    return c.json(await guardedAi(services, actor, 'accion', input.instruction, () => proposeAi(services, actor, input)));
+    return c.json(await guardandoEnEspanol(() => guardedAi(services, actor, 'accion', input.instruction, () => proposeAi(services, actor, input))));
   });
   app.post('/api/ai/suggest-mapping', aiLimit, async (c) => {
     const actor = requireActor(c);
     await enforceMfa(actor, 'ai.ask');
     const input = parseInput(suggestMappingInput, await c.req.json());
-    return c.json(await guardedAi(services, actor, 'consulta', `Sugerir mapeo de ${input.columns.length} columnas`, () => suggestMappingAi(services, actor, input)));
+    return c.json(await guardandoEnEspanol(() => guardedAi(services, actor, 'consulta', t('Sugerir mapeo de {n} columnas', { n: input.columns.length }), () => suggestMappingAi(services, actor, input))));
   });
   app.post('/api/ai/explain', aiLimit, async (c) => {
     const actor = requireActor(c);
     await enforceMfa(actor, 'ai.ask');
     const input = parseInput(explainInput, await c.req.json());
-    return c.json(await guardedAi(services, actor, 'error', `Explicar error: ${input.error}`, () => explainErrorAi(services, actor, input)));
+    return c.json(await guardandoEnEspanol(() => guardedAi(services, actor, 'error', t('Explicar error: {error}', { error: input.error }), () => explainErrorAi(services, actor, input))));
   });
 
   // ---------- Integraciones: bandeja de entrada ----------
@@ -377,7 +384,9 @@ export function createApp(services: Services, options: AppOptions = {}) {
   //   X-Almacen-Timestamp / X-Almacen-Signature (si el endpoint pide firma)
   app.post('/api/integrations/:endpoint/messages', async (c) => {
     const actor = requireActor(c);
-    const out = await receiveMessage(services, actor, {
+    const body = await c.req.text();
+    // La bandeja guarda sus errores en español (los lee cualquiera después).
+    const out = await guardandoEnEspanol(() => receiveMessage(services, actor, {
       endpointCode: c.req.param('endpoint'),
       messageId: c.req.header('x-almacen-message-id'),
       messageType: c.req.header('x-almacen-message-type'),
@@ -386,15 +395,15 @@ export function createApp(services: Services, options: AppOptions = {}) {
       contentType: c.req.header('content-type') ?? 'application/json',
       timestamp: c.req.header('x-almacen-timestamp'),
       signature: c.req.header('x-almacen-signature'),
-      body: await c.req.text(),
-    });
+      body,
+    }));
     return c.json(out, out.status === 'rejected' || out.status === 'needs_review' ? 422 : out.duplicate ? 200 : 201);
   });
 
   // ---------- Migración: plantillas y lectura de archivos ----------
   const importableSchema = (actor: Actor, name: string) => {
     const meta = registry.describe().commands.find((m) => m.name === name && m.importable);
-    if (!meta) throw invalid(`"${name}" no se puede cargar por archivo.`);
+    if (!meta) throw invalid(t('"{name}" no se puede cargar por archivo.', { name }));
     if (!hasPermission(actor.permissions, 'import.create') || !hasPermission(actor.permissions, meta.permission)) throw forbidden();
     return meta.input as JsonSchema;
   };
@@ -411,8 +420,8 @@ export function createApp(services: Services, options: AppOptions = {}) {
       const details = [...templateDetails(schema), ...custom];
       const book = writeXlsxSheets([
         { name: name.slice(0, 31), header: cols, rows: [] },
-        { name: 'Instrucciones', header: ['Columna', 'Obligatoria', 'Tipo', 'Ejemplo', 'Descripción'],
-          rows: details.map((d) => [d.name, d.required ? 'sí' : 'no', d.type, d.example, d.description]) },
+        { name: t('Instrucciones'), header: [t('Columna'), t('Obligatoria'), t('Tipo'), t('Ejemplo'), t('Descripción')],
+          rows: details.map((d) => [d.name, d.required ? t('sí') : 'no', d.type, d.example, d.description]) },
       ]);
       return c.body(new Uint8Array(book) as Uint8Array<ArrayBuffer>, 200, {
         'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -477,7 +486,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
     const value = (v: unknown, type: string): string | number | null => {
       if (v === null || v === undefined) return null;
       if (type === 'number' && typeof v === 'number') return v;
-      if (type === 'boolean') return v ? 'sí' : 'no';
+      if (type === 'boolean') return v ? t('sí') : 'no';
       return typeof v === 'object' ? JSON.stringify(v) : String(v);
     };
     const rows = out.rows.map((r) => out.columns.map((col) => value(r[col.key], col.type)));
@@ -488,11 +497,11 @@ export function createApp(services: Services, options: AppOptions = {}) {
       return { body: new TextEncoder().encode('\uFEFF' + stringifyCsv([header, ...safe])), type: 'text/csv; charset=utf-8', file: `${base}.csv` };
     }
     const book = writeXlsxSheets([
-      { name: 'Datos', header, rows },
-      { name: 'Reporte', header: ['Dato', 'Valor'], rows: [
-        ['Reporte', out.name ?? '(sin guardar)'], ['Fuente', out.source], ['Filtros', out.filters.join('; ') || 'ninguno'],
-        ['Generado', new Date().toISOString()], ['Por', actor.displayName], ['Filas', out.rows.length],
-        ['Cortado al límite', out.truncated ? `sí: solo las primeras ${out.limit} filas; agrega filtros` : 'no'],
+      { name: t('Datos'), header, rows },
+      { name: t('Reporte'), header: [t('Dato'), t('Valor')], rows: [
+        [t('Reporte'), out.name ?? t('(sin guardar)')], [t('Fuente'), out.source], [t('Filtros'), out.filters.join('; ') || 'ninguno'],
+        [t('Generado'), new Date().toISOString()], [t('Por'), actor.displayName], [t('Filas'), out.rows.length],
+        [t('Cortado al límite'), out.truncated ? t('sí: solo las primeras {limit} filas; agrega filtros', { limit: out.limit }) : 'no'],
       ] },
     ]);
     return { body: book, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', file: `${base}.xlsx` };
@@ -526,11 +535,11 @@ export function createApp(services: Services, options: AppOptions = {}) {
     // Mínimo privilegio del usuario de base de datos (core/privilegios-db.ts).
     const p = await appRolePrivileges(sql);
     const warnings = privilegeWarnings(p);
-    if (!appEnv()) warnings.push('Sin APP_ENV: la app no muestra en qué ambiente está (producción, pruebas...). Defínela en cada servidor (docs/manuales/ambientes.md).');
-    if (!process.env.SETUP_TOKEN) warnings.push('Sin SETUP_TOKEN: la instalación inicial solo puede hacerse por consola (es lo recomendado).');
+    if (!appEnv()) warnings.push(t('Sin APP_ENV: la app no muestra en qué ambiente está (producción, pruebas...). Defínela en cada servidor (docs/manuales/ambientes.md).'));
+    if (!process.env.SETUP_TOKEN) warnings.push(t('Sin SETUP_TOKEN: la instalación inicial solo puede hacerse por consola (es lo recomendado).'));
     // Observabilidad: en producción /metrics debe pedir token (detrás de Docker o NAT todo puede parecer red interna).
     if (process.env.NODE_ENV === 'production' && !process.env.METRICS_TOKEN && process.env.METRICS_ENABLED !== 'false') {
-      warnings.push('Sin METRICS_TOKEN: /metrics responde sin token desde la red interna. Defínelo (o METRICS_ENABLED=false) si el servidor está detrás de Docker, NAT o un proxy.');
+      warnings.push(t('Sin METRICS_TOKEN: /metrics responde sin token desde la red interna. Defínelo (o METRICS_ENABLED=false) si el servidor está detrás de Docker, NAT o un proxy.'));
     }
     // can_delete, can_truncate e is_super se mantienen por compatibilidad con clientes anteriores.
     // Qué observabilidad está encendida (sin mostrar tokens ni direcciones).

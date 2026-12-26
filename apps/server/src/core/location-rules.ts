@@ -32,6 +32,7 @@ import { defineSetting, resolveSetting } from './config.js';
 import { conflict } from './errors.js';
 import { bayLimitKg, itemPacks, levelLimitKg, orgHasSafetySettings, readRack, safetyViolation, type RackInfo } from './location-safety.js';
 import { orgHasGroupRules, storageGroupViolation } from './storage-groups.js';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Ajustes multinivel de este bloque
@@ -39,8 +40,8 @@ import { orgHasGroupRules, storageGroupViolation } from './storage-groups.js';
 
 export const ENFORCE_TEMPERATURE = defineSetting({
   key: 'location.enforce_temperature_class',
-  label: 'Respetar clase de temperatura',
-  description: 'Si está activo, un artículo refrigerado o congelado solo se guarda en ubicaciones de su misma clase de temperatura (y uno de ambiente no va a cámara).',
+  label: m('Respetar clase de temperatura'),
+  description: m('Si está activo, un artículo refrigerado o congelado solo se guarda en ubicaciones de su misma clase de temperatura (y uno de ambiente no va a cámara).'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone', 'location', 'item_class', 'item'],
@@ -48,8 +49,8 @@ export const ENFORCE_TEMPERATURE = defineSetting({
 
 export const HAZMAT_REQUIRES_APPROVED = defineSetting({
   key: 'location.hazmat_requires_approved_location',
-  label: 'Peligrosos solo en ubicaciones aptas',
-  description: 'Si está activo, un artículo con clase de riesgo solo se guarda en ubicaciones marcadas como aptas para peligrosos.',
+  label: m('Peligrosos solo en ubicaciones aptas'),
+  description: m('Si está activo, un artículo con clase de riesgo solo se guarda en ubicaciones marcadas como aptas para peligrosos.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone', 'item_class', 'item'],
@@ -57,8 +58,8 @@ export const HAZMAT_REQUIRES_APPROVED = defineSetting({
 
 export const CAPACITY_REQUIRES_ITEM_DATA = defineSetting({
   key: 'location.capacity_requires_item_data',
-  label: 'Exigir peso y medidas para validar capacidad',
-  description: 'Si está activo y la ubicación tiene límite de peso, volumen o tarimas, se rechaza el artículo que no tenga ese dato en el maestro. Si no, el artículo sin dato no cuenta para ese límite.',
+  label: m('Exigir peso y medidas para validar capacidad'),
+  description: m('Si está activo y la ubicación tiene límite de peso, volumen o tarimas, se rechaza el artículo que no tenga ese dato en el maestro. Si no, el artículo sin dato no cuenta para ese límite.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone', 'location', 'item_class', 'item'],
@@ -66,8 +67,8 @@ export const CAPACITY_REQUIRES_ITEM_DATA = defineSetting({
 
 export const CATCH_WEIGHT_TOLERANCE = defineSetting({
   key: 'item.catch_weight_tolerance_pct',
-  label: 'Tolerancia de peso variable (%)',
-  description: 'Cuánto puede variar el peso real por unidad contra el peso nominal del artículo antes de rechazar la captura.',
+  label: m('Tolerancia de peso variable (%)'),
+  description: m('Cuánto puede variar el peso real por unidad contra el peso nominal del artículo antes de rechazar la captura.'),
   default: 10,
   schema: z.number().min(0).max(100),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -75,8 +76,8 @@ export const CATCH_WEIGHT_TOLERANCE = defineSetting({
 
 export const CATCH_WEIGHT_CAPTURE = defineSetting({
   key: 'item.catch_weight_capture',
-  label: 'Captura de peso real',
-  description: 'Para artículos de peso variable: si el peso real es obligatorio al recibir y al surtir, o si se usa el nominal cuando no se captura.',
+  label: m('Captura de peso real'),
+  description: m('Para artículos de peso variable: si el peso real es obligatorio al recibir y al surtir, o si se usa el nominal cuando no se captura.'),
   default: 'required' as 'required' | 'optional',
   schema: z.enum(['required', 'optional']),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -84,8 +85,8 @@ export const CATCH_WEIGHT_CAPTURE = defineSetting({
 
 export const INBOUND_MIN_SHELF_LIFE_DAYS = defineSetting({
   key: 'inbound.min_remaining_shelf_life_days',
-  label: 'Vida útil mínima al recibir (días)',
-  description: 'Días de vida que debe tener un lote al recibirlo. Si caduca antes, se rechaza la recepción.',
+  label: m('Vida útil mínima al recibir (días)'),
+  description: m('Días de vida que debe tener un lote al recibirlo. Si caduca antes, se rechaza la recepción.'),
   default: 0,
   schema: z.number().int().min(0).max(3650),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -93,8 +94,8 @@ export const INBOUND_MIN_SHELF_LIFE_DAYS = defineSetting({
 
 export const ENFORCE_STORAGE_GROUPS = defineSetting({
   key: 'location.enforce_storage_groups',
-  label: 'Respetar grupos de almacenamiento',
-  description: 'Si está activo, se aplican las restricciones de grupos por zona o ubicación (solo / no acepta) y la matriz de compatibilidad entre grupos (seco y húmedo, alérgenos, químicos y alimentos...).',
+  label: m('Respetar grupos de almacenamiento'),
+  description: m('Si está activo, se aplican las restricciones de grupos por zona o ubicación (solo / no acepta) y la matriz de compatibilidad entre grupos (seco y húmedo, alérgenos, químicos y alimentos...).'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone', 'location', 'item_class', 'item'],
@@ -102,8 +103,8 @@ export const ENFORCE_STORAGE_GROUPS = defineSetting({
 
 export const PICK_FORBID_MIXED_EXPIRY = defineSetting({
   key: 'location.pick_forbid_mixed_expiry',
-  label: 'No mezclar caducidades en surtido',
-  description: 'En ubicaciones de surtido no se juntan lotes del mismo artículo con distinta caducidad (el surtidor tomaría el que tenga a la mano y se rompe FEFO). Aplica aunque la ubicación permita mezclar caducidades.',
+  label: m('No mezclar caducidades en surtido'),
+  description: m('En ubicaciones de surtido no se juntan lotes del mismo artículo con distinta caducidad (el surtidor tomaría el que tenga a la mano y se rompe FEFO). Aplica aunque la ubicación permita mezclar caducidades.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone', 'location', 'item_class', 'item'],
@@ -111,8 +112,8 @@ export const PICK_FORBID_MIXED_EXPIRY = defineSetting({
 
 export const HEAVY_ITEM_KG = defineSetting({
   key: 'location.heavy_item_kg',
-  label: 'Peso desde el que un artículo es pesado (kg)',
-  description: 'Una pieza (unidad base) que pesa esto o más se considera pesada: el acomodo la manda a niveles bajos y, si se configura una altura o un nivel máximo, no se acepta más arriba.',
+  label: m('Peso desde el que un artículo es pesado (kg)'),
+  description: m('Una pieza (unidad base) que pesa esto o más se considera pesada: el acomodo la manda a niveles bajos y, si se configura una altura o un nivel máximo, no se acepta más arriba.'),
   default: 23,
   schema: z.number().positive().max(5000),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -120,8 +121,8 @@ export const HEAVY_ITEM_KG = defineSetting({
 
 export const HEAVY_MAX_FLOOR_HEIGHT_CM = defineSetting({
   key: 'location.heavy_max_floor_height_cm',
-  label: 'Altura máxima para pesados (cm)',
-  description: 'Un artículo pesado no se guarda en ubicaciones cuya base esté más arriba de esta altura desde el piso (la de la ubicación o la de su nivel en el rack). Un supervisor puede autorizar una excepción. 0 = sin límite.',
+  label: m('Altura máxima para pesados (cm)'),
+  description: m('Un artículo pesado no se guarda en ubicaciones cuya base esté más arriba de esta altura desde el piso (la de la ubicación o la de su nivel en el rack). Un supervisor puede autorizar una excepción. 0 = sin límite.'),
   default: 0,
   schema: z.number().min(0).max(5000),
   scopes: ['org', 'warehouse', 'zone', 'item_class', 'item'],
@@ -137,9 +138,9 @@ export const STORAGE_ROLES = ['storage', 'pick', 'quarantine', 'returns'];
 /** Movimientos que pasan aunque la ubicación esté bloqueada (no congelada). */
 const LOCK_EXEMPT_TYPES = ['count', 'correct', 'void'];
 
-export const TEMPERATURE_LABEL: Record<string, string> = { ambient: 'de ambiente', refrigerated: 'refrigerado', frozen: 'congelado' };
+export const TEMPERATURE_LABEL: Record<string, string> = { ambient: m('de ambiente'), refrigerated: m('refrigerado'), frozen: m('congelado') };
 export const LOCK_REASON_LABEL: Record<string, string> = {
-  damaged: 'dañada', count: 'conteo', maintenance: 'mantenimiento', quality: 'calidad', security: 'seguridad', other: 'otro',
+  damaged: m('dañada'), count: m('conteo'), maintenance: m('mantenimiento'), quality: m('calidad'), security: m('seguridad'), other: m('otro'),
 };
 
 export interface LocationFull {
@@ -228,7 +229,7 @@ export async function activeLocks(db: Db, locationIds: string[]): Promise<Active
     ORDER BY created_at`;
 }
 
-const lockText = (l: ActiveLock) => `motivo: ${LOCK_REASON_LABEL[l.reason_code] ?? l.reason_code}${l.note ? `, ${l.note}` : ''}`;
+const lockText = (l: ActiveLock) => t('motivo: {reason}', { reason: t(LOCK_REASON_LABEL[l.reason_code] ?? l.reason_code) + (l.note ? `, ${l.note}` : '') });
 
 /**
  * Revisa bloqueos de origen y destino. Lanza error claro si no se puede.
@@ -252,18 +253,18 @@ export async function assertLocksAllow(db: Db, p: {
     if (!loc) continue;
     const frozen = locks.find((l) => l.location_id === loc.id && l.direction === 'frozen');
     if (frozen && p.type !== 'count') {
-      throw conflict(`La ubicación ${loc.code} está congelada (${lockText(frozen)}): no acepta movimientos hasta que se descongele.`,
+      throw conflict(t('La ubicación {code} está congelada ({frozen}): no acepta movimientos hasta que se descongele.', { code: loc.code, frozen: lockText(frozen) }),
         { locationId: loc.id, lock: 'frozen' });
     }
   }
   if (same || exempt) return;
   if (p.from) {
     const l = locks.find((x) => x.location_id === p.from!.id && (x.direction === 'outbound' || x.direction === 'both'));
-    if (l) throw conflict(`La ubicación ${p.from.code} está bloqueada para salidas (${lockText(l)}).`, { locationId: p.from.id, lock: l.direction });
+    if (l) throw conflict(t('La ubicación {code} está bloqueada para salidas ({l}).', { code: p.from.code, l: lockText(l) }), { locationId: p.from.id, lock: l.direction });
   }
   if (p.to) {
     const l = locks.find((x) => x.location_id === p.to!.id && (x.direction === 'inbound' || x.direction === 'both'));
-    if (l) throw conflict(`La ubicación ${p.to.code} está bloqueada para entradas (${lockText(l)}).`, { locationId: p.to.id, lock: l.direction });
+    if (l) throw conflict(t('La ubicación {code} está bloqueada para entradas ({l}).', { code: p.to.code, l: lockText(l) }), { locationId: p.to.id, lock: l.direction });
   }
 }
 
@@ -374,16 +375,16 @@ export async function destinationViolation(db: Db, orgId: string, p: {
     if ((await resolveSetting<boolean>(db, orgId, ENFORCE_TEMPERATURE.key, sctx)).value) {
       return {
         rule: 'temperature',
-        message: `${item.sku} es ${TEMPERATURE_LABEL[item.temperature_class]} y la ubicación ${loc.code} es ${TEMPERATURE_LABEL[loc.temperature_class]}.`,
+        message: t('{sku} es {temperature_class} y la ubicación {code} es {temperature_class2}.', { sku: item.sku, temperature_class: t(TEMPERATURE_LABEL[item.temperature_class]!), code: loc.code, temperature_class2: t(TEMPERATURE_LABEL[loc.temperature_class]!) }),
       };
     }
   }
   if (storageLike && item.controlled && !loc.controlled) {
-    return { rule: 'controlled', message: `${item.sku} es un artículo controlado: solo se guarda en ubicaciones controladas y ${loc.code} no lo es.` };
+    return { rule: 'controlled', message: t('{sku} es un artículo controlado: solo se guarda en ubicaciones controladas y {code} no lo es.', { sku: item.sku, code: loc.code }) };
   }
   if (item.hazard_class && storageLike && !loc.hazmat_approved) {
     if ((await resolveSetting<boolean>(db, orgId, HAZMAT_REQUIRES_APPROVED.key, { zoneId: loc.zone_id, warehouseId: loc.warehouse_id, itemId: item.id })).value) {
-      return { rule: 'hazmat_location', message: `${item.sku} es material peligroso (clase ${item.hazard_class}) y la ubicación ${loc.code} no está marcada como apta para peligrosos.` };
+      return { rule: 'hazmat_location', message: t('{sku} es material peligroso (clase {hazard_class}) y la ubicación {code} no está marcada como apta para peligrosos.', { sku: item.sku, hazard_class: item.hazard_class, code: loc.code }) };
     }
   }
 
@@ -432,14 +433,14 @@ export async function destinationViolation(db: Db, orgId: string, p: {
     for (const r of rules) {
       const here = content.find((c) => c.hazard_class === r.other);
       if (here) {
-        return { rule: 'hazmat_segregation', message: `${item.sku} (clase ${item.hazard_class}) es incompatible con ${here.sku} (clase ${r.other}) que ya está en ${loc.code}.` };
+        return { rule: 'hazmat_segregation', message: t('{sku} (clase {hazard_class}) es incompatible con {sku2} (clase {other}) que ya está en {code}.', { sku: item.sku, hazard_class: item.hazard_class, sku2: here.sku, other: r.other, code: loc.code }) };
       }
       if (r.separation === 'zone') {
         const [inZone] = await db<{ sku: string; code: string }[]>`
           SELECT i.sku, l.code FROM wms.inventory_balance b JOIN wms.item i ON i.id = b.item_id JOIN wms.location l ON l.id = b.location_id
           WHERE l.zone_id = ${loc.zone_id} AND b.qty > 0 AND i.hazard_class = ${r.other} LIMIT 1`;
         if (inZone) {
-          return { rule: 'hazmat_segregation', message: `${item.sku} (clase ${item.hazard_class}) no puede estar en la misma zona que ${inZone.sku} (clase ${r.other}, en ${inZone.code}).` };
+          return { rule: 'hazmat_segregation', message: t('{sku} (clase {hazard_class}) no puede estar en la misma zona que {sku2} (clase {other}, en {code}).', { sku: item.sku, hazard_class: item.hazard_class, sku2: inZone.sku, other: r.other, code: inZone.code }) };
         }
       }
     }
@@ -447,7 +448,7 @@ export async function destinationViolation(db: Db, orgId: string, p: {
 
   // Ubicación dividida en compartimentos: lo que entra va a un compartimento.
   if (children.length) {
-    return { rule: 'divided', message: `La ubicación ${loc.code} está dividida en compartimentos: guarda en ${children.map((c) => c.code).join(', ')}.` };
+    return { rule: 'divided', message: t('La ubicación {code} está dividida en compartimentos: guarda en {children}.', { code: loc.code, children: children.map((c) => c.code).join(', ') }) };
   }
 
   // Grupos de almacenamiento: restricciones y matriz de compatibilidad.
@@ -461,19 +462,19 @@ export async function destinationViolation(db: Db, orgId: string, p: {
 
   // 2) Slot fijo exclusivo para otro artículo.
   if (slots.length && !slots.some((s) => s.item_id === item.id)) {
-    return { rule: 'slot', message: `La ubicación ${loc.code} es slot fijo de ${slots.map((s) => s.sku).join(', ')}: no acepta ${item.sku}.` };
+    return { rule: 'slot', message: t('La ubicación {code} es slot fijo de {slots}: no acepta {sku}.', { code: loc.code, slots: slots.map((s) => s.sku).join(', '), sku: item.sku }) };
   }
 
   // 3) Mezclas.
   if (!loc.allow_mixed_items) {
     const other = content.find((c) => c.item_id !== item.id);
-    if (other) return { rule: 'mixed_items', message: `La ubicación ${loc.code} no admite mezclar artículos (ya tiene ${other.sku}).` };
+    if (other) return { rule: 'mixed_items', message: t('La ubicación {code} no admite mezclar artículos (ya tiene {sku}).', { code: loc.code, sku: other.sku }) };
   }
   if (!loc.allow_mixed_lots && content.some((c) => c.item_id === item.id && (c.lot_id ?? null) !== p.lotId)) {
-    return { rule: 'mixed_lots', message: `La ubicación ${loc.code} no admite mezclar lotes.` };
+    return { rule: 'mixed_lots', message: t('La ubicación {code} no admite mezclar lotes.', { code: loc.code }) };
   }
   if (!loc.allow_mixed_owners && content.some((c) => c.owner_id !== p.ownerId)) {
-    return { rule: 'mixed_owners', message: `La ubicación ${loc.code} no admite mezclar dueños: ya tiene inventario de otro dueño.` };
+    return { rule: 'mixed_owners', message: t('La ubicación {code} no admite mezclar dueños: ya tiene inventario de otro dueño.', { code: loc.code }) };
   }
   // En surtido, el ajuste puede prohibir mezclar caducidades aunque la ubicación lo permita.
   const noExpiryMix = !loc.allow_mixed_expiry || (loc.role === 'pick' && content.some((c) => c.item_id === item.id)
@@ -483,7 +484,7 @@ export async function destinationViolation(db: Db, orgId: string, p: {
     const expiry = lot?.expiry ?? null;
     const diff = content.find((c) => c.item_id === item.id && (c.expiry ?? null) !== expiry);
     if (diff) {
-      return { rule: 'mixed_expiry', message: `La ubicación ${loc.code} no admite mezclar caducidades: tiene ${diff.expiry ?? 'sin caducidad'} y entra ${expiry ?? 'sin caducidad'}.` };
+      return { rule: 'mixed_expiry', message: t('La ubicación {code} no admite mezclar caducidades: tiene {expiry} y entra {expiry2}.', { code: loc.code, expiry: diff.expiry ?? t('sin caducidad'), expiry2: expiry ?? t('sin caducidad') }) };
     }
   }
 
@@ -491,7 +492,7 @@ export async function destinationViolation(db: Db, orgId: string, p: {
   if (loc.max_units != null) {
     const current = content.reduce((s, c) => s + c.qty, 0);
     if (current + p.qty > Number(loc.max_units)) {
-      return { rule: 'capacity_units', message: `La ubicación ${loc.code} no tiene capacidad: ocupa ${current} de ${Number(loc.max_units)} unidades y entran ${p.qty}.` };
+      return { rule: 'capacity_units', message: t('La ubicación {code} no tiene capacidad: ocupa {current} de {max_units} unidades y entran {qty}.', { code: loc.code, current, max_units: Number(loc.max_units), qty: p.qty }) };
     }
   }
   const maxVolume = locationVolumeM3(loc);
@@ -515,13 +516,13 @@ export async function destinationViolation(db: Db, orgId: string, p: {
       for (const [id, q] of qtyByItem) {
         const w = unitWeight(byId.get(id)!, uoms);
         if (w == null) {
-          if (id === item.id && (await needData())) return { rule: 'capacity_weight', message: `${item.sku} no tiene peso en el maestro y la ubicación ${loc.code} tiene límite de peso: captura el peso del artículo.` };
+          if (id === item.id && (await needData())) return { rule: 'capacity_weight', message: t('{sku} no tiene peso en el maestro y la ubicación {code} tiene límite de peso: captura el peso del artículo.', { sku: item.sku, code: loc.code }) };
           continue;
         }
         total += w * q;
       }
       if (total > Number(loc.max_weight_kg) + 1e-9) {
-        return { rule: 'capacity_weight', message: `La ubicación ${loc.code} no aguanta el peso: quedaría con ${round(total, 2)} kg de ${Number(loc.max_weight_kg)} kg.` };
+        return { rule: 'capacity_weight', message: t('La ubicación {code} no aguanta el peso: quedaría con {total} kg de {max_weight_kg} kg.', { code: loc.code, total: round(total, 2), max_weight_kg: Number(loc.max_weight_kg) }) };
       }
     }
     if (maxVolume != null) {
@@ -529,13 +530,13 @@ export async function destinationViolation(db: Db, orgId: string, p: {
       for (const [id, q] of qtyByItem) {
         const v = unitVolume(byId.get(id)!, uoms);
         if (v == null) {
-          if (id === item.id && (await needData())) return { rule: 'capacity_volume', message: `${item.sku} no tiene medidas en el maestro y la ubicación ${loc.code} tiene límite de volumen: captura largo, ancho y alto.` };
+          if (id === item.id && (await needData())) return { rule: 'capacity_volume', message: t('{sku} no tiene medidas en el maestro y la ubicación {code} tiene límite de volumen: captura largo, ancho y alto.', { sku: item.sku, code: loc.code }) };
           continue;
         }
         total += v * q;
       }
       if (total > maxVolume + 1e-9) {
-        return { rule: 'capacity_volume', message: `La ubicación ${loc.code} no tiene espacio: quedaría con ${round(total)} m³ de ${round(maxVolume)} m³.` };
+        return { rule: 'capacity_volume', message: t('La ubicación {code} no tiene espacio: quedaría con {total} m³ de {maxVolume} m³.', { code: loc.code, total: round(total), maxVolume: round(maxVolume) }) };
       }
     }
     if (loc.capacity_uom && loc.capacity_uom_qty != null) {
@@ -545,13 +546,13 @@ export async function destinationViolation(db: Db, orgId: string, p: {
         const it = byId.get(id)!;
         const factor = it.base_uom === loc.capacity_uom ? 1 : uoms.find((u) => u.item_id === id && u.uom === loc.capacity_uom)?.factor;
         if (factor == null) {
-          if (id === item.id && (await needData())) return { rule: 'capacity_uom', message: `${item.sku} no tiene la unidad ${loc.capacity_uom}; captura su factor para validar la capacidad de ${loc.code}.` };
+          if (id === item.id && (await needData())) return { rule: 'capacity_uom', message: t('{sku} no tiene la unidad {capacity_uom}; captura su factor para validar la capacidad de {code}.', { sku: item.sku, capacity_uom: loc.capacity_uom, code: loc.code }) };
           continue;
         }
         used += Math.ceil(q / Number(factor) - 1e-9);
       }
       if (used > Number(loc.capacity_uom_qty)) {
-        return { rule: 'capacity_uom', message: `La ubicación ${loc.code} admite ${Number(loc.capacity_uom_qty)} ${loc.capacity_uom} y quedaría con ${used}.` };
+        return { rule: 'capacity_uom', message: t('La ubicación {code} admite {capacity_uom_qty} {capacity_uom} y quedaría con {used}.', { code: loc.code, capacity_uom_qty: Number(loc.capacity_uom_qty), capacity_uom: loc.capacity_uom, used }) };
       }
     }
   }
@@ -616,15 +617,15 @@ async function rackLoadViolation(db: Db, _orgId: string, p: { loc: LocationFull;
   if (levelKg != null) {
     const onLevel = rows.find((r) => r.level === p.loc.level)?.kg ?? 0;
     if (onLevel + add > Number(levelKg) + 1e-9) {
-      return { rule: 'rack_level_load', message: `El nivel ${p.loc.level ?? ''} del rack ${name} aguanta ${Number(levelKg)} kg y quedaría con ${round(onLevel + add, 1)} kg.` };
+      return { rule: 'rack_level_load', message: t('El nivel {level} del rack {name} aguanta {levelKg} kg y quedaría con {round} kg.', { level: p.loc.level ?? '', name, levelKg: Number(levelKg), round: round(onLevel + add, 1) }) };
     }
   }
   if (bay != null) {
     const total = rows.reduce((s, r) => s + r.kg, 0);
     if (total + add > bay.kg + 1e-9) {
       return bay.by === 'bay'
-        ? { rule: 'rack_bay_load', message: `La bahía ${name} aguanta ${bay.kg} kg y quedaría con ${round(total + add, 1)} kg.` }
-        : { rule: 'rack_bay_load', message: `Los marcos de la bahía ${name} aguantan ${bay.kg} kg (placa) y la bahía quedaría con ${round(total + add, 1)} kg.` };
+        ? { rule: 'rack_bay_load', message: t('La bahía {name} aguanta {kg} kg y quedaría con {round} kg.', { name, kg: bay.kg, round: round(total + add, 1) }) }
+        : { rule: 'rack_bay_load', message: t('Los marcos de la bahía {name} aguantan {kg} kg (placa) y la bahía quedaría con {round} kg.', { name, kg: bay.kg, round: round(total + add, 1) }) };
     }
   }
   return null;
@@ -650,12 +651,12 @@ export async function assertCatchWeight(db: Db, orgId: string, p: {
     if (item.catch_weight && (p.type === 'receive' || p.type === 'pick')) {
       const mode = (await resolveSetting<string>(db, orgId, CATCH_WEIGHT_CAPTURE.key, sctx)).value;
       if (mode === 'required') {
-        throw conflict(`${item.sku} es de peso variable: captura el peso real de lo que ${p.type === 'receive' ? 'recibes' : 'surtes'}.`, { rule: 'catch_weight_missing' });
+        throw conflict(p.type === 'receive' ? t('{sku} es de peso variable: captura el peso real de lo que recibes.', { sku: item.sku }) : t('{sku} es de peso variable: captura el peso real de lo que surtes.', { sku: item.sku }), { rule: 'catch_weight_missing' });
       }
     }
     return;
   }
-  if (!(p.actualWeightKg > 0)) throw conflict('El peso real debe ser mayor a cero.', { rule: 'catch_weight' });
+  if (!(p.actualWeightKg > 0)) throw conflict(t('El peso real debe ser mayor a cero.'), { rule: 'catch_weight' });
   if (!item.catch_weight || item.weight_kg == null) return;
   const nominal = Number(item.weight_kg);
   const tol = (await resolveSetting<number>(db, orgId, CATCH_WEIGHT_TOLERANCE.key, sctx)).value;
@@ -664,8 +665,7 @@ export async function assertCatchWeight(db: Db, orgId: string, p: {
   const max = nominal * (1 + tol / 100);
   if (perUnit < min - 1e-9 || perUnit > max + 1e-9) {
     throw conflict(
-      `El peso capturado (${round(perUnit, 3)} kg por unidad) está fuera de la tolerancia de ${tol}% sobre el nominal de ${nominal} kg ` +
-      `(de ${round(min, 3)} a ${round(max, 3)} kg). Vuelve a pesar o revisa la cantidad.`,
+      t('El peso capturado ({perUnit} kg por unidad) está fuera de la tolerancia de {tol}% sobre el nominal de {nominal} kg (de {min} a {max} kg). Vuelve a pesar o revisa la cantidad.', { perUnit: round(perUnit, 3), tol, nominal, min: round(min, 3), max: round(max, 3) }),
       { rule: 'catch_weight_tolerance', perUnit, min, max },
     );
   }
@@ -680,7 +680,7 @@ export async function assertInboundShelfLife(db: Db, orgId: string, p: {
   if (!lot || lot.days == null) return;
   const min = (await resolveSetting<number>(db, orgId, INBOUND_MIN_SHELF_LIFE_DAYS.key, { warehouseId: p.warehouseId, itemId: p.itemId, ownerId: p.ownerId })).value;
   if (min > 0 && lot.days < min) {
-    throw conflict(`El lote ${lot.lot_code} caduca en ${lot.days} días y para recibir se piden al menos ${min}. Recházalo o pide autorización para bajar el mínimo.`,
+    throw conflict(t('El lote {lot_code} caduca en {days} días y para recibir se piden al menos {min}. Recházalo o pide autorización para bajar el mínimo.', { lot_code: lot.lot_code, days: lot.days, min }),
       { rule: 'inbound_shelf_life', days: lot.days, min });
   }
 }

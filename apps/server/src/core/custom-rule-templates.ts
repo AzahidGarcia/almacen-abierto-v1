@@ -5,6 +5,7 @@
 // se revisan, se simulan y se activan como cualquier otra regla.
 // Los nichos son ejemplos; cualquier almacén puede usar cualquier plantilla.
 import type { HookName, RuleDefinition } from './custom-rules-schema.js';
+import { m, t } from '../idiomas/index.js';
 
 export interface TemplateParam {
   key: string;
@@ -30,13 +31,13 @@ const l = (v: unknown, d: string[]) => (Array.isArray(v) && v.length ? v.map(Str
 export const RULE_TEMPLATES: RuleTemplate[] = [
   {
     id: 'quimicos_sobre_alimentos',
-    name: 'Nada de químicos sobre alimentos',
-    description: 'Un químico no se guarda en la misma ubicación que un alimento ni en un nivel arriba de él (si gotea, contamina). Y un alimento no se guarda debajo de químicos.',
-    niche: 'Tienda mixta, alimentos, abarrotes',
+    name: m('Nada de químicos sobre alimentos'),
+    description: m('Un químico no se guarda en la misma ubicación que un alimento ni en un nivel arriba de él (si gotea, contamina). Y un alimento no se guarda debajo de químicos.'),
+    niche: m('Tienda mixta, alimentos, abarrotes'),
     hook: 'location.validate',
     params: [
-      { key: 'chemicalClass', label: 'Clase de químicos', type: 'string', default: 'QUIM' },
-      { key: 'foodClass', label: 'Clase de alimentos', type: 'string', default: 'ALIM' },
+      { key: 'chemicalClass', label: m('Clase de químicos'), type: 'string', default: 'QUIM' },
+      { key: 'foodClass', label: m('Clase de alimentos'), type: 'string', default: 'ALIM' },
     ],
     build(p) {
       const chem = s(p.chemicalClass, 'QUIM'), food = s(p.foodClass, 'ALIM');
@@ -61,20 +62,20 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
               ] },
             ],
           },
-          then: [{ action: 'block', message: 'Químicos y alimentos no van juntos ni con químicos arriba de alimentos: {item.sku} no puede ir a {location.code}.' }],
+          then: [{ action: 'block', message: t('Químicos y alimentos no van juntos ni con químicos arriba de alimentos: {item.sku} no puede ir a {location.code}.') }],
         },
       };
     },
   },
   {
     id: 'no_mezclar_clases',
-    name: 'No mezclar dos clases en la misma ubicación',
-    description: 'Por ejemplo alimentos húmedos (refrigerados, carnes, lácteos) y secos (granos, harinas): no comparten ubicación.',
-    niche: 'Alimentos, centro comercial',
+    name: m('No mezclar dos clases en la misma ubicación'),
+    description: m('Por ejemplo alimentos húmedos (refrigerados, carnes, lácteos) y secos (granos, harinas): no comparten ubicación.'),
+    niche: m('Alimentos, centro comercial'),
     hook: 'location.validate',
     params: [
-      { key: 'classA', label: 'Primera clase', type: 'string', default: 'ALIM-HUM' },
-      { key: 'classB', label: 'Segunda clase', type: 'string', default: 'ALIM-SEC' },
+      { key: 'classA', label: m('Primera clase'), type: 'string', default: 'ALIM-HUM' },
+      { key: 'classB', label: m('Segunda clase'), type: 'string', default: 'ALIM-SEC' },
     ],
     build(p) {
       const a = s(p.classA, 'ALIM-HUM'), b = s(p.classB, 'ALIM-SEC');
@@ -87,20 +88,20 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
               { all: [{ field: 'item.classes', op: 'contains', value: b }, { field: 'location.contents.classes', op: 'intersects', value: [a] }] },
             ],
           },
-          then: [{ action: 'block', message: `${a} y ${b} no comparten ubicación: {location.code} ya tiene de la otra clase.` }],
+          then: [{ action: 'block', message: t('{a} y {b} no comparten ubicación: {location.code} ya tiene de la otra clase.', { a, b }) }],
         },
       };
     },
   },
   {
     id: 'fragil_no_en_piso',
-    name: 'Lo frágil no va en nivel de piso',
-    description: 'Un artículo con el atributo frágil no se guarda en el nivel de piso (lo golpean los montacargas y las tarimas).',
-    niche: 'E-commerce, refacciones, vidrio y cerámica',
+    name: m('Lo frágil no va en nivel de piso'),
+    description: m('Un artículo con el atributo frágil no se guarda en el nivel de piso (lo golpean los montacargas y las tarimas).'),
+    niche: m('E-commerce, refacciones, vidrio y cerámica'),
     hook: 'location.validate',
     params: [
-      { key: 'attribute', label: 'Atributo que marca lo frágil', type: 'string', default: 'fragil' },
-      { key: 'floorLevel', label: 'Nivel de piso (número)', type: 'number', default: 1 },
+      { key: 'attribute', label: m('Atributo que marca lo frágil'), type: 'string', default: 'fragil' },
+      { key: 'floorLevel', label: m('Nivel de piso (número)'), type: 'number', default: 1 },
     ],
     build(p) {
       const attr = s(p.attribute, 'fragil');
@@ -114,20 +115,20 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
               { any: [{ field: 'location.level_num', op: 'lte', value: n(p.floorLevel, 1) }, { field: 'location.kind', op: 'eq', value: 'floor' }] },
             ],
           },
-          then: [{ action: 'block', message: '{item.sku} es frágil y {location.code} está a nivel de piso. Súbelo a un nivel más alto.' }],
+          then: [{ action: 'block', message: t('{item.sku} es frágil y {location.code} está a nivel de piso. Súbelo a un nivel más alto.') }],
         },
       };
     },
   },
   {
     id: 'cliente_fefo_dias',
-    name: 'Cliente con FEFO y días mínimos de vida',
-    description: 'Los pedidos de un cliente (por ejemplo una cadena de autoservicio) salen siempre en FEFO y solo con lotes que tengan al menos N días de vida.',
-    niche: 'Alimentos, farmacia, distribución a cadenas',
+    name: m('Cliente con FEFO y días mínimos de vida'),
+    description: m('Los pedidos de un cliente (por ejemplo una cadena de autoservicio) salen siempre en FEFO y solo con lotes que tengan al menos N días de vida.'),
+    niche: m('Alimentos, farmacia, distribución a cadenas'),
     hook: 'allocation.order',
     params: [
-      { key: 'customerCode', label: 'Código del cliente', type: 'string', default: 'CLIENTE' },
-      { key: 'minDays', label: 'Días mínimos de vida', type: 'number', default: 60 },
+      { key: 'customerCode', label: m('Código del cliente'), type: 'string', default: 'CLIENTE' },
+      { key: 'minDays', label: m('Días mínimos de vida'), type: 'number', default: 60 },
     ],
     build(p) {
       return {
@@ -141,26 +142,26 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   },
   {
     id: 'ajuste_mayor_supervisor',
-    name: 'Ajustes grandes los aprueba un supervisor',
-    description: 'Un ajuste de inventario de más de N piezas necesita la aprobación de otra persona.',
-    niche: 'Todos',
+    name: m('Ajustes grandes los aprueba un supervisor'),
+    description: m('Un ajuste de inventario de más de N piezas necesita la aprobación de otra persona.'),
+    niche: m('Todos'),
     hook: 'adjust.validate',
-    params: [{ key: 'units', label: 'Piezas', type: 'number', default: 20 }],
+    params: [{ key: 'units', label: m('Piezas'), type: 'number', default: 20 }],
     build(p) {
       return {
         priority: 10,
         definition: {
           when: { all: [{ field: 'command.name', op: 'eq', value: 'inventory.adjust' }, { field: 'qty', op: 'gt', value: n(p.units, 20) }] },
-          then: [{ action: 'require_approval', message: 'Ajuste de {qty} piezas de {item.sku}: necesita aprobación de un supervisor.' }],
+          then: [{ action: 'require_approval', message: t('Ajuste de {qty} piezas de {item.sku}: necesita aprobación de un supervisor.') }],
         },
       };
     },
   },
   {
     id: 'controlado_doble_escaneo',
-    name: 'Controlados con doble escaneo al surtir',
-    description: 'Al surtir un artículo controlado hay que escanearlo dos veces: el segundo escaneo debe coincidir con su SKU o uno de sus códigos de barras.',
-    niche: 'Farmacia',
+    name: m('Controlados con doble escaneo al surtir'),
+    description: m('Al surtir un artículo controlado hay que escanearlo dos veces: el segundo escaneo debe coincidir con su SKU o uno de sus códigos de barras.'),
+    niche: m('Farmacia'),
     hook: 'pick.validate',
     params: [],
     build() {
@@ -169,16 +170,16 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
         onError: 'block',
         definition: {
           when: { field: 'item.controlled', op: 'eq', value: true },
-          then: [{ action: 'require_field', field: 'data.segundo_escaneo', label: 'Segundo escaneo del controlado', mustMatch: 'item.codes' }],
+          then: [{ action: 'require_field', field: 'data.segundo_escaneo', label: t('Segundo escaneo del controlado'), mustMatch: 'item.codes' }],
         },
       };
     },
   },
   {
     id: 'temperatura_al_recibir',
-    name: 'Temperatura obligatoria para refrigerados',
-    description: 'Al recibir un artículo refrigerado o congelado hay que capturar la temperatura.',
-    niche: 'Alimentos, farmacia (cadena de frío)',
+    name: m('Temperatura obligatoria para refrigerados'),
+    description: m('Al recibir un artículo refrigerado o congelado hay que capturar la temperatura.'),
+    niche: m('Alimentos, farmacia (cadena de frío)'),
     hook: 'receive.validate',
     params: [],
     build() {
@@ -186,21 +187,21 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
         priority: 20,
         definition: {
           when: { field: 'item.temperature_class', op: 'in', value: ['refrigerated', 'frozen'] },
-          then: [{ action: 'require_field', field: 'input.temperatureC', label: 'Temperatura del producto (°C)' }],
+          then: [{ action: 'require_field', field: 'input.temperatureC', label: t('Temperatura del producto (°C)') }],
         },
       };
     },
   },
   {
     id: 'pesado_niveles_bajos',
-    name: 'Lo pesado se acomoda abajo',
-    description: 'Los artículos de más de N kg por unidad se acomodan de preferencia en niveles bajos y nunca en los altos (ergonomía y seguridad).',
-    niche: 'Refacciones, ferretería, bebidas',
+    name: m('Lo pesado se acomoda abajo'),
+    description: m('Los artículos de más de N kg por unidad se acomodan de preferencia en niveles bajos y nunca en los altos (ergonomía y seguridad).'),
+    niche: m('Refacciones, ferretería, bebidas'),
     hook: 'putaway.suggest',
     params: [
-      { key: 'weightKg', label: 'Peso por unidad (kg)', type: 'number', default: 20 },
-      { key: 'lowLevels', label: 'Niveles preferidos', type: 'list', default: ['1', '2'] },
-      { key: 'highLevels', label: 'Niveles prohibidos', type: 'list', default: ['4', '5', '6'] },
+      { key: 'weightKg', label: m('Peso por unidad (kg)'), type: 'number', default: 20 },
+      { key: 'lowLevels', label: m('Niveles preferidos'), type: 'list', default: ['1', '2'] },
+      { key: 'highLevels', label: m('Niveles prohibidos'), type: 'list', default: ['4', '5', '6'] },
     ],
     build(p) {
       return {
@@ -217,13 +218,13 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   },
   {
     id: 'cliente_urgente',
-    name: 'Tareas de un cliente urgente primero',
-    description: 'Las tareas de surtido de los pedidos de un cliente toman prioridad alta.',
-    niche: 'E-commerce 3PL',
+    name: m('Tareas de un cliente urgente primero'),
+    description: m('Las tareas de surtido de los pedidos de un cliente toman prioridad alta.'),
+    niche: m('E-commerce 3PL'),
     hook: 'task.assign',
     params: [
-      { key: 'customerCode', label: 'Código del cliente', type: 'string', default: 'CLIENTE' },
-      { key: 'priority', label: 'Prioridad (1 urgente)', type: 'number', default: 5 },
+      { key: 'customerCode', label: m('Código del cliente'), type: 'string', default: 'CLIENTE' },
+      { key: 'priority', label: m('Prioridad (1 urgente)'), type: 'number', default: 5 },
     ],
     build(p) {
       return {
@@ -237,11 +238,11 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   },
   {
     id: 'controlado_solo_rol',
-    name: 'Controlados solo los trabaja un rol',
-    description: 'Las tareas con artículos controlados solo las toma alguien con el rol indicado (por ejemplo el responsable sanitario).',
-    niche: 'Farmacia',
+    name: m('Controlados solo los trabaja un rol'),
+    description: m('Las tareas con artículos controlados solo las toma alguien con el rol indicado (por ejemplo el responsable sanitario).'),
+    niche: m('Farmacia'),
     hook: 'task.assign',
-    params: [{ key: 'role', label: 'Rol', type: 'string', default: 'supervisor' }],
+    params: [{ key: 'role', label: m('Rol'), type: 'string', default: 'supervisor' }],
     build(p) {
       return {
         priority: 5,
@@ -254,20 +255,20 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   },
   {
     id: 'ajustes_fuera_de_horario',
-    name: 'Ajustes fuera de horario piden aprobación',
-    description: 'Un ajuste hecho de noche (fuera del horario indicado) necesita aprobación de otra persona.',
-    niche: 'Todos',
+    name: m('Ajustes fuera de horario piden aprobación'),
+    description: m('Un ajuste hecho de noche (fuera del horario indicado) necesita aprobación de otra persona.'),
+    niche: m('Todos'),
     hook: 'adjust.validate',
     params: [
-      { key: 'fromHour', label: 'Hora de entrada (0-23)', type: 'number', default: 7 },
-      { key: 'toHour', label: 'Hora de salida (0-23)', type: 'number', default: 21 },
+      { key: 'fromHour', label: m('Hora de entrada (0-23)'), type: 'number', default: 7 },
+      { key: 'toHour', label: m('Hora de salida (0-23)'), type: 'number', default: 21 },
     ],
     build(p) {
       return {
         priority: 50,
         definition: {
           when: { any: [{ field: 'time.hour', op: 'lt', value: n(p.fromHour, 7) }, { field: 'time.hour', op: 'gte', value: n(p.toHour, 21) }] },
-          then: [{ action: 'require_approval', message: 'Ajuste fuera del horario de operación: necesita aprobación.' }],
+          then: [{ action: 'require_approval', message: t('Ajuste fuera del horario de operación: necesita aprobación.') }],
         },
       };
     },

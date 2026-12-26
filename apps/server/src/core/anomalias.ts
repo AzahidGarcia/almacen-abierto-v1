@@ -17,11 +17,12 @@
 import { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { defineSetting, resolveSetting } from './config.js';
+import { m } from '../idiomas/index.js';
 
 export const ANOMALY_WINDOW = defineSetting({
   key: 'security.anomaly_window_minutes',
-  label: 'Ventana para detectar actividad anormal (minutos)',
-  description: 'Periodo en el que se cuentan ajustes, archivados, cambios de permisos, exportaciones e intentos de entrada fallidos.',
+  label: m('Ventana para detectar actividad anormal (minutos)'),
+  description: m('Periodo en el que se cuentan ajustes, archivados, cambios de permisos, exportaciones e intentos de entrada fallidos.'),
   default: 15,
   schema: z.number().int().min(1).max(1440),
   scopes: ['org'],
@@ -32,47 +33,47 @@ export const ANOMALY_CHECKS = [
   {
     kind: 'anomaly_adjustments',
     setting: defineSetting({
-      key: 'security.anomaly_max_adjustments', label: 'Alerta: ajustes de inventario en la ventana',
-      description: 'Más ajustes, correcciones o aplicaciones de diferencias de conteo que este número en la ventana generan una alerta (0 = no revisar).',
+      key: 'security.anomaly_max_adjustments', label: m('Alerta: ajustes de inventario en la ventana'),
+      description: m('Más ajustes, correcciones o aplicaciones de diferencias de conteo que este número en la ventana generan una alerta (0 = no revisar).'),
       default: 40, schema: z.number().int().min(0), scopes: ['org'],
     }),
-    message: 'Muchos ajustes de inventario en poco tiempo',
+    message: m('Muchos ajustes de inventario en poco tiempo'),
   },
   {
     kind: 'anomaly_archives',
     setting: defineSetting({
-      key: 'security.anomaly_max_archives', label: 'Alerta: archivados en la ventana',
-      description: 'Más acciones de archivar (almacenes, artículos, ubicaciones, usuarios...) que este número en la ventana generan una alerta (0 = no revisar).',
+      key: 'security.anomaly_max_archives', label: m('Alerta: archivados en la ventana'),
+      description: m('Más acciones de archivar (almacenes, artículos, ubicaciones, usuarios...) que este número en la ventana generan una alerta (0 = no revisar).'),
       default: 20, schema: z.number().int().min(0), scopes: ['org'],
     }),
-    message: 'Muchos registros archivados en poco tiempo',
+    message: m('Muchos registros archivados en poco tiempo'),
   },
   {
     kind: 'anomaly_permissions',
     setting: defineSetting({
-      key: 'security.anomaly_max_permission_changes', label: 'Alerta: cambios de permisos en la ventana',
-      description: 'Más cambios de usuarios, roles, alcance, llaves de API o ajustes de seguridad que este número en la ventana generan una alerta (0 = no revisar).',
+      key: 'security.anomaly_max_permission_changes', label: m('Alerta: cambios de permisos en la ventana'),
+      description: m('Más cambios de usuarios, roles, alcance, llaves de API o ajustes de seguridad que este número en la ventana generan una alerta (0 = no revisar).'),
       default: 10, schema: z.number().int().min(0), scopes: ['org'],
     }),
-    message: 'Muchos cambios de permisos en poco tiempo',
+    message: m('Muchos cambios de permisos en poco tiempo'),
   },
   {
     kind: 'anomaly_exports',
     setting: defineSetting({
-      key: 'security.anomaly_max_exports', label: 'Alerta: exportaciones en la ventana',
-      description: 'Más exportaciones de reportes (Excel o CSV) que este número en la ventana generan una alerta (0 = no revisar).',
+      key: 'security.anomaly_max_exports', label: m('Alerta: exportaciones en la ventana'),
+      description: m('Más exportaciones de reportes (Excel o CSV) que este número en la ventana generan una alerta (0 = no revisar).'),
       default: 15, schema: z.number().int().min(0), scopes: ['org'],
     }),
-    message: 'Muchas exportaciones de datos en poco tiempo',
+    message: m('Muchas exportaciones de datos en poco tiempo'),
   },
   {
     kind: 'anomaly_failed_logins',
     setting: defineSetting({
-      key: 'security.anomaly_max_failed_logins', label: 'Alerta: entradas fallidas en la ventana',
-      description: 'Más intentos de inicio de sesión fallidos que este número en la ventana generan una alerta (0 = no revisar).',
+      key: 'security.anomaly_max_failed_logins', label: m('Alerta: entradas fallidas en la ventana'),
+      description: m('Más intentos de inicio de sesión fallidos que este número en la ventana generan una alerta (0 = no revisar).'),
       default: 20, schema: z.number().int().min(0), scopes: ['org'],
     }),
-    message: 'Muchos intentos de inicio de sesión fallidos',
+    message: m('Muchos intentos de inicio de sesión fallidos'),
   },
 ] as const;
 

@@ -19,6 +19,7 @@
 import { z, type ZodType } from 'zod';
 import type { Db, Tx } from '../db/client.js';
 import { invalid } from './errors.js';
+import { m, t } from '../idiomas/index.js';
 
 export type ScopeKind = 'org' | 'warehouse' | 'zone' | 'location_type' | 'location' | 'item_class' | 'item_family' | 'item' | 'owner' | 'item_warehouse';
 
@@ -41,7 +42,7 @@ export function defineSetting<T>(def: SettingDefinition<T>): SettingDefinition<T
 
 export function getSettingDefinition(key: string): SettingDefinition {
   const def = settings.get(key);
-  if (!def) throw invalid(`No existe el ajuste "${key}".`);
+  if (!def) throw invalid(t('No existe el ajuste "{key}".', { key }));
   return def;
 }
 
@@ -305,11 +306,9 @@ async function buildCandidates(db: Db, ctx: ResolveContext): Promise<{ scopeKind
 
 export const ALLOCATION_STRATEGY = defineSetting({
   key: 'outbound.allocation_strategy',
-  label: 'Estrategia de asignación',
+  label: m('Estrategia de asignación'),
   description:
-    'Qué inventario se toma primero al asignar pedidos: el que entró primero (FIFO, por fecha de recepción del lote), ' +
-    'el que caduca antes (FEFO), el más reciente (LIFO), el fabricado primero (FMFO) o por código de lote ascendente (LOT). ' +
-    'El cliente puede tener su propia rotación.',
+    m('Qué inventario se toma primero al asignar pedidos: el que entró primero (FIFO, por fecha de recepción del lote), el que caduca antes (FEFO), el más reciente (LIFO), el fabricado primero (FMFO) o por código de lote ascendente (LOT). El cliente puede tener su propia rotación.'),
   default: 'FIFO' as 'FIFO' | 'FEFO' | 'LIFO' | 'FMFO' | 'LOT',
   schema: z.enum(['FIFO', 'FEFO', 'LIFO', 'FMFO', 'LOT']),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -317,8 +316,8 @@ export const ALLOCATION_STRATEGY = defineSetting({
 
 export const RECEIPT_OVER_TOLERANCE = defineSetting({
   key: 'inbound.over_receipt_tolerance_pct',
-  label: 'Tolerancia de recepción de más (%)',
-  description: 'Cuánto se puede recibir por encima de lo esperado en el ASN antes de pedir aprobación.',
+  label: m('Tolerancia de recepción de más (%)'),
+  description: m('Cuánto se puede recibir por encima de lo esperado en el ASN antes de pedir aprobación.'),
   default: 0,
   schema: z.number().min(0).max(100),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -326,8 +325,8 @@ export const RECEIPT_OVER_TOLERANCE = defineSetting({
 
 export const RECEIVE_TO_QUARANTINE = defineSetting({
   key: 'inbound.receive_to_quarantine',
-  label: 'Recibir en cuarentena',
-  description: 'Si está activo, lo recibido entra con estado cuarentena hasta que control de calidad lo libere.',
+  label: m('Recibir en cuarentena'),
+  description: m('Si está activo, lo recibido entra con estado cuarentena hasta que control de calidad lo libere.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -335,8 +334,8 @@ export const RECEIVE_TO_QUARANTINE = defineSetting({
 
 export const REQUIRE_TEMPERATURE = defineSetting({
   key: 'inbound.require_temperature',
-  label: 'Pedir temperatura al recibir',
-  description: 'Función propia del artículo o su clase: al recibir hay que capturar la temperatura (cadena de frío).',
+  label: m('Pedir temperatura al recibir'),
+  description: m('Función propia del artículo o su clase: al recibir hay que capturar la temperatura (cadena de frío).'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -344,8 +343,8 @@ export const REQUIRE_TEMPERATURE = defineSetting({
 
 export const MIN_SHELF_LIFE_DAYS = defineSetting({
   key: 'outbound.min_remaining_shelf_life_days',
-  label: 'Vida útil mínima para surtir (días)',
-  description: 'No se asignan lotes que caduquen antes de esta cantidad de días.',
+  label: m('Vida útil mínima para surtir (días)'),
+  description: m('No se asignan lotes que caduquen antes de esta cantidad de días.'),
   default: 0,
   schema: z.number().int().min(0),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -353,10 +352,9 @@ export const MIN_SHELF_LIFE_DAYS = defineSetting({
 
 export const PUTAWAY_STRATEGY = defineSetting({
   key: 'inbound.putaway_strategy',
-  label: 'Estrategia de acomodo',
+  label: m('Estrategia de acomodo'),
   description:
-    'Orden de preferencia para sugerir ubicación: ubicación fija, consolidar con el mismo lote, consolidar con el mismo artículo, ' +
-    'primera ubicación vacía o cualquiera con capacidad.',
+    m('Orden de preferencia para sugerir ubicación: ubicación fija, consolidar con el mismo lote, consolidar con el mismo artículo, primera ubicación vacía o cualquiera con capacidad.'),
   default: ['fixed_location', 'consolidate', 'empty_location'] as string[],
   schema: z.array(z.enum(['fixed_location', 'consolidate_lot', 'consolidate', 'empty_location', 'any_location'])).min(1),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item', 'zone'],
@@ -364,8 +362,8 @@ export const PUTAWAY_STRATEGY = defineSetting({
 
 export const PUTAWAY_ZONE = defineSetting({
   key: 'inbound.putaway_zone_codes',
-  label: 'Zonas preferidas de acomodo',
-  description: 'Códigos de zona donde se buscan ubicaciones para este artículo o clase (vacío = cualquiera de almacenaje).',
+  label: m('Zonas preferidas de acomodo'),
+  description: m('Códigos de zona donde se buscan ubicaciones para este artículo o clase (vacío = cualquiera de almacenaje).'),
   default: [] as string[],
   schema: z.array(z.string()),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -373,8 +371,8 @@ export const PUTAWAY_ZONE = defineSetting({
 
 export const CORRECTION_WINDOW_HOURS = defineSetting({
   key: 'inventory.correction_window_hours',
-  label: 'Ventana de corrección sin aprobación (horas)',
-  description: 'Tiempo en el que quien capturó un movimiento puede corregirlo sin que otra persona apruebe.',
+  label: m('Ventana de corrección sin aprobación (horas)'),
+  description: m('Tiempo en el que quien capturó un movimiento puede corregirlo sin que otra persona apruebe.'),
   default: 12,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse'],
@@ -382,8 +380,8 @@ export const CORRECTION_WINDOW_HOURS = defineSetting({
 
 export const ADJUST_APPROVAL_UNITS = defineSetting({
   key: 'inventory.adjust_approval_threshold_units',
-  label: 'Umbral de aprobación de ajustes (unidades)',
-  description: 'Ajustes o correcciones mayores a esta cantidad necesitan aprobación de otra persona.',
+  label: m('Umbral de aprobación de ajustes (unidades)'),
+  description: m('Ajustes o correcciones mayores a esta cantidad necesitan aprobación de otra persona.'),
   default: 50,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -391,8 +389,8 @@ export const ADJUST_APPROVAL_UNITS = defineSetting({
 
 export const BULK_ARCHIVE_THRESHOLD = defineSetting({
   key: 'security.bulk_archive_threshold',
-  label: 'Archivado masivo que pide aprobación',
-  description: 'Archivar más registros que este número en una sola acción requiere aprobación de otra persona.',
+  label: m('Archivado masivo que pide aprobación'),
+  description: m('Archivar más registros que este número en una sola acción requiere aprobación de otra persona.'),
   default: 20,
   schema: z.number().int().min(1),
   scopes: ['org'],
@@ -400,8 +398,8 @@ export const BULK_ARCHIVE_THRESHOLD = defineSetting({
 
 export const MFA_REQUIRED_ROLES = defineSetting({
   key: 'security.mfa_required_roles',
-  label: 'Roles que requieren MFA',
-  description: 'Usuarios con estos roles deben activar el segundo factor para operar. "*" = cualquier usuario con todos los permisos, se llame como se llame su rol.',
+  label: m('Roles que requieren MFA'),
+  description: m('Usuarios con estos roles deben activar el segundo factor para operar. "*" = cualquier usuario con todos los permisos, se llame como se llame su rol.'),
   default: ['admin', '*'] as string[],
   schema: z.array(z.string()),
   scopes: ['org'],
@@ -409,8 +407,8 @@ export const MFA_REQUIRED_ROLES = defineSetting({
 
 export const COUNT_RECOUNT_TOLERANCE = defineSetting({
   key: 'count.recount_tolerance_units',
-  label: 'Diferencia que pide reconteo',
-  description: 'Si un conteo difiere del sistema por más de estas unidades, se pide un segundo conteo antes de ajustar.',
+  label: m('Diferencia que pide reconteo'),
+  description: m('Si un conteo difiere del sistema por más de estas unidades, se pide un segundo conteo antes de ajustar.'),
   default: 0,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -418,8 +416,8 @@ export const COUNT_RECOUNT_TOLERANCE = defineSetting({
 
 export const REQUIRE_PACKING = defineSetting({
   key: 'outbound.require_packing',
-  label: 'Exigir empaque antes de embarcar',
-  description: 'Si está activo, un pedido solo se embarca cuando todo lo surtido quedó en cajas cerradas.',
+  label: m('Exigir empaque antes de embarcar'),
+  description: m('Si está activo, un pedido solo se embarca cuando todo lo surtido quedó en cajas cerradas.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -427,8 +425,8 @@ export const REQUIRE_PACKING = defineSetting({
 
 export const PICK_FROM_STORAGE = defineSetting({
   key: 'outbound.allow_pick_from_storage',
-  label: 'Surtir directo de almacenaje',
-  description: 'Si está activo, cuando las ubicaciones de surtido no alcanzan se asigna desde almacenaje.',
+  label: m('Surtir directo de almacenaje'),
+  description: m('Si está activo, cuando las ubicaciones de surtido no alcanzan se asigna desde almacenaje.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],

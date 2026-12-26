@@ -2,13 +2,14 @@
 // trabajan con códigos legibles (almacén "CDMX1", ubicación "A-01-02-03",
 // SKU), no con UUIDs. Estas funciones traducen y validan.
 import type { Db } from '../db/client.js';
-import { invalid, notFound } from '../core/errors.js';
+import { invalid, missing } from '../core/errors.js';
+import { t } from '../idiomas/index.js';
 
 export async function warehouseByCode(db: Db, orgId: string, code: string) {
   const [w] = await db<{ id: string; code: string; timezone: string; archived_at: Date | null }[]>`
     SELECT id, code, timezone, archived_at FROM wms.warehouse WHERE org_id = ${orgId} AND code = ${code}`;
-  if (!w) throw notFound(`el almacén "${code}"`);
-  if (w.archived_at) throw invalid(`El almacén "${code}" está archivado.`);
+  if (!w) throw missing(t('No encontré el almacén "{code}".', { code }));
+  if (w.archived_at) throw invalid(t('El almacén "{code}" está archivado.', { code }));
   return w;
 }
 
@@ -49,24 +50,24 @@ export function itemForCommand(ctx: { tx: Db; orgId: string }, code: string, own
 export async function zoneByCode(db: Db, warehouseId: string, code: string) {
   const [z] = await db<{ id: string; kind: string; archived_at: Date | null }[]>`
     SELECT id, kind, archived_at FROM wms.zone WHERE warehouse_id = ${warehouseId} AND code = ${code}`;
-  if (!z) throw notFound(`la zona "${code}"`);
-  if (z.archived_at) throw invalid(`La zona "${code}" está archivada.`);
+  if (!z) throw missing(t('No encontré la zona "{code}".', { code }));
+  if (z.archived_at) throw invalid(t('La zona "{code}" está archivada.', { code }));
   return z;
 }
 
 export async function locationByCode(db: Db, warehouseId: string, code: string) {
   const [l] = await db<{ id: string; code: string; role: string; zone_id: string; archived_at: Date | null }[]>`
     SELECT id, code, role, zone_id, archived_at FROM wms.location WHERE warehouse_id = ${warehouseId} AND code = ${code}`;
-  if (!l) throw notFound(`la ubicación "${code}"`);
-  if (l.archived_at) throw invalid(`La ubicación "${code}" está archivada.`);
+  if (!l) throw missing(t('No encontré la ubicación "{code}".', { code }));
+  if (l.archived_at) throw invalid(t('La ubicación "{code}" está archivada.', { code }));
   return l;
 }
 
 export async function ownerByCode(db: Db, orgId: string, code: string) {
   const [o] = await db<{ id: string; archived_at: Date | null }[]>`
     SELECT id, archived_at FROM wms.owner WHERE org_id = ${orgId} AND code = ${code}`;
-  if (!o) throw notFound(`el dueño "${code}"`);
-  if (o.archived_at) throw invalid(`El dueño "${code}" está archivado.`);
+  if (!o) throw missing(t('No encontré el dueño "{code}".', { code }));
+  if (o.archived_at) throw invalid(t('El dueño "{code}" está archivado.', { code }));
   return o;
 }
 
@@ -74,7 +75,7 @@ export async function ownerByCode(db: Db, orgId: string, code: string) {
 export async function defaultOwner(db: Db, orgId: string) {
   const [o] = await db<{ id: string; code: string }[]>`
     SELECT id, code FROM wms.owner WHERE org_id = ${orgId} AND archived_at IS NULL ORDER BY created_at LIMIT 1`;
-  if (!o) throw invalid('La organización no tiene dueños de inventario.');
+  if (!o) throw invalid(t('La organización no tiene dueños de inventario.'));
   return o;
 }
 
@@ -97,13 +98,13 @@ export async function itemByCode(db: Db, orgId: string, code: string, ownerId?: 
     SELECT id, sku, owner_id, lot_controlled, serial_controlled, expiry_controlled, base_uom FROM wms.item
     WHERE org_id = ${orgId} AND sku = ${code} AND archived_at IS NULL
       AND (${ownerId ?? null}::uuid IS NULL OR owner_id = ${ownerId ?? null})`;
-  if (bySku.length > 1) throw invalid(`El SKU "${code}" existe para varios dueños: indica el dueño.`);
+  if (bySku.length > 1) throw invalid(t('El SKU "{code}" existe para varios dueños: indica el dueño.', { code }));
   if (bySku[0]) return { ...bySku[0], factor: 1 };
   const [byBarcode] = await db<(ItemRef & { uom: string | null })[]>`
     SELECT i.id, i.sku, i.owner_id, i.lot_controlled, i.serial_controlled, i.expiry_controlled, i.base_uom, b.uom
     FROM wms.item_barcode b JOIN wms.item i ON i.id = b.item_id
     WHERE b.org_id = ${orgId} AND b.barcode = ${code} AND i.archived_at IS NULL`;
-  if (!byBarcode) throw notFound(`el artículo "${code}"`);
+  if (!byBarcode) throw missing(t('No encontré el artículo "{code}".', { code }));
   let factor = 1;
   if (byBarcode.uom && byBarcode.uom !== byBarcode.base_uom) {
     const [u] = await db<{ factor: number }[]>`SELECT factor FROM wms.item_uom WHERE item_id = ${byBarcode.id} AND uom = ${byBarcode.uom}`;
@@ -118,7 +119,7 @@ export async function ensureLot(db: Db, orgId: string, itemId: string, lotCode: 
     SELECT id, expiry_date::text, on_hold FROM wms.lot WHERE item_id = ${itemId} AND lot_code = ${lotCode}`;
   if (existing) {
     if (expiry && existing.expiry_date && existing.expiry_date !== expiry) {
-      throw invalid(`El lote ${lotCode} ya existe con caducidad ${existing.expiry_date}, distinta a ${expiry}.`);
+      throw invalid(t('El lote {lotCode} ya existe con caducidad {expiry_date}, distinta a {expiry}.', { lotCode, expiry_date: existing.expiry_date, expiry }));
     }
     return existing;
   }

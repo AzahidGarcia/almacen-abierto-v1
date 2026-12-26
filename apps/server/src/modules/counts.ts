@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { COUNT_RECOUNT_TOLERANCE, defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { applyMovement } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
@@ -20,6 +20,7 @@ import { approvalFor, assertApproverLevel, unitCost } from './inventory-rules.js
 import { registerReplenish } from './replenish.js';
 import { assertOwnerInScope } from '../core/owner-scope.js';
 import { triggerOn } from './process-gates.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -29,8 +30,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 // ---------------------------------------------------------------------
 export const RECOUNT_BY_OTHER = defineSetting({
   key: 'count.recount_by_other_person',
-  label: 'Reconteo por otra persona',
-  description: 'Si está activo, el reconteo de una diferencia lo hace una persona distinta a quien contó primero.',
+  label: m('Reconteo por otra persona'),
+  description: m('Si está activo, el reconteo de una diferencia lo hace una persona distinta a quien contó primero.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone'],
@@ -38,8 +39,8 @@ export const RECOUNT_BY_OTHER = defineSetting({
 
 export const RECOUNT_VALUE = defineSetting({
   key: 'count.recount_tolerance_value',
-  label: 'Diferencia en valor que pide reconteo',
-  description: 'Si la diferencia vale más que este monto, se pide reconteo aunque esté dentro de la tolerancia en unidades (0 = no se usa).',
+  label: m('Diferencia en valor que pide reconteo'),
+  description: m('Si la diferencia vale más que este monto, se pide reconteo aunque esté dentro de la tolerancia en unidades (0 = no se usa).'),
   default: 0,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -47,8 +48,8 @@ export const RECOUNT_VALUE = defineSetting({
 
 export const EVENT_TRIGGERS = defineSetting({
   key: 'count.event_triggers',
-  label: 'Eventos que disparan conteo',
-  description: 'Qué eventos crean un conteo de la ubicación: vacía al surtir, saldo en cero, bajo mínimo o diferencia en surtido.',
+  label: m('Eventos que disparan conteo'),
+  description: m('Qué eventos crean un conteo de la ubicación: vacía al surtir, saldo en cero, bajo mínimo o diferencia en surtido.'),
   default: ['empty_on_pick', 'zero_balance', 'pick_variance', 'below_min'] as string[],
   schema: z.array(z.enum(['empty_on_pick', 'zero_balance', 'pick_variance', 'below_min', 'manual'])),
   scopes: ['org', 'warehouse', 'zone'],
@@ -56,16 +57,16 @@ export const EVENT_TRIGGERS = defineSetting({
 
 export const ACCURACY_TOLERANCE_PCT = defineSetting({
   key: 'count.accuracy_tolerance_pct',
-  label: 'Tolerancia para exactitud (IRA, %)',
-  description: 'Un renglón contado cuenta como exacto si su diferencia no pasa este porcentaje de lo que decía el sistema.',
+  label: m('Tolerancia para exactitud (IRA, %)'),
+  description: m('Un renglón contado cuenta como exacto si su diferencia no pasa este porcentaje de lo que decía el sistema.'),
   default: 0,
   schema: z.number().min(0).max(100),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
 });
 
 const EVENT_LABEL: Record<string, string> = {
-  empty_on_pick: 'Ubicación vacía al surtir', zero_balance: 'Saldo en cero', below_min: 'Saldo bajo el mínimo',
-  pick_variance: 'Diferencia en surtido', manual: 'Pedido de supervisión',
+  empty_on_pick: m('Ubicación vacía al surtir'), zero_balance: m('Saldo en cero'), below_min: m('Saldo bajo el mínimo'),
+  pick_variance: m('Diferencia en surtido'), manual: m('Pedido de supervisión'),
 };
 
 /** Clasificación ABC por unidades surtidas: A = 80% del volumen, B = 15%, C = resto. */
@@ -101,7 +102,7 @@ async function loadPlan(ctx: CommandContext, id: string, lock = true): Promise<P
   const rows = lock
     ? await ctx.tx<PlanRow[]>`SELECT id, warehouse_id, name, kind, blind, status, frozen AS freeze FROM wms.count_plan WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<PlanRow[]>`SELECT id, warehouse_id, name, kind, blind, status, frozen AS freeze FROM wms.count_plan WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('el plan de conteo');
+  if (!rows[0]) throw missing(t('No encontré el plan de conteo.'));
   return rows[0];
 }
 
@@ -151,7 +152,7 @@ async function eventPlan(ctx: CommandContext, warehouseId: string): Promise<stri
       AND created_at::date = current_date ORDER BY created_at LIMIT 1`;
   if (open) return open.id;
   return createPlan(ctx, {
-    warehouseId, name: `Conteos por evento ${new Date().toISOString().slice(0, 10)}`, kind: 'event', blind: true,
+    warehouseId, name: t('Conteos por evento {date}', { date: new Date().toISOString().slice(0, 10) }), kind: 'event', blind: true,
     criteria: { kind: 'event' }, locationIds: [],
   });
 }
@@ -171,7 +172,7 @@ export async function triggerCount(ctx: CommandContext, p: { warehouseId: string
   if (existing) return { created: false, reason: 'already_open' as const, taskId: existing.id };
   const planId = await eventPlan(ctx, p.warehouseId);
   const [taskId] = await addCountTasks(ctx, planId, p.warehouseId, [p.locationId], true, 10,
-    { event: p.event, reason: `${EVENT_LABEL[p.event] ?? p.event}${p.note ? `: ${p.note}` : ''}` });
+    { event: p.event, reason: `${t(EVENT_LABEL[p.event] ?? p.event)}${p.note ? `: ${p.note}` : ''}` });
   await ctx.emit('count.triggered', { taskId, event: p.event, locationId: p.locationId });
   return { created: true, reason: null, taskId: taskId ?? null };
 }
@@ -242,7 +243,7 @@ export function registerCounts(r: Registry) {
 
   r.command({
     name: 'count.plan_create',
-    description: 'Crea un plan de conteo cíclico (por ubicaciones, zona, artículos o clase ABC) y una tarea por ubicación a contar.',
+    description: m('Crea un plan de conteo cíclico (por ubicaciones, zona, artículos o clase ABC) y una tarea por ubicación a contar.'),
     input: z.object({
       warehouseCode: code, name: z.string().trim().min(3).max(120),
       by: z.enum(['locations', 'zone', 'items', 'abc']),
@@ -257,10 +258,10 @@ export function registerCounts(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       let locationIds: string[] = [];
       if (i.by === 'locations') {
-        if (!i.locationCodes?.length) throw invalid('Indica las ubicaciones a contar.');
+        if (!i.locationCodes?.length) throw invalid(t('Indica las ubicaciones a contar.'));
         locationIds = await Promise.all(i.locationCodes.map(async (c) => (await locationByCode(ctx.tx, w.id, c)).id));
       } else if (i.by === 'zone') {
-        if (!i.zoneCode) throw invalid('Indica la zona.');
+        if (!i.zoneCode) throw invalid(t('Indica la zona.'));
         const zn = await zoneByCode(ctx.tx, w.id, i.zoneCode);
         const rows = await ctx.tx<{ id: string }[]>`
           SELECT l.id FROM wms.location l WHERE l.zone_id = ${zn.id} AND l.archived_at IS NULL
@@ -270,15 +271,15 @@ export function registerCounts(r: Registry) {
       } else {
         let itemIds: string[];
         if (i.by === 'items') {
-          if (!i.skus?.length) throw invalid('Indica los artículos a contar.');
+          if (!i.skus?.length) throw invalid(t('Indica los artículos a contar.'));
           itemIds = await Promise.all(i.skus.map(async (s) => (await itemByCode(ctx.tx, ctx.orgId, s)).id));
         } else {
-          if (!i.abcClass) throw invalid('Indica la clase ABC.');
+          if (!i.abcClass) throw invalid(t('Indica la clase ABC.'));
           itemIds = (await abcClassification(ctx.tx, w.id, i.abcDays)).filter((x) => x.abc === i.abcClass).map((x) => x.item_id);
         }
         locationIds = await locationsHolding(ctx.tx, w.id, itemIds);
       }
-      if (!locationIds.length) throw invalid('No hay ubicaciones que cumplan el criterio.');
+      if (!locationIds.length) throw invalid(t('No hay ubicaciones que cumplan el criterio.'));
       const planId = await createPlan(ctx, { warehouseId: w.id, name: i.name, kind: i.by, blind: i.blind, criteria: i, locationIds });
       await ctx.audit('count.plan_create', 'count_plan', planId, null, { ...i, tasks: locationIds.length });
       return { planId, tasks: locationIds.length };
@@ -289,8 +290,7 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.physical_start',
     description:
-      'Inicia un inventario físico del almacén completo o de algunas zonas: crea una tarea por ubicación (incluso vacías) y ' +
-      'CONGELA esas ubicaciones: nadie puede mover inventario ahí hasta cerrar el inventario.',
+      m('Inicia un inventario físico del almacén completo o de algunas zonas: crea una tarea por ubicación (incluso vacías) y CONGELA esas ubicaciones: nadie puede mover inventario ahí hasta cerrar el inventario.'),
     input: z.object({
       warehouseCode: code, name: z.string().trim().min(3).max(120), zoneCodes: z.array(code).optional(),
       blind: z.boolean().default(true),
@@ -308,21 +308,20 @@ export function registerCounts(r: Registry) {
         SELECT l.id FROM wms.location l WHERE l.warehouse_id = ${w.id} AND l.archived_at IS NULL AND l.role <> 'virtual'
           AND (${zoneIds}::uuid[] IS NULL OR l.zone_id = ANY(${zoneIds}::uuid[]))
         ORDER BY l.pick_sequence, l.code`;
-      if (!locs.length) throw invalid('No hay ubicaciones que contar.');
+      if (!locs.length) throw invalid(t('No hay ubicaciones que contar.'));
       const ids = locs.map((l) => l.id);
       // Una ubicación no puede estar en dos inventarios físicos abiertos.
       const [overlap] = await ctx.tx<{ name: string }[]>`
         SELECT p.name FROM wms.count_plan_location fl JOIN wms.count_plan p ON p.id = fl.plan_id
         WHERE p.status = 'open' AND p.frozen AND fl.location_id = ANY(${ids}) LIMIT 1`;
-      if (overlap) throw conflict(`Ya hay un inventario físico abierto ("${overlap.name}") sobre algunas de esas ubicaciones.`);
+      if (overlap) throw conflict(t('Ya hay un inventario físico abierto ("{name}") sobre algunas de esas ubicaciones.', { name: overlap.name }));
       // Trabajo pendiente que tocaría ubicaciones congeladas.
       const busy = await ctx.tx<{ kind: string; n: number }[]>`
         SELECT kind, count(*)::int AS n FROM wms.task
         WHERE warehouse_id = ${w.id} AND kind <> 'count' AND status IN ('open','assigned','in_progress')
           AND (from_location_id = ANY(${ids}) OR to_location_id = ANY(${ids})) GROUP BY kind`;
       if (busy.length && !i.ignoreOpenTasks) {
-        throw conflict(`Hay trabajo abierto en esas ubicaciones (${busy.map((b) => `${b.n} de ${b.kind}`).join(', ')}): ` +
-          'termínalo o cancélalo antes de congelar, o confirma con ignoreOpenTasks.', { openTasks: busy });
+        throw conflict(t('Hay trabajo abierto en esas ubicaciones ({busy}): termínalo o cancélalo antes de congelar, o confirma con ignoreOpenTasks.', { busy: busy.map((b) => t('{n} de {kind}', { n: b.n, kind: b.kind }, 'tareas por tipo')).join(', ') }), { openTasks: busy });
       }
       const planId = await createPlan(ctx, {
         warehouseId: w.id, name: i.name, kind: 'physical', blind: i.blind, freeze: true, criteria: i, locationIds: ids,
@@ -336,23 +335,21 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.plan_close',
     description:
-      'Cierra un plan de conteo (y descongela si era inventario físico). Exige que no queden diferencias por decidir; ' +
-      'las ubicaciones sin contar se cancelan solo si lo confirmas y quedan en el reporte.',
+      m('Cierra un plan de conteo (y descongela si era inventario físico). Exige que no queden diferencias por decidir; las ubicaciones sin contar se cancelan solo si lo confirmas y quedan en el reporte.'),
     input: z.object({ planId: z.string().uuid(), note: z.string().trim().min(3).max(500), cancelUncounted: z.boolean().default(false) }),
     async scope(i, ctx) {
       return { warehouseId: (await loadPlan(ctx, i.planId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const plan = await loadPlan(ctx, i.planId);
-      if (plan.status !== 'open') throw conflict(`El plan ya está ${plan.status === 'closed' ? 'cerrado' : 'cancelado'}.`);
+      if (plan.status !== 'open') throw conflict(plan.status === 'closed' ? t('El plan ya está cerrado.') : t('El plan ya está cancelado.'));
       const [pending] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.count_result WHERE plan_id = ${plan.id} AND status = 'pending_review'`;
-      if (pending!.n > 0) throw conflict(`Quedan ${pending!.n} diferencias por aplicar o rechazar antes de cerrar.`);
+      if (pending!.n > 0) throw conflict(t('Quedan {n} diferencias por aplicar o rechazar antes de cerrar.', { n: pending!.n }));
       const open = await ctx.tx<{ id: string; code: string }[]>`
         SELECT t.id, l.code FROM wms.task t JOIN wms.location l ON l.id = t.from_location_id
         WHERE t.group_id = ${plan.id} AND t.kind = 'count' AND t.status IN ('open','assigned','in_progress') ORDER BY l.code`;
       if (open.length && !i.cancelUncounted) {
-        throw conflict(`Faltan ${open.length} ubicaciones por contar (por ejemplo ${open.slice(0, 5).map((o) => o.code).join(', ')}). ` +
-          'Cuéntalas o confirma cancelUncounted.', { uncounted: open.map((o) => o.code) });
+        throw conflict(t('Faltan {n} ubicaciones por contar (por ejemplo {open}). Cuéntalas o confirma cancelUncounted.', { n: open.length, open: open.slice(0, 5).map((o) => o.code).join(', ') }), { uncounted: open.map((o) => o.code) });
       }
       for (const t of open) {
         await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), payload = payload || ${ctx.tx.json({ cancelReason: `Cierre del plan: ${i.note}` })} WHERE id = ${t.id}`;
@@ -366,14 +363,14 @@ export function registerCounts(r: Registry) {
 
   r.command({
     name: 'count.plan_cancel',
-    description: 'Cancela un plan de conteo: cancela sus tareas abiertas, descarta las diferencias sin aplicar y descongela. Lo ya aplicado se queda.',
+    description: m('Cancela un plan de conteo: cancela sus tareas abiertas, descarta las diferencias sin aplicar y descongela. Lo ya aplicado se queda.'),
     input: z.object({ planId: z.string().uuid(), reason: z.string().trim().min(5).max(500) }),
     async scope(i, ctx) {
       return { warehouseId: (await loadPlan(ctx, i.planId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const plan = await loadPlan(ctx, i.planId);
-      if (plan.status !== 'open') throw conflict('El plan ya no está abierto.');
+      if (plan.status !== 'open') throw conflict(t('El plan ya no está abierto.'));
       const tasks = await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), payload = payload || ${ctx.tx.json({ cancelReason: i.reason })}
                                  WHERE group_id = ${plan.id} AND kind = 'count' AND status IN ('open','assigned','in_progress') RETURNING id`;
       const results = await ctx.tx`UPDATE wms.count_result SET status = 'dismissed', decided_by = ${ctx.actor.id}, decision_note = ${i.reason}
@@ -388,8 +385,7 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.submit',
     description:
-      'Registra lo contado en una ubicación. Si la diferencia supera la tolerancia (unidades o valor) pide reconteo, ' +
-      'que hace otra persona. En conteo con cantidad a la vista regresa lo que dice el sistema.',
+      m('Registra lo contado en una ubicación. Si la diferencia supera la tolerancia (unidades o valor) pide reconteo, que hace otra persona. En conteo con cantidad a la vista regresa lo que dice el sistema.'),
     input: z.object({
       taskId: z.string().uuid(),
       lines: z.array(z.object({ sku: code, lotCode: code.optional(), qty: z.coerce.number().min(0) })).max(500),
@@ -398,29 +394,29 @@ export function registerCounts(r: Registry) {
       return { warehouseId: (await loadTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.kind !== 'count') throw invalid('Esa tarea no es de conteo.');
-      assertCanWork(ctx, t);
-      const payload = t.payload as { attempt?: number; blind?: boolean; firstCounter?: string };
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.kind !== 'count') throw invalid(t('Esa tarea no es de conteo.'));
+      assertCanWork(ctx, taskRow);
+      const payload = taskRow.payload as { attempt?: number; blind?: boolean; firstCounter?: string };
       const attempt = Number(payload.attempt ?? 1);
-      const locationId = t.from_location_id!;
+      const locationId = taskRow.from_location_id!;
       const [loc] = await ctx.tx<{ zone_id: string }[]>`SELECT zone_id FROM wms.location WHERE id = ${locationId}`;
 
       // Reconteo: lo hace otra persona (si el almacén lo pide).
       if (attempt > 1 && payload.firstCounter && payload.firstCounter === ctx.actor.id) {
-        const other = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, RECOUNT_BY_OTHER.key, { warehouseId: t.warehouse_id, zoneId: loc!.zone_id })).value;
-        if (other) throw forbidden('Tú hiciste el primer conteo de esta ubicación: el reconteo lo hace otra persona.');
+        const other = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, RECOUNT_BY_OTHER.key, { warehouseId: taskRow.warehouse_id, zoneId: loc!.zone_id })).value;
+        if (other) throw forbidden(t('Tú hiciste el primer conteo de esta ubicación: el reconteo lo hace otra persona.'));
       }
       // Conteos sueltos (por ejemplo los que crea un faltante en surtido) se cuelgan del plan de eventos del día.
-      let planId = t.group_id;
+      let planId = taskRow.group_id;
       if (!planId) {
-        planId = await eventPlan(ctx, t.warehouse_id);
-        await ctx.tx`UPDATE wms.task SET group_id = ${planId} WHERE id = ${t.id}`;
+        planId = await eventPlan(ctx, taskRow.warehouse_id);
+        await ctx.tx`UPDATE wms.task SET group_id = ${planId} WHERE id = ${taskRow.id}`;
         await ctx.tx`INSERT INTO wms.count_plan_location (org_id, plan_id, location_id) VALUES (${ctx.orgId}, ${planId}, ${locationId})
                      ON CONFLICT (plan_id, location_id) DO NOTHING`;
       }
       const plan = await loadPlan(ctx, planId, false);
-      if (plan.status !== 'open') throw conflict('El plan de esta tarea ya está cerrado.');
+      if (plan.status !== 'open') throw conflict(t('El plan de esta tarea ya está cerrado.'));
 
       // Lo contado, agrupado por artículo+lote.
       const counted = new Map<string, { itemId: string; ownerId: string; lotId: string | null; qty: number; sku: string }>();
@@ -432,7 +428,7 @@ export function registerCounts(r: Registry) {
           const [lot] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.lot WHERE item_id = ${item.id} AND lot_code = ${line.lotCode}`;
           lotId = lot?.id ?? (await ctx.tx<{ id: string }[]>`INSERT INTO wms.lot (org_id, item_id, lot_code) VALUES (${ctx.orgId}, ${item.id}, ${line.lotCode}) RETURNING id`)[0]!.id;
         } else if (item.lot_controlled) {
-          throw invalid(`${item.sku} se controla por lote: cuenta por lote.`);
+          throw invalid(t('{sku} se controla por lote: cuenta por lote.', { sku: item.sku }));
         }
         const k = `${item.id}|${lotId ?? ''}`;
         const prev = counted.get(k);
@@ -454,7 +450,7 @@ export function registerCounts(r: Registry) {
       for (const c of counted.values()) {
         const sys = system.find((s) => s.item_id === c.itemId && (s.lot_id ?? null) === c.lotId)?.qty ?? 0;
         const variance = c.qty - sys;
-        const sctx = { warehouseId: t.warehouse_id, itemId: c.itemId };
+        const sctx = { warehouseId: taskRow.warehouse_id, itemId: c.itemId };
         const tol = (await resolveSetting<number>(ctx.tx, ctx.orgId, COUNT_RECOUNT_TOLERANCE.key, sctx)).value;
         const tolValue = (await resolveSetting<number>(ctx.tx, ctx.orgId, RECOUNT_VALUE.key, sctx)).value;
         const cost = await unitCost(ctx.tx, ctx.orgId, c.itemId, c.ownerId);
@@ -462,20 +458,20 @@ export function registerCounts(r: Registry) {
         const status = variance === 0 ? 'matched' : tooBig && attempt === 1 ? 'recount' : 'pending_review';
         if (status === 'recount') needsRecount = true;
         await ctx.tx`INSERT INTO wms.count_result (org_id, plan_id, task_id, location_id, item_id, owner_id, lot_id, attempt, system_qty, counted_qty, variance, status, counted_by, unit_cost)
-                     VALUES (${ctx.orgId}, ${planId}, ${t.id}, ${locationId}, ${c.itemId}, ${c.ownerId}, ${c.lotId}, ${attempt}, ${sys}, ${c.qty}, ${variance}, ${status}, ${ctx.actor.id}, ${cost})`;
+                     VALUES (${ctx.orgId}, ${planId}, ${taskRow.id}, ${locationId}, ${c.itemId}, ${c.ownerId}, ${c.lotId}, ${attempt}, ${sys}, ${c.qty}, ${variance}, ${status}, ${ctx.actor.id}, ${cost})`;
         // Ciego: no se revela lo que dice el sistema a quien cuenta.
         const blind = payload.blind ?? plan.blind;
         results.push({ sku: c.sku, counted: c.qty, status, ...(!blind ? { system: sys, variance } : {}) });
       }
       // Si hay reconteo, las diferencias de este intento quedan como historia y se crea otra tarea.
       if (needsRecount) {
-        await ctx.tx`UPDATE wms.count_result SET status = 'dismissed' WHERE task_id = ${t.id} AND status = 'pending_review'`;
+        await ctx.tx`UPDATE wms.count_result SET status = 'dismissed' WHERE task_id = ${taskRow.id} AND status = 'pending_review'`;
         await ctx.tx`INSERT INTO wms.task (org_id, warehouse_id, kind, group_id, reference_kind, reference_id, from_location_id, sequence, priority, payload, created_by)
-                     VALUES (${ctx.orgId}, ${t.warehouse_id}, 'count', ${planId}, 'count_plan', ${planId}, ${locationId}, 0, 20,
-                             ${ctx.tx.json({ attempt: attempt + 1, blind: true, recountOf: t.id, firstCounter: ctx.actor.id })}, ${ctx.actor.id})`;
+                     VALUES (${ctx.orgId}, ${taskRow.warehouse_id}, 'count', ${planId}, 'count_plan', ${planId}, ${locationId}, 0, 20,
+                             ${ctx.tx.json({ attempt: attempt + 1, blind: true, recountOf: taskRow.id, firstCounter: ctx.actor.id })}, ${ctx.actor.id})`;
       }
-      await ctx.tx`UPDATE wms.task SET status = 'done', done_qty = 1, finished_at = now(), assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${t.id}`;
-      return { taskId: t.id, recountRequested: needsRecount, results };
+      await ctx.tx`UPDATE wms.task SET status = 'done', done_qty = 1, finished_at = now(), assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${taskRow.id}`;
+      return { taskId: taskRow.id, recountRequested: needsRecount, results };
     },
   });
 
@@ -483,8 +479,7 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.apply_variances',
     description:
-      'Aplica diferencias revisadas de un plan como ajustes de conteo (todas o las indicadas). ' +
-      'Pide aprobación por cantidad o valor; arriba del nivel 2 aprueba alguien con permiso approval.high_value.',
+      m('Aplica diferencias revisadas de un plan como ajustes de conteo (todas o las indicadas). Pide aprobación por cantidad o valor; arriba del nivel 2 aprueba alguien con permiso approval.high_value.'),
     input: z.object({ planId: z.string().uuid(), note: z.string().trim().min(3), resultIds: z.array(z.string().uuid()).optional() }),
     destructive: true,
     async scope(i, ctx) {
@@ -495,13 +490,13 @@ export function registerCounts(r: Registry) {
       const rows = await pendingResults(ctx, plan.id, i.resultIds);
       const check = await varianceCheck(ctx, plan.warehouse_id, rows);
       if (!check.needed) return null;
-      return { reason: `Aplicar diferencias de conteo por ${check.units} unidades (${check.why})`, impact: { units: check.units, value: check.value, level: check.high ? 2 : 1 }, warehouseId: plan.warehouse_id };
+      return { reason: t('Aplicar diferencias de conteo por {units} unidades ({why})', { units: check.units, why: check.why }), impact: { units: check.units, value: check.value, level: check.high ? 2 : 1 }, warehouseId: plan.warehouse_id };
     },
     async handler(ctx, i) {
       const plan = await loadPlan(ctx, i.planId);
-      if (plan.status !== 'open') throw conflict('El plan ya no está abierto.');
+      if (plan.status !== 'open') throw conflict(t('El plan ya no está abierto.'));
       const pending = await pendingResults(ctx, plan.id, i.resultIds);
-      if (i.resultIds && pending.length !== i.resultIds.length) throw conflict('Algunas diferencias ya no están pendientes de revisión.');
+      if (i.resultIds && pending.length !== i.resultIds.length) throw conflict(t('Algunas diferencias ya no están pendientes de revisión.'));
       if (ctx.approvalId) await assertApproverLevel(ctx, await varianceCheck(ctx, plan.warehouse_id, pending));
       let applied = 0;
       for (const p of pending) {
@@ -523,22 +518,21 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.reject_variances',
     description:
-      'Rechaza diferencias (el sistema se queda como está), por ejemplo porque se encontró la mercancía en otro lado. ' +
-      'Opcionalmente pide otro conteo de esas ubicaciones.',
+      m('Rechaza diferencias (el sistema se queda como está), por ejemplo porque se encontró la mercancía en otro lado. Opcionalmente pide otro conteo de esas ubicaciones.'),
     input: z.object({ planId: z.string().uuid(), resultIds: z.array(z.string().uuid()).min(1), note: z.string().trim().min(5).max(500), recount: z.boolean().default(false) }),
     async scope(i, ctx) {
       return { warehouseId: (await loadPlan(ctx, i.planId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const plan = await loadPlan(ctx, i.planId);
-      if (plan.status !== 'open') throw conflict('El plan ya no está abierto.');
+      if (plan.status !== 'open') throw conflict(t('El plan ya no está abierto.'));
       const rows = await pendingResults(ctx, plan.id, i.resultIds);
-      if (rows.length !== i.resultIds.length) throw conflict('Algunas diferencias ya no están pendientes de revisión.');
+      if (rows.length !== i.resultIds.length) throw conflict(t('Algunas diferencias ya no están pendientes de revisión.'));
       await ctx.tx`UPDATE wms.count_result SET status = 'rejected', decided_by = ${ctx.actor.id}, decision_note = ${i.note} WHERE id = ANY(${i.resultIds})`;
       let recountTasks: string[] = [];
       if (i.recount) {
         const locs = [...new Set(rows.map((r) => r.location_id))];
-        recountTasks = await addCountTasks(ctx, plan.id, plan.warehouse_id, locs, true, 20, { attempt: 2, reason: `Reconteo pedido al rechazar: ${i.note}` });
+        recountTasks = await addCountTasks(ctx, plan.id, plan.warehouse_id, locs, true, 20, { attempt: 2, reason: t('Reconteo pedido al rechazar: {note}', { note: i.note }) });
       }
       const planClosed = await maybeClosePlan(ctx, plan);
       await ctx.audit('count.reject_variances', 'count_plan', plan.id, null, i);
@@ -549,7 +543,7 @@ export function registerCounts(r: Registry) {
   // ---------------- Programa ABC y calendario ----------------
   r.command({
     name: 'count.program_set',
-    description: 'Define el programa de conteo cíclico ABC de un almacén: cada cuántos días se cuenta cada clase y cuántas ubicaciones por día como máximo.',
+    description: m('Define el programa de conteo cíclico ABC de un almacén: cada cuántos días se cuenta cada clase y cuántas ubicaciones por día como máximo.'),
     input: z.object({
       warehouseCode: code, name: z.string().trim().min(3).max(80),
       aDays: z.number().int().min(1).max(366).default(30), bDays: z.number().int().min(1).max(366).default(90),
@@ -560,7 +554,7 @@ export function registerCounts(r: Registry) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
-      if (!(i.aDays <= i.bDays && i.bDays <= i.cDays)) throw invalid('La clase A se cuenta más seguido que la B y la B más que la C (días A ≤ B ≤ C).');
+      if (!(i.aDays <= i.bDays && i.bDays <= i.cDays)) throw invalid(t('La clase A se cuenta más seguido que la B y la B más que la C (días A ≤ B ≤ C).'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const [p] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.count_program (org_id, warehouse_id, name, a_days, b_days, c_days, abc_window_days, max_locations_per_day, blind, active, created_by)
@@ -576,8 +570,7 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.program_generate',
     description:
-      'Genera los conteos del día de los programas activos del almacén: los artículos cuya fecha de conteo ya llegó según su clase ABC. ' +
-      'Si ya se generó ese día, no duplica.',
+      m('Genera los conteos del día de los programas activos del almacén: los artículos cuya fecha de conteo ya llegó según su clase ABC. Si ya se generó ese día, no duplica.'),
     input: z.object({ warehouseCode: code, date: isoDate.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -587,7 +580,7 @@ export function registerCounts(r: Registry) {
       const date = i.date ?? new Date().toISOString().slice(0, 10);
       const programs = await ctx.tx<{ id: string; name: string; blind: boolean; max_locations_per_day: number | null }[]>`
         SELECT id, name, blind, max_locations_per_day FROM wms.count_program WHERE warehouse_id = ${w.id} AND active ORDER BY name`;
-      if (!programs.length) throw invalid('El almacén no tiene programas de conteo activos: define uno con count.program_set.');
+      if (!programs.length) throw invalid(t('El almacén no tiene programas de conteo activos: define uno con count.program_set.'));
       const out = [];
       for (const p of programs) {
         const [done] = await ctx.tx<{ plan_id: string | null }[]>`SELECT plan_id FROM wms.count_program_run WHERE program_id = ${p.id} AND run_date = ${date}`;
@@ -612,7 +605,7 @@ export function registerCounts(r: Registry) {
 
   r.query({
     name: 'view.count_calendar',
-    description: 'Calendario del programa de conteo: clase ABC de cada artículo, último conteo, próxima fecha y si ya toca.',
+    description: m('Calendario del programa de conteo: clase ABC de cada artículo, último conteo, próxima fecha y si ya toca.'),
     input: z.object({ warehouseCode: code, programName: z.string().optional(), date: isoDate.optional() }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -627,8 +620,7 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.trigger',
     description:
-      'Pide el conteo de una ubicación por un evento (vacía al surtir, saldo en cero, bajo mínimo, diferencia en surtido o a pedido). ' +
-      'Si ya hay un conteo abierto ahí, no duplica.',
+      m('Pide el conteo de una ubicación por un evento (vacía al surtir, saldo en cero, bajo mínimo, diferencia en surtido o a pedido). Si ya hay un conteo abierto ahí, no duplica.'),
     input: z.object({
       warehouseCode: code, locationCode: code,
       event: z.enum(['empty_on_pick', 'zero_balance', 'pick_variance', 'below_min', 'manual']).default('manual'),
@@ -647,8 +639,7 @@ export function registerCounts(r: Registry) {
   r.command({
     name: 'count.scan_triggers',
     description:
-      'Busca eventos que piden conteo en las últimas horas: ubicaciones que se vaciaron al surtir o quedaron en cero, ' +
-      'ubicaciones de surtido bajo su mínimo y conteos sueltos de faltantes en surtido. Pensado para correr cada hora.',
+      m('Busca eventos que piden conteo en las últimas horas: ubicaciones que se vaciaron al surtir o quedaron en cero, ubicaciones de surtido bajo su mínimo y conteos sueltos de faltantes en surtido. Pensado para correr cada hora.'),
     input: z.object({ warehouseCode: code, lookbackHours: z.number().int().min(1).max(168).default(24) }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -701,7 +692,7 @@ export function registerCounts(r: Registry) {
   // ---------------- Consultas ----------------
   r.query({
     name: 'view.count_plans',
-    description: 'Planes de conteo con su avance, diferencias y si congelan ubicaciones.',
+    description: m('Planes de conteo con su avance, diferencias y si congelan ubicaciones.'),
     input: z.object({ warehouseCode: code, status: z.enum(['open', 'closed', 'cancelled']).optional() }),
     async handler(ctx, i) {
       return ctx.db`
@@ -720,7 +711,7 @@ export function registerCounts(r: Registry) {
 
   r.query({
     name: 'view.count_results',
-    description: 'Resultados de un plan de conteo.',
+    description: m('Resultados de un plan de conteo.'),
     input: z.object({ planId: z.string().uuid() }),
     async handler(ctx, i) {
       return ctx.db`
@@ -735,7 +726,7 @@ export function registerCounts(r: Registry) {
 
   r.query({
     name: 'view.count_review',
-    description: 'Diferencias de conteo por aprobar en el almacén, con su valor.',
+    description: m('Diferencias de conteo por aprobar en el almacén, con su valor.'),
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -752,28 +743,27 @@ export function registerCounts(r: Registry) {
 
   r.query({
     name: 'view.count_task',
-    description: 'Qué contar en una tarea de conteo. Si el conteo no es ciego, también lo que dice el sistema.',
+    description: m('Qué contar en una tarea de conteo. Si el conteo no es ciego, también lo que dice el sistema.'),
     permission: 'count.submit',
     input: z.object({ taskId: z.string().uuid() }),
     async handler(ctx, i) {
-      const [t] = await ctx.db<{ id: string; from_location_id: string; payload: { blind?: boolean; attempt?: number; reason?: string }; blind: boolean | null; code: string }[]>`
+      const [taskRow] = await ctx.db<{ id: string; from_location_id: string; payload: { blind?: boolean; attempt?: number; reason?: string }; blind: boolean | null; code: string }[]>`
         SELECT t.id, t.from_location_id, t.payload, p.blind, l.code FROM wms.task t LEFT JOIN wms.count_plan p ON p.id = t.group_id
         JOIN wms.location l ON l.id = t.from_location_id WHERE t.id = ${i.taskId} AND t.org_id = ${ctx.orgId} AND t.kind = 'count'`;
-      if (!t) throw notFound('la tarea de conteo');
-      const blind = t.payload.blind ?? t.blind ?? true;
+      if (!taskRow) throw missing(t('No encontré la tarea de conteo.'));
+      const blind = taskRow.payload.blind ?? taskRow.blind ?? true;
       const expected = blind ? null : await ctx.db`
         SELECT it.sku, it.description, lot.lot_code, sum(b.qty)::float AS qty FROM wms.inventory_balance b JOIN wms.item it ON it.id = b.item_id
-        LEFT JOIN wms.lot lot ON lot.id = b.lot_id WHERE b.location_id = ${t.from_location_id} AND b.qty > 0 AND b.status = 'available'
+        LEFT JOIN wms.lot lot ON lot.id = b.lot_id WHERE b.location_id = ${taskRow.from_location_id} AND b.qty > 0 AND b.status = 'available'
         GROUP BY it.sku, it.description, lot.lot_code ORDER BY it.sku`;
-      return { taskId: t.id, location: t.code, blind, attempt: t.payload.attempt ?? 1, reason: t.payload.reason ?? null, expected };
+      return { taskId: taskRow.id, location: taskRow.code, blind, attempt: taskRow.payload.attempt ?? 1, reason: taskRow.payload.reason ?? null, expected };
     },
   });
 
   r.query({
     name: 'view.count_accuracy',
     description:
-      'Exactitud de inventario (IRA): renglones contados exactos sobre renglones contados, exactitud en unidades y en valor, ' +
-      'por almacén, zona o persona que contó.',
+      m('Exactitud de inventario (IRA): renglones contados exactos sobre renglones contados, exactitud en unidades y en valor, por almacén, zona o persona que contó.'),
     input: z.object({ warehouseCode: code, days: z.number().int().min(1).max(366).default(30), groupBy: z.enum(['warehouse', 'zone', 'counter']).default('zone') }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -814,7 +804,7 @@ export function registerCounts(r: Registry) {
 
   r.query({
     name: 'view.abc',
-    description: 'Clasificación ABC de artículos por unidades surtidas.',
+    description: m('Clasificación ABC de artículos por unidades surtidas.'),
     input: z.object({ warehouseCode: code, days: z.number().int().min(7).max(365).default(90) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);

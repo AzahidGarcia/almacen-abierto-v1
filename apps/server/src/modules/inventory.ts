@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { ADJUST_APPROVAL_UNITS, CORRECTION_WINDOW_HOURS, resolveSetting } from '../core/config.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { applyMovement, type MovementInput, type StockStatus } from '../core/inventory.js';
 import { moverRapido } from '../core/mover-rapido.js';
 import type { CommandContext } from '../core/types.js';
@@ -18,6 +18,7 @@ import {
   approvalFor, assertApproverLevel, findReason, RELEASE_BY_OTHER_PERSON, resolveAdjustCategory, unitCost,
 } from './inventory-rules.js';
 import { registerTransfers } from './transfers.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 // 'inspection' (en inspección de calidad) se agregó en la migración 070.
@@ -26,7 +27,7 @@ const qty = z.coerce.number().positive();
 
 /** Nombre en español de cada estado de inventario, para los mensajes. */
 export const STATUS_LABEL: Record<string, string> = {
-  available: 'disponible', quarantine: 'cuarentena', damaged: 'dañado', hold: 'retenido', inspection: 'en inspección',
+  available: m('disponible'), quarantine: m('cuarentena'), damaged: m('dañado'), hold: m('retenido'), inspection: m('en inspección'),
 };
 
 /** Unidades y valor de un ajuste para decidir si necesita aprobación. */
@@ -39,7 +40,7 @@ async function adjustApproval(ctx: CommandContext, i: { warehouseCode: string; s
   const reason = await findReason(ctx.tx, ctx.orgId, w.id, i.reasonCode);
   return approvalFor(ctx.tx, ctx.orgId, {
     warehouseId: w.id, itemId: item.id, units, value: units * cost,
-    forced: reason?.requires_approval ? `el motivo ${reason.code} siempre requiere aprobación` : null,
+    forced: reason?.requires_approval ? t('el motivo {code} siempre requiere aprobación', { code: reason.code }) : null,
   });
 }
 
@@ -53,7 +54,7 @@ export async function resolveStock(ctx: CommandContext, i: { sku: string; lotCod
       lotId = (await ensureLot(ctx.tx, ctx.orgId, item.id, i.lotCode, i.expiryDate)).id;
     } else {
       const [lot] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.lot WHERE item_id = ${item.id} AND lot_code = ${i.lotCode}`;
-      if (!lot) throw notFound(`el lote "${i.lotCode}" del artículo ${item.sku}`);
+      if (!lot) throw missing(t('No encontré el lote "{lotCode}" del artículo {sku}.', { lotCode: i.lotCode, sku: item.sku }));
       lotId = lot.id;
     }
   }
@@ -85,7 +86,7 @@ export interface MovementRow {
 
 export async function loadMovement(ctx: CommandContext, id: number): Promise<MovementRow> {
   const [m] = await ctx.tx<MovementRow[]>`SELECT * FROM wms.inventory_movement WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!m) throw notFound(`el movimiento ${id}`);
+  if (!m) throw missing(t('No encontré el movimiento {id}.', { id }));
   return m;
 }
 
@@ -109,8 +110,7 @@ export async function reverseMovement(ctx: CommandContext, m: MovementRow, reaso
           AND lot_id IS NOT DISTINCT FROM ${m.lot_id} AND id > ${m.id}
         ORDER BY id LIMIT 20`;
       throw conflict(
-        `No se puede revertir completo: parte de ese inventario ya se usó en ${later.length} movimiento(s) posteriores. ` +
-        'Revisa la cadena y corrige primero esos movimientos, o registra un ajuste con categoría error humano.',
+        t('No se puede revertir completo: parte de ese inventario ya se usó en {n} movimiento(s) posteriores. Revisa la cadena y corrige primero esos movimientos, o registra un ajuste con categoría error humano.', { n: later.length }),
         { laterMovements: later },
       );
     }
@@ -125,7 +125,7 @@ export function registerInventory(r: Registry) {
 
   r.command({
     name: 'inventory.move',
-    description: 'Mueve inventario de una ubicación a otra dentro del mismo almacén.',
+    description: m('Mueve inventario de una ubicación a otra dentro del mismo almacén.'),
     input: z.object({
       warehouseCode: code, fromLocationCode: code, toLocationCode: code, sku: code, qty,
       lotCode: code.optional(), serial: code.optional(), ownerCode: code.optional(),
@@ -151,7 +151,7 @@ export function registerInventory(r: Registry) {
         locationByCode(ctx.tx, w.id, i.fromLocationCode),
         locationByCode(ctx.tx, w.id, i.toLocationCode),
       ]);
-      if (from.id === to.id) throw invalid('Origen y destino son la misma ubicación.');
+      if (from.id === to.id) throw invalid(t('Origen y destino son la misma ubicación.'));
       const s = await stock;
       const units = i.qty * s.item.factor;
       const id = await applyMovement(ctx, {
@@ -165,10 +165,9 @@ export function registerInventory(r: Registry) {
   r.command({
     name: 'inventory.adjust',
     description:
-      'Ajusta inventario por una diferencia física real (merma, daño, hallazgo). El motivo puede venir del catálogo ' +
-      '(que dice su categoría y si requiere aprobación). Para errores de captura usa movement.correct.',
+      m('Ajusta inventario por una diferencia física real (merma, daño, hallazgo). El motivo puede venir del catálogo (que dice su categoría y si requiere aprobación). Para errores de captura usa movement.correct.'),
     input: z.object({
-      warehouseCode: code, locationCode: code, sku: code, delta: z.coerce.number().refine((n) => n !== 0, 'No puede ser cero'),
+      warehouseCode: code, locationCode: code, sku: code, delta: z.coerce.number().refine((n) => n !== 0, m('No puede ser cero')),
       // Opcional si el motivo está en el catálogo: ahí ya viene la categoría.
       category: z.enum(['shrinkage', 'damage', 'found', 'human_error']).optional(),
       reasonCode: z.string().trim().min(2).max(40), note: z.string().trim().max(500).optional(),
@@ -183,7 +182,7 @@ export function registerInventory(r: Registry) {
       const check = await adjustApproval(ctx, i);
       if (!check.needed) return null;
       return {
-        reason: `Ajuste de ${i.delta} unidades de ${i.sku} en ${i.locationCode} (${check.why})`,
+        reason: t('Ajuste de {delta} unidades de {sku} en {locationCode} ({why})', { delta: i.delta, sku: i.sku, locationCode: i.locationCode, why: check.why }),
         impact: { delta: i.delta, value: check.value, level: check.high ? 2 : 1 }, warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id,
       };
     },
@@ -191,8 +190,8 @@ export function registerInventory(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const { category, reason } = await resolveAdjustCategory(ctx.tx, ctx.orgId, w.id, i.reasonCode, i.delta, i.category);
-      if (i.delta > 0 && category === 'shrinkage') throw invalid('Una merma resta inventario: usa un número negativo.');
-      if (i.delta < 0 && category === 'found') throw invalid('Un hallazgo suma inventario: usa un número positivo.');
+      if (i.delta > 0 && category === 'shrinkage') throw invalid(t('Una merma resta inventario: usa un número negativo.'));
+      if (i.delta < 0 && category === 'found') throw invalid(t('Un hallazgo suma inventario: usa un número positivo.'));
       // Nivel 2: quien aprobó debe tener el permiso de montos altos.
       if (ctx.approvalId) await assertApproverLevel(ctx, await adjustApproval(ctx, i));
       const s = await resolveStock(ctx, i, i.delta > 0);
@@ -212,8 +211,7 @@ export function registerInventory(r: Registry) {
   r.command({
     name: 'inventory.change_status',
     description:
-      'Cambia el estado de inventario en su lugar (disponible, cuarentena, dañado, retenido, en inspección) con motivo. ' +
-      'Regresar a disponible lo hace otra persona distinta a quien lo bloqueó.',
+      m('Cambia el estado de inventario en su lugar (disponible, cuarentena, dañado, retenido, en inspección) con motivo. Regresar a disponible lo hace otra persona distinta a quien lo bloqueó.'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, qty, from: status, to: status,
       lotCode: code.optional(), serial: code.optional(), reason: z.string().trim().min(3),
@@ -223,7 +221,7 @@ export function registerInventory(r: Registry) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
-      if (i.from === i.to) throw invalid('El estado de origen y destino son iguales.');
+      if (i.from === i.to) throw invalid(t('El estado de origen y destino son iguales.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const s = await resolveStock(ctx, i);
@@ -235,7 +233,7 @@ export function registerInventory(r: Registry) {
             AND to_status = ${i.from} AND movement_type = 'status'
           ORDER BY id DESC LIMIT 1`;
         if (last?.created_by && last.created_by === ctx.actor.id) {
-          throw forbidden(`Tú pusiste este inventario en ${STATUS_LABEL[i.from]}: lo tiene que liberar otra persona.`);
+          throw forbidden(t('Tú pusiste este inventario en {from}: lo tiene que liberar otra persona.', { from: t(STATUS_LABEL[i.from]!) }));
         }
       }
       const id = await applyMovement(ctx, {
@@ -251,8 +249,7 @@ export function registerInventory(r: Registry) {
   r.command({
     name: 'movement.correct',
     description:
-      'Corrige un error de captura: revierte el movimiento original y, si se indica, registra el correcto. ' +
-      'Se reporta como error humano, no como faltante. Fuera de la ventana de corrección o sobre el umbral pide aprobación.',
+      m('Corrige un error de captura: revierte el movimiento original y, si se indica, registra el correcto. Se reporta como error humano, no como faltante. Fuera de la ventana de corrección o sobre el umbral pide aprobación.'),
     input: z.object({
       movementId: z.coerce.number().int().positive(),
       reason: z.string().trim().min(5),
@@ -278,14 +275,14 @@ export function registerInventory(r: Registry) {
       const ageHours = (Date.now() - new Date(m.created_at).getTime()) / 3_600_000;
       const ownMovement = m.created_by === ctx.actor.id;
       if (ownMovement && ageHours <= windowHours && m.qty <= threshold) return null;
-      const why = !ownMovement ? 'lo capturó otra persona' : ageHours > windowHours ? `pasaron más de ${windowHours} h` : `supera ${threshold} unidades`;
-      return { reason: `Corregir el movimiento ${m.id} (${why})`, impact: { movementId: m.id, qty: m.qty }, warehouseId: m.warehouse_id };
+      const why = !ownMovement ? t('lo capturó otra persona') : ageHours > windowHours ? t('pasaron más de {windowHours} h', { windowHours }) : t('supera {threshold} unidades', { threshold });
+      return { reason: t('Corregir el movimiento {id} ({why})', { id: m.id, why }), impact: { movementId: m.id, qty: m.qty }, warehouseId: m.warehouse_id };
     },
     async handler(ctx, i) {
       const m = await loadMovement(ctx, i.movementId);
-      if (m.movement_type === 'correct' || m.movement_type === 'void') throw invalid('Ese movimiento ya es una corrección; corrige el original.');
+      if (m.movement_type === 'correct' || m.movement_type === 'void') throw invalid(t('Ese movimiento ya es una corrección; corrige el original.'));
       const [already] = await ctx.tx`SELECT id FROM wms.inventory_movement WHERE corrects_movement_id = ${m.id} LIMIT 1`;
-      if (already) throw conflict(`El movimiento ${m.id} ya fue corregido.`);
+      if (already) throw conflict(t('El movimiento {id} ya fue corregido.', { id: m.id }));
 
       const reversalId = await reverseMovement(ctx, m, i.reason);
       let replacementId: number | null = null;
@@ -304,7 +301,7 @@ export function registerInventory(r: Registry) {
           type: m.movement_type as MovementInput['type'], category: 'human_error', itemId, ownerId, lotId, serial: m.serial,
           from: fromLoc ? { locationId: fromLoc, lpnId: m.from_lpn_id, status: m.from_status ?? 'available' } : null,
           to: toLoc ? { locationId: toLoc, lpnId: m.to_lpn_id, status: m.to_status ?? 'available' } : null,
-          qty: rep.qty ?? m.qty, note: `Reemplazo de ${m.id}: ${i.reason}`, correctsMovementId: m.id,
+          qty: rep.qty ?? m.qty, note: t('Reemplazo de {id}: {reason}', { id: m.id, reason: i.reason }), correctsMovementId: m.id,
           reference: m.reference_kind && m.reference_id ? { kind: m.reference_kind, id: m.reference_id } : null,
         };
         replacementId = await applyMovement(ctx, mv);
@@ -317,7 +314,7 @@ export function registerInventory(r: Registry) {
 
   r.command({
     name: 'lot.hold',
-    description: 'Retiene un lote (por ejemplo un retiro sanitario): deja de asignarse a pedidos. Es una retención de tipo lote.',
+    description: m('Retiene un lote (por ejemplo un retiro sanitario): deja de asignarse a pedidos. Es una retención de tipo lote.'),
     input: z.object({ sku: code, lotCode: code, reason: z.string().trim().min(5), reasonCode: z.string().trim().min(2).max(40).default('RETIRO') }),
     async handler(ctx, i) {
       const res = await placeHold(ctx, { kind: 'lot', sku: i.sku, lotCode: i.lotCode, reason: i.reason, reasonCode: i.reasonCode });
@@ -328,12 +325,12 @@ export function registerInventory(r: Registry) {
 
   r.command({
     name: 'lot.release',
-    description: 'Libera un lote retenido (todas sus retenciones activas). Lo libera otra persona distinta a quien lo retuvo.',
+    description: m('Libera un lote retenido (todas sus retenciones activas). Lo libera otra persona distinta a quien lo retuvo.'),
     input: z.object({ sku: code, lotCode: code, note: z.string().trim().min(3) }),
     async handler(ctx, i) {
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
       const [lot] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.lot WHERE item_id = ${item.id} AND lot_code = ${i.lotCode}`;
-      if (!lot) throw notFound(`el lote "${i.lotCode}"`);
+      if (!lot) throw missing(t('No encontré el lote "{lotCode}".', { lotCode: i.lotCode }));
       const holds = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.inventory_hold WHERE lot_id = ${lot.id} AND released_at IS NULL`;
       for (const h of holds) await releaseHold(ctx, h.id, i.note);
       // Lotes retenidos antes de que existieran las retenciones: solo se desmarcan.
@@ -346,7 +343,7 @@ export function registerInventory(r: Registry) {
   // ---------------- Consultas ----------------
   r.query({
     name: 'view.inventory',
-    description: 'Saldos de inventario con filtros.',
+    description: m('Saldos de inventario con filtros.'),
     input: z.object({
       warehouseCode: code.optional(), sku: z.string().optional(), locationCode: z.string().optional(), lotCode: z.string().optional(),
       status: status.optional(), ownerCode: z.string().optional(), limit: z.number().int().max(5000).default(500), offset: z.number().int().default(0),
@@ -378,7 +375,7 @@ export function registerInventory(r: Registry) {
 
   r.query({
     name: 'view.movements',
-    description: 'Libro de movimientos, con las correcciones ligadas a su original.',
+    description: m('Libro de movimientos, con las correcciones ligadas a su original.'),
     input: z.object({
       warehouseCode: code.optional(), sku: z.string().optional(), category: z.string().optional(), type: z.string().optional(),
       referenceId: z.string().uuid().optional(), movementId: z.number().int().optional(), limit: z.number().int().max(2000).default(200),
@@ -409,7 +406,7 @@ export function registerInventory(r: Registry) {
 
   r.query({
     name: 'view.lookup',
-    description: 'Dice qué es un código escaneado: ubicación, artículo, lote o LPN.',
+    description: m('Dice qué es un código escaneado: ubicación, artículo, lote o LPN.'),
     input: z.object({ warehouseCode: code, code }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);

@@ -16,16 +16,17 @@
 // Sin APP_ENV el servidor se comporta como hasta ahora (sin marca y sin
 // bloqueo) para no romper instalaciones existentes, y /api/doctor avisa que
 // falta definirla.
+import { m, minuscula, t } from '../idiomas/index.js';
 
 export type AppEnv = 'produccion' | 'pruebas' | 'desarrollo' | 'archivo';
 export type Salida = 'webhooks' | 'impresoras';
 
 /** Cómo se ve cada ambiente en la barra de la app. */
 export const AMBIENTES: Record<AppEnv, { label: string; color: string; descripcion: string }> = {
-  produccion: { label: 'Producción', color: '#1f7a3a', descripcion: 'Operación real: aquí se recibe, surte y embarca de verdad.' },
-  pruebas: { label: 'Pruebas', color: '#b45309', descripcion: 'Copia para probar cambios antes de llevarlos a producción. Nada sale hacia afuera.' },
-  desarrollo: { label: 'Desarrollo', color: '#6d28d9', descripcion: 'Para programar y experimentar. Los datos pueden ser inventados.' },
-  archivo: { label: 'Archivo histórico', color: '#475569', descripcion: 'Solo consulta de operación vieja. No se captura nada aquí.' },
+  produccion: { label: m('Producción'), color: '#1f7a3a', descripcion: m('Operación real: aquí se recibe, surte y embarca de verdad.') },
+  pruebas: { label: m('Pruebas'), color: '#b45309', descripcion: m('Copia para probar cambios antes de llevarlos a producción. Nada sale hacia afuera.') },
+  desarrollo: { label: m('Desarrollo'), color: '#6d28d9', descripcion: m('Para programar y experimentar. Los datos pueden ser inventados.') },
+  archivo: { label: m('Archivo histórico'), color: '#475569', descripcion: m('Solo consulta de operación vieja. No se captura nada aquí.') },
 };
 
 const SINONIMOS: Record<string, AppEnv> = {
@@ -56,9 +57,8 @@ export function salidaPermitida(salida: Salida, env: NodeJS.ProcessEnv = process
 /** Mensaje claro cuando una salida se bloquea por el ambiente. */
 export function motivoBloqueo(salida: Salida, env: NodeJS.ProcessEnv = process.env): string {
   const amb = appEnv(env) ?? 'pruebas';
-  const que = salida === 'webhooks' ? 'el envío de mensajes a otros sistemas' : 'la impresión directa a impresoras de planta';
-  return `Ambiente de ${AMBIENTES[amb].label.toLowerCase()}: ${que} está bloqueado para no afectar la operación real. ` +
-    `Si de verdad lo necesitas aquí, habilítalo con PERMITIR_SALIDAS=${salida}.`;
+  const que = salida === 'webhooks' ? t('el envío de mensajes a otros sistemas') : t('la impresión directa a impresoras de planta');
+  return t('Ambiente de {label}: {que} está bloqueado para no afectar la operación real. Si de verdad lo necesitas aquí, habilítalo con PERMITIR_SALIDAS={salida}.', { label: minuscula(AMBIENTES[amb].label), que, salida });
 }
 
 /** Lo que la web necesita para pintar la marca. Público: no revela nada sensible. */

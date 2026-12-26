@@ -3,6 +3,7 @@
 // Se limita el tamaño descomprimido para evitar "bombas zip".
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { invalid } from '../core/errors.js';
+import { t } from '../idiomas/index.js';
 
 const MAX_UNZIPPED = 60 * 1024 * 1024;
 
@@ -27,12 +28,12 @@ export function readXlsx(data: Uint8Array): string[][] {
   const files = unzipSync(data, {
     filter: (f) => {
       total += f.originalSize;
-      if (total > MAX_UNZIPPED) throw invalid('El archivo de Excel es demasiado grande al descomprimirlo.');
+      if (total > MAX_UNZIPPED) throw invalid(t('El archivo de Excel es demasiado grande al descomprimirlo.'));
       return f.name === 'xl/sharedStrings.xml' || f.name === 'xl/worksheets/sheet1.xml' || f.name === 'xl/workbook.xml';
     },
   });
   const sheet = files['xl/worksheets/sheet1.xml'];
-  if (!sheet) throw invalid('No encontré la primera hoja del Excel.');
+  if (!sheet) throw invalid(t('No encontré la primera hoja del Excel.'));
   const shared: string[] = [];
   const ss = files['xl/sharedStrings.xml'];
   if (ss) {
@@ -61,7 +62,7 @@ export function readXlsx(data: Uint8Array): string[][] {
 export interface Sheet { name: string; header: string[]; rows: (string | number | null)[][] }
 
 /** Escribe una hoja simple con encabezados en negritas y texto en línea. */
-export function writeXlsx(header: string[], rows: (string | number | null)[][], sheetName = 'Datos'): Uint8Array {
+export function writeXlsx(header: string[], rows: (string | number | null)[][], sheetName = t('Datos')): Uint8Array {
   return writeXlsxSheets([{ name: sheetName, header, rows }]);
 }
 

@@ -11,7 +11,7 @@
 import { z } from 'zod';
 import { motivoBloqueo, salidaPermitida } from '../core/ambiente.js';
 import { resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement, type StockStatus } from '../core/inventory.js';
 import {
   assertOwnersCompatible, insertLpn, KIND_LABEL, LPN_ALLOW_MIXED_ITEMS, lpnAncestors, lpnBalances, lpnByCode, lpnEvent, lpnSubtree,
@@ -27,6 +27,7 @@ import { settle } from '../core/settle.js';
 import {
   caseSpecOf, cartonTypeById, cartonTypeByCode, PALLET_LAYER_FILL_PCT, PALLET_LIMIT_CHECK, palletSpec, resolvePalletLimits, type CartonTypeRow,
 } from './packing.js';
+import { m, t, textoEtiqueta } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const reason = z.string().trim().min(3).max(300);
@@ -40,8 +41,8 @@ const whScope = async (i: { warehouseCode: string }, ctx: CommandContext) => ({ 
 
 /** Error claro cuando el LPN ya no se puede tocar. */
 function assertUsable(l: LpnRow, what: string) {
-  if (l.status === 'shipped') throw conflict(`El LPN ${l.code} ya se embarcó: no se puede ${what}.`);
-  if (l.status === 'void') throw conflict(`El LPN ${l.code} está anulado: no se puede ${what}.`);
+  if (l.status === 'shipped') throw conflict(t('El LPN {code} ya se embarcó: no se puede {what}.', { code: l.code, what }));
+  if (l.status === 'void') throw conflict(t('El LPN {code} está anulado: no se puede {what}.', { code: l.code, what }));
 }
 
 /** Pedidos que tienen reservado algo de estos saldos (para decir por qué no se mueve). */
@@ -57,8 +58,7 @@ async function assertNotReserved(db: Db, code: string, balances: { id: string; a
   if (!held.length) return;
   const orders = await reservedFor(db, held.map((b) => b.id));
   const units = held.reduce((s, b) => s + b.allocated_qty, 0);
-  throw conflict(`El LPN ${code} tiene ${units} unidades reservadas para pedidos${orders.length ? ` (${orders.map((o) => o.order_number).join(', ')})` : ''}: ` +
-    'surte de él o libera la reserva antes de moverlo, desarmarlo o vaciarlo.', { orders });
+  throw conflict(t('El LPN {code} tiene {units} unidades reservadas para pedidos{orders}: surte de él o libera la reserva antes de moverlo, desarmarlo o vaciarlo.', { code, units, orders: orders.length ? ` (${orders.map((o) => o.order_number).join(', ')})` : '' }), { orders });
 }
 
 async function locationCode(db: Db, id: string | null) {
@@ -76,26 +76,25 @@ async function locationCode(db: Db, id: string | null) {
  *  - dueños y artículos según los ajustes de mezcla.
  */
 async function nestInto(ctx: CommandContext, child: LpnRow, parent: LpnRow) {
-  if (child.id === parent.id) throw invalid('Un LPN no puede ir dentro de sí mismo.');
+  if (child.id === parent.id) throw invalid(t('Un LPN no puede ir dentro de sí mismo.'));
   assertUsable(child, 'anidar');
   assertUsable(parent, 'meterle otro LPN');
   const childTree = await lpnSubtree(ctx.tx, child.id);
-  if (childTree.some((t) => t.id === parent.id)) throw invalid(`${parent.code} está dentro de ${child.code}: no se puede meter ${child.code} en ${parent.code} (sería un círculo).`);
+  if (childTree.some((t) => t.id === parent.id)) throw invalid(t('{code} está dentro de {code2}: no se puede meter {code2} en {code} (sería un círculo).', { code: parent.code, code2: child.code }));
   if (child.nest_rank >= parent.nest_rank) {
-    throw invalid(`Un(a) ${KIND_LABEL[child.kind]} (${child.code}) no va dentro de un(a) ${KIND_LABEL[parent.kind]} (${parent.code}).`);
+    throw invalid(t('Un(a) {kind} ({code}) no va dentro de un(a) {kind2} ({code2}).', { kind: KIND_LABEL[child.kind], code: child.code, kind2: KIND_LABEL[parent.kind], code2: parent.code }));
   }
-  if (parent.status === 'closed') throw conflict(`El LPN ${parent.code} está cerrado: reábrelo para meterle ${child.code}.`);
+  if (parent.status === 'closed') throw conflict(t('El LPN {code} está cerrado: reábrelo para meterle {code2}.', { code: parent.code, code2: child.code }));
   const closedUp = (await lpnAncestors(ctx.tx, parent.id)).find((a) => a.status !== 'active');
-  if (closedUp) throw conflict(`${parent.code} va dentro de ${closedUp.code}, que está ${STATUS_LABEL[closedUp.status]}.`);
-  if (child.parent_lpn_id === parent.id) throw conflict(`${child.code} ya está dentro de ${parent.code}.`);
+  if (closedUp) throw conflict(t('{code} va dentro de {code2}, que está {status}.', { code: parent.code, code2: closedUp.code, status: STATUS_LABEL[closedUp.status] }));
+  if (child.parent_lpn_id === parent.id) throw conflict(t('{code} ya está dentro de {code2}.', { code: child.code, code2: parent.code }));
   if (child.parent_lpn_id) {
     const [old] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.lpn WHERE id = ${child.parent_lpn_id}`;
-    if (old && old.status !== 'active') throw conflict(`${child.code} está dentro de ${old.code}, que está cerrada: reábrela para sacarlo.`);
+    if (old && old.status !== 'active') throw conflict(t('{code} está dentro de {code2}, que está cerrada: reábrela para sacarlo.', { code: child.code, code2: old.code }));
   }
   // Ubicación: los dos en el mismo lugar (uno vacío y sin ubicación toma la del otro).
   if (child.location_id && parent.location_id && child.location_id !== parent.location_id) {
-    throw conflict(`${child.code} está en ${await locationCode(ctx.tx, child.location_id)} y ${parent.code} en ${await locationCode(ctx.tx, parent.location_id)}: ` +
-      'lleva primero uno junto al otro.');
+    throw conflict(t('{code} está en {location} y {code2} en {location2}: lleva primero uno junto al otro.', { code: child.code, location: await locationCode(ctx.tx, child.location_id), code2: parent.code, location2: await locationCode(ctx.tx, parent.location_id) }));
   }
   const loc = parent.location_id ?? child.location_id;
   // Mezclas: dueños en todo el árbol y, si el ajuste lo pide, un solo artículo por tarima.
@@ -108,7 +107,7 @@ async function nestInto(ctx: CommandContext, child: LpnRow, parent: LpnRow) {
     const first = childBalances[0] ?? parentBalances[0]!;
     const allowed = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, LPN_ALLOW_MIXED_ITEMS.key,
       { warehouseId: parent.warehouse_id, ownerId: first.owner_id, itemId: first.item_id })).value;
-    if (!allowed) throw conflict(`${parent.code} es de un solo artículo: ${child.code} trae otro. Usa otra tarima.`);
+    if (!allowed) throw conflict(t('{code} es de un solo artículo: {code2} trae otro. Usa otra tarima.', { code: parent.code, code2: child.code }));
   }
   await ctx.tx`UPDATE wms.lpn SET location_id = ${loc} WHERE id = ANY(${[...childTree.map((t) => t.id), parent.id]})`;
   await ctx.tx`UPDATE wms.lpn SET parent_lpn_id = ${parent.id} WHERE id = ${child.id}`;
@@ -132,7 +131,7 @@ export async function lpnMeasures(db: Db, rootId: string) {
   let weightKg: number | null = tree.reduce((s, t) => s + (types.get(t.id)?.tare_kg ?? 0), 0);
   for (const b of balances) {
     const it = w.get(b.item_id)!;
-    if (it.weight_kg == null) { notes.push(`${it.sku} no tiene peso unitario.`); weightKg = null; break; }
+    if (it.weight_kg == null) { notes.push(t('{sku} no tiene peso unitario.', { sku: it.sku })); weightKg = null; break; }
     weightKg! += b.qty * it.weight_kg;
   }
   if (weightKg != null) weightKg = Math.round(weightKg * 100) / 100;
@@ -157,7 +156,7 @@ export async function lpnMeasures(db: Db, rootId: string) {
     }
     for (const c of tree.filter((t) => t.depth === 1)) {
       const ct = types.get(c.id);
-      if (!ct) { notes.push(`${c.code} no tiene tipo de contenedor: no sé sus medidas.`); unknown = true; continue; }
+      if (!ct) { notes.push(t('{code} no tiene tipo de contenedor: no sé sus medidas.', { code: c.code })); unknown = true; continue; }
       const sub = await lpnMeasures(db, c.id);
       const subLines = await db<{ stack: number | null; fragile: boolean | null }[]>`
         SELECT min(u.stack_limit) AS stack, bool_or(it.fragile) AS fragile FROM wms.inventory_balance b JOIN wms.item it ON it.id = b.item_id
@@ -172,7 +171,7 @@ export async function lpnMeasures(db: Db, rootId: string) {
         { maxHeightCm: null, maxWeightKg: null, sources: [] }, { layerFillPct: fill, asBuilt: true });
       heightCm = plan.pallets.length ? Math.max(...plan.pallets.map((p) => p.heightCm)) : rootType.height_cm;
       if (plan.pallets.length > 1) {
-        stackProblem = `El contenido de ${root.code} no se puede estibar en una sola tarima: hay cajas que no aguantan lo que llevarían encima.`;
+        stackProblem = t('El contenido de {code} no se puede estibar en una sola tarima: hay cajas que no aguantan lo que llevarían encima.', { code: root.code });
         heightCm = plan.pallets.reduce((s, p) => s + p.heightCm - rootType.height_cm, rootType.height_cm);
       }
     }
@@ -192,19 +191,19 @@ export function lpnZpl(p: { code: string; isSscc: boolean; kind: LpnKind; wareho
   const clean = (v: unknown) => String(v ?? '').replace(/[\^~\\]/g, ' ').slice(0, 48);
   const out = ['^XA', '^CI28', '^PW812', '^LL1218',
     `^FO40,40^A0N,40,40^FD${clean(p.warehouse)}^FS`,
-    `^FO40,95^A0N,50,50^FD${clean(KIND_LABEL[p.kind].toUpperCase())}${p.parent ? ` dentro de ${clean(p.parent)}` : ''}^FS`,
+    `^FO40,95^A0N,50,50^FD${clean(textoEtiqueta(() => t(KIND_LABEL[p.kind]).toUpperCase()))}${p.parent ? ` ${clean(textoEtiqueta(() => t('dentro de {parent}', { parent: p.parent })))}` : ''}^FS`,
   ];
   const y = 170;
   if (p.lines.length === 1 && !p.children) {
     const l = p.lines[0]!;
     out.push(`^FO40,${y}^A0N,44,44^FD${clean(l.sku)}^FS`, `^FO40,${y + 55}^A0N,30,30^FD${clean(l.description).slice(0, 40)}^FS`,
-      `^FO40,${y + 100}^A0N,34,34^FDCantidad: ${l.qty}${l.lot ? `  Lote: ${clean(l.lot)}` : ''}^FS`);
-    if (l.expiry) out.push(`^FO40,${y + 145}^A0N,34,34^FDCaduca: ${clean(l.expiry)}^FS`);
+      `^FO40,${y + 100}^A0N,34,34^FD${clean(textoEtiqueta(() => t('Cantidad: {qty}', { qty: l.qty })))}${l.lot ? `  ${clean(textoEtiqueta(() => t('Lote: {lot}', { lot: l.lot })))}` : ''}^FS`);
+    if (l.expiry) out.push(`^FO40,${y + 145}^A0N,34,34^FD${clean(textoEtiqueta(() => t('Caduca: {date}', { date: l.expiry })))}^FS`);
   } else {
-    out.push(`^FO40,${y}^A0N,44,44^FDMIXTA: ${p.lines.length} articulo(s), ${p.children} LPN adentro^FS`);
+    out.push(`^FO40,${y}^A0N,44,44^FD${clean(textoEtiqueta(() => t('MIXTA: {lines} articulo(s), {children} LPN adentro', { lines: p.lines.length, children: p.children })))}^FS`);
     p.lines.slice(0, 4).forEach((l, k) => out.push(`^FO40,${y + 55 + k * 38}^A0N,30,30^FD${clean(l.sku)} x ${l.qty}${l.lot ? ` L ${clean(l.lot)}` : ''}^FS`));
   }
-  if (p.location) out.push(`^FO40,${y + 250}^A0N,30,30^FDUbicacion: ${clean(p.location)}^FS`);
+  if (p.location) out.push(`^FO40,${y + 250}^A0N,30,30^FD${clean(textoEtiqueta(() => t('Ubicacion: {location}', { location: p.location })))}^FS`);
   out.push('^FO40,700^GB732,3,3^FS');
   out.push(p.isSscc ? `^FO40,740^BY3^BCN,220,Y,N,N,D^FD(00)${p.code}^FS` : `^FO40,740^BY3^BCN,220,Y,N,N^FD${clean(p.code)}^FS`);
   out.push('^XZ');
@@ -233,8 +232,7 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'lpn.create',
     description:
-      'Da de alta un LPN vacío (tarima, caja, tote, jaula o contenedor) en una ubicación, con la etiqueta escaneada o una nueva ' +
-      '(SSCC si el almacén lo usa). Opcionalmente lo mete en otro LPN (una caja en su tarima).',
+      m('Da de alta un LPN vacío (tarima, caja, tote, jaula o contenedor) en una ubicación, con la etiqueta escaneada o una nueva (SSCC si el almacén lo usa). Opcionalmente lo mete en otro LPN (una caja en su tarima).'),
     input: z.object({
       warehouseCode: code, locationCode: code, lpnCode: code.optional(), typeCode: code.optional(), kind: kind.optional(),
       parentLpnCode: code.optional(),
@@ -245,7 +243,7 @@ export function registerContainers(r: Registry) {
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const type = i.typeCode ? await cartonTypeByCode(ctx.tx, ctx.orgId, i.typeCode) : null;
       const k: LpnKind = i.kind ?? (type?.kind as LpnKind | undefined) ?? 'pallet';
-      if (type && i.kind && type.kind !== i.kind) throw invalid(`El tipo ${type.code} es ${KIND_LABEL[type.kind as LpnKind]}, no ${KIND_LABEL[i.kind]}.`);
+      if (type && i.kind && type.kind !== i.kind) throw invalid(t('El tipo {code} es {kind}, no {kind2}.', { code: type.code, kind: KIND_LABEL[type.kind as LpnKind], kind2: KIND_LABEL[i.kind] }));
       const next = await newLpnCode(ctx.tx, ctx.orgId, w.id, i.lpnCode);
       const id = await insertLpn(ctx.tx, { orgId: ctx.orgId, warehouseId: w.id, code: next.code, isSscc: next.isSscc, kind: k, cartonTypeId: type?.id ?? null, locationId: loc.id, actorId: ctx.actor.id });
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: id, event: 'create', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, toLocationId: loc.id,
@@ -261,7 +259,7 @@ export function registerContainers(r: Registry) {
 
   r.command({
     name: 'lpn.nest',
-    description: 'Mete un LPN dentro de otro (una caja en su tarima, una tarima en un contenedor). Revisa círculos, tamaños, ubicación, estado y mezclas.',
+    description: m('Mete un LPN dentro de otro (una caja en su tarima, una tarima en un contenedor). Revisa círculos, tamaños, ubicación, estado y mezclas.'),
     input: z.object({ warehouseCode: code, lpnCode: code, parentLpnCode: code }),
     scope: whScope,
     async handler(ctx, i) {
@@ -276,16 +274,16 @@ export function registerContainers(r: Registry) {
 
   r.command({
     name: 'lpn.unnest',
-    description: 'Saca un LPN del que lo contiene (la caja se baja de la tarima). Queda suelto en la misma ubicación. El de afuera no puede estar cerrado.',
+    description: m('Saca un LPN del que lo contiene (la caja se baja de la tarima). Queda suelto en la misma ubicación. El de afuera no puede estar cerrado.'),
     input: z.object({ warehouseCode: code, lpnCode: code, reason: reason.optional() }),
     scope: whScope,
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const child = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
       assertUsable(child, 'desanidar');
-      if (!child.parent_lpn_id) throw invalid(`${child.code} no está dentro de otro LPN.`);
+      if (!child.parent_lpn_id) throw invalid(t('{code} no está dentro de otro LPN.', { code: child.code }));
       const [parent] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.lpn WHERE id = ${child.parent_lpn_id} FOR UPDATE`;
-      if (parent!.status !== 'active') throw conflict(`${child.code} va dentro de ${parent!.code}, que está cerrada: reábrela para sacarlo.`);
+      if (parent!.status !== 'active') throw conflict(t('{code} va dentro de {code2}, que está cerrada: reábrela para sacarlo.', { code: child.code, code2: parent!.code }));
       await ctx.tx`UPDATE wms.lpn SET parent_lpn_id = NULL WHERE id = ${child.id}`;
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: child.id, event: 'unnest', actorId: ctx.actor.id, commandLogId: ctx.commandLogId,
         parentLpnId: child.parent_lpn_id, detail: { from: parent!.code, reason: i.reason ?? null } });
@@ -297,9 +295,7 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'lpn.move',
     description:
-      'Mueve un LPN completo con todo lo que trae adentro: un escaneo mueve el árbol y queda un movimiento de inventario por cada ' +
-      'saldo, para que el libro cuadre. No se mueve si tiene parte reservada a un pedido. Si va dentro de otro, se mueve el de afuera ' +
-      '(o se indica sacarlo).',
+      m('Mueve un LPN completo con todo lo que trae adentro: un escaneo mueve el árbol y queda un movimiento de inventario por cada saldo, para que el libro cuadre. No se mueve si tiene parte reservada a un pedido. Si va dentro de otro, se mueve el de afuera (o se indica sacarlo).'),
     input: z.object({ warehouseCode: code, lpnCode: code, toLocationCode: code, unnest: z.boolean().default(false), reason: reason.optional() }),
     scope: whScope,
     async handler(ctx, i) {
@@ -314,13 +310,13 @@ export function registerContainers(r: Registry) {
       const to = toR.value;
       if (root.parent_lpn_id) {
         const [parent] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.lpn WHERE id = ${root.parent_lpn_id}`;
-        if (!i.unnest) throw conflict(`${root.code} va dentro de ${parent!.code}: mueve ${parent!.code} completa o saca ${root.code} primero.`);
-        if (parent!.status !== 'active') throw conflict(`${root.code} va dentro de ${parent!.code}, que está cerrada: reábrela para sacarlo.`);
+        if (!i.unnest) throw conflict(t('{code} va dentro de {code2}: mueve {code2} completa o saca {code} primero.', { code: root.code, code2: parent!.code }));
+        if (parent!.status !== 'active') throw conflict(t('{code} va dentro de {code2}, que está cerrada: reábrela para sacarlo.', { code: root.code, code2: parent!.code }));
         await ctx.tx`UPDATE wms.lpn SET parent_lpn_id = NULL WHERE id = ${root.id}`;
         await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: root.id, event: 'unnest', actorId: ctx.actor.id, commandLogId: ctx.commandLogId,
-          parentLpnId: root.parent_lpn_id, detail: { from: parent!.code, reason: 'para moverlo' } });
+          parentLpnId: root.parent_lpn_id, detail: { from: parent!.code, reason: t('para moverlo') } });
       }
-      if (root.location_id === to.id) throw invalid(`${root.code} ya está en ${to.code}.`);
+      if (root.location_id === to.id) throw invalid(t('{code} ya está en {code2}.', { code: root.code, code2: to.code }));
       const tree = await lpnSubtree(ctx.tx, root.id);
       const balances = await lpnBalances(ctx.tx, tree.map((t) => t.id));
       await assertNotReserved(ctx.tx, root.code, balances);
@@ -332,7 +328,7 @@ export function registerContainers(r: Registry) {
           type: 'move', itemId: b.item_id, ownerId: b.owner_id, lotId: b.lot_id, serial: b.serial,
           from: { locationId: b.location_id, lpnId: b.lpn_id, status: b.status as StockStatus },
           to: { locationId: to.id, lpnId: b.lpn_id, status: b.status as StockStatus },
-          qty: b.qty, reference: { kind: 'lpn', id: root.id }, note: `Mover LPN ${root.code}${i.reason ? `: ${i.reason}` : ''}`,
+          qty: b.qty, reference: { kind: 'lpn', id: root.id }, note: `${t('Mover LPN {code}', { code: root.code })}${i.reason ? `: ${i.reason}` : ''}`,
         }));
       }
       // Historia del LPN, auditoría y evento: tres escrituras en la misma ida y vuelta (en este orden).
@@ -350,8 +346,7 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'lpn.build',
     description:
-      'Arma una tarima (o caja) con inventario suelto de una ubicación: crea el LPN o usa uno vacío, mete la cantidad y revisa el ' +
-      'patrón TI×HI del artículo, la altura y el peso contra los límites. La cantidad va en la unidad escaneada (si escaneas la caja, son cajas).',
+      m('Arma una tarima (o caja) con inventario suelto de una ubicación: crea el LPN o usa uno vacío, mete la cantidad y revisa el patrón TI×HI del artículo, la altura y el peso contra los límites. La cantidad va en la unidad escaneada (si escaneas la caja, son cajas).'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, qty: z.coerce.number().positive(), lotCode: code.optional(), ownerCode: code.optional(),
       lpnCode: code.optional(), typeCode: code.optional(), kind: kind.default('pallet'),
@@ -396,7 +391,7 @@ export function registerContainers(r: Registry) {
           AND b.qty - b.allocated_qty > 0 AND (${i.lotCode ?? null}::text IS NULL OR lot.lot_code = ${i.lotCode ?? null})
         ORDER BY lot.expiry_date NULLS LAST, lot.lot_code NULLS LAST FOR UPDATE OF b`;
       const free = loose.reduce((s, b) => s + b.free, 0);
-      if (free < units) throw conflict(`En ${loc.code} hay ${free} piezas sueltas libres de ${item.sku}${i.lotCode ? ` (lote ${i.lotCode})` : ''}; se pidieron ${units}.`);
+      if (free < units) throw conflict(i.lotCode ? t('En {code} hay {free} piezas sueltas libres de {sku} (lote {lot}); se pidieron {units}.', { code: loc.code, free, sku: item.sku, lot: i.lotCode, units }) : t('En {code} hay {free} piezas sueltas libres de {sku}; se pidieron {units}.', { code: loc.code, free, sku: item.sku, units }));
       let left = units;
       const ids: number[] = [];
       for (const b of loose) {
@@ -404,7 +399,7 @@ export function registerContainers(r: Registry) {
         const take = Math.min(left, b.free);
         ids.push(await applyMovement(ctx, {
           type: 'move', itemId: item.id, ownerId: b.owner_id, lotId: b.lot_id, from: { locationId: loc.id }, to: { locationId: loc.id, lpnId: lpn.id },
-          qty: take, reference: { kind: 'lpn', id: lpn.id }, note: `Armar ${KIND_LABEL[lpn.kind]} ${lpn.code}`,
+          qty: take, reference: { kind: 'lpn', id: lpn.id }, note: t('Armar {kind} {code}', { kind: KIND_LABEL[lpn.kind], code: lpn.code }),
         }));
         left -= take;
       }
@@ -423,18 +418,16 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'lpn.close',
     description:
-      'Cierra (emplaya) un LPN: ya no se le mete ni se le saca nada, pero se mueve completo. En tarimas valida la altura (medida o ' +
-      'calculada por camas) y el peso (de báscula o calculado) contra el tipo de tarima y los límites del almacén, el patrón TI×HI y la estiba; ' +
-      'en cajas, el peso y el volumen. Según pallet.limit_check, bloquea o solo avisa.',
+      m('Cierra (emplaya) un LPN: ya no se le mete ni se le saca nada, pero se mueve completo. En tarimas valida la altura (medida o calculada por camas) y el peso (de báscula o calculado) contra el tipo de tarima y los límites del almacén, el patrón TI×HI y la estiba; en cajas, el peso y el volumen. Según pallet.limit_check, bloquea o solo avisa.'),
     input: z.object({ warehouseCode: code, lpnCode: code, weightKg: z.coerce.number().positive().optional(), heightCm: z.coerce.number().positive().optional() }),
     scope: whScope,
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
       assertUsable(lpn, 'cerrar');
-      if (lpn.status === 'closed') throw conflict(`El LPN ${lpn.code} ya está cerrado.`);
+      if (lpn.status === 'closed') throw conflict(t('El LPN {code} ya está cerrado.', { code: lpn.code }));
       const check = await closeCheck(ctx, lpn.id, { weightKg: i.weightKg, heightCm: i.heightCm });
-      if (!check.measures.units && !check.children) throw invalid(`El LPN ${lpn.code} está vacío: no hay nada que cerrar.`);
+      if (!check.measures.units && !check.children) throw invalid(t('El LPN {code} está vacío: no hay nada que cerrar.', { code: lpn.code }));
       if (check.problems.length && check.mode === 'block') throw conflict(check.problems.join(' '), { problems: check.problems, measures: check.measures });
       await ctx.tx`UPDATE wms.lpn SET status = 'closed', closed_at = now(), closed_by = ${ctx.actor.id}, weight_kg = ${i.weightKg ?? null}, height_cm = ${i.heightCm ?? null}
                    WHERE id = ${lpn.id}`;
@@ -447,14 +440,14 @@ export function registerContainers(r: Registry) {
 
   r.command({
     name: 'lpn.reopen',
-    description: 'Reabre un LPN cerrado para corregir su contenido. Un LPN embarcado o anulado no se reabre.',
+    description: m('Reabre un LPN cerrado para corregir su contenido. Un LPN embarcado o anulado no se reabre.'),
     input: z.object({ warehouseCode: code, lpnCode: code, reason }),
     scope: whScope,
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
       assertUsable(lpn, 'reabrir');
-      if (lpn.status !== 'closed') throw conflict(`El LPN ${lpn.code} no está cerrado.`);
+      if (lpn.status !== 'closed') throw conflict(t('El LPN {code} no está cerrado.', { code: lpn.code }));
       await ctx.tx`UPDATE wms.lpn SET status = 'active', closed_at = NULL, closed_by = NULL WHERE id = ${lpn.id}`;
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: lpn.id, event: 'reopen', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, detail: { reason: i.reason } });
       await ctx.audit('lpn.reopen', 'lpn', lpn.id, { status: 'closed' }, { status: 'active', reason: i.reason });
@@ -465,8 +458,7 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'lpn.dismantle',
     description:
-      'Desarma un LPN: lo que trae adentro (cajas o sub-LPN) queda suelto como LPN independiente, su inventario propio queda suelto en ' +
-      'la misma ubicación y la etiqueta se anula. No se desarma con parte reservada a un pedido.',
+      m('Desarma un LPN: lo que trae adentro (cajas o sub-LPN) queda suelto como LPN independiente, su inventario propio queda suelto en la misma ubicación y la etiqueta se anula. No se desarma con parte reservada a un pedido.'),
     input: z.object({ warehouseCode: code, lpnCode: code, reason }),
     scope: whScope,
     async handler(ctx, i) {
@@ -475,7 +467,7 @@ export function registerContainers(r: Registry) {
       assertUsable(lpn, 'desarmar');
       if (lpn.parent_lpn_id) {
         const [p] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.lpn WHERE id = ${lpn.parent_lpn_id}`;
-        if (p!.status !== 'active') throw conflict(`${lpn.code} va dentro de ${p!.code}, que está cerrada: reábrela primero.`);
+        if (p!.status !== 'active') throw conflict(t('{code} va dentro de {code2}, que está cerrada: reábrela primero.', { code: lpn.code, code2: p!.code }));
       }
       const own = await lpnBalances(ctx.tx, [lpn.id]);
       await assertNotReserved(ctx.tx, lpn.code, own);
@@ -487,7 +479,7 @@ export function registerContainers(r: Registry) {
         ids.push(await applyMovement(ctx, {
           type: 'move', itemId: b.item_id, ownerId: b.owner_id, lotId: b.lot_id, serial: b.serial,
           from: { locationId: b.location_id, lpnId: lpn.id, status: b.status as StockStatus }, to: { locationId: b.location_id, status: b.status as StockStatus },
-          qty: b.qty, reference: { kind: 'lpn', id: lpn.id }, note: `Desarmar ${lpn.code}: ${i.reason}`,
+          qty: b.qty, reference: { kind: 'lpn', id: lpn.id }, note: t('Desarmar {code}: {reason}', { code: lpn.code, reason: i.reason }),
         }));
       }
       await ctx.tx`UPDATE wms.lpn SET status = 'void', parent_lpn_id = NULL, void_reason = ${i.reason} WHERE id = ${lpn.id}`;
@@ -495,7 +487,7 @@ export function registerContainers(r: Registry) {
         detail: { reason: i.reason, children: children.map((c) => c.code), movements: ids.length } });
       for (const c of children) {
         await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: c.id, event: 'unnest', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, parentLpnId: lpn.id,
-          detail: { from: lpn.code, reason: `Se desarmó ${lpn.code}` } });
+          detail: { from: lpn.code, reason: t('Se desarmó {code}', { code: lpn.code }) } });
       }
       await ctx.audit('lpn.dismantle', 'lpn', lpn.id, { status: lpn.status }, { status: 'void', reason: i.reason, children: children.length });
       return { lpnCode: lpn.code, released: children.map((c) => c.code), movementIds: ids };
@@ -505,19 +497,18 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'lpn.empty',
     description:
-      'Vacía un LPN: su inventario queda suelto (en la misma ubicación o en otra) y el contenedor queda vacío para reusarse (un tote o ' +
-      'una jaula) o se anula su etiqueta. Si trae otros LPN adentro, desármalo primero.',
+      m('Vacía un LPN: su inventario queda suelto (en la misma ubicación o en otra) y el contenedor queda vacío para reusarse (un tote o una jaula) o se anula su etiqueta. Si trae otros LPN adentro, desármalo primero.'),
     input: z.object({ warehouseCode: code, lpnCode: code, toLocationCode: code.optional(), retire: z.boolean().default(false), reason }),
     scope: whScope,
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
       assertUsable(lpn, 'vaciar');
-      if (lpn.status === 'closed') throw conflict(`El LPN ${lpn.code} está cerrado: reábrelo para vaciarlo.`);
+      if (lpn.status === 'closed') throw conflict(t('El LPN {code} está cerrado: reábrelo para vaciarlo.', { code: lpn.code }));
       const kids = (await lpnSubtree(ctx.tx, lpn.id)).filter((t) => t.depth === 1);
-      if (kids.length) throw conflict(`${lpn.code} trae ${kids.length} LPN adentro (${kids.map((k) => k.code).join(', ')}): desármalo primero.`);
+      if (kids.length) throw conflict(t('{code} trae {n} LPN adentro ({kids}): desármalo primero.', { code: lpn.code, n: kids.length, kids: kids.map((k) => k.code).join(', ') }));
       const own = await lpnBalances(ctx.tx, [lpn.id]);
-      if (!own.length && !i.retire) throw invalid(`El LPN ${lpn.code} ya está vacío.`);
+      if (!own.length && !i.retire) throw invalid(t('El LPN {code} ya está vacío.', { code: lpn.code }));
       await assertNotReserved(ctx.tx, lpn.code, own);
       const dest = i.toLocationCode ? await locationByCode(ctx.tx, w.id, i.toLocationCode) : null;
       const ids: number[] = [];
@@ -525,7 +516,7 @@ export function registerContainers(r: Registry) {
         ids.push(await applyMovement(ctx, {
           type: 'move', itemId: b.item_id, ownerId: b.owner_id, lotId: b.lot_id, serial: b.serial,
           from: { locationId: b.location_id, lpnId: lpn.id, status: b.status as StockStatus }, to: { locationId: dest?.id ?? b.location_id, status: b.status as StockStatus },
-          qty: b.qty, reference: { kind: 'lpn', id: lpn.id }, note: `Vaciar ${lpn.code}: ${i.reason}`,
+          qty: b.qty, reference: { kind: 'lpn', id: lpn.id }, note: t('Vaciar {code}: {reason}', { code: lpn.code, reason: i.reason }),
         }));
       }
       if (i.retire) await ctx.tx`UPDATE wms.lpn SET status = 'void', parent_lpn_id = NULL, void_reason = ${i.reason} WHERE id = ${lpn.id}`;
@@ -538,7 +529,7 @@ export function registerContainers(r: Registry) {
 
   r.command({
     name: 'lpn.print',
-    description: 'Imprime la etiqueta de un LPN (código de barras; GS1-128 con el SSCC si aplica) en una impresora registrada.',
+    description: m('Imprime la etiqueta de un LPN (código de barras; GS1-128 con el SSCC si aplica) en una impresora registrada.'),
     input: z.object({ warehouseCode: code, lpnCode: code, printerCode: code }),
     scope: whScope,
     async handler(ctx, i) {
@@ -546,9 +537,9 @@ export function registerContainers(r: Registry) {
       const { lpn, zpl } = await labelData(ctx.tx, ctx.orgId, w.id, i.lpnCode);
       const [p] = await ctx.tx<{ host: string; port: number }[]>`
         SELECT host, port FROM wms.printer WHERE warehouse_id = ${w.id} AND code = ${i.printerCode} AND archived_at IS NULL`;
-      if (!p) throw notFound(`la impresora "${i.printerCode}"`);
+      if (!p) throw missing(t('No encontré la impresora "{printerCode}".', { printerCode: i.printerCode }));
       const check = validateZpl(zpl);
-      if (!check.ok) throw invalid(`La etiqueta no es válida: ${check.errors.join(' ')}`);
+      if (!check.ok) throw invalid(t('La etiqueta no es válida: {errors}', { errors: check.errors.join(' ') }));
       if (!ctx.dryRun) await sendZpl(p.host, p.port, zpl);
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: lpn.id, event: 'print', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, detail: { printer: i.printerCode } });
       return { printed: !ctx.dryRun, bytes: zpl.length };
@@ -558,10 +549,9 @@ export function registerContainers(r: Registry) {
   r.command({
     name: 'item.handling_set',
     description:
-      'Manejo físico de un artículo: frágil (va arriba, nunca abajo de algo pesado) y "envía en su propia caja" (no se mezcla con nada). ' +
-      'La estiba, la orientación y el TI×HI van en las unidades de empaque (item.uom_set).',
+      m('Manejo físico de un artículo: frágil (va arriba, nunca abajo de algo pesado) y "envía en su propia caja" (no se mezcla con nada). La estiba, la orientación y el TI×HI van en las unidades de empaque (item.uom_set).'),
     input: z.object({ sku: code, ownerCode: code.optional(), fragile: z.boolean().optional(), shipAlone: z.boolean().optional() }),
-    importable: { entity: 'item_handling', order: 42, label: 'Manejo físico de artículos' },
+    importable: { entity: 'item_handling', order: 42, label: m('Manejo físico de artículos') },
     async scope(i, ctx) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
       return { ownerId: (await itemByCode(ctx.tx, ctx.orgId, i.sku, owner?.id)).owner_id };
@@ -580,8 +570,7 @@ export function registerContainers(r: Registry) {
   r.query({
     name: 'view.lpn',
     description:
-      'Árbol de un LPN: de qué LPN forma parte, qué trae adentro (cada nivel con su detalle por artículo, lote, caducidad, serie, dueño ' +
-      'y cantidad), cuánto mide y pesa, y su historia (estructura y movimientos de inventario).',
+      m('Árbol de un LPN: de qué LPN forma parte, qué trae adentro (cada nivel con su detalle por artículo, lote, caducidad, serie, dueño y cantidad), cuánto mide y pesa, y su historia (estructura y movimientos de inventario).'),
     input: z.object({ warehouseCode: code, lpnCode: code }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -624,7 +613,7 @@ export function registerContainers(r: Registry) {
 
   r.query({
     name: 'view.lpns',
-    description: 'Lista de LPN de un almacén: por ubicación, estado, tipo o parte del código, con cuántas piezas y LPN trae cada uno.',
+    description: m('Lista de LPN de un almacén: por ubicación, estado, tipo o parte del código, con cuántas piezas y LPN trae cada uno.'),
     input: z.object({
       warehouseCode: code, locationCode: code.optional(), status: z.enum(['active', 'closed', 'shipped', 'void']).optional(),
       kind: kind.optional(), q: z.string().trim().max(64).optional(), topOnly: z.boolean().default(true),
@@ -652,7 +641,7 @@ export function registerContainers(r: Registry) {
 
   r.query({
     name: 'view.lpn_label',
-    description: 'Etiqueta de un LPN en ZPL y su vista previa (SVG) para imprimir desde el navegador.',
+    description: m('Etiqueta de un LPN en ZPL y su vista previa (SVG) para imprimir desde el navegador.'),
     input: z.object({ warehouseCode: code, lpnCode: code }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -664,19 +653,18 @@ export function registerContainers(r: Registry) {
   r.query({
     name: 'view.pallet_pattern',
     description:
-      'Patrón de tarima de un artículo sobre un tipo de tarima: cajas por cama (TI), camas (HI), piezas por tarima completa, altura y peso, ' +
-      'recortado por la altura y el peso máximos y por lo que aguanta la caja encima.',
+      m('Patrón de tarima de un artículo sobre un tipo de tarima: cajas por cama (TI), camas (HI), piezas por tarima completa, altura y peso, recortado por la altura y el peso máximos y por lo que aguanta la caja encima.'),
     input: z.object({ sku: code, ownerCode: code.optional(), palletTypeCode: code, warehouseCode: code.optional() }),
     async handler(ctx, i) {
       const owner = i.ownerCode ? await ownerByCode(ctx.db, ctx.orgId, i.ownerCode) : null;
       const item = await itemByCode(ctx.db, ctx.orgId, i.sku, owner?.id);
       const type = await cartonTypeByCode(ctx.db, ctx.orgId, i.palletTypeCode);
-      if (type.kind !== 'pallet') throw invalid(`${type.code} no es un tipo de tarima.`);
+      if (type.kind !== 'pallet') throw invalid(t('{code} no es un tipo de tarima.', { code: type.code }));
       const { spec, missing } = await caseSpecOf(ctx.db, item.id);
       if (!spec) throw invalid(missing!);
       const w = i.warehouseCode ? await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode) : null;
       const lim = w ? (await resolvePalletLimits(ctx.db, ctx.orgId, { palletType: type, warehouseId: w.id, ownerId: item.owner_id })).limits
-        : { maxHeightCm: type.max_load_height_cm, maxWeightKg: type.max_weight_kg, sources: [`tarima ${type.code}`] };
+        : { maxHeightCm: type.max_load_height_cm, maxWeightKg: type.max_weight_kg, sources: [t('tarima {code}', { code: type.code })] };
       const pat = palletPattern(spec, palletSpec(type), lim);
       return { sku: item.sku, caseUom: spec.uom, piecesPerCase: spec.factor, palletType: type.code, ...pat, piecesPerPallet: pat.cases * spec.factor, limits: lim };
     },
@@ -710,16 +698,16 @@ async function closeCheck(ctx: CommandContext, lpnId: string, measured: { weight
     limits = palletLimits!.limits;
     problems.push(...checkPallet({
       code: l!.code, heightCm: measured.heightCm ?? measures.heightCm, weightKg: measured.weightKg ?? measures.weightKg,
-      heightSource: measured.heightCm ? 'medida' : 'calculada por camas', weightSource: measured.weightKg ? 'báscula' : 'calculado',
+      heightSource: measured.heightCm ? t('medida') : t('calculada por camas'), weightSource: measured.weightKg ? t('báscula') : t('calculado'),
     }, limits));
     if (measures.stackProblem) problems.push(measures.stackProblem);
     // Patrón del maestro: una tarima monoproducto no debe traer más cajas que TI×HI.
     for (const p of measures.pattern) {
-      if (p.ti && p.hi && p.cases > p.ti * p.hi) problems.push(`${l!.code} trae ${p.cases} cajas de ${p.sku} y su tarima completa es ${p.ti}×${p.hi} = ${p.ti * p.hi} cajas.`);
+      if (p.ti && p.hi && p.cases > p.ti * p.hi) problems.push(t('{code} trae {cases} cajas de {sku} y su tarima completa es {ti}×{hi} = {total} cajas.', { code: l!.code, cases: p.cases, sku: p.sku, ti: p.ti, hi: p.hi, total: p.ti * p.hi }));
     }
   } else if (type) {
     const weight = measured.weightKg ?? measures.weightKg;
-    if (weight != null && weight > type.max_weight_kg + 1e-9) problems.push(`${l!.code} pesa ${weight} kg y el ${KIND_LABEL[l!.kind]} ${type.code} aguanta ${type.max_weight_kg} kg.`);
+    if (weight != null && weight > type.max_weight_kg + 1e-9) problems.push(t('{code} pesa {weight} kg y el {kind} {code2} aguanta {max_weight_kg} kg.', { code: l!.code, weight, kind: KIND_LABEL[l!.kind], code2: type.code, max_weight_kg: type.max_weight_kg }));
   }
   return { measures, limits, problems, mode, children: kids!.n };
 }
@@ -731,8 +719,8 @@ async function sendZpl(host: string, port: number, zpl: string): Promise<void> {
   const { connect } = await import('node:net');
   return new Promise((resolve, reject) => {
     const socket = connect({ host, port, timeout: 5000 }, () => socket.end(zpl, () => resolve()));
-    socket.on('timeout', () => { socket.destroy(); reject(conflict(`La impresora ${host}:${port} no respondió.`)); });
-    socket.on('error', () => reject(conflict(`No pude conectar con la impresora ${host}:${port}.`)));
+    socket.on('timeout', () => { socket.destroy(); reject(conflict(t('La impresora {host}:{port} no respondió.', { host, port }))); });
+    socket.on('error', () => reject(conflict(t('No pude conectar con la impresora {host}:{port}.', { host, port }))));
   });
 }
 

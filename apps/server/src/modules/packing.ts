@@ -7,12 +7,13 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing, notFound } from '../core/errors.js';
 import { checkPallet, combineLimits, planPallets, type CaseSpec, type Limits, type PalletSpec } from '../core/pallet.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db, Tx } from '../db/client.js';
 import { itemByCode } from './lookup.js';
 import { CARTON_FILL_PCT, expectedWeight, loadOrder, packUnits, refreshOrderStatus, voidContainerLines } from './outbound-core.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const reason = z.string().trim().min(3).max(200);
@@ -26,24 +27,24 @@ async function loadContainer(ctx: CommandContext, id: string): Promise<Container
   const [c] = await ctx.tx<ContainerRow[]>`
     SELECT id, code, order_id, status, kind, warehouse_id, parent_container_id, carton_type_id, layer
     FROM wms.container WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`;
-  if (!c) throw notFound('la caja');
+  if (!c) throw missing(t('No encontré la caja.'));
   return c;
 }
 
 const containerScope = async (i: { containerId: string }, ctx: CommandContext) => {
   const [c] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.container WHERE id = ${i.containerId} AND org_id = ${ctx.orgId}`;
-  if (!c) throw notFound('la caja');
+  if (!c) throw missing(t('No encontré la caja.'));
   return { warehouseId: c.warehouse_id };
 };
 
 /** Saca unidades de un artículo de una caja abierta: anula las líneas y deja el resto en líneas nuevas. */
 async function removeFromContainer(ctx: CommandContext, c: ContainerRow, itemId: string, sku: string, units: number, why: string) {
-  if (c.status !== 'open') throw conflict(`La caja ${c.code} está ${c.status === 'closed' ? 'cerrada: reábrela primero' : c.status}.`);
+  if (c.status !== 'open') throw conflict(c.status === 'closed' ? t('La caja {code} está cerrada: reábrela primero.', { code: c.code }) : t('La caja {code} está {status}.', { code: c.code, status: c.status }));
   const lines = await ctx.tx<{ id: string; order_line_id: string; lot_id: string | null; serial: string | null; qty: number }[]>`
     SELECT id, order_line_id, lot_id, serial, qty::float FROM wms.container_line
     WHERE container_id = ${c.id} AND item_id = ${itemId} AND voided_at IS NULL ORDER BY created_at DESC FOR UPDATE`;
   const total = lines.reduce((s, l) => s + l.qty, 0);
-  if (total < units) throw invalid(`En la caja ${c.code} solo hay ${total} de ${sku}.`);
+  if (total < units) throw invalid(t('En la caja {code} solo hay {total} de {sku}.', { code: c.code, total, sku }));
   let left = units;
   const removed: { orderLineId: string; lotId: string | null; serial: string | null; qty: number }[] = [];
   for (const l of lines) {
@@ -71,7 +72,7 @@ export async function packingList(db: Db, orgId: string, orderId: string) {
     FROM wms.outbound_order o JOIN wms.warehouse w ON w.id = o.warehouse_id
     LEFT JOIN wms.partner cu ON cu.id = o.customer_id LEFT JOIN wms.partner ca ON ca.id = o.carrier_id
     WHERE o.id = ${orderId} AND o.org_id = ${orgId}`;
-  if (!order) throw notFound('el pedido');
+  if (!order) throw missing(t('No encontré el pedido.'));
   const containers = await db<{ id: string; code: string; kind: string; status: string; weight_kg: number | null; expected_weight_kg: number | null;
     carton_type: string | null; on_pallet: string | null; layer: number | null }[]>`
     SELECT c.id, c.code, c.kind, c.status, c.weight_kg::float, c.expected_weight_kg::float, ct.name AS carton_type, pc.code AS on_pallet, c.layer
@@ -105,8 +106,8 @@ export async function packingList(db: Db, orgId: string, orderId: string) {
 
 export const PALLET_MAX_HEIGHT_CM = defineSetting({
   key: 'pallet.max_height_cm',
-  label: 'Altura máxima de tarima (cm)',
-  description: 'Altura máxima de una tarima cargada, con todo y la tarima. Se suma a los límites del tipo de tarima y del cliente o transportista: gana el más estricto. Vacío = sin límite propio.',
+  label: m('Altura máxima de tarima (cm)'),
+  description: m('Altura máxima de una tarima cargada, con todo y la tarima. Se suma a los límites del tipo de tarima y del cliente o transportista: gana el más estricto. Vacío = sin límite propio.'),
   default: null as number | null,
   schema: z.number().positive().nullable(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -114,8 +115,8 @@ export const PALLET_MAX_HEIGHT_CM = defineSetting({
 
 export const PALLET_MAX_WEIGHT_KG = defineSetting({
   key: 'pallet.max_weight_kg',
-  label: 'Peso máximo de tarima (kg)',
-  description: 'Peso máximo de una tarima cargada, con todo y la tarima. Vacío = sin límite propio.',
+  label: m('Peso máximo de tarima (kg)'),
+  description: m('Peso máximo de una tarima cargada, con todo y la tarima. Vacío = sin límite propio.'),
   default: null as number | null,
   schema: z.number().positive().nullable(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -123,8 +124,8 @@ export const PALLET_MAX_WEIGHT_KG = defineSetting({
 
 export const PALLET_LIMIT_CHECK = defineSetting({
   key: 'pallet.limit_check',
-  label: 'Tarima fuera de altura o peso',
-  description: 'Qué hacer al cerrar una tarima que pasa la altura o el peso máximo: solo avisar o no dejar cerrarla.',
+  label: m('Tarima fuera de altura o peso'),
+  description: m('Qué hacer al cerrar una tarima que pasa la altura o el peso máximo: solo avisar o no dejar cerrarla.'),
   default: 'block' as 'warn' | 'block',
   schema: z.enum(['warn', 'block']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -132,8 +133,8 @@ export const PALLET_LIMIT_CHECK = defineSetting({
 
 export const PALLET_MIX_SCOPE = defineSetting({
   key: 'pallet.mix_scope',
-  label: 'Qué puede ir junto en una tarima de salida',
-  description: 'order: solo cajas del mismo pedido; customer: pedidos del mismo cliente y la misma dirección (tarima por parada); any: cualquier pedido del almacén.',
+  label: m('Qué puede ir junto en una tarima de salida'),
+  description: m('order: solo cajas del mismo pedido; customer: pedidos del mismo cliente y la misma dirección (tarima por parada); any: cualquier pedido del almacén.'),
   default: 'order' as 'order' | 'customer' | 'any',
   schema: z.enum(['order', 'customer', 'any']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -141,8 +142,8 @@ export const PALLET_MIX_SCOPE = defineSetting({
 
 export const PALLET_HEAVY_BOTTOM = defineSetting({
   key: 'pallet.heavy_bottom',
-  label: 'Pesado abajo, frágil arriba',
-  description: 'Al poner una caja en una cama más alta: avisar o bloquear si pesa más que una caja de abajo o si abajo hay algo frágil.',
+  label: m('Pesado abajo, frágil arriba'),
+  description: m('Al poner una caja en una cama más alta: avisar o bloquear si pesa más que una caja de abajo o si abajo hay algo frágil.'),
   default: 'warn' as 'off' | 'warn' | 'block',
   schema: z.enum(['off', 'warn', 'block']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -150,8 +151,8 @@ export const PALLET_HEAVY_BOTTOM = defineSetting({
 
 export const PALLET_LAYER_FILL_PCT = defineSetting({
   key: 'pallet.layer_fill_pct',
-  label: 'Llenado de cama (%)',
-  description: 'Qué porcentaje de la superficie de la tarima se cuenta como usable por cama, porque cajas de distintas medidas no embonan perfecto.',
+  label: m('Llenado de cama (%)'),
+  description: m('Qué porcentaje de la superficie de la tarima se cuenta como usable por cama, porque cajas de distintas medidas no embonan perfecto.'),
   default: 90,
   schema: z.number().min(50).max(100),
   scopes: ['org', 'warehouse'],
@@ -159,8 +160,8 @@ export const PALLET_LAYER_FILL_PCT = defineSetting({
 
 export const PACK_BOX_CAPACITY_CHECK = defineSetting({
   key: 'pack.box_capacity_check',
-  label: 'Revisar la caja al cerrarla',
-  description: 'Al cerrar una caja: peso contra el máximo del tipo de caja, volumen contra su interior, artículos que deben ir solos e incompatibles (temperatura y clase de riesgo). No revisar, avisar o bloquear.',
+  label: m('Revisar la caja al cerrarla'),
+  description: m('Al cerrar una caja: peso contra el máximo del tipo de caja, volumen contra su interior, artículos que deben ir solos e incompatibles (temperatura y clase de riesgo). No revisar, avisar o bloquear.'),
   default: 'block' as 'off' | 'warn' | 'block',
   schema: z.enum(['off', 'warn', 'block']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -176,12 +177,12 @@ export interface CartonTypeRow {
 }
 
 export async function cartonTypeByCode(db: Db, orgId: string, typeCode: string): Promise<CartonTypeRow> {
-  const [t] = await db<CartonTypeRow[]>`
+  const [entry] = await db<CartonTypeRow[]>`
     SELECT id, code, name, kind, length_cm::float, width_cm::float, height_cm::float, max_weight_kg::float, tare_kg::float,
            max_load_height_cm::float, overhang_cm::float, nest_rank, standard
     FROM wms.carton_type WHERE org_id = ${orgId} AND code = ${typeCode} AND archived_at IS NULL`;
-  if (!t) throw notFound(`el tipo de contenedor "${typeCode}"`);
-  return t;
+  if (!entry) throw missing(t('No encontré el tipo de contenedor "{typeCode}".', { typeCode }));
+  return entry;
 }
 
 export async function cartonTypeById(db: Db, id: string | null): Promise<CartonTypeRow | null> {
@@ -212,11 +213,11 @@ export async function resolvePalletLimits(tx: Db, orgId: string, p: {
 }) {
   const sctx = { warehouseId: p.warehouseId, ownerId: p.ownerId ?? null };
   const parts: { maxHeightCm?: number | null; maxWeightKg?: number | null; source: string }[] = [];
-  if (p.palletType) parts.push({ maxHeightCm: p.palletType.max_load_height_cm, maxWeightKg: p.palletType.max_weight_kg, source: `tarima ${p.palletType.code}` });
+  if (p.palletType) parts.push({ maxHeightCm: p.palletType.max_load_height_cm, maxWeightKg: p.palletType.max_weight_kg, source: t('tarima {code}', { code: p.palletType.code }) });
   parts.push({
     maxHeightCm: (await resolveSetting<number | null>(tx, orgId, PALLET_MAX_HEIGHT_CM.key, sctx)).value,
     maxWeightKg: (await resolveSetting<number | null>(tx, orgId, PALLET_MAX_WEIGHT_KG.key, sctx)).value,
-    source: 'ajuste del almacén',
+    source: t('ajuste del almacén'),
   });
   const ids = (p.partnerIds ?? []).filter((x): x is string => !!x);
   const rules = ids.length ? await tx<{ partner_code: string; partner_name: string; kind: string; type_code: string | null; type_id: string | null;
@@ -229,7 +230,7 @@ export async function resolvePalletLimits(tx: Db, orgId: string, p: {
   for (const r of rules) {
     const who = `${r.kind === 'carrier' ? 'transportista' : 'cliente'} ${r.partner_code}`;
     parts.push({ maxHeightCm: r.max_height_cm, maxWeightKg: r.max_weight_kg, source: who });
-    if (r.type_id && p.palletType && r.type_id !== p.palletType.id) problems.push(`El ${who} pide tarima ${r.type_code}, no ${p.palletType.code}.`);
+    if (r.type_id && p.palletType && r.type_id !== p.palletType.id) problems.push(t('El {who} pide tarima {type_code}, no {code}.', { who, type_code: r.type_code, code: p.palletType.code }));
   }
   return {
     limits: combineLimits(parts) as Limits,
@@ -287,21 +288,21 @@ export async function placeOnPallet(ctx: CommandContext, boxId: string, palletCo
     SELECT c.id, c.code, c.kind, c.status, c.order_id, o.customer_id, o.ship_to, o.order_number, cu.code AS customer_code, c.carton_type_id
     FROM wms.container c JOIN wms.outbound_order o ON o.id = c.order_id LEFT JOIN wms.partner cu ON cu.id = o.customer_id
     WHERE c.warehouse_id = ${box!.warehouse_id} AND c.code = ${palletCode} FOR UPDATE OF c`;
-  if (!pal) throw notFound(`la tarima "${palletCode}"`);
-  if (pal.kind !== 'pallet') throw invalid(`${palletCode} no es una tarima.`);
-  if (box!.kind === 'pallet') throw invalid('Una tarima no va encima de otra.');
-  if (pal.status !== 'open') throw conflict(`La tarima ${palletCode} ya está ${pal.status === 'closed' ? 'cerrada: reábrela' : pal.status}.`);
+  if (!pal) throw missing(t('No encontré la tarima "{palletCode}".', { palletCode }));
+  if (pal.kind !== 'pallet') throw invalid(t('{palletCode} no es una tarima.', { palletCode }));
+  if (box!.kind === 'pallet') throw invalid(t('Una tarima no va encima de otra.'));
+  if (pal.status !== 'open') throw conflict(pal.status === 'closed' ? t('La tarima {code} ya está cerrada: reábrela.', { code: palletCode }) : t('La tarima {code} ya está {status}.', { code: palletCode, status: pal.status }));
 
   // ¿Qué se puede juntar?
   const sctx = { warehouseId: box!.warehouse_id, ownerId: box!.owner_id };
   const mix = (await resolveSetting<string>(ctx.tx, ctx.orgId, PALLET_MIX_SCOPE.key, sctx)).value;
   if (pal.order_id !== box!.order_id) {
     if (mix !== 'any' && (pal.customer_id ?? null) !== (box!.customer_id ?? null)) {
-      throw conflict(`No se mezclan clientes en una tarima: ${palletCode} es de ${pal.customer_code ?? 'sin cliente'} (pedido ${pal.order_number}) y la caja ${box!.code} es de ${box!.customer_code ?? 'sin cliente'} (pedido ${box!.order_number}).`);
+      throw conflict(t('No se mezclan clientes en una tarima: {palletCode} es de {customer_code} (pedido {order_number}) y la caja {code} es de {customer_code2} (pedido {order_number2}).', { palletCode, customer_code: pal.customer_code ?? t('sin cliente'), order_number: pal.order_number, code: box!.code, customer_code2: box!.customer_code ?? t('sin cliente'), order_number2: box!.order_number }));
     }
-    if (mix === 'order') throw invalid(`${palletCode} es de otro pedido (${pal.order_number}); este almacén arma tarimas por pedido (pallet.mix_scope).`);
+    if (mix === 'order') throw invalid(t('{palletCode} es de otro pedido ({order_number}); este almacén arma tarimas por pedido (pallet.mix_scope).', { palletCode, order_number: pal.order_number }));
     if (mix === 'customer' && JSON.stringify(pal.ship_to ?? {}) !== JSON.stringify(box!.ship_to ?? {})) {
-      throw conflict(`La caja ${box!.code} va a otra dirección que la tarima ${palletCode}: una tarima por parada.`);
+      throw conflict(t('La caja {code} va a otra dirección que la tarima {palletCode}: una tarima por parada.', { code: box!.code, palletCode }));
     }
   }
 
@@ -330,8 +331,8 @@ export async function placeOnPallet(ctx: CommandContext, boxId: string, palletCo
     const above = layer - below;
     if (o.stackLimit != null && above > o.stackLimit) {
       throw conflict(o.stackLimit === 0
-        ? `La caja ${o.code} no se estiba (está en la cama ${below}): no se le puede poner ${me.code} encima.`
-        : `La caja ${o.code} aguanta ${o.stackLimit} caja(s) encima y ${me.code} quedaría a ${above} camas sobre ella.`);
+        ? t('La caja {code} no se estiba (está en la cama {below}): no se le puede poner {code2} encima.', { code: o.code, below, code2: me.code })
+        : t('La caja {code} aguanta {stackLimit} caja(s) encima y {code2} quedaría a {above} camas sobre ella.', { code: o.code, stackLimit: o.stackLimit, code2: me.code, above }));
     }
   }
   // Pesado abajo, frágil arriba.
@@ -342,8 +343,8 @@ export async function placeOnPallet(ctx: CommandContext, boxId: string, palletCo
     const lighter = me.weightKg != null ? lower.find((o) => o.weightKg != null && o.weightKg < me.weightKg!) : undefined;
     const fragile = lower.find((o) => o.fragile);
     const msg = fragile
-      ? `La caja ${fragile.code} trae artículos frágiles y quedaría abajo de ${me.code}: lo frágil va arriba.`
-      : lighter ? `La caja ${me.code} (${me.weightKg} kg) va encima de ${lighter.code} (${lighter.weightKg} kg): lo pesado va abajo.` : null;
+      ? t('La caja {code} trae artículos frágiles y quedaría abajo de {code2}: lo frágil va arriba.', { code: fragile.code, code2: me.code })
+      : lighter ? t('La caja {code} ({weightKg} kg) va encima de {code2} ({weightKg2} kg): lo pesado va abajo.', { code: me.code, weightKg: me.weightKg, code2: lighter.code, weightKg2: lighter.weightKg }) : null;
     if (msg && rule === 'block') throw conflict(msg);
     if (msg) warnings.push(msg);
   }
@@ -386,7 +387,7 @@ export async function checkContainerOnClose(ctx: CommandContext, containerId: st
       const [n] = await ctx.tx<{ n: number }[]>`
         SELECT count(DISTINCT cl.item_id)::int AS n FROM wms.container k JOIN wms.container_line cl ON cl.container_id = k.id
         WHERE (k.parent_container_id = ${c!.id} OR k.id = ${c!.id}) AND k.status <> 'cancelled' AND cl.voided_at IS NULL`;
-      if ((n?.n ?? 0) > 1) problems.push(`El cliente no acepta tarimas mixtas y ${c!.code} trae ${n!.n} artículos distintos.`);
+      if ((n?.n ?? 0) > 1) problems.push(t('El cliente no acepta tarimas mixtas y {code} trae {n} artículos distintos.', { code: c!.code, n: n!.n }));
     }
     // Altura calculada: tarima vacía + la caja más alta de cada cama.
     let heightSource = 'medida';
@@ -397,11 +398,11 @@ export async function checkContainerOnClose(ctx: CommandContext, containerId: st
         WHERE k.parent_container_id = ${c!.id} AND k.status <> 'cancelled' GROUP BY 1`;
       if (layers.every((l) => l.missing === 0 && l.h != null)) {
         heightCm = type.height_cm + layers.reduce((s, l) => s + l.h!, 0);
-        heightSource = 'calculada por camas';
+        heightSource = t('calculada por camas');
       }
     }
     const weight = measured.weightKg ?? (await expectedWeight(ctx, c!.id));
-    problems.push(...checkPallet({ code: c!.code, heightCm, weightKg: weight, heightSource, weightSource: measured.weightKg ? 'báscula' : 'calculado' }, lim.limits));
+    problems.push(...checkPallet({ code: c!.code, heightCm, weightKg: weight, heightSource, weightSource: measured.weightKg ? t('báscula') : t('calculado') }, lim.limits));
   } else {
     mode = (await resolveSetting<string>(ctx.tx, ctx.orgId, PACK_BOX_CAPACITY_CHECK.key, sctx)).value;
     if (mode === 'off') return { warnings: [], heightCm };
@@ -414,21 +415,21 @@ export async function checkContainerOnClose(ctx: CommandContext, containerId: st
       WHERE cl.container_id = ${c!.id} AND cl.voided_at IS NULL GROUP BY it.id`;
     if (type) {
       const weight = measured.weightKg ?? (await expectedWeight(ctx, c!.id));
-      if (weight != null && weight > type.max_weight_kg + 1e-9) problems.push(`La caja ${c!.code} pesa ${weight} kg y la caja ${type.code} aguanta ${type.max_weight_kg} kg.`);
+      if (weight != null && weight > type.max_weight_kg + 1e-9) problems.push(t('La caja {code} pesa {weight} kg y la caja {code2} aguanta {max_weight_kg} kg.', { code: c!.code, weight, code2: type.code, max_weight_kg: type.max_weight_kg }));
       const vol = lines.reduce((s, l) => s + (l.vol_l ?? 0) * l.qty, 0);
       const cap = (type.length_cm * type.width_cm * type.height_cm) / 1000;
-      if (vol > cap + 1e-9) problems.push(`Lo que trae la caja ${c!.code} ocupa ${Math.round(vol * 100) / 100} L y la caja ${type.code} mide ${Math.round(cap * 100) / 100} L por dentro.`);
+      if (vol > cap + 1e-9) problems.push(t('Lo que trae la caja {code} ocupa {round} L y la caja {code2} mide {round2} L por dentro.', { code: c!.code, round: Math.round(vol * 100) / 100, code2: type.code, round2: Math.round(cap * 100) / 100 }));
     }
     const alone = lines.find((l) => l.ship_alone);
-    if (alone && (lines.length > 1 || alone.qty > 1)) problems.push(`${alone.sku} se envía en su propia caja (una pieza por caja, sin mezclar).`);
+    if (alone && (lines.length > 1 || alone.qty > 1)) problems.push(t('{sku} se envía en su propia caja (una pieza por caja, sin mezclar).', { sku: alone.sku }));
     const temps = [...new Set(lines.map((l) => l.temperature_class))];
-    if (temps.length > 1) problems.push(`La caja ${c!.code} mezcla temperaturas (${temps.join(', ')}): sepáralas.`);
+    if (temps.length > 1) problems.push(t('La caja {code} mezcla temperaturas ({temps}): sepáralas.', { code: c!.code, temps: temps.join(', ') }));
     const hz = [...new Set(lines.map((l) => l.hazard_class).filter((x): x is string => !!x))];
     if (hz.length > 1) {
       const [bad] = await ctx.tx<{ class_a: string; class_b: string }[]>`
         SELECT class_a, class_b FROM wms.hazard_incompatibility WHERE org_id = ${ctx.orgId} AND archived_at IS NULL
           AND class_a = ANY(${hz}) AND class_b = ANY(${hz}) LIMIT 1`;
-      if (bad) problems.push(`La caja ${c!.code} junta clases de riesgo incompatibles (${bad.class_a} y ${bad.class_b}).`);
+      if (bad) problems.push(t('La caja {code} junta clases de riesgo incompatibles ({class_a} y {class_b}).', { code: c!.code, class_a: bad.class_a, class_b: bad.class_b }));
     }
   }
   if (problems.length && mode === 'block') throw conflict(problems.join(' '), { problems });
@@ -453,11 +454,11 @@ export async function caseSpecOf(db: Db, itemId: string): Promise<{ spec: (CaseS
     LEFT JOIN LATERAL (SELECT * FROM wms.item_uom u WHERE u.item_id = it.id AND u.level = 'case' ORDER BY u.factor LIMIT 1) cs ON true
     LEFT JOIN LATERAL (SELECT * FROM wms.item_uom u WHERE u.item_id = it.id AND u.level = 'pallet' ORDER BY u.factor LIMIT 1) pl ON true
     WHERE it.id = ${itemId}`;
-  if (!r) throw notFound('el artículo');
-  if (!r.uom) return { spec: null, missing: `${r.sku} no tiene unidad de nivel caja en su jerarquía de empaque.` };
-  if (r.length_cm == null || r.width_cm == null || r.height_cm == null) return { spec: null, missing: `La caja ${r.uom} de ${r.sku} no tiene medidas.` };
+  if (!r) throw missing(t('No encontré el artículo.'));
+  if (!r.uom) return { spec: null, missing: t('{sku} no tiene unidad de nivel caja en su jerarquía de empaque.', { sku: r.sku }) };
+  if (r.length_cm == null || r.width_cm == null || r.height_cm == null) return { spec: null, missing: t('La caja {uom} de {sku} no tiene medidas.', { uom: r.uom, sku: r.sku }) };
   const weight = r.weight_kg ?? (r.unit_weight != null ? r.unit_weight * r.factor! : null);
-  if (weight == null) return { spec: null, missing: `La caja ${r.uom} de ${r.sku} no tiene peso.` };
+  if (weight == null) return { spec: null, missing: t('La caja {uom} de {sku} no tiene peso.', { uom: r.uom, sku: r.sku }) };
   return {
     spec: {
       sku: r.sku, uom: r.uom, factor: r.factor!, lengthCm: r.length_cm, widthCm: r.width_cm, heightCm: r.height_cm, weightKg: weight,
@@ -471,8 +472,7 @@ export function registerPacking(r: Registry) {
   r.command({
     name: 'carton.type_set',
     description:
-      'Registra o actualiza un tipo de contenedor del catálogo (caja, tote, jaula, tarima o contenedor): medidas interiores (en tarimas: ' +
-      'largo y ancho de la cubierta y alto de la tarima vacía), peso máximo, peso vacío, altura máxima cargada y de dónde salen las medidas.',
+      m('Registra o actualiza un tipo de contenedor del catálogo (caja, tote, jaula, tarima o contenedor): medidas interiores (en tarimas: largo y ancho de la cubierta y alto de la tarima vacía), peso máximo, peso vacío, altura máxima cargada y de dónde salen las medidas.'),
     input: z.object({
       code, name: z.string().trim().min(1).max(80), kind: z.enum(['box', 'pallet', 'tote', 'cage', 'container']).default('box'),
       lengthCm: z.coerce.number().positive(), widthCm: z.coerce.number().positive(), heightCm: z.coerce.number().positive(),
@@ -481,10 +481,10 @@ export function registerPacking(r: Registry) {
       nestRank: z.coerce.number().int().min(1).max(9).optional(), standard: z.string().trim().max(600).optional(),
       archive: z.boolean().default(false),
     }),
-    importable: { entity: 'carton_type', order: 15, label: 'Tipos de caja y tarima' },
+    importable: { entity: 'carton_type', order: 15, label: m('Tipos de caja y tarima') },
     async handler(ctx, i) {
       if (i.kind === 'pallet' && i.maxLoadHeightCm != null && i.maxLoadHeightCm <= i.heightCm) {
-        throw invalid(`La altura máxima cargada (${i.maxLoadHeightCm} cm) debe ser mayor que la tarima vacía (${i.heightCm} cm).`);
+        throw invalid(t('La altura máxima cargada ({maxLoadHeightCm} cm) debe ser mayor que la tarima vacía ({heightCm} cm).', { maxLoadHeightCm: i.maxLoadHeightCm, heightCm: i.heightCm }));
       }
       const [row] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.carton_type (org_id, code, name, kind, length_cm, width_cm, height_cm, max_weight_kg, tare_kg, max_load_height_cm,
@@ -505,19 +505,18 @@ export function registerPacking(r: Registry) {
   r.command({
     name: 'pallet.rule_set',
     description:
-      'Límites de tarima que pide un cliente o un transportista: tipo de tarima, altura y peso máximos (con todo y tarima) y si acepta ' +
-      'tarimas mixtas. Se revisan al cerrar la tarima, junto con los del tipo de tarima y del almacén; gana el más estricto.',
+      m('Límites de tarima que pide un cliente o un transportista: tipo de tarima, altura y peso máximos (con todo y tarima) y si acepta tarimas mixtas. Se revisan al cerrar la tarima, junto con los del tipo de tarima y del almacén; gana el más estricto.'),
     input: z.object({
       partnerKind: z.enum(['customer', 'carrier']), partnerCode: code, palletTypeCode: code.optional(),
       maxHeightCm: z.coerce.number().positive().optional(), maxWeightKg: z.coerce.number().positive().optional(),
       allowMixedItems: z.boolean().default(true), note: z.string().trim().max(300).optional(), archive: z.boolean().default(false),
     }),
-    importable: { entity: 'pallet_rule', order: 18, label: 'Reglas de tarima por cliente o transportista' },
+    importable: { entity: 'pallet_rule', order: 18, label: m('Reglas de tarima por cliente o transportista') },
     async handler(ctx, i) {
       const [pa] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = ${i.partnerKind} AND code = ${i.partnerCode}`;
-      if (!pa) throw notFound(`el ${i.partnerKind === 'carrier' ? 'transportista' : 'cliente'} "${i.partnerCode}"`);
+      if (!pa) throw missing(i.partnerKind === 'carrier' ? t('No encontré el transportista "{code}".', { code: i.partnerCode }) : t('No encontré el cliente "{code}".', { code: i.partnerCode }));
       const type = i.palletTypeCode ? await cartonTypeByCode(ctx.tx, ctx.orgId, i.palletTypeCode) : null;
-      if (type && type.kind !== 'pallet') throw invalid(`${type.code} no es un tipo de tarima.`);
+      if (type && type.kind !== 'pallet') throw invalid(t('{code} no es un tipo de tarima.', { code: type.code }));
       const [before] = await ctx.tx`SELECT * FROM wms.pallet_rule WHERE partner_id = ${pa.id} AND archived_at IS NULL FOR UPDATE`;
       if (before) await ctx.tx`UPDATE wms.pallet_rule SET archived_at = now() WHERE id = ${before.id as string}`;
       let id: string | null = null;
@@ -536,8 +535,7 @@ export function registerPacking(r: Registry) {
   r.command({
     name: 'pack.suggest',
     description:
-      'Sugiere en qué cajas del catálogo empacar lo surtido de un pedido: por volumen, medidas y peso, sin mezclar temperaturas ni ' +
-      'clases de riesgo incompatibles, con lo que va solo en su propia caja y el orden de acomodo (pesado abajo, frágil arriba). No cambia nada.',
+      m('Sugiere en qué cajas del catálogo empacar lo surtido de un pedido: por volumen, medidas y peso, sin mezclar temperaturas ni clases de riesgo incompatibles, con lo que va solo en su propia caja y el orden de acomodo (pesado abajo, frágil arriba). No cambia nada.'),
     input: z.object({ orderId: z.string().uuid() }),
     async scope(i, ctx) {
       const o = await loadOrder(ctx, i.orderId, false);
@@ -551,12 +549,12 @@ export function registerPacking(r: Registry) {
                it.length_cm::float, it.width_cm::float, it.height_cm::float, it.fragile, it.ship_alone, it.temperature_class, it.hazard_class
         FROM wms.order_line ol JOIN wms.item it ON it.id = ol.item_id WHERE ol.order_id = ${o.id} AND ol.picked_qty > ol.packed_qty
         GROUP BY it.id ORDER BY it.sku`;
-      if (!items.length) throw invalid('No hay nada surtido pendiente de empacar en este pedido.');
+      if (!items.length) throw invalid(t('No hay nada surtido pendiente de empacar en este pedido.'));
       const boxes = await ctx.tx<CartonBox[]>`
         SELECT code, name, ARRAY[length_cm, width_cm, height_cm]::float[] AS dims, (length_cm * width_cm * height_cm / 1000)::float AS vol,
                max_weight_kg::float, tare_kg::float
         FROM wms.carton_type WHERE org_id = ${ctx.orgId} AND kind = 'box' AND archived_at IS NULL ORDER BY length_cm * width_cm * height_cm`;
-      if (!boxes.length) throw invalid('No hay tipos de caja en el catálogo: regístralos primero.');
+      if (!boxes.length) throw invalid(t('No hay tipos de caja en el catálogo: regístralos primero.'));
       const incompatible = await ctx.tx<{ class_a: string; class_b: string }[]>`
         SELECT class_a, class_b FROM wms.hazard_incompatibility WHERE org_id = ${ctx.orgId} AND archived_at IS NULL`;
       return cartonize(items, boxes, fill, incompatible.map((x) => [x.class_a, x.class_b] as [string, string]));
@@ -565,7 +563,7 @@ export function registerPacking(r: Registry) {
 
   r.command({
     name: 'pack.remove',
-    description: 'Saca piezas de una caja abierta (desempaque parcial). La línea anterior queda anulada en el historial.',
+    description: m('Saca piezas de una caja abierta (desempaque parcial). La línea anterior queda anulada en el historial.'),
     input: z.object({ containerId: z.string().uuid(), sku: code, qty: z.coerce.number().positive(), reason }),
     scope: containerScope,
     async handler(ctx, i) {
@@ -579,16 +577,16 @@ export function registerPacking(r: Registry) {
 
   r.command({
     name: 'pack.move',
-    description: 'Reempaque: pasa piezas de una caja a otra del mismo pedido (ambas abiertas).',
+    description: m('Reempaque: pasa piezas de una caja a otra del mismo pedido (ambas abiertas).'),
     input: z.object({ fromContainerId: z.string().uuid(), toContainerId: z.string().uuid(), sku: code, qty: z.coerce.number().positive(), reason }),
     scope: (i, ctx) => containerScope({ containerId: i.fromContainerId }, ctx),
     async handler(ctx, i) {
       const from = await loadContainer(ctx, i.fromContainerId);
       const to = await loadContainer(ctx, i.toContainerId);
-      if (from.order_id !== to.order_id) throw invalid('Solo se reempaca entre cajas del mismo pedido.');
-      if (to.status !== 'open') throw conflict(`La caja ${to.code} no está abierta.`);
+      if (from.order_id !== to.order_id) throw invalid(t('Solo se reempaca entre cajas del mismo pedido.'));
+      if (to.status !== 'open') throw conflict(t('La caja {code} no está abierta.', { code: to.code }));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
-      const removed = await removeFromContainer(ctx, from, item.id, item.sku, i.qty * item.factor, `Reempaque a ${to.code}: ${i.reason}`);
+      const removed = await removeFromContainer(ctx, from, item.id, item.sku, i.qty * item.factor, t('Reempaque a {code}: {reason}', { code: to.code, reason: i.reason }));
       for (const x of removed) {
         await packUnits(ctx, { containerId: to.id, orderId: to.order_id, item, units: x.qty, lotId: x.lotId, serial: x.serial });
       }
@@ -599,12 +597,12 @@ export function registerPacking(r: Registry) {
 
   r.command({
     name: 'pack.reopen',
-    description: 'Reabre una caja o tarima cerrada (por ejemplo para corregir su contenido). Una caja embarcada no se reabre.',
+    description: m('Reabre una caja o tarima cerrada (por ejemplo para corregir su contenido). Una caja embarcada no se reabre.'),
     input: z.object({ containerId: z.string().uuid(), reason }),
     scope: containerScope,
     async handler(ctx, i) {
       const c = await loadContainer(ctx, i.containerId);
-      if (c.status !== 'closed') throw conflict(`La caja ${c.code} está ${c.status}: solo se reabre una caja cerrada.`);
+      if (c.status !== 'closed') throw conflict(t('La caja {code} está {status}: solo se reabre una caja cerrada.', { code: c.code, status: c.status }));
       await ctx.tx`UPDATE wms.container SET status = 'open', weight_kg = NULL, height_cm = NULL WHERE id = ${c.id}`;
       await ctx.audit('pack.reopen', 'container', c.id, { status: 'closed' }, { status: 'open', reason: i.reason });
       await refreshOrderStatus(ctx, c.order_id);
@@ -614,13 +612,13 @@ export function registerPacking(r: Registry) {
 
   r.command({
     name: 'pack.unpack',
-    description: 'Desempaca una caja completa (abierta o cerrada): su contenido vuelve a quedar surtido sin empacar y la caja se cancela.',
+    description: m('Desempaca una caja completa (abierta o cerrada): su contenido vuelve a quedar surtido sin empacar y la caja se cancela.'),
     input: z.object({ containerId: z.string().uuid(), reason }),
     scope: containerScope,
     async handler(ctx, i) {
       const c = await loadContainer(ctx, i.containerId);
-      if (!['open', 'closed'].includes(c.status)) throw conflict(`La caja ${c.code} está ${c.status}.`);
-      const lines = await voidContainerLines(ctx, { containerId: c.id }, `Desempaque: ${i.reason}`);
+      if (!['open', 'closed'].includes(c.status)) throw conflict(t('La caja {code} está {status}.', { code: c.code, status: c.status }));
+      const lines = await voidContainerLines(ctx, { containerId: c.id }, t('Desempaque: {reason}', { reason: i.reason }));
       // Si es tarima, las cajas encima se quedan sueltas (no se desempacan).
       await ctx.tx`UPDATE wms.container SET parent_container_id = NULL, layer = NULL WHERE parent_container_id = ${c.id}`;
       await ctx.tx`UPDATE wms.container SET status = 'cancelled', cancel_reason = ${i.reason} WHERE id = ${c.id}`;
@@ -633,17 +631,16 @@ export function registerPacking(r: Registry) {
   r.command({
     name: 'pack.nest',
     description:
-      'Pone una caja sobre una tarima abierta (o la deja suelta si no se indica tarima). Revisa qué se puede juntar en la tarima ' +
-      '(pedido, cliente y parada), en qué cama va, que lo de abajo aguante la estiba y que lo pesado vaya abajo.',
+      m('Pone una caja sobre una tarima abierta (o la deja suelta si no se indica tarima). Revisa qué se puede juntar en la tarima (pedido, cliente y parada), en qué cama va, que lo de abajo aguante la estiba y que lo pesado vaya abajo.'),
     input: z.object({ containerId: z.string().uuid(), palletCode: code.nullable().default(null), layer: z.coerce.number().int().positive().optional() }),
     scope: containerScope,
     async handler(ctx, i) {
       const c = await loadContainer(ctx, i.containerId);
-      if (c.kind === 'pallet') throw invalid('Una tarima no va encima de otra.');
-      if (['shipped', 'cancelled'].includes(c.status)) throw conflict(`La caja ${c.code} está ${c.status}.`);
+      if (c.kind === 'pallet') throw invalid(t('Una tarima no va encima de otra.'));
+      if (['shipped', 'cancelled'].includes(c.status)) throw conflict(t('La caja {code} está {status}.', { code: c.code, status: c.status }));
       if (c.parent_container_id) {
         const [old] = await ctx.tx<{ code: string; status: string }[]>`SELECT code, status FROM wms.container WHERE id = ${c.parent_container_id}`;
-        if (old && old.status !== 'open') throw conflict(`La caja ${c.code} va en la tarima ${old.code}, que está cerrada: reábrela para quitarla.`);
+        if (old && old.status !== 'open') throw conflict(t('La caja {code} va en la tarima {code2}, que está cerrada: reábrela para quitarla.', { code: c.code, code2: old.code }));
       }
       if (!i.palletCode) {
         await ctx.tx`UPDATE wms.container SET parent_container_id = NULL, layer = NULL WHERE id = ${c.id}`;
@@ -657,7 +654,7 @@ export function registerPacking(r: Registry) {
 
   r.command({
     name: 'pack.finish',
-    description: 'Termina el empaque de un pedido verificando a ciegas: todo lo surtido debe estar escaneado en cajas cerradas. Si algo falta o sobra, dice qué.',
+    description: m('Termina el empaque de un pedido verificando a ciegas: todo lo surtido debe estar escaneado en cajas cerradas. Si algo falta o sobra, dice qué.'),
     input: z.object({ orderId: z.string().uuid() }),
     async scope(i, ctx) {
       const o = await loadOrder(ctx, i.orderId, false);
@@ -671,9 +668,9 @@ export function registerPacking(r: Registry) {
         GROUP BY it.sku HAVING sum(ol.picked_qty) <> sum(ol.packed_qty) ORDER BY it.sku`;
       const open = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.container WHERE order_id = ${o.id} AND status = 'open' ORDER BY code`;
       if (diffs.length || open.length) {
-        const parts = diffs.map((d) => `${d.sku}: surtido ${d.picked}, empacado ${d.packed}`);
-        if (open.length) parts.push(`cajas abiertas: ${open.map((c) => c.code).join(', ')}`);
-        throw conflict(`El empaque no cuadra con lo surtido. ${parts.join('; ')}.`, { differences: diffs, openContainers: open.map((c) => c.code) });
+        const parts = diffs.map((d) => t('{sku}: surtido {picked}, empacado {packed}', d));
+        if (open.length) parts.push(t('cajas abiertas: {list}', { list: open.map((c) => c.code).join(', ') }));
+        throw conflict(t('El empaque no cuadra con lo surtido. {parts}.', { parts: parts.join('; ') }), { differences: diffs, openContainers: open.map((c) => c.code) });
       }
       const status = await refreshOrderStatus(ctx, o.id);
       await ctx.audit('pack.finish', 'outbound_order', o.id, null, { status });
@@ -683,7 +680,7 @@ export function registerPacking(r: Registry) {
 
   r.query({
     name: 'view.packing_list',
-    description: 'Lista de empaque de un pedido (para imprimir): cajas, tarimas y su contenido con lotes y series.',
+    description: m('Lista de empaque de un pedido (para imprimir): cajas, tarimas y su contenido con lotes y series.'),
     input: z.object({ orderId: z.string().uuid() }),
     async handler(ctx, i) {
       return packingList(ctx.db, ctx.orgId, i.orderId);
@@ -692,7 +689,7 @@ export function registerPacking(r: Registry) {
 
   r.query({
     name: 'view.carton_types',
-    description: 'Catálogo de tipos de contenedor: cajas, totes, jaulas, tarimas y contenedores, con medidas, pesos y de dónde salen.',
+    description: m('Catálogo de tipos de contenedor: cajas, totes, jaulas, tarimas y contenedores, con medidas, pesos y de dónde salen.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`SELECT code, name, kind, length_cm::float, width_cm::float, height_cm::float, max_weight_kg::float, tare_kg::float,
@@ -704,17 +701,16 @@ export function registerPacking(r: Registry) {
   r.query({
     name: 'view.pallet_plan',
     description:
-      'Propuesta de armado de tarimas de salida para uno o varios pedidos (una parada): tarimas completas por artículo con su TI×HI ' +
-      'y tarimas mixtas con lo pesado abajo y lo frágil arriba, contra los límites del tipo de tarima, del almacén y del cliente.',
+      m('Propuesta de armado de tarimas de salida para uno o varios pedidos (una parada): tarimas completas por artículo con su TI×HI y tarimas mixtas con lo pesado abajo y lo frágil arriba, contra los límites del tipo de tarima, del almacén y del cliente.'),
     input: z.object({ orderIds: z.array(z.string().uuid()).min(1).max(200), palletTypeCode: code }),
     async handler(ctx, i) {
       const orders = await ctx.db<{ id: string; order_number: string; warehouse_id: string; owner_id: string; customer_id: string | null; carrier_id: string | null }[]>`
         SELECT id, order_number, warehouse_id, owner_id, customer_id, carrier_id FROM wms.outbound_order WHERE org_id = ${ctx.orgId} AND id = ANY(${i.orderIds})`;
-      if (orders.length !== i.orderIds.length) throw notFound('alguno de los pedidos');
-      if (new Set(orders.map((o) => o.warehouse_id)).size > 1) throw invalid('Los pedidos son de almacenes distintos.');
+      if (orders.length !== i.orderIds.length) throw missing(t('No encontré alguno de los pedidos.'));
+      if (new Set(orders.map((o) => o.warehouse_id)).size > 1) throw invalid(t('Los pedidos son de almacenes distintos.'));
       const customers = new Set(orders.map((o) => o.customer_id ?? ''));
       const type = await cartonTypeByCode(ctx.db, ctx.orgId, i.palletTypeCode);
-      if (type.kind !== 'pallet') throw invalid(`${type.code} no es un tipo de tarima.`);
+      if (type.kind !== 'pallet') throw invalid(t('{code} no es un tipo de tarima.', { code: type.code }));
       const lim = await resolvePalletLimits(ctx.db, ctx.orgId, {
         palletType: type, warehouseId: orders[0]!.warehouse_id, ownerId: orders[0]!.owner_id,
         partnerIds: [...new Set(orders.flatMap((o) => [o.customer_id, o.carrier_id]))],
@@ -723,7 +719,7 @@ export function registerPacking(r: Registry) {
         SELECT ol.item_id, it.sku, sum(ol.qty - ol.short_qty - ol.substituted_qty)::float AS units
         FROM wms.order_line ol JOIN wms.item it ON it.id = ol.item_id WHERE ol.order_id = ANY(${i.orderIds}) GROUP BY ol.item_id, it.sku ORDER BY it.sku`;
       const warnings: string[] = [...lim.problems];
-      if (customers.size > 1) warnings.push('Los pedidos son de clientes distintos: cada cliente lleva sus propias tarimas.');
+      if (customers.size > 1) warnings.push(t('Los pedidos son de clientes distintos: cada cliente lleva sus propias tarimas.'));
       const cases: (CaseSpec & { cases: number })[] = [];
       const loose: { sku: string; units: number }[] = [];
       for (const l of lines) {
@@ -736,7 +732,7 @@ export function registerPacking(r: Registry) {
       }
       const fill = (await resolveSetting<number>(ctx.db, ctx.orgId, PALLET_LAYER_FILL_PCT.key, { warehouseId: orders[0]!.warehouse_id })).value;
       const plan = planPallets(cases, palletSpec(type), lim.limits, { layerFillPct: fill, allowMixed: lim.allowMixedItems });
-      if (loose.length) warnings.push(`Piezas sueltas (no completan caja): ${loose.map((x) => `${x.sku} ${x.units}`).join(', ')}. Van en cajas de empaque (pack.suggest).`);
+      if (loose.length) warnings.push(t('Piezas sueltas (no completan caja): {loose}. Van en cajas de empaque (pack.suggest).', { loose: loose.map((x) => `${x.sku} ${x.units}`).join(', ') }));
       return { palletType: type.code, limits: lim.limits, pallets: plan.pallets, loose, warnings: [...warnings, ...plan.warnings] };
     },
   });
@@ -776,8 +772,8 @@ export function cartonize(items: CartonItem[], boxes: CartonBox[], fill: number,
     const a = it.attributes ?? {};
     const dims = [Number(it.length_cm ?? a.lengthCm) || 0, Number(it.width_cm ?? a.widthCm) || 0, Number(it.height_cm ?? a.heightCm) || 0].sort((x, y) => y - x);
     const vol = Number(a.volumeL) > 0 ? Number(a.volumeL) : dims.every((d) => d > 0) ? (dims[0]! * dims[1]! * dims[2]!) / 1000 : null;
-    if (vol == null) warnings.push(`${it.sku} no tiene medidas: se cuenta sin volumen.`);
-    if (it.weight_kg == null) warnings.push(`${it.sku} no tiene peso: se cuenta sin peso.`);
+    if (vol == null) warnings.push(t('{sku} no tiene medidas: se cuenta sin volumen.', { sku: it.sku }));
+    if (it.weight_kg == null) warnings.push(t('{sku} no tiene peso: se cuenta sin peso.', { sku: it.sku }));
     const temp = it.temperature_class ?? 'ambient';
     const hz = it.hazard_class ?? null;
     const unit = (): Unit => ({ sku: it.sku, vol: vol ?? 0, kg: it.weight_kg ?? 0, dims, fragile: !!it.fragile });
@@ -790,7 +786,7 @@ export function cartonize(items: CartonItem[], boxes: CartonBox[], fill: number,
     if (hz) g.hazards.add(hz);
     for (let n = 0; n < it.qty; n++) g.units.push(unit());
   }
-  if (groups.filter((g) => !g.alone).length > 1) warnings.push('Hay artículos que no pueden ir juntos (temperatura o clase de riesgo): van en cajas separadas.');
+  if (groups.filter((g) => !g.alone).length > 1) warnings.push(t('Hay artículos que no pueden ir juntos (temperatura o clase de riesgo): van en cajas separadas.'));
 
   const fits = (u: Unit, b: CartonBox) => {
     const bd = [...b.dims].sort((x, y) => y - x);

@@ -10,14 +10,14 @@ import { z } from 'zod';
 import { defineSetting, resolveSetting } from '../core/config.js';
 import { forbidden } from '../core/errors.js';
 import type { Registry } from '../core/registry.js';
+import { m, t } from '../idiomas/index.js';
 
 /** Horas que dura una sesión desde que se entra o se extiende. */
 export const SESSION_HOURS_SETTING = defineSetting({
   key: 'security.session_hours',
-  label: 'Duración de la sesión (horas)',
+  label: m('Duración de la sesión (horas)'),
   description:
-    'Cuántas horas dura una sesión desde que la persona entra o la extiende. Antes de que expire, la pantalla avisa ' +
-    'y ofrece seguir conectado con un solo botón (WCAG 2.2.1). Si no se configura, se usa la variable SESSION_HOURS del servidor (12 por defecto).',
+    m('Cuántas horas dura una sesión desde que la persona entra o la extiende. Antes de que expire, la pantalla avisa y ofrece seguir conectado con un solo botón (WCAG 2.2.1). Si no se configura, se usa la variable SESSION_HOURS del servidor (12 por defecto).'),
   default: Number(process.env.SESSION_HOURS ?? 12),
   schema: z.number().int().min(1).max(24),
   scopes: ['org'],
@@ -26,10 +26,9 @@ export const SESSION_HOURS_SETTING = defineSetting({
 /** Minutos antes de expirar en que la pantalla avisa. Cada persona puede pedir otro valor en su perfil. */
 export const SESSION_WARNING_SETTING = defineSetting({
   key: 'security.session_warning_minutes',
-  label: 'Aviso antes de que expire la sesión (minutos)',
+  label: m('Aviso antes de que expire la sesión (minutos)'),
   description:
-    'Cuántos minutos antes de que termine la sesión aparece el aviso para extenderla. Cada persona puede pedir más ' +
-    'tiempo de aviso en Mi perfil → Accesibilidad (por ejemplo si usa lector de pantalla o switch).',
+    m('Cuántos minutos antes de que termine la sesión aparece el aviso para extenderla. Cada persona puede pedir más tiempo de aviso en Mi perfil → Accesibilidad (por ejemplo si usa lector de pantalla o switch).'),
   default: 5,
   schema: z.number().int().min(1).max(120),
   scopes: ['org'],
@@ -71,14 +70,14 @@ export type A11yPrefs = z.infer<typeof a11yPrefsSchema>;
 export function registerAccessibility(r: Registry) {
   r.command({
     name: 'me.set_accessibility',
-    description: 'Guarda tus preferencias de accesibilidad (contraste, letra, sonido, vibración, voz y aviso de sesión). Solo cambia cómo se ve y se oye tu pantalla.',
+    description: m('Guarda tus preferencias de accesibilidad (contraste, letra, sonido, vibración, voz y aviso de sesión). Solo cambia cómo se ve y se oye tu pantalla.'),
     input: z.object({
       prefs: a11yPrefsSchema,
       /** true: reemplaza todas; false (por defecto): solo cambia las llaves enviadas. */
       replace: z.boolean().default(false),
     }),
     async handler(ctx, i) {
-      if (ctx.actor.kind !== 'user' || !ctx.actor.id) throw forbidden('Solo para personas.');
+      if (ctx.actor.kind !== 'user' || !ctx.actor.id) throw forbidden(t('Solo para personas.'));
       const [before] = await ctx.tx<{ a11y_prefs: A11yPrefs }[]>`SELECT a11y_prefs FROM wms.app_user WHERE id = ${ctx.actor.id}`;
       const prefs: A11yPrefs = i.replace ? i.prefs : { ...(before?.a11y_prefs ?? {}), ...i.prefs };
       await ctx.tx`UPDATE wms.app_user SET a11y_prefs = ${ctx.tx.json(prefs)} WHERE id = ${ctx.actor.id}`;
@@ -89,7 +88,7 @@ export function registerAccessibility(r: Registry) {
 
   r.query({
     name: 'view.my_accessibility',
-    description: 'Tus preferencias de accesibilidad y los tiempos de sesión de tu organización.',
+    description: m('Tus preferencias de accesibilidad y los tiempos de sesión de tu organización.'),
     permission: 'me.view',
     input: z.object({}),
     async handler(ctx) {

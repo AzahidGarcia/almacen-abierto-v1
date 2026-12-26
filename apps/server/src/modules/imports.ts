@@ -15,7 +15,7 @@
 import { z } from 'zod';
 import type { JsonSchema } from '../integrations/schema-types.js';
 import { toJsonSchema, type Registry } from '../core/registry.js';
-import { AppError, conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { AppError, conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { hasPermission } from '../core/authz.js';
 import { toAppError } from '../core/bus.js';
 import { applyMovement } from '../core/inventory.js';
@@ -27,6 +27,7 @@ import type { Services } from './index.js';
 import { reverseMovement, type MovementRow } from './inventory.js';
 import { defaultOwner, ensureLot, itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';
 import { excelSerialToIso } from '../integrations/xlsx.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const MAX_ROWS = 100_000; // el plan pide ensayar 100,000 filas de saldos en un solo lote
@@ -52,18 +53,18 @@ function convert(s: JsonSchema | undefined, raw: string, column: string): unknow
     case 'number':
     case 'integer': {
       const n = Number(v.replace(/,/g, ''));
-      if (!Number.isFinite(n)) throw invalid(`La columna "${column}" debe ser número y trae "${v}".`);
+      if (!Number.isFinite(n)) throw invalid(t('La columna "{column}" debe ser número y trae "{v}".', { column, v }));
       return n;
     }
     case 'boolean':
-      return ['si', 'sí', 'true', '1', 'yes', 'x'].includes(v.toLowerCase());
+      return ['si', t('sí'), 'true', '1', 'yes', 'x'].includes(v.toLowerCase());
     case 'array':
       return v.split(/[|;]/).map((x) => x.trim()).filter(Boolean);
     case 'object':
       try {
         return JSON.parse(v);
       } catch {
-        throw invalid(`La columna "${column}" debe ser JSON.`);
+        throw invalid(t('La columna "{column}" debe ser JSON.', { column }));
       }
     default:
       return s?.pattern?.includes('\\d{4}') ? excelSerialToIso(v) : v;
@@ -101,11 +102,11 @@ export async function customTemplateColumns(
   loadDefs: (entity: string) => Promise<{ code: string; label: string; required: boolean; data_type: string; options: string[] }[]>,
 ): Promise<{ name: string; required: boolean; type: string; example: string; description: string }[]> {
   const out = [];
-  for (const t of customFieldTargets(schema)) {
-    for (const d of await loadDefs(t.entity)) {
-      const type = d.data_type === 'list' ? `uno de: ${d.options.join(', ')}` : { text: 'texto', number: 'número', date: 'fecha AAAA-MM-DD', boolean: 'sí / no' }[d.data_type] ?? 'texto';
-      const example = d.data_type === 'list' ? (d.options[0] ?? '') : d.data_type === 'number' ? '10' : d.data_type === 'date' ? '2027-03-31' : d.data_type === 'boolean' ? 'sí' : 'ABC-1';
-      out.push({ name: `${t.prefix}.${d.code}`, required: d.required, type, example, description: `Campo personalizado: ${d.label}` });
+  for (const target of customFieldTargets(schema)) {
+    for (const d of await loadDefs(target.entity)) {
+      const type = d.data_type === 'list' ? t('uno de: {list}', { list: d.options.join(', ') }) : { text: t('texto'), number: t('número'), date: t('fecha AAAA-MM-DD'), boolean: t('sí / no') }[d.data_type] ?? t('texto');
+      const example = d.data_type === 'list' ? (d.options[0] ?? '') : d.data_type === 'number' ? '10' : d.data_type === 'date' ? '2027-03-31' : d.data_type === 'boolean' ? t('sí') : 'ABC-1';
+      out.push({ name: `${target.prefix}.${d.code}`, required: d.required, type, example, description: t('Campo personalizado: {label}', { label: d.label }) });
     }
   }
   return out;
@@ -144,8 +145,10 @@ export function templateDetails(schema: JsonSchema): { name: string; required: b
   };
   return templateColumns(schema).map((c) => {
     const s = find(c.name);
-    const type = s?.enum ? `uno de: ${s.enum.join(', ')}` : s?.pattern?.includes('\\d{4}') ? 'fecha AAAA-MM-DD' : typeOf(s) === 'number' || typeOf(s) === 'integer' ? 'número' : typeOf(s) === 'boolean' ? 'sí / no' : typeOf(s) === 'array' ? 'lista separada por |' : 'texto';
-    const example = s?.enum ? String(s.enum[0]) : type.startsWith('fecha') ? '2027-03-31' : type === 'número' ? '10' : type === 'sí / no' ? 'sí' : /sku/i.test(c.name) ? 'TOR-14' : /location|ubic/i.test(c.name) ? 'A-01-02-03' : /warehouse/i.test(c.name) ? 'CDMX' : 'ABC-1';
+    const isDate = !s?.enum && !!s?.pattern?.includes('\\d{4}');
+    const isNumber = typeOf(s) === 'number' || typeOf(s) === 'integer';
+    const type = s?.enum ? t('uno de: {list}', { list: s.enum.join(', ') }) : isDate ? t('fecha AAAA-MM-DD') : isNumber ? t('número') : typeOf(s) === 'boolean' ? t('sí / no') : typeOf(s) === 'array' ? t('lista separada por |') : t('texto');
+    const example = s?.enum ? String(s.enum[0]) : isDate ? '2027-03-31' : isNumber ? '10' : typeOf(s) === 'boolean' ? t('sí') : /sku/i.test(c.name) ? 'TOR-14' : /location|ubic/i.test(c.name) ? 'A-01-02-03' : /warehouse/i.test(c.name) ? 'CDMX' : 'ABC-1';
     return { ...c, type, example, description: c.description ?? '' };
   });
 }
@@ -166,13 +169,13 @@ export function applyColumnMap(table: string[][], map: Record<string, string>): 
  */
 export function rowsToInputs(schema: JsonSchema, table: string[][]): { inputs: Record<string, unknown>[]; rowMap: number[][] } {
   const [header, ...rows] = table;
-  if (!header?.length) throw invalid('El archivo no trae encabezados.');
+  if (!header?.length) throw invalid(t('El archivo no trae encabezados.'));
   const cols = header.map((h) => h.trim());
   const known = new Set(templateColumns(schema).map((c) => c.name));
   const isCustom = (c: string) => isCustomColumn(schema, c);
   const unknown = cols.filter((c) => c && !known.has(c) && !isCustom(c));
-  if (unknown.length) throw invalid(`Columnas que no conozco: ${unknown.join(', ')}. Descarga la plantilla para ver las válidas.`);
-  if (rows.length > MAX_ROWS) throw invalid(`El archivo trae ${rows.length} filas; el máximo por lote es ${MAX_ROWS}. Divídelo.`);
+  if (unknown.length) throw invalid(t('Columnas que no conozco: {unknown}. Descarga la plantilla para ver las válidas.', { unknown: unknown.join(', ') }));
+  if (rows.length > MAX_ROWS) throw invalid(t('El archivo trae {n} filas; el máximo por lote es {max}. Divídelo.', { n: rows.length, max: MAX_ROWS }));
   const props = schema.properties ?? {};
   const arrayField = Object.entries(props).find(([, s]) => typeOf(s) === 'array' && typeOf(s.items) === 'object')?.[0];
   const groups = new Map<string, { input: Record<string, unknown>; rows: number[] }>();
@@ -198,7 +201,7 @@ export function rowsToInputs(schema: JsonSchema, table: string[][]): { inputs: R
         else if (sub) ((head[top] ??= {}) as Record<string, unknown>)[sub] = convert(props[top]?.properties?.[sub], raw, col);
         else head[top] = convert(props[top], raw, col);
       } catch (err) {
-        throw invalid(`Fila ${rowNo}: ${(err as Error).message}`);
+        throw invalid(t('Fila {rowNo}: {message}', { rowNo, message: (err as Error).message }));
       }
     });
     const key = arrayField ? JSON.stringify(head) : String(rowNo);
@@ -234,7 +237,7 @@ function isConcurrencyError(err: AppError): boolean {
 async function batchActor(services: Services, batch: { actor_kind: string; actor_id: string | null }): Promise<Actor> {
   const { loadUserActor } = await import('../security/actors.js');
   const actor = batch.actor_kind === 'user' && batch.actor_id ? await loadUserActor(services.sql, batch.actor_id) : null;
-  if (!actor) throw new Error('Quien creó el lote ya no está activo.');
+  if (!actor) throw new Error(t('Quien creó el lote ya no está activo.'));
   return actor;
 }
 void loadApiKeyActor;
@@ -243,20 +246,20 @@ void loadApiKeyActor;
 // El asistente no deja avanzar si falta un paso: no se pueden cargar
 // ubicaciones sin almacén, inventario sin artículos, pedidos sin inventario...
 const PREREQUISITES: Record<string, { entity: string; table: string; label: string; step: string }[]> = {
-  zone: [{ entity: 'warehouse', table: 'warehouse', label: 'almacenes', step: 'Almacenes' }],
-  location: [{ entity: 'warehouse', table: 'warehouse', label: 'almacenes', step: 'Almacenes' }, { entity: 'zone', table: 'zone', label: 'zonas', step: 'Zonas' }],
-  item: [{ entity: 'warehouse', table: 'warehouse', label: 'almacenes', step: 'Almacenes' }],
-  replenish_rule: [{ entity: 'location', table: 'location', label: 'ubicaciones', step: 'Ubicaciones' }, { entity: 'item', table: 'item', label: 'artículos', step: 'Artículos' }],
-  inventory: [{ entity: 'location', table: 'location', label: 'ubicaciones', step: 'Ubicaciones' }, { entity: 'item', table: 'item', label: 'artículos', step: 'Artículos' }],
-  asn: [{ entity: 'item', table: 'item', label: 'artículos', step: 'Artículos' }],
-  order: [{ entity: 'item', table: 'item', label: 'artículos', step: 'Artículos' }, { entity: 'inventory', table: 'inventory_balance', label: 'inventario', step: 'Inventario inicial' }],
+  zone: [{ entity: 'warehouse', table: 'warehouse', label: 'almacenes', step: m('Almacenes') }],
+  location: [{ entity: 'warehouse', table: 'warehouse', label: 'almacenes', step: m('Almacenes') }, { entity: 'zone', table: 'zone', label: 'zonas', step: m('Zonas') }],
+  item: [{ entity: 'warehouse', table: 'warehouse', label: 'almacenes', step: m('Almacenes') }],
+  replenish_rule: [{ entity: 'location', table: 'location', label: 'ubicaciones', step: m('Ubicaciones') }, { entity: 'item', table: 'item', label: m('artículos'), step: m('Artículos') }],
+  inventory: [{ entity: 'location', table: 'location', label: 'ubicaciones', step: m('Ubicaciones') }, { entity: 'item', table: 'item', label: m('artículos'), step: m('Artículos') }],
+  asn: [{ entity: 'item', table: 'item', label: m('artículos'), step: m('Artículos') }],
+  order: [{ entity: 'item', table: 'item', label: m('artículos'), step: m('Artículos') }, { entity: 'inventory', table: 'inventory_balance', label: 'inventario', step: m('Inventario inicial') }],
 };
 
 async function assertLoadOrder(ctx: CommandContext, entity: string) {
   for (const p of PREREQUISITES[entity] ?? []) {
     // Nombre de tabla de una lista fija (nunca de la entrada del usuario).
     const [row] = await ctx.tx.unsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM wms.${p.table} WHERE org_id = $1`, [ctx.orgId]);
-    if (!row?.n) throw conflict(`Antes de esto carga ${p.label} (paso "${p.step}"). El orden de carga evita que falten datos a medio camino.`);
+    if (!row?.n) throw conflict(t('Antes de esto carga {label} (paso "{step}"). El orden de carga evita que falten datos a medio camino.', { label: p.label, step: p.step }));
   }
 }
 
@@ -266,8 +269,8 @@ export function registerImports(r: Registry, getServices: () => Services) {
   // Carga de inventario inicial: solo existe dentro de un lote de migración.
   r.command({
     name: 'inventory.load',
-    description: 'Carga inventario inicial de una migración (solo dentro de un lote de importación).',
-    importable: { entity: 'inventory', order: 50, label: 'Inventario inicial' },
+    description: m('Carga inventario inicial de una migración (solo dentro de un lote de importación).'),
+    importable: { entity: 'inventory', order: 50, label: m('Inventario inicial') },
     // Solo mete inventario: no cambia almacenes, ubicaciones, artículos ni reglas,
     // así que el ensayo del lote puede recordar esas búsquedas entre filas.
     memoLookups: true,
@@ -280,7 +283,7 @@ export function registerImports(r: Registry, getServices: () => Services) {
       return { warehouseId: (await memoized(`wh:${i.warehouseCode}`, () => warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode))).id };
     },
     async handler(ctx, i) {
-      if (!ctx.importBatchId) throw forbidden('La carga de inventario solo se hace con un lote de migración, para que se pueda revisar y revertir.');
+      if (!ctx.importBatchId) throw forbidden(t('La carga de inventario solo se hace con un lote de migración, para que se pueda revisar y revertir.'));
       // memoized: en el ensayo del lote cada búsqueda se hace una vez (core/lookup-memo.ts).
       const w = await memoized(`wh:${i.warehouseCode}`, () => warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode));
       const loc = await memoized(`loc:${w.id}:${i.locationCode}`, () => locationByCode(ctx.tx, w.id, i.locationCode));
@@ -298,18 +301,18 @@ export function registerImports(r: Registry, getServices: () => Services) {
   const loadBatch = async (ctx: CommandContext, id: string) => {
     const [b] = await ctx.tx<{ id: string; status: string; command_name: string; invalid_rows: number; valid_rows: number; actor_id: string | null }[]>`
       SELECT * FROM wms.import_batch WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`;
-    if (!b) throw notFound('el lote');
+    if (!b) throw missing(t('No encontré el lote.'));
     return b;
   };
 
   r.command({
     name: 'import.create',
-    description: 'Crea un lote de migración con filas ya convertidas y lo manda a validar en ensayo.',
+    description: m('Crea un lote de migración con filas ya convertidas y lo manda a validar en ensayo.'),
     input: z.object({ command: code, inputs: z.array(z.record(z.string(), z.unknown())).min(1).max(MAX_ROWS), fileName: z.string().max(200).optional() }),
     async handler(ctx, i) {
       const cmd = r.getCommand(i.command);
-      if (!cmd?.definition.importable) throw invalid(`"${i.command}" no se puede cargar por archivo.`);
-      if (!hasPermission(ctx.actor.permissions, cmd.definition.permission ?? cmd.definition.name)) throw forbidden(`No tienes permiso para "${i.command}".`);
+      if (!cmd?.definition.importable) throw invalid(t('"{command}" no se puede cargar por archivo.', { command: i.command }));
+      if (!hasPermission(ctx.actor.permissions, cmd.definition.permission ?? cmd.definition.name)) throw forbidden(t('No tienes permiso para "{command}".', { command: i.command }));
       await assertLoadOrder(ctx, cmd.definition.importable.entity);
       const [b] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.import_batch (org_id, command_name, file_name, total_rows, actor_kind, actor_id)
@@ -381,16 +384,16 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'import.apply',
-    description: 'Aplica un lote ya validado. La carga de inventario la aprueba otra persona.',
+    description: m('Aplica un lote ya validado. La carga de inventario la aprueba otra persona.'),
     input: z.object({ batchId: z.string().uuid(), skipInvalid: z.boolean().default(false) }),
     async needsApproval(i, ctx) {
       const [b] = await ctx.tx<{ command_name: string; valid_rows: number }[]>`SELECT command_name, valid_rows FROM wms.import_batch WHERE id = ${i.batchId}`;
-      return b?.command_name === 'inventory.load' ? { reason: `Carga de inventario inicial: ${b.valid_rows} filas.`, impact: { rows: b.valid_rows } } : null;
+      return b?.command_name === 'inventory.load' ? { reason: t('Carga de inventario inicial: {valid_rows} filas.', { valid_rows: b.valid_rows }), impact: { rows: b.valid_rows } } : null;
     },
     async handler(ctx, i) {
       const b = await loadBatch(ctx, i.batchId);
-      if (b.status !== 'validated') throw conflict(`El lote está ${b.status}; primero debe quedar validado.`);
-      if (b.invalid_rows > 0 && !i.skipInvalid) throw conflict(`Hay ${b.invalid_rows} filas con error. Corrígelas o indica que se omitan.`);
+      if (b.status !== 'validated') throw conflict(t('El lote está {status}; primero debe quedar validado.', { status: b.status }));
+      if (b.invalid_rows > 0 && !i.skipInvalid) throw conflict(t('Hay {invalid_rows} filas con error. Corrígelas o indica que se omitan.', { invalid_rows: b.invalid_rows }));
       await ctx.tx`UPDATE wms.import_batch SET status = 'applying' WHERE id = ${b.id}`;
       await ctx.tx`INSERT INTO wms.job (org_id, kind, payload, max_attempts) VALUES (${ctx.orgId}, 'import.apply', ${ctx.tx.json({ batchId: b.id })}, 3)`;
       await ctx.audit('import.apply', 'import_batch', b.id, null, { skipInvalid: i.skipInvalid });
@@ -409,7 +412,7 @@ export function registerImports(r: Registry, getServices: () => Services) {
       SELECT id, row_no, input FROM wms.import_row WHERE batch_id = ${batch.id} AND status IN ('valid','failed') ORDER BY row_no`) {
       try {
         const out = await bus.execute(actor, batch.command_name, row.input, { idempotencyKey: `import:${batch.id}:${row.row_no}`, importBatchId: batch.id });
-        if (out.status !== 'done') throw new Error('La fila quedó pendiente de aprobación.');
+        if (out.status !== 'done') throw new Error(t('La fila quedó pendiente de aprobación.'));
         await sql`UPDATE wms.import_row SET status = 'applied', error = NULL, result = ${sql.json((out.result ?? null) as never)}, command_log_id = ${out.commandLogId} WHERE id = ${row.id}`;
         applied += 1;
       } catch (err) {
@@ -423,16 +426,16 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'import.revert',
-    description: 'Revierte un lote aplicado sin borrar nada: regresa inventario, archiva artículos o ubicaciones y cancela pedidos.',
+    description: m('Revierte un lote aplicado sin borrar nada: regresa inventario, archiva artículos o ubicaciones y cancela pedidos.'),
     destructive: true,
     input: z.object({ batchId: z.string().uuid(), reason: z.string().trim().min(5) }),
-    needsApproval: async (i) => ({ reason: `Revertir el lote ${i.batchId}: ${i.reason}` }),
+    needsApproval: async (i) => ({ reason: t('Revertir el lote {batchId}: {reason}', { batchId: i.batchId, reason: i.reason }) }),
     async handler(ctx, i) {
       const b = await loadBatch(ctx, i.batchId);
-      if (!['applied', 'partially_applied'].includes(b.status)) throw conflict(`El lote está ${b.status}; solo se revierten lotes aplicados.`);
+      if (!['applied', 'partially_applied'].includes(b.status)) throw conflict(t('El lote está {status}; solo se revierten lotes aplicados.', { status: b.status }));
       const rows = await ctx.tx<{ id: number; input: Record<string, string>; result: Record<string, string> | null }[]>`
         SELECT id, input, result FROM wms.import_row WHERE batch_id = ${b.id} AND status = 'applied' ORDER BY row_no DESC`;
-      const reason = `Reversión del lote: ${i.reason}`;
+      const reason = t('Reversión del lote: {reason}', { reason: i.reason });
       switch (b.command_name) {
         case 'inventory.load': {
           const moves = await ctx.tx<MovementRow[]>`
@@ -459,7 +462,7 @@ export function registerImports(r: Registry, getServices: () => Services) {
           for (const r of rows) if (r.result?.id ?? r.result?.asnId) await ctx.call('asn.cancel', { asnId: r.result.id ?? r.result.asnId, reason });
           break;
         default:
-          throw invalid(`Los lotes de "${b.command_name}" no se revierten automáticamente; corrige con los comandos normales.`);
+          throw invalid(t('Los lotes de "{command_name}" no se revierten automáticamente; corrige con los comandos normales.', { command_name: b.command_name }));
       }
       await ctx.tx`UPDATE wms.import_row SET status = 'reverted' WHERE batch_id = ${b.id} AND status = 'applied'`;
       await ctx.tx`UPDATE wms.import_batch SET status = 'reverted', note = ${reason} WHERE id = ${b.id}`;
@@ -470,7 +473,7 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.import_plan',
-    description: 'Orden recomendado de carga y columnas de cada plantilla.',
+    description: m('Orden recomendado de carga y columnas de cada plantilla.'),
     permission: 'import.create',
     input: z.object({}),
     async handler(ctx) {
@@ -486,16 +489,16 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'import.column_map_save',
-    description: 'Guarda un mapeo de columnas (columna de la plantilla → columna del archivo) para reusarlo. Cada cambio es una versión nueva.',
+    description: m('Guarda un mapeo de columnas (columna de la plantilla → columna del archivo) para reusarlo. Cada cambio es una versión nueva.'),
     permission: 'import.create',
     input: z.object({ name: z.string().trim().min(1).max(80), command: code, mapping: z.record(z.string(), z.string().max(200)), suggestedByAi: z.boolean().default(false) }),
     async handler(ctx, i) {
       const cmd = r.getCommand(i.command);
-      if (!cmd?.definition.importable) throw invalid(`"${i.command}" no se puede cargar por archivo.`);
+      if (!cmd?.definition.importable) throw invalid(t('"{command}" no se puede cargar por archivo.', { command: i.command }));
       const valid = new Set(templateColumns(toJsonSchema(cmd.definition.input) as JsonSchema).map((c) => c.name));
       const schema = toJsonSchema(cmd.definition.input) as JsonSchema;
       const bad = Object.keys(i.mapping).filter((k) => !valid.has(k) && !isCustomColumn(schema, k));
-      if (bad.length) throw invalid(`Estas columnas no existen en la plantilla de ${i.command}: ${bad.join(', ')}.`);
+      if (bad.length) throw invalid(t('Estas columnas no existen en la plantilla de {command}: {bad}.', { command: i.command, bad: bad.join(', ') }));
       const [prev] = await ctx.tx<{ v: number }[]>`SELECT coalesce(max(version), 0)::int AS v FROM wms.import_column_map WHERE org_id = ${ctx.orgId} AND name = ${i.name}`;
       const version = (prev?.v ?? 0) + 1;
       const [m] = await ctx.tx<{ id: string }[]>`
@@ -508,7 +511,7 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.import_column_maps',
-    description: 'Mapeos de columnas guardados (la última versión de cada uno).',
+    description: m('Mapeos de columnas guardados (la última versión de cada uno).'),
     permission: 'import.create',
     input: z.object({ command: z.string().optional() }),
     async handler(ctx, i) {
@@ -520,13 +523,13 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.import_reconciliation',
-    description: 'Conciliación de una carga de inventario: lo que decía el archivo contra lo que quedó en el sistema, por artículo y ubicación.',
+    description: m('Conciliación de una carga de inventario: lo que decía el archivo contra lo que quedó en el sistema, por artículo y ubicación.'),
     permission: 'import.create',
     input: z.object({ batchId: z.string().uuid() }),
     async handler(ctx, i) {
       const [b] = await ctx.db<{ command_name: string; status: string }[]>`SELECT command_name, status FROM wms.import_batch WHERE id = ${i.batchId} AND org_id = ${ctx.orgId}`;
-      if (!b) throw notFound('el lote');
-      if (b.command_name !== 'inventory.load') throw invalid('La conciliación es para lotes de inventario inicial.');
+      if (!b) throw missing(t('No encontré el lote.'));
+      if (b.command_name !== 'inventory.load') throw invalid(t('La conciliación es para lotes de inventario inicial.'));
       const rows = await ctx.db<{ warehouse_code: string; location_code: string; sku: string; file_qty: number; loaded_qty: number; system_qty: number }[]>`
         WITH archivo AS (
           SELECT r.input->>'warehouseCode' AS warehouse_code, r.input->>'locationCode' AS location_code, r.input->>'sku' AS sku,
@@ -554,14 +557,14 @@ export function registerImports(r: Registry, getServices: () => Services) {
         matches: differences.length === 0,
         differences,
         rows,
-        note: 'system_qty es el saldo actual; puede diferir de lo cargado si ya hubo operación después de la migración.',
+        note: t('system_qty es el saldo actual; puede diferir de lo cargado si ya hubo operación después de la migración.'),
       };
     },
   });
 
   r.query({
     name: 'view.import_batches',
-    description: 'Lotes de migración con sus conteos.',
+    description: m('Lotes de migración con sus conteos.'),
     permission: 'import.create',
     input: z.object({}),
     async handler(ctx) {
@@ -572,7 +575,7 @@ export function registerImports(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.import_rows',
-    description: 'Filas de un lote, con su error si lo hay.',
+    description: m('Filas de un lote, con su error si lo hay.'),
     permission: 'import.create',
     input: z.object({ batchId: z.string().uuid(), status: z.string().optional(), limit: z.number().int().max(20000).default(1000) }),
     async handler(ctx, i) {

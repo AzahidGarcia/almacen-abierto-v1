@@ -10,7 +10,7 @@ import { motivoBloqueo, salidaPermitida } from '../core/ambiente.js';
 import { renderZplSvg, validateZpl } from '../labels/zpl.js';
 import type { Registry } from '../core/registry.js';
 import { REQUIRE_PACKING, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing, notFound } from '../core/errors.js';
 import { assertScope } from '../core/authz.js';
 import { applyMovement } from '../core/inventory.js';
 import { settle } from '../core/settle.js';
@@ -27,6 +27,7 @@ import {
 import { checkContainerOnClose, placeOnPallet, registerPacking } from './packing.js';
 import { printOnPackClose, queueDivert, queueLabelPrint } from './devices-core.js';
 import { registerPicking } from './picking.js';
+import { m, t, textoEtiqueta } from '../idiomas/index.js';
 
 // Se reexportan para los módulos que ya los importaban desde aquí.
 export { allocateOrder, refreshOrderStatus } from './outbound-core.js';
@@ -46,12 +47,12 @@ export function containerZpl(p: { containerCode: string; orderNumber: string; sh
   return [
     '^XA', '^CI28', '^PW812', '^LL1218',
     `^FO40,40^A0N,40,40^FD${clean(p.warehouse)}^FS`,
-    `^FO40,100^A0N,30,30^FDPedido: ${clean(p.orderNumber)}^FS`,
+    `^FO40,100^A0N,30,30^FD${clean(textoEtiqueta(() => t('Pedido: {number}', { number: p.orderNumber })))}^FS`,
     `^FO40,160^A0N,34,34^FD${clean(p.shipTo.name)}^FS`,
     `^FO40,205^A0N,28,28^FD${clean(p.shipTo.street)}^FS`,
     `^FO40,240^A0N,28,28^FD${clean(p.shipTo.city)} ${clean(p.shipTo.state)} ${clean(p.shipTo.postalCode)}^FS`,
     `^FO40,320^BY3^BCN,180,Y,N,N^FD${clean(p.containerCode)}^FS`,
-    p.boxNo ? `^FO40,560^A0N,40,40^FDCaja ${clean(p.boxNo)}^FS` : '',
+    p.boxNo ? `^FO40,560^A0N,40,40^FD${clean(textoEtiqueta(() => t('Caja {number}', { number: p.boxNo })))}^FS` : '',
     '^XZ',
   ].filter(Boolean).join('\n');
 }
@@ -64,14 +65,14 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'order.create',
-    description: 'Registra un pedido de salida.',
+    description: m('Registra un pedido de salida.'),
     input: z.object({
       warehouseCode: code, orderNumber: code, ownerCode: code.optional(), customerCode: code.optional(), carrierCode: code.optional(),
       shipTo: shipToSchema.default({}), priority: z.coerce.number().int().min(1).max(99).default(50),
       requestedShipDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), lines: z.array(orderLine).min(1).max(5000),
       customFields: customFieldsInput('order'),
     }),
-    importable: { entity: 'order', order: 70, label: 'Pedidos de salida' },
+    importable: { entity: 'order', order: 70, label: m('Pedidos de salida') },
     async scope(i, ctx) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : await defaultOwner(ctx.tx, ctx.orgId);
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id, ownerId: owner.id };
@@ -82,7 +83,7 @@ export function registerOutbound(r: Registry) {
       const partner = async (kind: string, c?: string) => {
         if (!c) return null;
         const [p] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = ${kind} AND code = ${c}`;
-        if (!p) throw notFound(`el ${kind === 'customer' ? 'cliente' : 'transportista'} "${c}"`);
+        if (!p) throw missing(kind === 'customer' ? t('No encontré el cliente "{code}".', { code: c }) : t('No encontré el transportista "{code}".', { code: c }));
         return p.id;
       };
       const [o] = await ctx.tx<{ id: string }[]>`
@@ -109,7 +110,7 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'order.allocate',
-    description: 'Reserva inventario para un pedido según la estrategia configurada.',
+    description: m('Reserva inventario para un pedido según la estrategia configurada.'),
     input: z.object({ orderId: z.string().uuid() }),
     async scope(i, ctx) {
       const o = await loadOrder(ctx, i.orderId, false);
@@ -122,7 +123,7 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'order.cancel',
-    description: 'Cancela un pedido no embarcado: libera reservas y tareas; lo ya surtido regresa a su ubicación con tareas de reacomodo.',
+    description: m('Cancela un pedido no embarcado: libera reservas y tareas; lo ya surtido regresa a su ubicación con tareas de reacomodo.'),
     input: z.object({ orderId: z.string().uuid(), reason: z.string().trim().min(3) }),
     async scope(i, ctx) {
       const o = await loadOrder(ctx, i.orderId, false);
@@ -130,9 +131,9 @@ export function registerOutbound(r: Registry) {
     },
     async handler(ctx, i) {
       const o = await loadOrder(ctx, i.orderId);
-      if (o.status === 'shipped' || o.status === 'cancelled') throw conflict(`El pedido ya está ${o.status}.`);
+      if (o.status === 'shipped' || o.status === 'cancelled') throw conflict(t('El pedido ya está {status}.', { status: o.status }));
       // Desarma todo: reservas, su parte de las tareas abiertas, lo surtido (con tarea de reacomodo) y sus cajas.
-      const out = await unwindOrder(ctx, o.id, `Pedido cancelado: ${i.reason}`);
+      const out = await unwindOrder(ctx, o.id, t('Pedido cancelado: {reason}', { reason: i.reason }));
       await ctx.tx`UPDATE wms.outbound_order SET status = 'cancelled', updated_by = ${ctx.actor.id} WHERE id = ${o.id}`;
       await ctx.audit('order.cancel', 'outbound_order', o.id, null, { ...i, ...out });
       await ctx.emit('order.cancelled', { orderId: o.id, orderNumber: o.order_number });
@@ -143,14 +144,14 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'wave.plan',
-    description: 'Agrupa pedidos abiertos en una ola según criterios o una plantilla de ola. Para ver antes qué saldría, usa wave.preview.',
+    description: m('Agrupa pedidos abiertos en una ola según criterios o una plantilla de ola. Para ver antes qué saldría, usa wave.preview.'),
     input: z.object({
       warehouseCode: code, templateCode: code.optional(), stagingLocationCode: code.optional(),
       pickMethod: z.enum(PICK_METHODS).optional(),
       orderNumbers: z.array(code).optional(), ownerCode: code.optional(), customerCode: code.optional(), carrierCode: code.optional(),
       shipBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), maxOrders: z.number().int().min(1).max(5000).optional(),
       maxPriority: z.number().int().min(1).max(99).optional(),
-      cutoffTime: z.string().regex(/^\d{2}:\d{2}$/, 'Usa la hora como HH:MM').optional(),
+      cutoffTime: z.string().regex(/^\d{2}:\d{2}$/, m('Usa la hora como HH:MM')).optional(),
       clusterSize: z.number().int().min(1).max(50).optional(), replenishFirst: z.boolean().optional(),
     }),
     async scope(i, ctx) {
@@ -169,12 +170,12 @@ export function registerOutbound(r: Registry) {
           FROM wms.wave_template t JOIN wms.location l ON l.id = t.staging_location_id LEFT JOIN wms.owner ow ON ow.id = t.owner_id
           LEFT JOIN wms.partner cu ON cu.id = t.customer_id LEFT JOIN wms.partner ca ON ca.id = t.carrier_id
           WHERE t.warehouse_id = ${w.id} AND t.code = ${i.templateCode} AND t.archived_at IS NULL`;
-        if (!tpl) throw notFound(`la plantilla de ola "${i.templateCode}"`);
+        if (!tpl) throw missing(t('No encontré la plantilla de ola "{templateCode}".', { templateCode: i.templateCode }));
       }
       const stagingCode = i.stagingLocationCode ?? tpl?.staging_code;
-      if (!stagingCode) throw invalid('Indica la ubicación de preparación o una plantilla de ola.');
+      if (!stagingCode) throw invalid(t('Indica la ubicación de preparación o una plantilla de ola.'));
       const staging = await locationByCode(ctx.tx, w.id, stagingCode);
-      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(`${staging.code} no es una ubicación de preparación o embarque.`);
+      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(t('{code} no es una ubicación de preparación o embarque.', { code: staging.code }));
       const c = {
         method: i.pickMethod ?? tpl?.pick_method ?? 'discrete',
         ownerCode: i.ownerCode ?? tpl?.owner_code ?? null, customerCode: i.customerCode ?? tpl?.customer_code ?? null,
@@ -200,7 +201,7 @@ export function registerOutbound(r: Registry) {
           -- Corte: lo que llegó después de la hora de corte de hoy (hora del almacén) va a la siguiente ola.
           AND (${c.cutoff}::time IS NULL OR o.created_at <= ((now() AT TIME ZONE ${w.timezone})::date + ${c.cutoff}::time) AT TIME ZONE ${w.timezone})
         GROUP BY o.id ORDER BY o.priority, o.requested_ship_date NULLS LAST, o.created_at LIMIT ${c.maxOrders}`;
-      if (!orders.length) throw invalid('No hay pedidos que cumplan esos criterios.');
+      if (!orders.length) throw invalid(t('No hay pedidos que cumplan esos criterios.'));
       const [seq] = await ctx.tx<{ n: number }[]>`SELECT nextval('wms.wave_number_seq')::int AS n`;
       const number = `OLA-${String(seq!.n).padStart(5, '0')}`;
       const [wave] = await ctx.tx<{ id: string }[]>`
@@ -218,18 +219,18 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'wave.release',
-    description: 'Libera una ola: asigna inventario y crea las tareas de surtido en orden de recorrido. Si la ola pide reabasto previo, primero crea las tareas de reabasto y espera a que se terminen.',
+    description: m('Libera una ola: asigna inventario y crea las tareas de surtido en orden de recorrido. Si la ola pide reabasto previo, primero crea las tareas de reabasto y espera a que se terminen.'),
     input: z.object({ waveId: z.string().uuid(), ignoreReplenishment: z.boolean().default(false) }),
     async scope(i, ctx) {
       const [w] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.wave WHERE id = ${i.waveId} AND org_id = ${ctx.orgId}`;
-      if (!w) throw notFound('la ola');
+      if (!w) throw missing(t('No encontré la ola.'));
       return { warehouseId: w.warehouse_id };
     },
     async handler(ctx, i) {
       const [wave] = await ctx.tx<{ id: string; warehouse_id: string; status: string; pick_method: PickMethod; staging_location_id: string; wave_number: string;
         cluster_size: number; replenish_first: boolean }[]>`
         SELECT * FROM wms.wave WHERE id = ${i.waveId} FOR UPDATE`;
-      if (!['planned', 'replenishing'].includes(wave!.status)) throw conflict(`La ola está ${wave!.status}.`);
+      if (!['planned', 'replenishing'].includes(wave!.status)) throw conflict(t('La ola está {status}.', { status: wave!.status }));
       const orders = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.outbound_order WHERE wave_id = ${wave!.id} AND status <> 'cancelled' ORDER BY priority, created_at`;
       // Reabasto previo: si el slot de surtido no alcanza para la ola, primero se reabastece.
       if (wave!.replenish_first && !i.ignoreReplenishment) {
@@ -242,7 +243,7 @@ export function registerOutbound(r: Registry) {
           }
         } else {
           const [open] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.task WHERE group_id = ${wave!.id} AND kind = 'replenish' AND status IN ('open','assigned','in_progress')`;
-          if ((open?.n ?? 0) > 0) throw conflict(`La ola espera ${open!.n} tareas de reabasto. Termínalas, o libera sin esperar el reabasto.`);
+          if ((open?.n ?? 0) > 0) throw conflict(t('La ola espera {n} tareas de reabasto. Termínalas, o libera sin esperar el reabasto.', { n: open!.n }));
         }
       }
       const short: { orderId: string; lines: number }[] = [];
@@ -277,50 +278,50 @@ export function registerOutbound(r: Registry) {
 
   /** Lógica compartida de surtido: valida lo escaneado y mueve a preparación. */
   async function doPick(ctx: CommandContext, i: z.infer<typeof pickInput>): Promise<PickResult> {
-    const t = await loadTask(ctx, i.taskId);
-    if (t.kind !== 'pick') throw invalid('Esa tarea no es de surtido.');
-    assertCanWork(ctx, t);
-    await assertZoneTurn(ctx, t);
+    const taskRow = await loadTask(ctx, i.taskId);
+    if (taskRow.kind !== 'pick') throw invalid(t('Esa tarea no es de surtido.'));
+    assertCanWork(ctx, taskRow);
+    await assertZoneTurn(ctx, taskRow);
     // Ubicación, artículo y asignación de la tarea se piden juntos (una ida y
     // vuelta); se revisan en el mismo orden de siempre, así que el mensaje de
     // error es el mismo.
     // (settle: un error del artículo se avisa hasta después de revisar la ubicación.)
     const [locR, itemR, allocR] = await Promise.all([
-      settle(locationByCode(ctx.tx, t.warehouse_id, i.locationCode)),
+      settle(locationByCode(ctx.tx, taskRow.warehouse_id, i.locationCode)),
       settle(itemByCode(ctx.tx, ctx.orgId, i.sku)),
       // La asignación abierta de la tarea y, de su saldo, la serie y el LPN.
       settle(ctx.tx<{ balance_id: string; bal_id: string | null; serial: string | null; lpn_id: string | null }[]>`
         SELECT a.balance_id, b.id AS bal_id, b.serial, b.lpn_id FROM wms.allocation a LEFT JOIN wms.inventory_balance b ON b.id = a.balance_id
-        WHERE a.pick_task_id = ${t.id} AND a.status = 'open' LIMIT 1`.execute()),
+        WHERE a.pick_task_id = ${taskRow.id} AND a.status = 'open' LIMIT 1`.execute()),
     ]);
     if ('error' in locR) throw locR.error;
     const loc = locR.value;
-    if (loc.id !== t.from_location_id) {
-      const [expected] = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.location WHERE id = ${t.from_location_id}`;
-      throw invalid(`Escaneaste otra ubicación (${loc.code}): ve a ${expected?.code}, que es la que indica la tarea.`);
+    if (loc.id !== taskRow.from_location_id) {
+      const [expected] = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.location WHERE id = ${taskRow.from_location_id}`;
+      throw invalid(t('Escaneaste otra ubicación ({code}): ve a {code2}, que es la que indica la tarea.', { code: loc.code, code2: expected?.code }));
     }
     if ('error' in itemR) throw itemR.error;
     const item = itemR.value;
-    if (item.id !== t.item_id) {
-      const [expected] = await ctx.tx<{ sku: string }[]>`SELECT sku FROM wms.item WHERE id = ${t.item_id}`;
-      throw invalid(`Ese no es el artículo de la tarea: escaneaste ${item.sku} y la tarea pide ${expected?.sku}.`);
+    if (item.id !== taskRow.item_id) {
+      const [expected] = await ctx.tx<{ sku: string }[]>`SELECT sku FROM wms.item WHERE id = ${taskRow.item_id}`;
+      throw invalid(t('Ese no es el artículo de la tarea: escaneaste {sku} y la tarea pide {sku2}.', { sku: item.sku, sku2: expected?.sku }));
     }
     const units = i.qty * item.factor;
-    const pending = (t.qty ?? 0) - t.done_qty;
+    const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
     // Contenedor del pedido (cluster / relevo): la pieza va ahí y queda empacada.
-    const tote = t.payload.containerId ? { id: String(t.payload.containerId), code: String(t.payload.containerCode), cart: t.payload.cart, position: t.payload.position } : null;
+    const tote = taskRow.payload.containerId ? { id: String(taskRow.payload.containerId), code: String(taskRow.payload.containerCode), cart: taskRow.payload.cart, position: taskRow.payload.position } : null;
     if (tote) {
       if (i.containerCode && i.containerCode !== tote.code) {
-        throw invalid(`Esa pieza va en el contenedor ${tote.code}${tote.position ? ` (posición ${tote.position} del carrito ${tote.cart})` : ''}.`);
+        throw invalid(tote.position ? t('Esa pieza va en el contenedor {code} (posición {position} del carrito {cart}).', { code: tote.code, position: tote.position, cart: tote.cart }) : t('Esa pieza va en el contenedor {code}.', { code: tote.code }));
       }
       const [c] = await ctx.tx<{ status: string }[]>`SELECT status FROM wms.container WHERE id = ${tote.id}`;
-      if (c?.status !== 'open') throw conflict(`El contenedor ${tote.code} ya no está abierto.`);
+      if (c?.status !== 'open') throw conflict(t('El contenedor {code} ya no está abierto.', { code: tote.code }));
     }
     // Lote distinto al asignado: se acepta si cumple la estrategia y la vida útil; se pasa a una tarea nueva.
-    if (t.lot_id && i.lotCode) {
-      const [lot] = await ctx.tx<{ lot_code: string }[]>`SELECT lot_code FROM wms.lot WHERE id = ${t.lot_id}`;
+    if (taskRow.lot_id && i.lotCode) {
+      const [lot] = await ctx.tx<{ lot_code: string }[]>`SELECT lot_code FROM wms.lot WHERE id = ${taskRow.lot_id}`;
       if (i.lotCode !== lot!.lot_code) {
-        const newTaskId = await swapLot(ctx, t, loc, lot!.lot_code, i.lotCode, Math.min(units, pending), i.rotationOverrideReason);
+        const newTaskId = await swapLot(ctx, taskRow, loc, lot!.lot_code, i.lotCode, Math.min(units, pending), i.rotationOverrideReason);
         const out = await doPick(ctx, { ...i, taskId: newTaskId });
         return { ...out, swappedToTaskId: newTaskId };
       }
@@ -329,55 +330,55 @@ export function registerOutbound(r: Registry) {
     let excess = 0;
     if (units > pending) {
       excess = units - pending;
-      const sctx = { warehouseId: t.warehouse_id, itemId: t.item_id, ownerId: t.owner_id };
+      const sctx = { warehouseId: taskRow.warehouse_id, itemId: taskRow.item_id, ownerId: taskRow.owner_id };
       const pct = (await resolveSetting<number>(ctx.tx, ctx.orgId, OVER_PICK_TOLERANCE_PCT.key, sctx)).value;
-      const allowed = ((t.qty ?? 0) * pct) / 100;
-      if (pct === 0) throw invalid(`Solo faltan ${pending} por surtir en esta tarea.`);
-      if (excess > allowed + 1e-9) throw invalid(`Solo faltan ${pending} por surtir y la tolerancia de sobre-surtido es ${allowed}: regresa el excedente a la ubicación.`);
-      if (!i.confirmOverPick) throw invalid(`Capturaste ${units} y solo faltan ${pending}. Si de verdad tomaste de más, confirma el sobre-surtido.`);
+      const allowed = ((taskRow.qty ?? 0) * pct) / 100;
+      if (pct === 0) throw invalid(t('Solo faltan {pending} por surtir en esta tarea.', { pending }));
+      if (excess > allowed + 1e-9) throw invalid(t('Solo faltan {pending} por surtir y la tolerancia de sobre-surtido es {allowed}: regresa el excedente a la ubicación.', { pending, allowed }));
+      if (!i.confirmOverPick) throw invalid(t('Capturaste {units} y solo faltan {pending}. Si de verdad tomaste de más, confirma el sobre-surtido.', { units, pending }));
     }
     if ('error' in allocR) throw allocR.error;
     const [alloc] = allocR.value;
     const bal = alloc?.bal_id ? { serial: alloc.serial, lpn_id: alloc.lpn_id } : undefined;
-    if (item.serial_controlled && i.serial !== bal?.serial) throw invalid(`Escanea la serie ${bal?.serial ?? ''} indicada en la tarea.`);
+    if (item.serial_controlled && i.serial !== bal?.serial) throw invalid(t('Escanea la serie {serial} indicada en la tarea.', { serial: bal?.serial ?? '' }));
     const pickNow = units - excess;
     const movementId = await applyMovement(ctx, {
-      type: 'pick', itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id, serial: bal?.serial ?? null,
-      from: { locationId: loc.id, lpnId: bal?.lpn_id ?? null }, to: { locationId: t.to_location_id! },
-      qty: pickNow, consumeAllocated: true, reference: { kind: 'task', id: t.id }, actualWeightKg: i.actualWeightKg ?? null,
+      type: 'pick', itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: taskRow.lot_id, serial: bal?.serial ?? null,
+      from: { locationId: loc.id, lpnId: bal?.lpn_id ?? null }, to: { locationId: taskRow.to_location_id! },
+      qty: pickNow, consumeAllocated: true, reference: { kind: 'task', id: taskRow.id }, actualWeightKg: i.actualWeightKg ?? null,
     });
-    const { orders, shares } = await distributePicked(ctx, t.id, pickNow, t.to_location_id!);
-    if (tote) for (const s of shares) await packIntoTote(ctx, tote.id, s, t.item_id!, t.lot_id, bal?.serial ?? null);
-    const done = t.done_qty + pickNow >= (t.qty ?? 0);
+    const { orders, shares } = await distributePicked(ctx, taskRow.id, pickNow, taskRow.to_location_id!);
+    if (tote) for (const s of shares) await packIntoTote(ctx, tote.id, s, taskRow.item_id!, taskRow.lot_id, bal?.serial ?? null);
+    const done = taskRow.done_qty + pickNow >= (taskRow.qty ?? 0);
     await ctx.tx`UPDATE wms.task SET done_qty = done_qty + ${pickNow}, status = ${done ? 'done' : 'in_progress'}, started_at = coalesce(started_at, now()),
-                 finished_at = ${done ? ctx.tx`now()` : null}, assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${t.id}`;
+                 finished_at = ${done ? ctx.tx`now()` : null}, assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${taskRow.id}`;
     let overPick: PickResult['overPick'] = null;
     if (excess > 0) {
-      const kept = await keepOverPick(ctx, t, { locationId: loc.id, lpnId: bal?.lpn_id ?? null, balanceId: alloc?.balance_id ?? null }, excess, tote?.id ?? null);
+      const kept = await keepOverPick(ctx, taskRow, { locationId: loc.id, lpnId: bal?.lpn_id ?? null, balanceId: alloc?.balance_id ?? null }, excess, tote?.id ?? null);
       overPick = kept
-        ? { excess, action: 'kept_in_order', message: `El cliente acepta ${excess} de más: van en el pedido.` }
-        : { excess, action: 'return_to_location', message: `Regresa ${excess} a ${loc.code}: el pedido no los lleva.` };
-      await ctx.tx`UPDATE wms.task SET payload = payload || ${ctx.tx.json({ overPick })} WHERE id = ${t.id}`;
-      await ctx.audit('pick.over', 'task', t.id, null, overPick);
+        ? { excess, action: 'kept_in_order', message: t('El cliente acepta {excess} de más: van en el pedido.', { excess }) }
+        : { excess, action: 'return_to_location', message: t('Regresa {excess} a {code}: el pedido no los lleva.', { excess, code: loc.code }) };
+      await ctx.tx`UPDATE wms.task SET payload = payload || ${ctx.tx.json({ overPick })} WHERE id = ${taskRow.id}`;
+      await ctx.audit('pick.over', 'task', taskRow.id, null, overPick);
     }
     // Relevo: al terminar la parte de esta zona, ¿a dónde pasa el contenedor?
     let passTo: string | null = null;
-    if (done && t.payload.method === 'zone_pass') {
+    if (done && taskRow.payload.method === 'zone_pass') {
       const [next] = await ctx.tx<{ zone: string }[]>`
         SELECT payload->>'zone' AS zone FROM wms.task WHERE kind = 'pick' AND status IN ('open','assigned','in_progress')
-          AND payload->>'orderId' = ${String(t.payload.orderId)} AND id <> ${t.id}
+          AND payload->>'orderId' = ${String(taskRow.payload.orderId)} AND id <> ${taskRow.id}
         ORDER BY (payload->>'zoneSeq')::int LIMIT 1`;
       passTo = next?.zone ?? 'empaque';
     }
     return {
-      movementId, done, remaining: Math.max(pending - pickNow, 0), orders, task: t, overPick, passTo,
+      movementId, done, remaining: Math.max(pending - pickNow, 0), orders, task: taskRow, overPick, passTo,
       putTo: tote ? { containerCode: tote.code, cart: (tote.cart as string | null) ?? null, position: (tote.position as number | null) ?? null } : null,
     };
   }
 
   r.command({
     name: 'pick.confirm',
-    description: 'Confirma lo surtido escaneando ubicación y artículo; lo mueve a la zona de preparación. Acepta otro lote si cumple la estrategia y sobre-surtido dentro de la tolerancia.',
+    description: m('Confirma lo surtido escaneando ubicación y artículo; lo mueve a la zona de preparación. Acepta otro lote si cumple la estrategia y sobre-surtido dentro de la tolerancia.'),
     input: pickInput,
     async scope(i, ctx) {
       return { warehouseId: (await loadTask(ctx, i.taskId, false)).warehouse_id };
@@ -394,24 +395,24 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'pick.short',
-    description: 'Reporta faltante en surtido: toma lo que hay, libera lo demás, pide conteo de la ubicación, busca otra ubicación y, si ya no hay, aplica la decisión ante faltante.',
+    description: m('Reporta faltante en surtido: toma lo que hay, libera lo demás, pide conteo de la ubicación, busca otra ubicación y, si ya no hay, aplica la decisión ante faltante.'),
     input: z.object({ taskId: z.string().uuid(), locationCode: code, sku: code, foundQty: z.coerce.number().min(0), lotCode: code.optional(), reason: z.string().trim().min(3), actualWeightKg: z.coerce.number().positive().optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      let t = await loadTask(ctx, i.taskId);
-      if (t.kind !== 'pick') throw invalid('Esa tarea no es de surtido.');
-      assertCanWork(ctx, t);
-      const loc = await locationByCode(ctx.tx, t.warehouse_id, i.locationCode);
-      if (loc.id !== t.from_location_id) throw invalid('Escaneaste otra ubicación: reporta el faltante en la ubicación que indica la tarea.');
+      let taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.kind !== 'pick') throw invalid(t('Esa tarea no es de surtido.'));
+      assertCanWork(ctx, taskRow);
+      const loc = await locationByCode(ctx.tx, taskRow.warehouse_id, i.locationCode);
+      if (loc.id !== taskRow.from_location_id) throw invalid(t('Escaneaste otra ubicación: reporta el faltante en la ubicación que indica la tarea.'));
       if (i.foundQty > 0) await doPick(ctx, { taskId: i.taskId, locationCode: i.locationCode, sku: i.sku, qty: i.foundQty, lotCode: i.lotCode, confirmOverPick: false, actualWeightKg: i.actualWeightKg });
-      t = await loadTask(ctx, i.taskId);
-      const missing = (t.qty ?? 0) - t.done_qty;
+      taskRow = await loadTask(ctx, i.taskId);
+      const missing = (taskRow.qty ?? 0) - taskRow.done_qty;
       if (missing <= 0) return { missing: 0 };
-      const out = await shortTask(ctx, t, missing, i.reason, { count: true });
-      await ctx.audit('pick.short', 'task', t.id, null, { ...i, ...out });
-      await ctx.emit('pick.short', { taskId: t.id, missing });
+      const out = await shortTask(ctx, taskRow, missing, i.reason, { count: true });
+      await ctx.audit('pick.short', 'task', taskRow.id, null, { ...i, ...out });
+      await ctx.emit('pick.short', { taskId: taskRow.id, missing });
       return out;
     },
   });
@@ -423,7 +424,7 @@ export function registerOutbound(r: Registry) {
   // ---------------- Empaque ----------------
   r.command({
     name: 'pack.open',
-    description: 'Abre una caja o tarima para empacar un pedido. Una caja puede ir encima de una tarima del mismo pedido.',
+    description: m('Abre una caja o tarima para empacar un pedido. Una caja puede ir encima de una tarima del mismo pedido.'),
     input: z.object({
       orderId: z.string().uuid(), containerCode: code.optional(), kind: z.enum(['box', 'pallet']).default('box'),
       cartonTypeCode: code.optional(), parentContainerCode: code.optional(),
@@ -434,7 +435,7 @@ export function registerOutbound(r: Registry) {
     },
     async handler(ctx, i) {
       const o = await loadOrder(ctx, i.orderId);
-      if (!['picking', 'picked', 'packed'].includes(o.status)) throw conflict('Primero hay que surtir el pedido.');
+      if (!['picking', 'picked', 'packed'].includes(o.status)) throw conflict(t('Primero hay que surtir el pedido.'));
       let codeValue = i.containerCode;
       if (!codeValue) {
         const [seq] = await ctx.tx<{ n: number }[]>`SELECT nextval('wms.container_number_seq')::int AS n`;
@@ -443,10 +444,10 @@ export function registerOutbound(r: Registry) {
       let cartonTypeId: string | null = null;
       if (i.cartonTypeCode) {
         const [ct] = await ctx.tx<{ id: string; kind: string }[]>`SELECT id, kind FROM wms.carton_type WHERE org_id = ${ctx.orgId} AND code = ${i.cartonTypeCode} AND archived_at IS NULL`;
-        if (!ct) throw notFound(`el tipo de caja "${i.cartonTypeCode}"`);
+        if (!ct) throw missing(t('No encontré el tipo de caja "{cartonTypeCode}".', { cartonTypeCode: i.cartonTypeCode }));
         cartonTypeId = ct.id;
       }
-      if (i.parentContainerCode && i.kind === 'pallet') throw invalid('Una tarima no va encima de otra.');
+      if (i.parentContainerCode && i.kind === 'pallet') throw invalid(t('Una tarima no va encima de otra.'));
       const [c] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.container (org_id, warehouse_id, order_id, code, kind, carton_type_id, created_by)
         VALUES (${ctx.orgId}, ${o.warehouse_id}, ${o.id}, ${codeValue}, ${i.kind}, ${cartonTypeId}, ${ctx.actor.id}) RETURNING id`;
@@ -458,21 +459,21 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'pack.add',
-    description: 'Mete a la caja lo escaneado; valida que sea del pedido y que ya esté surtido. Con empaque pieza por pieza, cada escaneo es una pieza.',
+    description: m('Mete a la caja lo escaneado; valida que sea del pedido y que ya esté surtido. Con empaque pieza por pieza, cada escaneo es una pieza.'),
     input: z.object({ containerId: z.string().uuid(), sku: code, qty: z.coerce.number().positive().default(1), lotCode: code.optional(), serial: code.optional() }),
     async scope(i, ctx) {
       const [c] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.container WHERE id = ${i.containerId} AND org_id = ${ctx.orgId}`;
-      if (!c) throw notFound('la caja');
+      if (!c) throw missing(t('No encontré la caja.'));
       return { warehouseId: c.warehouse_id };
     },
     async handler(ctx, i) {
       const [c] = await ctx.tx<{ id: string; order_id: string; status: string; warehouse_id: string }[]>`
         SELECT id, order_id, status, warehouse_id FROM wms.container WHERE id = ${i.containerId} FOR UPDATE`;
-      if (c!.status !== 'open') throw conflict('La caja ya está cerrada.');
+      if (c!.status !== 'open') throw conflict(t('La caja ya está cerrada.'));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
       // Empaque ciego pieza por pieza: no se teclean cantidades, se escanea cada pieza (o un empaque completo).
       const scanEach = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, PACK_SCAN_EACH.key, { warehouseId: c!.warehouse_id, itemId: item.id })).value;
-      if (scanEach && i.qty !== 1) throw invalid('Empaque pieza por pieza: escanea cada pieza, sin capturar cantidad.');
+      if (scanEach && i.qty !== 1) throw invalid(t('Empaque pieza por pieza: escanea cada pieza, sin capturar cantidad.'));
       let lotId: string | null = null;
       if (i.lotCode) lotId = (await ensureLot(ctx.tx, ctx.orgId, item.id, i.lotCode)).id;
       const units = i.qty * item.factor;
@@ -483,18 +484,18 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'pack.close',
-    description: 'Cierra la caja. Si se captura el peso, se compara contra el esperado (artículos + caja) con la tolerancia configurada.',
+    description: m('Cierra la caja. Si se captura el peso, se compara contra el esperado (artículos + caja) con la tolerancia configurada.'),
     input: z.object({ containerId: z.string().uuid(), weightKg: z.coerce.number().positive().optional(), heightCm: z.coerce.number().positive().optional() }),
     async scope(i, ctx) {
       const [c] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.container WHERE id = ${i.containerId} AND org_id = ${ctx.orgId}`;
-      if (!c) throw notFound('la caja');
+      if (!c) throw missing(t('No encontré la caja.'));
       return { warehouseId: c.warehouse_id };
     },
     async handler(ctx, i) {
       const [c] = await ctx.tx<{ id: string; code: string; status: string; warehouse_id: string; owner_id: string }[]>`
         SELECT c.id, c.code, c.status, c.warehouse_id, o.owner_id FROM wms.container c JOIN wms.outbound_order o ON o.id = c.order_id
         WHERE c.id = ${i.containerId} FOR UPDATE OF c`;
-      if (c!.status !== 'open') throw conflict(`La caja ${c!.code} no está abierta.`);
+      if (c!.status !== 'open') throw conflict(t('La caja {code} no está abierta.', { code: c!.code }));
       // Servicios de valor agregado (etiquetado, regalo…): la caja no se cierra mientras falte alguno del pedido.
       // Esa revisión, el contenido y el peso esperado se piden juntos (una ida y vuelta);
       // los errores salen en el mismo orden de siempre: primero VAS, luego caja vacía.
@@ -504,7 +505,7 @@ export function registerOutbound(r: Registry) {
         ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.container WHERE parent_container_id = ${i.containerId} AND status <> 'cancelled'`,
         expectedWeight(ctx, c!.id),
       ]);
-      if (!n?.n && !kids?.n) throw invalid('La caja está vacía.');
+      if (!n?.n && !kids?.n) throw invalid(t('La caja está vacía.'));
       let warning: string | null = null;
       if (i.weightKg && expected != null) {
         const sctx = { warehouseId: c!.warehouse_id, ownerId: c!.owner_id };
@@ -512,7 +513,7 @@ export function registerOutbound(r: Registry) {
         const tol = (await resolveSetting<number>(ctx.tx, ctx.orgId, PACK_WEIGHT_TOLERANCE_PCT.key, sctx)).value;
         const diffPct = (Math.abs(i.weightKg - expected) / expected) * 100;
         if (check !== 'off' && diffPct > tol) {
-          const msg = `El peso de la caja (${i.weightKg} kg) no cuadra con el esperado (${expected} kg, tolerancia ${tol}%). Revisa el contenido.`;
+          const msg = t('El peso de la caja ({weightKg} kg) no cuadra con el esperado ({expected} kg, tolerancia {tol}%). Revisa el contenido.', { weightKg: i.weightKg, expected, tol });
           if (check === 'block') throw conflict(msg, { expectedKg: expected, weighedKg: i.weightKg });
           warning = msg;
         }
@@ -530,7 +531,7 @@ export function registerOutbound(r: Registry) {
   // ---------------- Embarque ----------------
   r.command({
     name: 'shipment.ship',
-    description: 'Embarca pedidos surtidos: saca el inventario del almacén y avisa por evento (por ejemplo EDI 945).',
+    description: m('Embarca pedidos surtidos: saca el inventario del almacén y avisa por evento (por ejemplo EDI 945).'),
     input: z.object({
       orderIds: z.array(z.string().uuid()).min(1).max(500), carrierCode: code.optional(), trackingNumber: z.string().max(100).optional(),
       allowPartial: z.boolean().default(false),
@@ -544,7 +545,7 @@ export function registerOutbound(r: Registry) {
       let carrierId: string | null = null;
       if (i.carrierCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'carrier' AND code = ${i.carrierCode}`;
-        if (!c) throw notFound(`el transportista "${i.carrierCode}"`);
+        if (!c) throw missing(t('No encontré el transportista "{carrierCode}".', { carrierCode: i.carrierCode }));
         carrierId = c.id;
       }
       const [seq] = await ctx.tx<{ n: number }[]>`SELECT nextval('wms.shipment_number_seq')::int AS n`;
@@ -556,15 +557,15 @@ export function registerOutbound(r: Registry) {
       for (const orderId of i.orderIds) {
         const o = await loadOrder(ctx, orderId);
         assertScope(ctx.actor, { warehouseId: o.warehouse_id, ownerId: o.owner_id }); // cada pedido, no solo el primero
-        if (o.warehouse_id !== first.warehouse_id) throw invalid('Todos los pedidos de un embarque deben ser del mismo almacén.');
-        if (!['picked', 'packed', 'picking'].includes(o.status)) throw conflict(`El pedido ${o.order_number} está ${o.status}: no hay nada surtido para embarcar.`);
-        if (o.status === 'picking' && !i.allowPartial) throw conflict(`El pedido ${o.order_number} no está completo. Usa "embarque parcial" si así lo acordaron.`);
+        if (o.warehouse_id !== first.warehouse_id) throw invalid(t('Todos los pedidos de un embarque deben ser del mismo almacén.'));
+        if (!['picked', 'packed', 'picking'].includes(o.status)) throw conflict(t('El pedido {order_number} está {status}: no hay nada surtido para embarcar.', { order_number: o.order_number, status: o.status }));
+        if (o.status === 'picking' && !i.allowPartial) throw conflict(t('El pedido {order_number} no está completo. Usa "embarque parcial" si así lo acordaron.', { order_number: o.order_number }));
         const needsPacking = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, REQUIRE_PACKING.key, { warehouseId: o.warehouse_id, ownerId: o.owner_id })).value;
         if (needsPacking) {
           const [p] = await ctx.tx<{ unpacked: number; open_boxes: number }[]>`
             SELECT (SELECT coalesce(sum(picked_qty - packed_qty),0)::float FROM wms.order_line WHERE order_id = ${o.id}) AS unpacked,
                    (SELECT count(*)::int FROM wms.container WHERE order_id = ${o.id} AND status = 'open') AS open_boxes`;
-          if (p!.unpacked > 0 || p!.open_boxes > 0) throw conflict(`El pedido ${o.order_number} tiene producto sin empacar o cajas abiertas.`);
+          if (p!.unpacked > 0 || p!.open_boxes > 0) throw conflict(t('El pedido {order_number} tiene producto sin empacar o cajas abiertas.', { order_number: o.order_number }));
         }
         const allocs = await ctx.tx<{ id: string; item_id: string; owner_id: string; lot_id: string | null; staged_location_id: string; picked_qty: number; shipped_qty: number; order_line_id: string; serial: string | null }[]>`
           SELECT a.id, ol.item_id, o.owner_id, a.lot_id, a.staged_location_id, a.picked_qty::float, a.shipped_qty::float, a.order_line_id, b.serial
@@ -597,7 +598,7 @@ export function registerOutbound(r: Registry) {
   // ---------------- Devoluciones ----------------
   r.command({
     name: 'return.receive',
-    description: 'Recibe una devolución de cliente y decide su destino: reacomodar, cuarentena o dañado.',
+    description: m('Recibe una devolución de cliente y decide su destino: reacomodar, cuarentena o dañado.'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, qty: z.coerce.number().positive(),
       disposition: z.enum(['restock', 'quarantine', 'damaged']), reason: z.string().trim().min(3),
@@ -640,7 +641,7 @@ export function registerOutbound(r: Registry) {
   // ---------------- Etiquetas ----------------
   r.command({
     name: 'printer.register',
-    description: 'Registra una impresora de etiquetas en red (ZPL, puerto 9100).',
+    description: m('Registra una impresora de etiquetas en red (ZPL, puerto 9100).'),
     input: z.object({ warehouseCode: code, code, name: z.string().min(1), host: z.string().regex(/^[A-Za-z0-9.-]+$/), port: z.number().int().min(1).max(65535).default(9100) }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -656,11 +657,11 @@ export function registerOutbound(r: Registry) {
 
   r.command({
     name: 'label.print',
-    description: 'Imprime la etiqueta de una caja en una impresora registrada.',
+    description: m('Imprime la etiqueta de una caja en una impresora registrada.'),
     input: z.object({ containerId: z.string().uuid(), printerCode: code }),
     async scope(i, ctx) {
       const [c] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.container WHERE id = ${i.containerId} AND org_id = ${ctx.orgId}`;
-      if (!c) throw notFound('la caja');
+      if (!c) throw missing(t('No encontré la caja.'));
       return { warehouseId: c.warehouse_id };
     },
     async handler(ctx, i) {
@@ -670,12 +671,12 @@ export function registerOutbound(r: Registry) {
       const zpl = containerZpl({ containerCode: c!.code, orderNumber: c!.order_number, shipTo: c!.ship_to, warehouse: c!.wh });
       // Nunca se manda a la impresora una etiqueta inválida (se saldría del papel o traería comandos de dispositivo).
       const check = validateZpl(zpl);
-      if (!check.ok) throw invalid(`La etiqueta no es válida: ${check.errors.join(' ')}`);
+      if (!check.ok) throw invalid(t('La etiqueta no es válida: {errors}', { errors: check.errors.join(' ') }));
       // Si la impresora está registrada como equipo (por su gateway), la etiqueta va como orden "print".
       const queued = await queueLabelPrint(ctx, { warehouseId: c!.warehouse_id, printerCode: i.printerCode, zpl, reference: { kind: 'container', id: i.containerId } });
       if (queued) return { printed: false, queued: true, commandId: queued.commandId, bytes: zpl.length };
       const [p] = await ctx.tx<{ host: string; port: number }[]>`SELECT host, port FROM wms.printer WHERE warehouse_id = ${c!.warehouse_id} AND code = ${i.printerCode} AND archived_at IS NULL`;
-      if (!p) throw notFound(`la impresora "${i.printerCode}"`);
+      if (!p) throw missing(t('No encontré la impresora "{printerCode}".', { printerCode: i.printerCode }));
       // Fuera de producción no se imprime en la planta (core/ambiente.ts), salvo que se habilite.
       if (!salidaPermitida('impresoras')) throw conflict(motivoBloqueo('impresoras'));
       if (!ctx.dryRun) await sendToPrinter(p.host, p.port, zpl);
@@ -686,7 +687,7 @@ export function registerOutbound(r: Registry) {
   // ---------------- Consultas ----------------
   r.query({
     name: 'view.orders',
-    description: 'Pedidos de salida con su avance.',
+    description: m('Pedidos de salida con su avance.'),
     input: z.object({ warehouseCode: code, status: z.string().optional(), search: z.string().optional(), limit: z.number().int().max(2000).default(300) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -707,11 +708,11 @@ export function registerOutbound(r: Registry) {
 
   r.query({
     name: 'view.order',
-    description: 'Detalle de un pedido con líneas, asignaciones y cajas.',
+    description: m('Detalle de un pedido con líneas, asignaciones y cajas.'),
     input: z.object({ orderId: z.string().uuid() }),
     async handler(ctx, i) {
       const [o] = await ctx.db`SELECT o.*, w.code AS warehouse_code FROM wms.outbound_order o JOIN wms.warehouse w ON w.id = o.warehouse_id WHERE o.id = ${i.orderId} AND o.org_id = ${ctx.orgId}`;
-      if (!o) throw notFound('el pedido');
+      if (!o) throw missing(t('No encontré el pedido.'));
       const lines = await ctx.db`SELECT l.id, l.line_no, it.sku, it.description, l.qty::float, l.allocated_qty::float, l.picked_qty::float, l.packed_qty::float,
                                    l.shipped_qty::float, l.short_qty::float, l.substituted_qty::float, l.over_qty::float, l.shortage_action, l.lot_code FROM wms.order_line l JOIN wms.item it ON it.id = l.item_id
                                  WHERE l.order_id = ${i.orderId} ORDER BY l.line_no`;
@@ -728,7 +729,7 @@ export function registerOutbound(r: Registry) {
 
   r.query({
     name: 'view.waves',
-    description: 'Olas de surtido con avance.',
+    description: m('Olas de surtido con avance.'),
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
       return ctx.db`
@@ -743,14 +744,14 @@ export function registerOutbound(r: Registry) {
 
   r.query({
     name: 'view.label',
-    description: 'Etiqueta de una caja en ZPL (impresoras Zebra) o datos para imprimir en PDF desde el navegador.',
+    description: m('Etiqueta de una caja en ZPL (impresoras Zebra) o datos para imprimir en PDF desde el navegador.'),
     input: z.object({ containerId: z.string().uuid() }),
     async handler(ctx, i) {
       const [c] = await ctx.db<{ code: string; order_number: string; ship_to: Record<string, unknown>; wh: string }[]>`
         SELECT c.code, o.order_number, o.ship_to, w.name AS wh FROM wms.container c
         JOIN wms.outbound_order o ON o.id = c.order_id JOIN wms.warehouse w ON w.id = c.warehouse_id
         WHERE c.id = ${i.containerId} AND c.org_id = ${ctx.orgId}`;
-      if (!c) throw notFound('la caja');
+      if (!c) throw missing(t('No encontré la caja.'));
       const zpl = containerZpl({ containerCode: c.code, orderNumber: c.order_number, shipTo: c.ship_to, warehouse: c.wh });
       // svg: vista previa en pantalla y para imprimir como PDF desde el navegador.
       return { zpl, svg: renderZplSvg(zpl), data: c };
@@ -764,9 +765,9 @@ function sendToPrinter(host: string, port: number, zpl: string): Promise<void> {
     const socket = connect({ host, port, timeout: 5000 }, () => socket.end(zpl, () => resolve()));
     socket.on('timeout', () => {
       socket.destroy();
-      reject(new Error('La impresora no respondió.'));
+      reject(new Error(t('La impresora no respondió.')));
     });
-    socket.on('error', (e) => reject(new Error(`No se pudo imprimir: ${e.message}`)));
+    socket.on('error', (e) => reject(new Error(t('No se pudo imprimir: {message}', { message: e.message }))));
   });
 }
 

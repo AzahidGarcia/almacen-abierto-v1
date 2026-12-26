@@ -19,12 +19,13 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import { locationByCode, warehouseForCommand } from './lookup.js';
 import { renderLoadDocument } from './load-documents.js';
 import { stageOn } from './process-gates.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const reason = z.string().trim().min(3).max(300);
@@ -33,7 +34,7 @@ const shipToSchema = z.object({
   name: text, contact: text, phone: text, street: text, city: text, state: text, postalCode: text, country: text, reference: text,
 });
 const vehicleType = z.enum(['dry_van', 'reefer', 'flatbed', 'van']);
-const VEHICLE_LABEL: Record<string, string> = { dry_van: 'caja seca', reefer: 'caja refrigerada', flatbed: 'plataforma', van: 'camioneta' };
+const VEHICLE_LABEL: Record<string, string> = { dry_van: m('caja seca'), reefer: m('caja refrigerada'), flatbed: m('plataforma'), van: m('camioneta') };
 
 // ---------------------------------------------------------------------
 // Ajustes (configuración multinivel)
@@ -41,8 +42,8 @@ const VEHICLE_LABEL: Record<string, string> = { dry_van: 'caja seca', reefer: 'c
 
 export const LOAD_CAPACITY_RULE = defineSetting({
   key: 'load.capacity_rule',
-  label: 'Capacidad de la unidad excedida',
-  description: 'Qué hacer cuando lo asignado a una carga pasa el peso, volumen o posiciones de tarima de la unidad: avisar o bloquear.',
+  label: m('Capacidad de la unidad excedida'),
+  description: m('Qué hacer cuando lo asignado a una carga pasa el peso, volumen o posiciones de tarima de la unidad: avisar o bloquear.'),
   default: 'block' as 'warn' | 'block',
   schema: z.enum(['warn', 'block']),
   scopes: ['org', 'warehouse'],
@@ -50,8 +51,8 @@ export const LOAD_CAPACITY_RULE = defineSetting({
 
 export const LOAD_SEQUENCE_RULE = defineSetting({
   key: 'load.stop_sequence_rule',
-  label: 'Secuencia de paradas al cargar',
-  description: 'La última entrega va hasta adentro del camión. Si se sube algo de una parada anterior mientras faltan contenedores de una posterior: no revisar, avisar o bloquear.',
+  label: m('Secuencia de paradas al cargar'),
+  description: m('La última entrega va hasta adentro del camión. Si se sube algo de una parada anterior mientras faltan contenedores de una posterior: no revisar, avisar o bloquear.'),
   default: 'warn' as 'off' | 'warn' | 'block',
   schema: z.enum(['off', 'warn', 'block']),
   scopes: ['org', 'warehouse'],
@@ -59,8 +60,8 @@ export const LOAD_SEQUENCE_RULE = defineSetting({
 
 export const LOAD_REQUIRE_SEAL = defineSetting({
   key: 'load.require_seal',
-  label: 'Exigir sello al cerrar la carga',
-  description: 'Si está activo, una carga solo se cierra con número de sello (las camionetas de reparto a veces no llevan).',
+  label: m('Exigir sello al cerrar la carga'),
+  description: m('Si está activo, una carga solo se cierra con número de sello (las camionetas de reparto a veces no llevan).'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse'],
@@ -68,8 +69,8 @@ export const LOAD_REQUIRE_SEAL = defineSetting({
 
 export const LOAD_SEAL_PATTERN = defineSetting({
   key: 'load.seal_pattern',
-  label: 'Formato del número de sello',
-  description: 'Expresión regular que debe cumplir el número de sello (por defecto, de 4 a 20 letras mayúsculas, números o guiones).',
+  label: m('Formato del número de sello'),
+  description: m('Expresión regular que debe cumplir el número de sello (por defecto, de 4 a 20 letras mayúsculas, números o guiones).'),
   default: '^[A-Z0-9-]{4,20}$',
   schema: z.string().min(1).max(100).refine((p) => {
     try {
@@ -78,14 +79,14 @@ export const LOAD_SEAL_PATTERN = defineSetting({
     } catch {
       return false;
     }
-  }, 'No es una expresión regular válida.'),
+  }, m('No es una expresión regular válida.')),
   scopes: ['org', 'warehouse'],
 });
 
 export const LOAD_ALLOW_PARTIAL_ORDERS = defineSetting({
   key: 'load.allow_partial_orders',
-  label: 'Cargar pedidos surtidos a medias',
-  description: 'Si está activo, se puede subir un pedido que no se surtió completo (lo faltante se queda pendiente). Si no, el pedido debe estar surtido y empacado completo.',
+  label: m('Cargar pedidos surtidos a medias'),
+  description: m('Si está activo, se puede subir un pedido que no se surtió completo (lo faltante se queda pendiente). Si no, el pedido debe estar surtido y empacado completo.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -116,7 +117,7 @@ async function loadById(ctx: CommandContext, id: string, lock = true): Promise<L
   const rows = lock
     ? await ctx.tx<LoadRow[]>`SELECT * FROM wms.load WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<LoadRow[]>`SELECT * FROM wms.load WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('la carga');
+  if (!rows[0]) throw missing(t('No encontré la carga.'));
   return rows[0];
 }
 
@@ -126,14 +127,14 @@ async function loadScope(ctx: CommandContext, loadId: string) {
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  planned: 'planeada', loading: 'en carga', closed: 'cerrada con sello', shipped: 'embarcada', cancelled: 'cancelada',
+  planned: m('planeada'), loading: m('en carga'), closed: m('cerrada con sello'), shipped: m('embarcada'), cancelled: m('cancelada'),
 };
 
 /** Revisa que la carga esté en uno de los estados permitidos; si no, explica qué hacer. */
 function assertStatus(load: LoadRow, allowed: LoadRow['status'][], action: string) {
   if (allowed.includes(load.status)) return;
-  const hint = load.status === 'closed' ? ' Para cambiarla hay que reabrirla (con motivo y aprobación).' : '';
-  throw conflict(`La carga ${load.load_number} está ${STATUS_TEXT[load.status]}: no se puede ${action}.${hint}`);
+  const hint = load.status === 'closed' ? ' ' + t('Para cambiarla hay que reabrirla (con motivo y aprobación).') : '';
+  throw conflict(t('La carga {load_number} está {status}: no se puede {action}.{hint}', { load_number: load.load_number, status: t(STATUS_TEXT[load.status] ?? load.status), action, hint }));
 }
 
 async function setting<T>(ctx: CommandContext, key: string, load: { warehouse_id: string }, ownerId?: string | null) {
@@ -143,14 +144,14 @@ async function setting<T>(ctx: CommandContext, key: string, load: { warehouse_id
 async function carrierIdByCode(ctx: CommandContext, carrierCode?: string) {
   if (!carrierCode) return null;
   const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'carrier' AND code = ${carrierCode} AND archived_at IS NULL`;
-  if (!c) throw notFound(`el transportista "${carrierCode}"`);
+  if (!c) throw missing(t('No encontré el transportista "{carrierCode}".', { carrierCode }));
   return c.id;
 }
 
 /** El andén de una carga debe ser una ubicación de embarque o preparación. */
 async function dockByCode(ctx: CommandContext, warehouseId: string, dockCode: string) {
   const dock = await locationByCode(ctx.tx, warehouseId, dockCode);
-  if (!['shipping', 'staging'].includes(dock.role)) throw invalid(`${dock.code} no es un andén de embarque.`);
+  if (!['shipping', 'staging'].includes(dock.role)) throw invalid(t('{code} no es un andén de embarque.', { code: dock.code }));
   return dock;
 }
 
@@ -181,13 +182,13 @@ async function orderState(ctx: CommandContext, orderId: string): Promise<OrderSt
  */
 function orderProblem(o: OrderState, allowPartial: boolean): string | null {
   const n = o.order_number;
-  if (o.status === 'cancelled') return `El pedido ${n} se canceló.`;
-  if (o.status === 'shipped') return `El pedido ${n} ya se embarcó.`;
-  if (o.status === 'picking' && !allowPartial) return `El pedido ${n} no está surtido completo.`;
-  if (!['picked', 'packed', 'picking'].includes(o.status)) return `El pedido ${n} todavía no se surte (está ${o.status}).`;
-  if (o.unpacked > 0) return `El pedido ${n} tiene ${o.unpacked} piezas surtidas sin empacar.`;
-  if (o.open_boxes > 0) return `El pedido ${n} tiene ${o.open_boxes} caja(s) abierta(s): ciérralas en empaque.`;
-  if (o.closed_boxes === 0) return `El pedido ${n} no tiene cajas ni tarimas cerradas.`;
+  if (o.status === 'cancelled') return t('El pedido {n} se canceló.', { n });
+  if (o.status === 'shipped') return t('El pedido {n} ya se embarcó.', { n });
+  if (o.status === 'picking' && !allowPartial) return t('El pedido {n} no está surtido completo.', { n });
+  if (!['picked', 'packed', 'picking'].includes(o.status)) return t('El pedido {n} todavía no se surte (está {status}).', { n, status: o.status });
+  if (o.unpacked > 0) return t('El pedido {n} tiene {unpacked} piezas surtidas sin empacar.', { n, unpacked: o.unpacked });
+  if (o.open_boxes > 0) return t('El pedido {n} tiene {open_boxes} caja(s) abierta(s): ciérralas en empaque.', { n, open_boxes: o.open_boxes });
+  if (o.closed_boxes === 0) return t('El pedido {n} no tiene cajas ni tarimas cerradas.', { n });
   return null;
 }
 
@@ -249,13 +250,13 @@ async function loadTotals(db: Db, loadId: string): Promise<Totals> {
   return { weightKg: round(t.weightKg), volumeM3: round(t.volumeM3), palletPositions: round(t.palletPositions), orders: t.orders };
 }
 
-function capacityProblems(load: LoadRow, t: Totals): string[] {
+function capacityProblems(load: LoadRow, entry: Totals): string[] {
   const out: string[] = [];
   const unit = VEHICLE_LABEL[load.vehicle_type] ?? load.vehicle_type;
-  if (load.max_weight_kg && t.weightKg > load.max_weight_kg) out.push(`La carga pesa ${t.weightKg} kg y la ${unit} aguanta ${load.max_weight_kg} kg.`);
-  if (load.max_volume_m3 && t.volumeM3 > load.max_volume_m3) out.push(`La carga ocupa ${t.volumeM3} m³ y la ${unit} tiene ${load.max_volume_m3} m³.`);
-  if (load.max_pallet_positions && t.palletPositions > load.max_pallet_positions) {
-    out.push(`La carga usa ${t.palletPositions} posiciones de tarima y la ${unit} tiene ${load.max_pallet_positions}.`);
+  if (load.max_weight_kg && entry.weightKg > load.max_weight_kg) out.push(t('La carga pesa {weightKg} kg y la {unit} aguanta {max_weight_kg} kg.', { weightKg: entry.weightKg, unit, max_weight_kg: load.max_weight_kg }));
+  if (load.max_volume_m3 && entry.volumeM3 > load.max_volume_m3) out.push(t('La carga ocupa {volumeM3} m³ y la {unit} tiene {max_volume_m3} m³.', { volumeM3: entry.volumeM3, unit, max_volume_m3: load.max_volume_m3 }));
+  if (load.max_pallet_positions && entry.palletPositions > load.max_pallet_positions) {
+    out.push(t('La carga usa {palletPositions} posiciones de tarima y la {unit} tiene {max_pallet_positions}.', { palletPositions: entry.palletPositions, unit, max_pallet_positions: load.max_pallet_positions }));
   }
   return out;
 }
@@ -266,7 +267,7 @@ async function checkCapacity(ctx: CommandContext, load: LoadRow) {
   const problems = capacityProblems(load, totals);
   if (problems.length) {
     const rule = await setting<string>(ctx, LOAD_CAPACITY_RULE.key, load);
-    if (rule === 'block') throw conflict(`${problems.join(' ')} Quita pedidos o cambia la unidad.`, { totals });
+    if (rule === 'block') throw conflict(t('{problems} Quita pedidos o cambia la unidad.', { problems: problems.join(' ') }), { totals });
   }
   return { totals, warnings: problems };
 }
@@ -302,7 +303,7 @@ export async function loadDetail(db: Db, orgId: string, loadId: string): Promise
     LEFT JOIN wms.partner p ON p.id = l.carrier_id LEFT JOIN wms.location d ON d.id = l.dock_location_id
     LEFT JOIN wms.app_user su ON su.id = l.sealed_by
     WHERE l.id = ${loadId} AND l.org_id = ${orgId}`;
-  if (!header) throw notFound('la carga');
+  if (!header) throw missing(t('No encontré la carga.'));
   const stops = await db<{ id: string; sequence: number; name: string; customer_name: string | null; ship_to: Record<string, unknown>; shipment_numbers: string[] }[]>`
     SELECT s.id, s.sequence, s.name, c.name AS customer_name, s.ship_to, s.shipment_numbers
     FROM wms.load_stop s LEFT JOIN wms.partner c ON c.id = s.customer_id
@@ -401,8 +402,8 @@ async function closeCheck(ctx: CommandContext, load: LoadRow): Promise<CloseChec
 function describeMissing(c: CloseCheck) {
   const parts: string[] = [];
   if (c.missing.length) {
-    const sample = c.missing.slice(0, 5).map((m) => `${m.container_code} (pedido ${m.order_number}, parada ${m.stop_sequence})`).join(', ');
-    parts.push(`Faltan ${c.missing.length} contenedor(es) por subir: ${sample}${c.missing.length > 5 ? '…' : ''}.`);
+    const sample = c.missing.slice(0, 5).map((m) => t('{container} (pedido {order}, parada {stop})', { container: m.container_code, order: m.order_number, stop: m.stop_sequence })).join(', ');
+    parts.push(t('Faltan {n} contenedor(es) por subir: {sample}.', { n: c.missing.length, sample: sample + (c.missing.length > 5 ? '…' : '') }));
   }
   for (const n of c.notReady) parts.push(n.problem);
   return parts.join(' ');
@@ -451,14 +452,14 @@ export function registerLoads(r: Registry) {
   async function customerId(ctx: CommandContext, c?: string) {
     if (!c) return null;
     const [p] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'customer' AND code = ${c} AND archived_at IS NULL`;
-    if (!p) throw notFound(`el cliente "${c}"`);
+    if (!p) throw missing(t('No encontré el cliente "{c}".', { c }));
     return p.id;
   }
 
   async function insertStop(ctx: CommandContext, loadId: string, s: z.infer<typeof stopInput>) {
     const used = await ctx.tx<{ sequence: number }[]>`SELECT sequence FROM wms.load_stop WHERE load_id = ${loadId} AND archived_at IS NULL`;
     const sequence = s.sequence ?? Math.max(0, ...used.map((u) => u.sequence)) + 1;
-    if (used.some((u) => u.sequence === sequence)) throw conflict(`Ya hay una parada ${sequence} en esta carga.`);
+    if (used.some((u) => u.sequence === sequence)) throw conflict(t('Ya hay una parada {sequence} en esta carga.', { sequence }));
     const [row] = await ctx.tx<{ id: string }[]>`
       INSERT INTO wms.load_stop (org_id, load_id, sequence, name, customer_id, ship_to, created_by)
       VALUES (${ctx.orgId}, ${loadId}, ${sequence}, ${s.name}, ${await customerId(ctx, s.customerCode)}, ${ctx.tx.json(s.shipTo as never)}, ${ctx.actor.id})
@@ -469,7 +470,7 @@ export function registerLoads(r: Registry) {
   // ---------------- Planeación ----------------
   r.command({
     name: 'load.create',
-    description: 'Planea una carga: transportista, unidad con su capacidad, remolque o placas, andén, ventana de salida y paradas.',
+    description: m('Planea una carga: transportista, unidad con su capacidad, remolque o placas, andén, ventana de salida y paradas.'),
     input: z.object({
       warehouseCode: code, loadNumber: code.optional(), carrierCode: code.optional(), vehicleType: vehicleType.default('dry_van'),
       ...capacity,
@@ -484,7 +485,7 @@ export function registerLoads(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       if (i.departureFrom && i.departureTo && new Date(i.departureTo) < new Date(i.departureFrom)) {
-        throw invalid('La ventana de salida termina antes de empezar.');
+        throw invalid(t('La ventana de salida termina antes de empezar.'));
       }
       const dock = i.dockLocationCode ? await dockByCode(ctx, w.id, i.dockLocationCode) : null;
       let number = i.loadNumber;
@@ -493,7 +494,7 @@ export function registerLoads(r: Registry) {
         number = `CAR-${String(seq!.n).padStart(6, '0')}`;
       }
       const [exists] = await ctx.tx`SELECT 1 FROM wms.load WHERE org_id = ${ctx.orgId} AND load_number = ${number}`;
-      if (exists) throw conflict(`Ya existe la carga ${number}.`);
+      if (exists) throw conflict(t('Ya existe la carga {number}.', { number }));
       const [l] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.load (org_id, warehouse_id, load_number, carrier_id, vehicle_type, max_weight_kg, max_volume_m3, max_pallet_positions,
                               trailer_number, plates, driver_name, dock_location_id, departure_from, departure_to, notes, created_by)
@@ -511,7 +512,7 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.update',
-    description: 'Cambia transportista, chofer, ventana de salida o notas de una carga que no ha salido.',
+    description: m('Cambia transportista, chofer, ventana de salida o notas de una carga que no ha salido.'),
     input: z.object({
       loadId: z.string().uuid(), carrierCode: code.optional(), driverName: z.string().trim().max(120).optional(),
       departureFrom: when.optional(), departureTo: when.optional(), notes: z.string().trim().max(500).optional(),
@@ -524,7 +525,7 @@ export function registerLoads(r: Registry) {
         SELECT carrier_id, driver_name, departure_from, departure_to FROM wms.load WHERE id = ${load.id}`;
       const from = i.departureFrom ? new Date(i.departureFrom) : before!.departure_from;
       const to = i.departureTo ? new Date(i.departureTo) : before!.departure_to;
-      if (from && to && to < from) throw invalid('La ventana de salida termina antes de empezar.');
+      if (from && to && to < from) throw invalid(t('La ventana de salida termina antes de empezar.'));
       await ctx.tx`UPDATE wms.load SET carrier_id = coalesce(${await carrierIdByCode(ctx, i.carrierCode)}, carrier_id),
                    driver_name = coalesce(${i.driverName ?? null}, driver_name), departure_from = ${from}, departure_to = ${to},
                    notes = coalesce(${i.notes ?? null}, notes) WHERE id = ${load.id}`;
@@ -535,12 +536,12 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.stop_add',
-    description: 'Agrega una parada (entrega) a la carga. La secuencia es el orden de entrega: 1 se entrega primero.',
+    description: m('Agrega una parada (entrega) a la carga. La secuencia es el orden de entrega: 1 se entrega primero.'),
     input: z.object({ loadId: z.string().uuid() }).extend(stopInput.shape),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'agregar paradas');
+      assertStatus(load, ['planned', 'loading'], t('agregar paradas'));
       const { loadId: _l, ...stop } = i;
       const s = await insertStop(ctx, load.id, stop);
       await ctx.audit('load.stop_add', 'load_stop', s.id, null, i);
@@ -550,19 +551,19 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.stop_resequence',
-    description: 'Cambia el orden de entrega de las paradas. Solo antes de subir contenedores, porque cambia qué va hasta adentro.',
+    description: m('Cambia el orden de entrega de las paradas. Solo antes de subir contenedores, porque cambia qué va hasta adentro.'),
     input: z.object({ loadId: z.string().uuid(), sequences: z.array(z.coerce.number().int().positive()).min(1).max(100), reason }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'cambiar la secuencia');
+      assertStatus(load, ['planned', 'loading'], t('cambiar la secuencia'));
       const [up] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.load_container WHERE load_id = ${load.id} AND status = 'loaded'`;
-      if (up!.n > 0) throw conflict(`Ya hay ${up!.n} contenedor(es) arriba del camión: cambiar la secuencia ahora dejaría entregas bloqueadas. Bájalos primero.`);
+      if (up!.n > 0) throw conflict(t('Ya hay {n} contenedor(es) arriba del camión: cambiar la secuencia ahora dejaría entregas bloqueadas. Bájalos primero.', { n: up!.n }));
       const stops = await ctx.tx<{ id: string; sequence: number }[]>`SELECT id, sequence FROM wms.load_stop WHERE load_id = ${load.id} AND archived_at IS NULL`;
       const sorted = [...i.sequences].sort((a, b) => a - b);
       const current = stops.map((s) => s.sequence).sort((a, b) => a - b);
       if (JSON.stringify(sorted) !== JSON.stringify(current)) {
-        throw invalid(`Indica todas las paradas actuales (${current.join(', ')}) en el nuevo orden, sin repetir.`);
+        throw invalid(t('Indica todas las paradas actuales ({current}) en el nuevo orden, sin repetir.', { current: current.join(', ') }));
       }
       // i.sequences[k] = parada actual que pasa a ser la k+1.
       for (const [k, oldSeq] of i.sequences.entries()) {
@@ -576,20 +577,20 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.assign',
-    description: 'Asigna pedidos a una parada de la carga, por número de pedido o escaneando uno de sus contenedores. Un pedido viaja completo en una sola carga. Revisa la capacidad de la unidad.',
+    description: m('Asigna pedidos a una parada de la carga, por número de pedido o escaneando uno de sus contenedores. Un pedido viaja completo en una sola carga. Revisa la capacidad de la unidad.'),
     input: z.object({
       loadId: z.string().uuid(), stopSequence: z.coerce.number().int().positive(),
       orders: z.array(z.object({
         orderNumber: code.optional(), containerCode: code.optional(),
         volumeM3: z.coerce.number().min(0).optional(), palletPositions: z.coerce.number().min(0).optional(),
-      }).refine((o) => !!o.orderNumber !== !!o.containerCode, 'Indica el número de pedido o el código del contenedor (uno de los dos).')).min(1).max(500),
+      }).refine((o) => !!o.orderNumber !== !!o.containerCode, m('Indica el número de pedido o el código del contenedor (uno de los dos).'))).min(1).max(500),
     }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'asignar pedidos');
+      assertStatus(load, ['planned', 'loading'], t('asignar pedidos'));
       const [stop] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.load_stop WHERE load_id = ${load.id} AND sequence = ${i.stopSequence} AND archived_at IS NULL`;
-      if (!stop) throw notFound(`la parada ${i.stopSequence} en la carga ${load.load_number}`);
+      if (!stop) throw missing(t('No encontré la parada {stopSequence} en la carga {load_number}.', { stopSequence: i.stopSequence, load_number: load.load_number }));
       const assigned: string[] = [];
       for (const o of i.orders) {
         // Encuentra el pedido: por número (en el almacén de la carga) o por su contenedor.
@@ -597,21 +598,21 @@ export function registerLoads(r: Registry) {
         if (o.orderNumber) {
           rows = await ctx.tx`SELECT id, order_number, status, owner_id FROM wms.outbound_order
                               WHERE org_id = ${ctx.orgId} AND warehouse_id = ${load.warehouse_id} AND order_number = ${o.orderNumber} FOR UPDATE`;
-          if (!rows.length) throw notFound(`el pedido "${o.orderNumber}" en este almacén`);
-          if (rows.length > 1) throw invalid(`El pedido "${o.orderNumber}" existe para varios dueños: asígnalo escaneando uno de sus contenedores.`);
+          if (!rows.length) throw missing(t('No encontré el pedido "{orderNumber}" en este almacén.', { orderNumber: o.orderNumber }));
+          if (rows.length > 1) throw invalid(t('El pedido "{orderNumber}" existe para varios dueños: asígnalo escaneando uno de sus contenedores.', { orderNumber: o.orderNumber }));
         } else {
           rows = await ctx.tx`SELECT o.id, o.order_number, o.status, o.owner_id FROM wms.container c JOIN wms.outbound_order o ON o.id = c.order_id
                               WHERE c.warehouse_id = ${load.warehouse_id} AND c.code = ${o.containerCode!} FOR UPDATE OF o`;
-          if (!rows.length) throw notFound(`el contenedor "${o.containerCode}" en este almacén`);
+          if (!rows.length) throw missing(t('No encontré el contenedor "{containerCode}" en este almacén.', { containerCode: o.containerCode }));
         }
         const order = rows[0]!;
-        if (['cancelled', 'shipped'].includes(order.status)) throw conflict(`El pedido ${order.order_number} está ${order.status}: no se puede cargar.`);
+        if (['cancelled', 'shipped'].includes(order.status)) throw conflict(t('El pedido {order_number} está {status}: no se puede cargar.', { order_number: order.order_number, status: order.status }));
         const [other] = await ctx.tx<{ load_number: string; sequence: number; same: boolean }[]>`
           SELECT l.load_number, s.sequence, l.id = ${load.id} AS same FROM wms.load_order lo
           JOIN wms.load l ON l.id = lo.load_id JOIN wms.load_stop s ON s.id = lo.stop_id
           WHERE lo.order_id = ${order.id} AND lo.status = 'assigned'`;
-        if (other?.same) throw conflict(`El pedido ${order.order_number} ya está en esta carga (parada ${other.sequence}).`);
-        if (other) throw conflict(`El pedido ${order.order_number} ya está en la carga ${other.load_number} (parada ${other.sequence}). Quítalo de ahí primero.`);
+        if (other?.same) throw conflict(t('El pedido {order_number} ya está en esta carga (parada {sequence}).', { order_number: order.order_number, sequence: other.sequence }));
+        if (other) throw conflict(t('El pedido {order_number} ya está en la carga {load_number} (parada {sequence}). Quítalo de ahí primero.', { order_number: order.order_number, load_number: other.load_number, sequence: other.sequence }));
         await ctx.tx`INSERT INTO wms.load_order (org_id, load_id, stop_id, order_id, volume_m3, pallet_positions, created_by)
                      VALUES (${ctx.orgId}, ${load.id}, ${stop.id}, ${order.id}, ${o.volumeM3 ?? 0}, ${o.palletPositions ?? 0}, ${ctx.actor.id})`;
         assigned.push(order.order_number);
@@ -624,19 +625,19 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.unassign',
-    description: 'Quita un pedido de la carga (con motivo). Si ya tiene contenedores arriba del camión, primero hay que bajarlos.',
+    description: m('Quita un pedido de la carga (con motivo). Si ya tiene contenedores arriba del camión, primero hay que bajarlos.'),
     input: z.object({ loadId: z.string().uuid(), orderNumber: code, reason }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'quitar pedidos');
+      assertStatus(load, ['planned', 'loading'], t('quitar pedidos'));
       const [lo] = await ctx.tx<{ id: string; order_id: string }[]>`
         SELECT lo.id, lo.order_id FROM wms.load_order lo JOIN wms.outbound_order o ON o.id = lo.order_id
         WHERE lo.load_id = ${load.id} AND lo.status = 'assigned' AND o.order_number = ${i.orderNumber} FOR UPDATE OF lo`;
-      if (!lo) throw notFound(`el pedido ${i.orderNumber} en la carga ${load.load_number}`);
+      if (!lo) throw missing(t('No encontré el pedido {orderNumber} en la carga {load_number}.', { orderNumber: i.orderNumber, load_number: load.load_number }));
       const up = await ctx.tx<{ code: string }[]>`SELECT c.code FROM wms.load_container lc JOIN wms.container c ON c.id = lc.container_id
                                                    WHERE lc.load_order_id = ${lo.id} AND lc.status = 'loaded'`;
-      if (up.length) throw conflict(`El pedido ${i.orderNumber} tiene contenedores arriba del camión (${up.map((u) => u.code).join(', ')}): bájalos primero.`);
+      if (up.length) throw conflict(t('El pedido {orderNumber} tiene contenedores arriba del camión ({up}): bájalos primero.', { orderNumber: i.orderNumber, up: up.map((u) => u.code).join(', ') }));
       await ctx.tx`UPDATE wms.load_order SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${i.reason} WHERE id = ${lo.id}`;
       await ctx.audit('load.unassign', 'load_order', lo.id, null, i);
       return { loadId: load.id, removed: i.orderNumber };
@@ -646,7 +647,7 @@ export function registerLoads(r: Registry) {
   // ---------------- Carga física ----------------
   r.command({
     name: 'load.start',
-    description: 'Empieza a cargar un camión en la pistola: escanea la carga y el andén donde está.',
+    description: m('Empieza a cargar un camión en la pistola: escanea la carga y el andén donde está.'),
     input: z.object({ warehouseCode: code, loadNumber: code, dockLocationCode: code }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseForCommand(ctx, i.warehouseCode)).id };
@@ -654,13 +655,13 @@ export function registerLoads(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseForCommand(ctx, i.warehouseCode);
       const [row] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.load WHERE org_id = ${ctx.orgId} AND warehouse_id = ${w.id} AND load_number = ${i.loadNumber}`;
-      if (!row) throw notFound(`la carga "${i.loadNumber}" en este almacén`);
+      if (!row) throw missing(t('No encontré la carga "{loadNumber}" en este almacén.', { loadNumber: i.loadNumber }));
       const load = await loadById(ctx, row.id);
       assertStatus(load, ['planned', 'loading'], 'cargar');
       const dock = await dockByCode(ctx, w.id, i.dockLocationCode);
       if (load.dock_location_id && load.dock_location_id !== dock.id) {
         const [planned] = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.location WHERE id = ${load.dock_location_id}`;
-        throw conflict(`La carga ${load.load_number} está en el andén ${planned!.code}, no en ${dock.code}. Si el camión se movió, el supervisor cambia el andén.`);
+        throw conflict(t('La carga {load_number} está en el andén {code}, no en {code2}. Si el camión se movió, el supervisor cambia el andén.', { load_number: load.load_number, code: planned!.code, code2: dock.code }));
       }
       if (!load.dock_location_id) await ctx.tx`UPDATE wms.load SET dock_location_id = ${dock.id} WHERE id = ${load.id}`;
       if (load.status === 'planned') await ctx.tx`UPDATE wms.load SET status = 'loading' WHERE id = ${load.id}`;
@@ -675,19 +676,19 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.scan',
-    description: 'Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.',
+    description: m('Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.'),
     input: z.object({ loadId: z.string().uuid(), containerCode: code, dockLocationCode: code.optional() }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'subir contenedores');
+      assertStatus(load, ['planned', 'loading'], t('subir contenedores'));
       if (i.dockLocationCode) {
         const dock = await locationByCode(ctx.tx, load.warehouse_id, i.dockLocationCode);
-        if (load.dock_location_id && dock.id !== load.dock_location_id) throw conflict(`Estás en el andén ${dock.code}, pero la carga ${load.load_number} está en otro andén.`);
+        if (load.dock_location_id && dock.id !== load.dock_location_id) throw conflict(t('Estás en el andén {code}, pero la carga {load_number} está en otro andén.', { code: dock.code, load_number: load.load_number }));
       }
       const [c] = await ctx.tx<{ id: string; code: string; status: string; order_id: string }[]>`
         SELECT id, code, status, order_id FROM wms.container WHERE warehouse_id = ${load.warehouse_id} AND code = ${i.containerCode} FOR UPDATE`;
-      if (!c) throw notFound(`el contenedor "${i.containerCode}"`);
+      if (!c) throw missing(t('No encontré el contenedor "{containerCode}".', { containerCode: i.containerCode }));
 
       // Lo que hay que revisar del contenedor se pide junto (una ida y vuelta):
       // si ya está arriba de un camión, a qué carga va su pedido, cómo va el
@@ -707,16 +708,16 @@ export function registerLoads(r: Registry) {
         setting<string>(ctx, LOAD_SEQUENCE_RULE.key, load),
       ]);
       if (up && up.load_id === load.id) {
-        throw conflict(`El contenedor ${c.code} ya está arriba de este camión (escaneado ${up.loaded_at.toISOString().slice(11, 16)} UTC${up.by ? ` por ${up.by}` : ''}). No lo escanees dos veces.`);
+        throw conflict(up.by ? t('El contenedor {code} ya está arriba de este camión (escaneado {time} UTC por {by}). No lo escanees dos veces.', { code: c.code, time: up.loaded_at.toISOString().slice(11, 16), by: up.by }) : t('El contenedor {code} ya está arriba de este camión (escaneado {time} UTC). No lo escanees dos veces.', { code: c.code, time: up.loaded_at.toISOString().slice(11, 16) }));
       }
-      if (up) throw conflict(`El contenedor ${c.code} está arriba de la carga ${up.load_number}: no es de este camión.`);
+      if (up) throw conflict(t('El contenedor {code} está arriba de la carga {load_number}: no es de este camión.', { code: c.code, load_number: up.load_number }));
 
-      if (!lo) throw conflict(`El contenedor ${c.code} no está asignado a ninguna carga. Pide al supervisor que asigne su pedido.`);
-      if (lo.load_id !== load.id) throw conflict(`El contenedor ${c.code} es de la carga ${lo.load_number} (parada ${lo.sequence}): no lo subas a este camión.`);
+      if (!lo) throw conflict(t('El contenedor {code} no está asignado a ninguna carga. Pide al supervisor que asigne su pedido.', { code: c.code }));
+      if (lo.load_id !== load.id) throw conflict(t('El contenedor {code} es de la carga {load_number} (parada {sequence}): no lo subas a este camión.', { code: c.code, load_number: lo.load_number, sequence: lo.sequence }));
 
       // ¿Está listo?
-      if (c.status === 'open') throw conflict(`El contenedor ${c.code} sigue abierto: ciérralo en empaque antes de subirlo.`);
-      if (c.status === 'shipped') throw conflict(`El contenedor ${c.code} ya se embarcó.`);
+      if (c.status === 'open') throw conflict(t('El contenedor {code} sigue abierto: ciérralo en empaque antes de subirlo.', { code: c.code }));
+      if (c.status === 'shipped') throw conflict(t('El contenedor {code} ya se embarcó.', { code: c.code }));
       // El ajuste de pedidos parciales y, si la regla de secuencia está activa, lo
       // que falta por subir, juntos.
       const [allowPartial, expectedBefore] = await Promise.all([
@@ -724,7 +725,7 @@ export function registerLoads(r: Registry) {
         rule !== 'off' ? expectedContainers(ctx.tx, load.id) : null,
       ]);
       const problem = orderProblem(st, allowPartial);
-      if (problem) throw conflict(`El contenedor ${c.code} no está listo: ${problem}`);
+      if (problem) throw conflict(t('El contenedor {code} no está listo: {problem}', { code: c.code, problem }));
 
       // Secuencia: lo de paradas posteriores va hasta adentro, así que se sube primero.
       const warnings: string[] = [];
@@ -732,7 +733,7 @@ export function registerLoads(r: Registry) {
         const later = expectedBefore!.filter((e) => e.stop_sequence > lo.sequence && !e.loaded);
         if (later.length) {
           const stops = [...new Set(later.map((e) => e.stop_sequence))].sort((a, b) => b - a);
-          const msg = `Secuencia invertida: la parada ${stops.join(', ')} se entrega después y todavía tiene ${later.length} pendiente(s); eso va hasta adentro, súbelo primero.`;
+          const msg = t('Secuencia invertida: la parada {stops} se entrega después y todavía tiene {n} pendiente(s); eso va hasta adentro, súbelo primero.', { stops: stops.join(', '), n: later.length });
           if (rule === 'block') throw conflict(msg);
           warnings.push(msg);
         }
@@ -754,22 +755,22 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.unload_container',
-    description: 'Baja un contenedor que ya se había subido (descarga parcial). Queda registrado quién, cuándo y por qué.',
+    description: m('Baja un contenedor que ya se había subido (descarga parcial). Queda registrado quién, cuándo y por qué.'),
     input: z.object({ loadId: z.string().uuid(), containerCode: code, reason, removeOrder: z.boolean().default(false) }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['loading'], 'bajar contenedores');
+      assertStatus(load, ['loading'], t('bajar contenedores'));
       const [lc] = await ctx.tx<{ id: string; load_order_id: string }[]>`
         SELECT lc.id, lc.load_order_id FROM wms.load_container lc JOIN wms.container c ON c.id = lc.container_id
         WHERE lc.load_id = ${load.id} AND lc.status = 'loaded' AND c.code = ${i.containerCode} FOR UPDATE OF lc`;
-      if (!lc) throw notFound(`el contenedor ${i.containerCode} arriba de la carga ${load.load_number}`);
+      if (!lc) throw missing(t('No encontré el contenedor {containerCode} arriba de la carga {load_number}.', { containerCode: i.containerCode, load_number: load.load_number }));
       await ctx.tx`UPDATE wms.load_container SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${i.reason} WHERE id = ${lc.id}`;
       let orderRemoved = false;
       if (i.removeOrder) {
         // Quitar el pedido completo solo si no le queda nada arriba.
         const [left] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.load_container WHERE load_order_id = ${lc.load_order_id} AND status = 'loaded'`;
-        if (left!.n > 0) throw conflict(`El pedido todavía tiene ${left!.n} contenedor(es) arriba: bájalos también para quitarlo de la carga.`);
+        if (left!.n > 0) throw conflict(t('El pedido todavía tiene {n} contenedor(es) arriba: bájalos también para quitarlo de la carga.', { n: left!.n }));
         await ctx.tx`UPDATE wms.load_order SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id}, remove_reason = ${i.reason} WHERE id = ${lc.load_order_id}`;
         orderRemoved = true;
       }
@@ -781,14 +782,14 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.change_dock',
-    description: 'Cambia el andén de la carga (por ejemplo, el camión se movió de puerta). Lo ya cargado sigue arriba.',
+    description: m('Cambia el andén de la carga (por ejemplo, el camión se movió de puerta). Lo ya cargado sigue arriba.'),
     input: z.object({ loadId: z.string().uuid(), dockLocationCode: code, reason }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'cambiar de andén');
+      assertStatus(load, ['planned', 'loading'], t('cambiar de andén'));
       const dock = await dockByCode(ctx, load.warehouse_id, i.dockLocationCode);
-      if (dock.id === load.dock_location_id) throw invalid(`La carga ya está en el andén ${dock.code}.`);
+      if (dock.id === load.dock_location_id) throw invalid(t('La carga ya está en el andén {code}.', { code: dock.code }));
       await ctx.tx`UPDATE wms.load SET dock_location_id = ${dock.id} WHERE id = ${load.id}`;
       await ctx.audit('load.change_dock', 'load', load.id, { dockLocationId: load.dock_location_id }, i);
       return { loadId: load.id, dock: dock.code };
@@ -797,7 +798,7 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.change_vehicle',
-    description: 'Cambia la unidad (tipo, capacidad, remolque o placas). Si ya había contenedores arriba, quedan para volver a escanearse en la unidad nueva.',
+    description: m('Cambia la unidad (tipo, capacidad, remolque o placas). Si ya había contenedores arriba, quedan para volver a escanearse en la unidad nueva.'),
     input: z.object({
       loadId: z.string().uuid(), vehicleType: vehicleType.optional(), ...capacity,
       trailerNumber: z.string().trim().max(40).optional(), plates: z.string().trim().max(20).optional(),
@@ -806,7 +807,7 @@ export function registerLoads(r: Registry) {
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
-      assertStatus(load, ['planned', 'loading'], 'cambiar la unidad');
+      assertStatus(load, ['planned', 'loading'], t('cambiar la unidad'));
       const before = { vehicleType: load.vehicle_type, maxWeightKg: load.max_weight_kg, maxVolumeM3: load.max_volume_m3,
         maxPalletPositions: load.max_pallet_positions, trailerNumber: load.trailer_number, plates: load.plates };
       await ctx.tx`UPDATE wms.load SET vehicle_type = ${i.vehicleType ?? load.vehicle_type},
@@ -828,7 +829,7 @@ export function registerLoads(r: Registry) {
   // ---------------- Cierre, reapertura, salida y cancelación ----------------
   r.command({
     name: 'load.close',
-    description: 'Cierra la carga con su número de sello. Si faltan contenedores no deja cerrar, salvo cierre parcial con motivo y aprobación de otra persona.',
+    description: m('Cierra la carga con su número de sello. Si faltan contenedores no deja cerrar, salvo cierre parcial con motivo y aprobación de otra persona.'),
     input: z.object({ loadId: z.string().uuid(), sealNumber: z.string().trim().toUpperCase().max(40).optional(), partialReason: reason.optional() }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async needsApproval(i, ctx) {
@@ -838,7 +839,7 @@ export function registerLoads(r: Registry) {
       const check = await closeCheck(ctx, load);
       if (!check.missing.length && !check.notReady.length) return null;
       return {
-        reason: `Cierre parcial de la carga ${load.load_number}: ${i.partialReason}. ${describeMissing(check)}`,
+        reason: t('Cierre parcial de la carga {load_number}: {partialReason}. {check}', { load_number: load.load_number, partialReason: i.partialReason, check: describeMissing(check) }),
         impact: { missing: check.missing.length, notReady: check.notReady.length }, warehouseId: load.warehouse_id,
       };
     },
@@ -850,23 +851,23 @@ export function registerLoads(r: Registry) {
       // esté apagada en el proceso Surtido y embarque publicado), con formato válido y sin repetirse.
       const requireSeal = (await setting<boolean>(ctx, LOAD_REQUIRE_SEAL.key, load))
         && (await stageOn(ctx, load.warehouse_id, 'surtido_embarque', 'sello'));
-      if (requireSeal && !i.sealNumber) throw invalid('Captura el número de sello para cerrar la carga.');
+      if (requireSeal && !i.sealNumber) throw invalid(t('Captura el número de sello para cerrar la carga.'));
       if (i.sealNumber) {
         const pattern = await setting<string>(ctx, LOAD_SEAL_PATTERN.key, load);
-        if (!new RegExp(pattern).test(i.sealNumber)) throw invalid(`El sello "${i.sealNumber}" no tiene el formato esperado. Revisa el número impreso en el sello.`);
+        if (!new RegExp(pattern).test(i.sealNumber)) throw invalid(t('El sello "{sealNumber}" no tiene el formato esperado. Revisa el número impreso en el sello.', { sealNumber: i.sealNumber }));
         const [dup] = await ctx.tx<{ load_number: string }[]>`
           SELECT load_number FROM wms.load WHERE org_id = ${ctx.orgId} AND id <> ${load.id} AND status <> 'cancelled'
             AND (seal_number = ${i.sealNumber} OR ${i.sealNumber} = ANY(voided_seals))`;
-        if (dup) throw conflict(`El sello ${i.sealNumber} ya se usó en la carga ${dup.load_number}. Un sello no se reutiliza: revisa el número.`);
+        if (dup) throw conflict(t('El sello {sealNumber} ya se usó en la carga {load_number}. Un sello no se reutiliza: revisa el número.', { sealNumber: i.sealNumber, load_number: dup.load_number }));
         const [own] = await ctx.tx`SELECT 1 FROM wms.load WHERE id = ${load.id} AND ${i.sealNumber} = ANY(voided_seals)`;
-        if (own) throw conflict(`El sello ${i.sealNumber} ya se rompió al reabrir esta carga: usa un sello nuevo.`);
+        if (own) throw conflict(t('El sello {sealNumber} ya se rompió al reabrir esta carga: usa un sello nuevo.', { sealNumber: i.sealNumber }));
       }
 
       const check = await closeCheck(ctx, load);
-      if (!check.loadedCount) throw conflict('No hay ningún contenedor arriba del camión: no hay nada que cerrar.');
+      if (!check.loadedCount) throw conflict(t('No hay ningún contenedor arriba del camión: no hay nada que cerrar.'));
       const incomplete = check.missing.length > 0 || check.notReady.length > 0;
       if (incomplete && !i.partialReason) {
-        throw conflict(`No se puede cerrar: ${describeMissing(check)} Súbelos o, si se acordó, cierra parcial con motivo (pide aprobación).`);
+        throw conflict(t('No se puede cerrar: {check} Súbelos o, si se acordó, cierra parcial con motivo (pide aprobación).', { check: describeMissing(check) }));
       }
       const removedOrders: string[] = [];
       if (incomplete) {
@@ -876,10 +877,10 @@ export function registerLoads(r: Registry) {
         const partlyLoaded = check.notReady.filter((n) => n.anyLoaded).map((n) => n.problem);
         const expected = await expectedContainers(ctx.tx, load.id);
         for (const m of check.missing) {
-          if (expected.some((e) => e.order_id === m.order_id && e.loaded)) partlyLoaded.push(`El pedido ${m.order_number} tiene contenedores arriba y otros abajo (${m.container_code}).`);
+          if (expected.some((e) => e.order_id === m.order_id && e.loaded)) partlyLoaded.push(t('El pedido {order_number} tiene contenedores arriba y otros abajo ({container_code}).', { order_number: m.order_number, container_code: m.container_code }));
         }
         if (partlyLoaded.length) {
-          throw conflict(`Un pedido no se puede embarcar partido: ${[...new Set(partlyLoaded)].join(' ')} Sube lo que falta o baja lo de ese pedido.`);
+          throw conflict(t('Un pedido no se puede embarcar partido: {list} Sube lo que falta o baja lo de ese pedido.', { list: [...new Set(partlyLoaded)].join(' ') }));
         }
         const toRemove = new Set([...check.missing.map((m) => m.order_number), ...check.notReady.map((n) => n.order_number)]);
         for (const orderNumber of toRemove) {
@@ -911,13 +912,13 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.reopen',
-    description: 'Reabre una carga cerrada que todavía no sale. El sello se da por roto (queda en la historia). Requiere motivo y aprobación.',
+    description: m('Reabre una carga cerrada que todavía no sale. El sello se da por roto (queda en la historia). Requiere motivo y aprobación.'),
     input: z.object({ loadId: z.string().uuid(), reason }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async needsApproval(i, ctx) {
       const load = await loadById(ctx, i.loadId, false);
       if (load.status !== 'closed') return null; // el handler explica por qué no se puede
-      return { reason: `Reabrir la carga ${load.load_number}${load.seal_number ? ` (rompe el sello ${load.seal_number})` : ''}: ${i.reason}`, warehouseId: load.warehouse_id };
+      return { reason: load.seal_number ? t('Reabrir la carga {load} (rompe el sello {seal}): {reason}', { load: load.load_number, seal: load.seal_number, reason: i.reason }) : t('Reabrir la carga {load}: {reason}', { load: load.load_number, reason: i.reason }), warehouseId: load.warehouse_id };
     },
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
@@ -935,7 +936,7 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.ship',
-    description: 'Embarca una carga cerrada: llama al embarque de pedidos por cada parada y dueño, y avisa con el detalle por parada (EDI 856).',
+    description: m('Embarca una carga cerrada: llama al embarque de pedidos por cada parada y dueño, y avisa con el detalle por parada (EDI 856).'),
     input: z.object({ loadId: z.string().uuid() }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async handler(ctx, i) {
@@ -944,7 +945,7 @@ export function registerLoads(r: Registry) {
       // Algo pudo cambiar después del cierre (por ejemplo, otra caja empacada para un pedido de la carga).
       const check = await closeCheck(ctx, load);
       if (check.missing.length || check.notReady.length) {
-        throw conflict(`Algo cambió desde el cierre: ${describeMissing(check)} Reabre la carga para revisarlo.`);
+        throw conflict(t('Algo cambió desde el cierre: {check} Reabre la carga para revisarlo.', { check: describeMissing(check) }));
       }
       const [carrier] = load.carrier_id ? await ctx.tx<{ code: string }[]>`SELECT code FROM wms.partner WHERE id = ${load.carrier_id}` : [];
       const groups = await ctx.tx<{ stop_id: string; sequence: number; owner_id: string; load_order_ids: string[]; order_ids: string[] }[]>`
@@ -952,7 +953,7 @@ export function registerLoads(r: Registry) {
         FROM wms.load_order lo JOIN wms.load_stop s ON s.id = lo.stop_id JOIN wms.outbound_order o ON o.id = lo.order_id
         WHERE lo.load_id = ${load.id} AND lo.status = 'assigned'
         GROUP BY lo.stop_id, s.sequence, o.owner_id ORDER BY s.sequence, o.owner_id`;
-      if (!groups.length) throw conflict('La carga no tiene pedidos para embarcar.');
+      if (!groups.length) throw conflict(t('La carga no tiene pedidos para embarcar.'));
       const shipments: { stop: number; shipmentNumber: string; orders: number }[] = [];
       for (const g of groups) {
         const allowPartial = await setting<boolean>(ctx, LOAD_ALLOW_PARTIAL_ORDERS.key, load, g.owner_id);
@@ -976,14 +977,14 @@ export function registerLoads(r: Registry) {
 
   r.command({
     name: 'load.cancel',
-    description: 'Cancela una carga que no ha salido. Sus pedidos y contenedores quedan libres para otra carga (siguen en preparación). Si ya había algo arriba, pide aprobación.',
+    description: m('Cancela una carga que no ha salido. Sus pedidos y contenedores quedan libres para otra carga (siguen en preparación). Si ya había algo arriba, pide aprobación.'),
     input: z.object({ loadId: z.string().uuid(), reason }),
     scope: (i, ctx) => loadScope(ctx, i.loadId),
     async needsApproval(i, ctx) {
       const load = await loadById(ctx, i.loadId, false);
       const [up] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.load_container WHERE load_id = ${load.id} AND status = 'loaded'`;
       if (!up!.n && load.status !== 'closed') return null;
-      return { reason: `Cancelar la carga ${load.load_number} con ${up!.n} contenedor(es) arriba: ${i.reason}`, impact: { loaded: up!.n }, warehouseId: load.warehouse_id };
+      return { reason: t('Cancelar la carga {load_number} con {n} contenedor(es) arriba: {reason}', { load_number: load.load_number, n: up!.n, reason: i.reason }), impact: { loaded: up!.n }, warehouseId: load.warehouse_id };
     },
     async handler(ctx, i) {
       const load = await loadById(ctx, i.loadId);
@@ -1008,7 +1009,7 @@ export function registerLoads(r: Registry) {
   // ---------------- Consultas ----------------
   r.query({
     name: 'view.loads',
-    description: 'Cargas de un almacén con su avance de carga.',
+    description: m('Cargas de un almacén con su avance de carga.'),
     input: z.object({ warehouseCode: code, status: z.string().optional(), limit: z.number().int().min(1).max(1000).default(200) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -1028,12 +1029,12 @@ export function registerLoads(r: Registry) {
 
   r.query({
     name: 'view.load',
-    description: 'Detalle de una carga: paradas, pedidos, contenedores (subidos o pendientes), peso y capacidad.',
+    description: m('Detalle de una carga: paradas, pedidos, contenedores (subidos o pendientes), peso y capacidad.'),
     input: z.object({ loadId: z.string().uuid() }),
     async handler(ctx, i) {
       const d = await loadDetail(ctx.db, ctx.orgId, i.loadId);
       const [w] = await ctx.db<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.load WHERE id = ${i.loadId}`;
-      if (!ctx.actor.scope.allWarehouses && !ctx.actor.scope.warehouseIds.includes(w!.warehouse_id)) throw notFound('la carga');
+      if (!ctx.actor.scope.allWarehouses && !ctx.actor.scope.warehouseIds.includes(w!.warehouse_id)) throw missing(t('No encontré la carga.'));
       const capacityWarnings = capacityProblems({ vehicle_type: d.header.vehicle_type, max_weight_kg: d.header.max_weight_kg,
         max_volume_m3: d.header.max_volume_m3, max_pallet_positions: d.header.max_pallet_positions } as LoadRow, d.totals);
       return { ...d, capacityWarnings };
@@ -1042,12 +1043,12 @@ export function registerLoads(r: Registry) {
 
   r.query({
     name: 'view.load_documents',
-    description: 'Documentos de la carga para imprimir: manifiesto, carta porte / bill of lading y lista de carga para el montacarguista (HTML y texto).',
+    description: m('Documentos de la carga para imprimir: manifiesto, carta porte / bill of lading y lista de carga para el montacarguista (HTML y texto).'),
     input: z.object({ loadId: z.string().uuid(), document: z.enum(['manifest', 'bol', 'loading_list']) }),
     async handler(ctx, i) {
       const d = await loadDetail(ctx.db, ctx.orgId, i.loadId);
       const [w] = await ctx.db<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.load WHERE id = ${i.loadId}`;
-      if (!ctx.actor.scope.allWarehouses && !ctx.actor.scope.warehouseIds.includes(w!.warehouse_id)) throw notFound('la carga');
+      if (!ctx.actor.scope.allWarehouses && !ctx.actor.scope.warehouseIds.includes(w!.warehouse_id)) throw missing(t('No encontré la carga.'));
       return renderLoadDocument(i.document, d);
     },
   });

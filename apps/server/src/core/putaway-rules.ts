@@ -15,13 +15,13 @@ import type { Db } from '../db/client.js';
 import { defineSetting, resolveSetting } from './config.js';
 import { destinationViolation, LOCATION_COLUMNS, type ItemFull, type LocationFull } from './location-rules.js';
 import { abcClassOf, rankCandidates, suggestPutaway, type PutawaySuggestion } from './putaway.js';
+import { m, t } from '../idiomas/index.js';
 
 export const PUTAWAY_ABC_ZONES = defineSetting({
   key: 'inbound.putaway_abc_zones',
-  label: 'Zonas de acomodo por velocidad (ABC)',
+  label: m('Zonas de acomodo por velocidad (ABC)'),
   description:
-    'Zonas donde se busca primero según la clase ABC del artículo (por unidades surtidas en 90 días o el atributo abc_class). ' +
-    'Ejemplo: {"A":["PICK"],"B":["STO"],"C":["ALTO"]}. Vacío = no se usa.',
+    m('Zonas donde se busca primero según la clase ABC del artículo (por unidades surtidas en 90 días o el atributo abc_class). Ejemplo: {"A":["PICK"],"B":["STO"],"C":["ALTO"]}. Vacío = no se usa.'),
   default: {} as Record<string, string[]>,
   schema: z.object({ A: z.array(z.string()).optional(), B: z.array(z.string()).optional(), C: z.array(z.string()).optional() }).strict() as never,
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -29,8 +29,8 @@ export const PUTAWAY_ABC_ZONES = defineSetting({
 
 export const PUTAWAY_OVERFLOW_LOCATION = defineSetting({
   key: 'inbound.putaway_overflow_location',
-  label: 'Ubicación de desborde',
-  description: 'Código de la ubicación a donde va lo recibido cuando no hay lugar en almacenaje. Vacío = la tarea queda sin destino y se avisa.',
+  label: m('Ubicación de desborde'),
+  description: m('Código de la ubicación a donde va lo recibido cuando no hay lugar en almacenaje. Vacío = la tarea queda sin destino y se avisa.'),
   default: '',
   schema: z.string().max(64),
   scopes: ['org', 'warehouse'],
@@ -38,8 +38,8 @@ export const PUTAWAY_OVERFLOW_LOCATION = defineSetting({
 
 export const PUTAWAY_TWO_STEP = defineSetting({
   key: 'inbound.putaway_two_step',
-  label: 'Acomodo en dos pasos',
-  description: 'Primero se lleva a una zona intermedia (por ejemplo frente al pasillo) y luego a su ubicación final.',
+  label: m('Acomodo en dos pasos'),
+  description: m('Primero se lleva a una zona intermedia (por ejemplo frente al pasillo) y luego a su ubicación final.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -47,8 +47,8 @@ export const PUTAWAY_TWO_STEP = defineSetting({
 
 export const PUTAWAY_STAGING_LOCATION = defineSetting({
   key: 'inbound.putaway_staging_location',
-  label: 'Ubicación intermedia de acomodo',
-  description: 'Código de la ubicación intermedia para el acomodo en dos pasos.',
+  label: m('Ubicación intermedia de acomodo'),
+  description: m('Código de la ubicación intermedia para el acomodo en dos pasos.'),
   default: '',
   schema: z.string().max(64),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -56,8 +56,8 @@ export const PUTAWAY_STAGING_LOCATION = defineSetting({
 
 export const PUTAWAY_RELEASE = defineSetting({
   key: 'inbound.putaway_release',
-  label: 'Liberación del acomodo',
-  description: 'immediate: el acomodo se puede trabajar en cuanto se recibe. manual: el supervisor revisa la vista previa y lo libera.',
+  label: m('Liberación del acomodo'),
+  description: m('immediate: el acomodo se puede trabajar en cuanto se recibe. manual: el supervisor revisa la vista previa y lo libera.'),
   default: 'immediate' as 'immediate' | 'manual',
   schema: z.enum(['immediate', 'manual']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -103,9 +103,9 @@ async function searchZones(db: Db, orgId: string, p: {
     ORDER BY l.pick_sequence, l.code LIMIT 300`;
   const ranked = await rankCandidates(db, { orgId, warehouseId: p.warehouseId, item, lotId: p.lotId, qty: p.qty, status: p.status, strategy: 'zones' }, rows);
   const ordered: [Candidate[], string][] = [
-    [ranked.filter((c) => c.same_item), 'consolida con el mismo artículo'],
-    [ranked.filter((c) => c.units === 0), 'primera ubicación vacía (la más cercana en el recorrido)'],
-    [ranked, 'ubicación con capacidad'],
+    [ranked.filter((c) => c.same_item), t('consolida con el mismo artículo')],
+    [ranked.filter((c) => c.units === 0), t('primera ubicación vacía (la más cercana en el recorrido)')],
+    [ranked, t('ubicación con capacidad')],
   ];
   let checks = 0;
   const seen = new Set<string>();
@@ -135,7 +135,7 @@ export async function suggestInboundLocation(db: Db, orgId: string, p: {
   // 1) Dañado o retenido: a devoluciones o cuarentena.
   if (p.status === 'damaged' || p.status === 'hold') {
     const hit = await searchZones(db, orgId, { ...p, roles: rolesForStatus(p.status), zones: [], exclude });
-    if (hit) return { locationId: hit.id, locationCode: hit.code, strategy: 'status', reason: `Mercancía ${p.status === 'damaged' ? 'dañada' : 'retenida'}: ${hit.reason}` };
+    if (hit) return { locationId: hit.id, locationCode: hit.code, strategy: 'status', reason: p.status === 'damaged' ? t('Mercancía dañada: {reason}', { reason: hit.reason }) : t('Mercancía retenida: {reason}', { reason: hit.reason }) };
   } else {
     // 2) Velocidad ABC (solo si hay zonas configuradas para la clase del artículo).
     if (p.status === 'available') {
@@ -145,7 +145,7 @@ export async function suggestInboundLocation(db: Db, orgId: string, p: {
         const zones = abcZones[abc] ?? [];
         if (zones.length) {
           const hit = await searchZones(db, orgId, { ...p, roles: rolesForStatus(p.status), zones, exclude });
-          if (hit) return { locationId: hit.id, locationCode: hit.code, strategy: 'abc_velocity', reason: `Artículo clase ${abc}: ${hit.reason}` };
+          if (hit) return { locationId: hit.id, locationCode: hit.code, strategy: 'abc_velocity', reason: t('Artículo clase {abc}: {reason}', { abc, reason: hit.reason }) };
         }
       }
     }
@@ -160,7 +160,7 @@ export async function suggestInboundLocation(db: Db, orgId: string, p: {
     const [loc] = await db<{ id: string; code: string }[]>`
       SELECT id, code FROM wms.location WHERE warehouse_id = ${p.warehouseId} AND code = ${overflowCode} AND archived_at IS NULL`;
     if (loc && !exclude.includes(loc.id)) {
-      return { locationId: loc.id, locationCode: loc.code, strategy: 'overflow', reason: 'Sin ubicación disponible: va a desborde', overflow: true };
+      return { locationId: loc.id, locationCode: loc.code, strategy: 'overflow', reason: t('Sin ubicación disponible: va a desborde'), overflow: true };
     }
   }
   return null;

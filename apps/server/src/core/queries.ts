@@ -13,6 +13,7 @@ import type { Actor } from './types.js';
 import { span } from '../obs/trace.js';
 import { metrics } from '../obs/metricas.js';
 import { log } from '../obs/log.js';
+import { t } from '../idiomas/index.js';
 
 export async function runQuery(sql: Sql, registry: Registry, actor: Actor, name: string, rawInput: unknown): Promise<unknown> {
   // Cada consulta se mide (métrica wms_query_duration_seconds y un paso en la
@@ -33,7 +34,7 @@ export async function runQuery(sql: Sql, registry: Registry, actor: Actor, name:
 
 async function runQueryInner(sql: Sql, registry: Registry, actor: Actor, name: string, rawInput: unknown): Promise<unknown> {
   const def = registry.getQuery(name);
-  if (!def) throw new AppError('unknown_query', `No existe la consulta "${name}".`, 404);
+  if (!def) throw new AppError('unknown_query', t('No existe la consulta "{name}".', { name }), 404);
   const input = parseInput(def.input, rawInput) as Record<string, unknown>;
   assertPermission(actor, def.permission ?? def.name);
   // Transacción de solo lectura: una consulta nunca puede escribir.

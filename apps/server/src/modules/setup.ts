@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { BULK_ARCHIVE_THRESHOLD, forgetConfigCache, getSettingDefinition, listSettingDefinitions, resolveSetting, scopeAllowed, type ScopeKind } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import type { CommandContext } from '../core/types.js';
 import { customFieldsInput, saveCustomFields } from '../core/custom-fields.js';
 import { defaultOwner, itemByCode, locationByCode, ownerByCode, warehouseByCode, zoneByCode } from './lookup.js';
@@ -15,8 +15,9 @@ import {
   attrsToColumns, buildLocationPlan, checkCapacityPair, checkPackHierarchy, generateInput, hazardClass, locationAttrs,
   locationAttrsPatch, locationRole as locationRoleSchema, patchKeys, patchLocation, registerLocations, temperatureClass,
 } from './locations.js';
+import { m, t } from '../idiomas/index.js';
 
-const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, 'Usa letras, números, punto, guion o diagonal');
+const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, m('Usa letras, números, punto, guion o diagonal'));
 const name = z.string().trim().min(1).max(200);
 
 /** Revisa que un almacén no tenga saldo ni tareas abiertas antes de archivarlo. */
@@ -33,14 +34,14 @@ export function registerSetup(r: Registry) {
   // ---------------- Almacenes ----------------
   r.command({
     name: 'warehouse.create',
-    description: 'Crea un almacén.',
-    input: z.object({ code, name, timezone: z.string().default('America/Mexico_City'), address: z.record(z.string(), z.unknown()).default({}) }),
-    importable: { entity: 'warehouse', order: 10, label: 'Almacenes' },
+    description: m('Crea un almacén.'),
+    input: z.object({ code, name, timezone: z.string().default(m('America/Mexico_City')), address: z.record(z.string(), z.unknown()).default({}) }),
+    importable: { entity: 'warehouse', order: 10, label: m('Almacenes') },
     async handler(ctx, i) {
       try {
         Intl.DateTimeFormat('es', { timeZone: i.timezone });
       } catch {
-        throw invalid(`Zona horaria desconocida: ${i.timezone}`);
+        throw invalid(t('Zona horaria desconocida: {timezone}', { timezone: i.timezone }));
       }
       const [w] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.warehouse (org_id, code, name, timezone, address, created_by)
@@ -57,7 +58,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'warehouse.update',
-    description: 'Cambia nombre, zona horaria o dirección de un almacén.',
+    description: m('Cambia nombre, zona horaria o dirección de un almacén.'),
     input: z.object({ code, name: name.optional(), timezone: z.string().optional(), address: z.record(z.string(), z.unknown()).optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.code)).id };
@@ -78,7 +79,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'warehouse.archive',
-    description: 'Archiva un almacén vacío. Siempre requiere aprobación de otra persona.',
+    description: m('Archiva un almacén vacío. Siempre requiere aprobación de otra persona.'),
     input: z.object({ code, reason: z.string().trim().min(5) }),
     destructive: true,
     async scope(i, ctx) {
@@ -87,13 +88,13 @@ export function registerSetup(r: Registry) {
     async needsApproval(i, ctx) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.code);
       const usage = await warehouseUsage(ctx, w.id);
-      return { reason: `Archivar el almacén ${i.code}`, impact: usage, warehouseId: w.id };
+      return { reason: t('Archivar el almacén {code}', { code: i.code }), impact: usage, warehouseId: w.id };
     },
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.code);
       const usage = await warehouseUsage(ctx, w.id);
-      if (usage.units > 0) throw conflict(`El almacén todavía tiene ${usage.units} unidades. Vacíalo antes de archivarlo.`);
-      if (usage.tasks > 0) throw conflict(`El almacén tiene ${usage.tasks} tareas abiertas.`);
+      if (usage.units > 0) throw conflict(t('El almacén todavía tiene {units} unidades. Vacíalo antes de archivarlo.', { units: usage.units }));
+      if (usage.tasks > 0) throw conflict(t('El almacén tiene {tasks} tareas abiertas.', { tasks: usage.tasks }));
       await ctx.tx`UPDATE wms.warehouse SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${w.id}`;
       await ctx.audit('warehouse.archive', 'warehouse', w.id, null, { reason: i.reason, ...usage });
       await ctx.emit('warehouse.archived', { warehouseId: w.id, code: i.code });
@@ -104,12 +105,12 @@ export function registerSetup(r: Registry) {
   // ---------------- Zonas y ubicaciones ----------------
   r.command({
     name: 'zone.create',
-    description: 'Crea una zona dentro de un almacén.',
+    description: m('Crea una zona dentro de un almacén.'),
     input: z.object({
       warehouseCode: code, code, name,
       kind: z.enum(['storage', 'pick', 'bulk', 'dock', 'staging', 'returns', 'quarantine', 'cold', 'controlled']).default('storage'),
     }),
-    importable: { entity: 'zone', order: 20, label: 'Zonas' },
+    importable: { entity: 'zone', order: 20, label: m('Zonas') },
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
@@ -129,7 +130,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'location.create',
-    description: 'Crea una ubicación con su jerarquía (pasillo, rack, nivel, posición), tipo físico, medidas, capacidades y restricciones.',
+    description: m('Crea una ubicación con su jerarquía (pasillo, rack, nivel, posición), tipo físico, medidas, capacidades y restricciones.'),
     input: z.object({
       warehouseCode: code, zoneCode: code, code,
       role: locationRole.default('storage'),
@@ -146,7 +147,7 @@ export function registerSetup(r: Registry) {
       attributes: z.record(z.string(), z.unknown()).default({}),
       customFields: customFieldsInput('location'),
     }),
-    importable: { entity: 'location', order: 30, label: 'Ubicaciones' },
+    importable: { entity: 'location', order: 30, label: m('Ubicaciones') },
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
@@ -156,9 +157,9 @@ export function registerSetup(r: Registry) {
       const zn = await zoneByCode(ctx.tx, w.id, i.zoneCode);
       let typeId: string | null = null;
       if (i.locationTypeCode) {
-        const [t] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.location_type WHERE org_id = ${ctx.orgId} AND code = ${i.locationTypeCode}`;
-        if (!t) throw notFound(`el tipo de ubicación "${i.locationTypeCode}"`);
-        typeId = t.id;
+        const [row] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.location_type WHERE org_id = ${ctx.orgId} AND code = ${i.locationTypeCode}`;
+        if (!row) throw missing(t('No encontré el tipo de ubicación "{locationTypeCode}".', { locationTypeCode: i.locationTypeCode }));
+        typeId = row.id;
       }
       const [l] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.location (org_id, warehouse_id, zone_id, location_type_id, code, role, pick_sequence,
@@ -180,8 +181,7 @@ export function registerSetup(r: Registry) {
   r.command({
     name: 'location.generate',
     description:
-      'Genera ubicaciones en serie por rangos (pasillos x racks x niveles x posiciones) con máscara de nombre configurable, ' +
-      'secuencia de recorrido en serpentina opcional y los mismos atributos para todas. Las que ya existen se omiten.',
+      m('Genera ubicaciones en serie por rangos (pasillos x racks x niveles x posiciones) con máscara de nombre configurable, secuencia de recorrido en serpentina opcional y los mismos atributos para todas. Las que ya existen se omiten.'),
     input: generateInput,
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -189,7 +189,7 @@ export function registerSetup(r: Registry) {
     async handler(ctx, i) {
       checkCapacityPair(i);
       const total = i.aisles.length * i.racks * i.levels * i.positions;
-      if (total > 20000) throw invalid(`Serían ${total} ubicaciones; el máximo por operación es 20,000.`);
+      if (total > 20000) throw invalid(t('Serían {total} ubicaciones; el máximo por operación es 20,000.', { total }));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const zn = await zoneByCode(ctx.tx, w.id, i.zoneCode);
       const plan = buildLocationPlan(i);
@@ -225,7 +225,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'location.update',
-    description: 'Cambia atributos de una ubicación: rol, secuencias, jerarquía, tipo físico, medidas, capacidades, temperatura y mezclas.',
+    description: m('Cambia atributos de una ubicación: rol, secuencias, jerarquía, tipo físico, medidas, capacidades, temperatura y mezclas.'),
     input: z.object({ warehouseCode: code, code, ...locationAttrsPatch, customFields: customFieldsInput('location') }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -243,7 +243,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'location.archive',
-    description: 'Archiva ubicaciones vacías. Muchas a la vez requieren aprobación.',
+    description: m('Archiva ubicaciones vacías. Muchas a la vez requieren aprobación.'),
     input: z.object({ warehouseCode: code, codes: z.array(code).min(1).max(20000), reason: z.string().trim().min(5) }),
     destructive: true,
     async scope(i, ctx) {
@@ -252,14 +252,14 @@ export function registerSetup(r: Registry) {
     async needsApproval(i, ctx) {
       const threshold = (await resolveSetting<number>(ctx.tx, ctx.orgId, BULK_ARCHIVE_THRESHOLD.key)).value;
       if (i.codes.length <= threshold) return null;
-      return { reason: `Archivar ${i.codes.length} ubicaciones (más de ${threshold})`, impact: { locations: i.codes.length } };
+      return { reason: t('Archivar {n} ubicaciones (más de {threshold})', { n: i.codes.length, threshold }), impact: { locations: i.codes.length } };
     },
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const busy = await ctx.tx<{ code: string }[]>`
         SELECT DISTINCT l.code FROM wms.location l JOIN wms.inventory_balance b ON b.location_id = l.id
         WHERE l.warehouse_id = ${w.id} AND l.code = ANY(${i.codes}) AND b.qty > 0`;
-      if (busy.length) throw conflict(`Hay ubicaciones con inventario: ${busy.slice(0, 10).map((b) => b.code).join(', ')}.`);
+      if (busy.length) throw conflict(t('Hay ubicaciones con inventario: {busy}.', { busy: busy.slice(0, 10).map((b) => b.code).join(', ') }));
       const res = await ctx.tx<{ id: string }[]>`
         UPDATE wms.location SET archived_at = now(), updated_by = ${ctx.actor.id}
         WHERE warehouse_id = ${w.id} AND code = ANY(${i.codes}) AND archived_at IS NULL RETURNING id`;
@@ -270,7 +270,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'location_type.create',
-    description: 'Crea un tipo de ubicación (por ejemplo rack selectivo, piso, refrigerado).',
+    description: m('Crea un tipo de ubicación (por ejemplo rack selectivo, piso, refrigerado).'),
     input: z.object({ code, name }),
     async handler(ctx, i) {
       const [t] = await ctx.tx<{ id: string }[]>`INSERT INTO wms.location_type (org_id, code, name) VALUES (${ctx.orgId}, ${i.code}, ${i.name}) RETURNING id`;
@@ -282,9 +282,9 @@ export function registerSetup(r: Registry) {
   // ---------------- Dueños y socios ----------------
   r.command({
     name: 'owner.create',
-    description: 'Crea un dueño de inventario (cliente en un 3PL o la propia empresa).',
+    description: m('Crea un dueño de inventario (cliente en un 3PL o la propia empresa).'),
     input: z.object({ code, name, customFields: customFieldsInput('owner') }),
-    importable: { entity: 'owner', order: 15, label: 'Dueños de inventario' },
+    importable: { entity: 'owner', order: 15, label: m('Dueños de inventario') },
     async handler(ctx, i) {
       const [o] = await ctx.tx<{ id: string }[]>`INSERT INTO wms.owner (org_id, code, name, created_by) VALUES (${ctx.orgId}, ${i.code}, ${i.name}, ${ctx.actor.id}) RETURNING id`;
       await saveCustomFields(ctx, 'owner', o!.id, i.customFields, { creating: true });
@@ -295,19 +295,19 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'owner.archive',
-    description: 'Archiva un dueño sin inventario. Siempre requiere aprobación.',
+    description: m('Archiva un dueño sin inventario. Siempre requiere aprobación.'),
     input: z.object({ code, reason: z.string().trim().min(5) }),
     destructive: true,
     async scope(i, ctx) {
       return { ownerId: (await ownerByCode(ctx.tx, ctx.orgId, i.code)).id };
     },
     async needsApproval(i) {
-      return { reason: `Archivar el dueño ${i.code}` };
+      return { reason: t('Archivar el dueño {code}', { code: i.code }) };
     },
     async handler(ctx, i) {
       const o = await ownerByCode(ctx.tx, ctx.orgId, i.code);
       const [s] = await ctx.tx<{ units: number }[]>`SELECT coalesce(sum(qty),0)::float AS units FROM wms.inventory_balance WHERE owner_id = ${o.id}`;
-      if ((s?.units ?? 0) > 0) throw conflict(`El dueño todavía tiene ${s!.units} unidades en inventario.`);
+      if ((s?.units ?? 0) > 0) throw conflict(t('El dueño todavía tiene {units} unidades en inventario.', { units: s!.units }));
       await ctx.tx`UPDATE wms.owner SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${o.id}`;
       await ctx.audit('owner.archive', 'owner', o.id, null, i);
       return { id: o.id, archived: true };
@@ -316,9 +316,9 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'partner.create',
-    description: 'Crea un proveedor, cliente o transportista.',
+    description: m('Crea un proveedor, cliente o transportista.'),
     input: z.object({ kind: z.enum(['supplier', 'customer', 'carrier']), code, name, contact: z.record(z.string(), z.unknown()).default({}), customFields: customFieldsInput('partner') }),
-    importable: { entity: 'partner', order: 16, label: 'Proveedores, clientes y transportistas' },
+    importable: { entity: 'partner', order: 16, label: m('Proveedores, clientes y transportistas') },
     async handler(ctx, i) {
       const [p] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.partner (org_id, kind, code, name, contact, created_by)
@@ -332,14 +332,14 @@ export function registerSetup(r: Registry) {
   // ---------------- Clases y artículos ----------------
   r.command({
     name: 'item_class.create',
-    description: 'Crea una clase de artículo; puede colgar de otra clase (jerarquía).',
+    description: m('Crea una clase de artículo; puede colgar de otra clase (jerarquía).'),
     input: z.object({ code, name, parentCode: code.optional() }),
-    importable: { entity: 'item_class', order: 17, label: 'Clases de artículo' },
+    importable: { entity: 'item_class', order: 17, label: m('Clases de artículo') },
     async handler(ctx, i) {
       let parentId: string | null = null;
       if (i.parentCode) {
         const [p] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item_class WHERE org_id = ${ctx.orgId} AND code = ${i.parentCode}`;
-        if (!p) throw notFound(`la clase "${i.parentCode}"`);
+        if (!p) throw missing(t('No encontré la clase "{parentCode}".', { parentCode: i.parentCode }));
         parentId = p.id;
       }
       const [c] = await ctx.tx<{ id: string }[]>`
@@ -349,13 +349,13 @@ export function registerSetup(r: Registry) {
     },
   });
 
-  const bool = z.union([z.boolean(), z.enum(['true', 'false', 'si', 'sí', 'no', '1', '0'])]).transform((v) =>
-    typeof v === 'boolean' ? v : ['true', 'si', 'sí', '1'].includes(v),
+  const bool = z.union([z.boolean(), z.enum(['true', 'false', 'si', m('sí'), 'no', '1', '0'])]).transform((v) =>
+    typeof v === 'boolean' ? v : ['true', 'si', t('sí'), '1'].includes(v),
   );
 
   r.command({
     name: 'item.create',
-    description: 'Crea un artículo con sus controles (lote, serie, caducidad), unidades y códigos de barras.',
+    description: m('Crea un artículo con sus controles (lote, serie, caducidad), unidades y códigos de barras.'),
     input: z.object({
       sku: code,
       description: name,
@@ -383,20 +383,20 @@ export function registerSetup(r: Registry) {
       attributes: z.record(z.string(), z.unknown()).default({}),
       customFields: customFieldsInput('item'),
     }),
-    importable: { entity: 'item', order: 40, label: 'Artículos' },
+    importable: { entity: 'item', order: 40, label: m('Artículos') },
     async scope(i, ctx) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : await defaultOwner(ctx.tx, ctx.orgId);
       return { ownerId: owner.id };
     },
     async handler(ctx, i) {
-      if (i.expiryControlled && !i.lotControlled) throw invalid('Para controlar caducidad, el artículo también debe controlarse por lote.');
-      if (i.catchWeight && !i.weightKg) throw invalid('Un artículo de peso variable necesita su peso nominal por unidad (weightKg).');
+      if (i.expiryControlled && !i.lotControlled) throw invalid(t('Para controlar caducidad, el artículo también debe controlarse por lote.'));
+      if (i.catchWeight && !i.weightKg) throw invalid(t('Un artículo de peso variable necesita su peso nominal por unidad (weightKg).'));
       checkPackHierarchy(i.uoms.map((u) => ({ uom: u.uom, factor: u.factor, level: u.level ?? null })));
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : await defaultOwner(ctx.tx, ctx.orgId);
       let classId: string | null = null;
       if (i.itemClassCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item_class WHERE org_id = ${ctx.orgId} AND code = ${i.itemClassCode}`;
-        if (!c) throw notFound(`la clase "${i.itemClassCode}"`);
+        if (!c) throw missing(t('No encontré la clase "{itemClassCode}".', { itemClassCode: i.itemClassCode }));
         classId = c.id;
       }
       const [it] = await ctx.tx<{ id: string }[]>`
@@ -426,7 +426,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'item.update',
-    description: 'Cambia descripción, clase, peso, medidas, temperatura, clase de riesgo, controlado, peso variable o atributos de un artículo.',
+    description: m('Cambia descripción, clase, peso, medidas, temperatura, clase de riesgo, controlado, peso variable o atributos de un artículo.'),
     input: z.object({
       sku: code, ownerCode: code.optional(),
       description: name.optional(), itemClassCode: code.nullable().optional(),
@@ -453,12 +453,12 @@ export function registerSetup(r: Registry) {
                                       hazard_class, controlled, catch_weight, attributes FROM wms.item WHERE id = ${item.id}`;
       const catchWeight = i.catchWeight ?? before!.catch_weight;
       const weightKg = i.weightKg === undefined ? before!.weight_kg : i.weightKg;
-      if (catchWeight && weightKg == null) throw invalid('Un artículo de peso variable necesita su peso nominal por unidad (weightKg).');
+      if (catchWeight && weightKg == null) throw invalid(t('Un artículo de peso variable necesita su peso nominal por unidad (weightKg).'));
       let classId: string | null | undefined = undefined;
       if (i.itemClassCode === null) classId = null;
       else if (i.itemClassCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item_class WHERE org_id = ${ctx.orgId} AND code = ${i.itemClassCode}`;
-        if (!c) throw notFound(`la clase "${i.itemClassCode}"`);
+        if (!c) throw missing(t('No encontré la clase "{itemClassCode}".', { itemClassCode: i.itemClassCode }));
         classId = c.id;
       }
       await ctx.tx`UPDATE wms.item SET
@@ -484,12 +484,12 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'item.archive',
-    description: 'Archiva artículos sin inventario. Muchos a la vez requieren aprobación.',
+    description: m('Archiva artículos sin inventario. Muchos a la vez requieren aprobación.'),
     input: z.object({ skus: z.array(code).min(1).max(20000), ownerCode: code.optional(), reason: z.string().trim().min(5) }),
     destructive: true,
     async needsApproval(i, ctx) {
       const threshold = (await resolveSetting<number>(ctx.tx, ctx.orgId, BULK_ARCHIVE_THRESHOLD.key)).value;
-      return i.skus.length > threshold ? { reason: `Archivar ${i.skus.length} artículos`, impact: { items: i.skus.length } } : null;
+      return i.skus.length > threshold ? { reason: t('Archivar {n} artículos', { n: i.skus.length }), impact: { items: i.skus.length } } : null;
     },
     async handler(ctx, i) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
@@ -497,7 +497,7 @@ export function registerSetup(r: Registry) {
         SELECT DISTINCT it.sku FROM wms.item it JOIN wms.inventory_balance b ON b.item_id = it.id
         WHERE it.org_id = ${ctx.orgId} AND it.sku = ANY(${i.skus}) AND b.qty > 0
           AND (${owner?.id ?? null}::uuid IS NULL OR it.owner_id = ${owner?.id ?? null})`;
-      if (withStock.length) throw conflict(`Hay artículos con inventario: ${withStock.slice(0, 10).map((x) => x.sku).join(', ')}.`);
+      if (withStock.length) throw conflict(t('Hay artículos con inventario: {withStock}.', { withStock: withStock.slice(0, 10).map((x) => x.sku).join(', ') }));
       const res = await ctx.tx<{ id: string }[]>`
         UPDATE wms.item SET archived_at = now(), updated_by = ${ctx.actor.id}
         WHERE org_id = ${ctx.orgId} AND sku = ANY(${i.skus}) AND archived_at IS NULL
@@ -514,12 +514,12 @@ export function registerSetup(r: Registry) {
   /** Traduce un "nivel + código" a su id. */
   async function scopeIdFor(ctx: Pick<CommandContext, 'tx' | 'orgId'>, kind: ScopeKind, scopeCode?: string, warehouseCode?: string, actorId?: string | null): Promise<string | null> {
     if (kind === 'org') return null;
-    if (!scopeCode) throw invalid('Indica el código del nivel.');
+    if (!scopeCode) throw invalid(t('Indica el código del nivel.'));
     switch (kind) {
       case 'item_warehouse': {
         // Artículo (SKU en scopeCode) dentro de un almacén. El perfil se crea la
         // primera vez que se fija un ajuste (actorId presente = estamos escribiendo).
-        if (!warehouseCode) throw invalid('Para artículo-almacén indica también el almacén.');
+        if (!warehouseCode) throw invalid(t('Para artículo-almacén indica también el almacén.'));
         const w = await warehouseByCode(ctx.tx, ctx.orgId, warehouseCode);
         const it = await itemByCode(ctx.tx, ctx.orgId, scopeCode);
         const [iw] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item_warehouse WHERE item_id = ${it.id} AND warehouse_id = ${w.id}`;
@@ -535,22 +535,22 @@ export function registerSetup(r: Registry) {
       case 'item': return (await itemByCode(ctx.tx, ctx.orgId, scopeCode)).id;
       case 'item_class': {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item_class WHERE org_id = ${ctx.orgId} AND code = ${scopeCode}`;
-        if (!c) throw notFound(`la clase "${scopeCode}"`);
+        if (!c) throw missing(t('No encontré la clase "{scopeCode}".', { scopeCode }));
         return c.id;
       }
       case 'item_family': {
         const [f] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item_family WHERE org_id = ${ctx.orgId} AND code = ${scopeCode}`;
-        if (!f) throw notFound(`la familia "${scopeCode}"`);
+        if (!f) throw missing(t('No encontré la familia "{scopeCode}".', { scopeCode }));
         return f.id;
       }
       case 'location_type': {
-        const [t] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.location_type WHERE org_id = ${ctx.orgId} AND code = ${scopeCode}`;
-        if (!t) throw notFound(`el tipo de ubicación "${scopeCode}"`);
-        return t.id;
+        const [row] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.location_type WHERE org_id = ${ctx.orgId} AND code = ${scopeCode}`;
+        if (!row) throw missing(t('No encontré el tipo de ubicación "{scopeCode}".', { scopeCode }));
+        return row.id;
       }
       case 'zone':
       case 'location': {
-        if (!warehouseCode) throw invalid('Para zona o ubicación indica también el almacén.');
+        if (!warehouseCode) throw invalid(t('Para zona o ubicación indica también el almacén.'));
         const w = await warehouseByCode(ctx.tx, ctx.orgId, warehouseCode);
         return kind === 'zone' ? (await zoneByCode(ctx.tx, w.id, scopeCode)).id : (await locationByCode(ctx.tx, w.id, scopeCode)).id;
       }
@@ -559,13 +559,13 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'setting.set',
-    description: 'Fija un ajuste en un nivel (organización, almacén, zona, ubicación, clase, artículo o dueño).',
+    description: m('Fija un ajuste en un nivel (organización, almacén, zona, ubicación, clase, artículo o dueño).'),
     input: z.object({ key: z.string(), scopeKind, scopeCode: z.string().optional(), warehouseCode: z.string().optional(), value: z.unknown() }),
     async handler(ctx, i) {
       const def = getSettingDefinition(i.key);
-      if (!scopeAllowed(def, i.scopeKind)) throw invalid(`"${def.label}" no se configura a nivel ${i.scopeKind}.`);
+      if (!scopeAllowed(def, i.scopeKind)) throw invalid(t('"{label}" no se configura a nivel {scopeKind}.', { label: def.label, scopeKind: i.scopeKind }));
       const parsed = def.schema.safeParse(i.value);
-      if (!parsed.success) throw invalid(`Valor inválido para "${def.label}": ${parsed.error.issues[0]?.message}`);
+      if (!parsed.success) throw invalid(t('Valor inválido para "{label}": {message}', { label: def.label, message: parsed.error.issues[0]?.message }));
       const scopeId = await scopeIdFor(ctx, i.scopeKind, i.scopeCode, i.warehouseCode, ctx.actor.id);
       const [before] = await ctx.tx`SELECT value FROM wms.setting WHERE org_id = ${ctx.orgId} AND scope_kind = ${i.scopeKind}
                                      AND scope_id IS NOT DISTINCT FROM ${scopeId} AND key = ${i.key} AND archived_at IS NULL`;
@@ -582,7 +582,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'setting.clear',
-    description: 'Quita un ajuste de un nivel para que vuelva a heredar del nivel superior.',
+    description: m('Quita un ajuste de un nivel para que vuelva a heredar del nivel superior.'),
     input: z.object({ key: z.string(), scopeKind, scopeCode: z.string().optional(), warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
       const scopeId = await scopeIdFor(ctx, i.scopeKind, i.scopeCode, i.warehouseCode);
@@ -601,7 +601,7 @@ export function registerSetup(r: Registry) {
 
   r.command({
     name: 'setting.revert',
-    description: 'Regresa un ajuste al valor que tenía antes de un cambio del historial. El regreso también queda auditado.',
+    description: m('Regresa un ajuste al valor que tenía antes de un cambio del historial. El regreso también queda auditado.'),
     permission: 'setting.set',
     input: z.object({ key: z.string(), scopeKind, scopeCode: z.string().optional(), warehouseCode: z.string().optional(), auditId: z.coerce.number().int().positive() }),
     async handler(ctx, i) {
@@ -609,7 +609,7 @@ export function registerSetup(r: Registry) {
       const [a] = await ctx.tx<{ before: { value?: unknown } | null; action: string }[]>`
         SELECT before, action FROM wms.audit_log WHERE id = ${i.auditId} AND org_id = ${ctx.orgId}
           AND action IN ('setting.set', 'setting.clear') AND entity_id = ${settingEntity(i.key, i.scopeKind, scopeId)}`;
-      if (!a) throw notFound('ese cambio en el historial de este ajuste');
+      if (!a) throw missing(t('No encontré ese cambio en el historial de este ajuste.'));
       const previous = a.before?.value;
       if (previous === undefined) {
         // Antes de ese cambio el nivel heredaba: se quita el valor para volver a heredar.
@@ -624,7 +624,7 @@ export function registerSetup(r: Registry) {
   // ---------------- Consultas ----------------
   r.query({
     name: 'view.setting_history',
-    description: 'Historial de cambios de un ajuste en un nivel: quién, cuándo, valor anterior y nuevo.',
+    description: m('Historial de cambios de un ajuste en un nivel: quién, cuándo, valor anterior y nuevo.'),
     permission: 'view.settings',
     input: z.object({ key: z.string(), scopeKind, scopeCode: z.string().optional(), warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
@@ -638,7 +638,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.settings',
-    description: 'Lista los ajustes disponibles con su valor resuelto para un contexto y de qué nivel sale.',
+    description: m('Lista los ajustes disponibles con su valor resuelto para un contexto y de qué nivel sale.'),
     input: z.object({ warehouseCode: z.string().optional(), sku: z.string().optional(), locationCode: z.string().optional() }),
     async handler(ctx, i) {
       const warehouse = i.warehouseCode ? await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode) : null;
@@ -655,7 +655,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.warehouses',
-    description: 'Almacenes a tu alcance.',
+    description: m('Almacenes a tu alcance.'),
     input: z.object({ includeArchived: z.boolean().default(false) }),
     async handler(ctx, i) {
       const rows = await ctx.db`
@@ -667,7 +667,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.zones',
-    description: 'Zonas de un almacén.',
+    description: m('Zonas de un almacén.'),
     input: z.object({ warehouseCode: code }),
     scope: () => ({}),
     async handler(ctx, i) {
@@ -678,7 +678,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.locations',
-    description: 'Ubicaciones de un almacén con su ocupación, atributos y bloqueos.',
+    description: m('Ubicaciones de un almacén con su ocupación, atributos y bloqueos.'),
     input: z.object({
       warehouseCode: code, zoneCode: z.string().optional(), aisle: z.string().optional(), search: z.string().optional(),
       limit: z.number().int().max(1000).default(200), offset: z.number().int().default(0),
@@ -705,7 +705,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.items',
-    description: 'Catálogo de artículos.',
+    description: m('Catálogo de artículos.'),
     input: z.object({ search: z.string().optional(), ownerCode: z.string().optional(), limit: z.number().int().max(1000).default(200), offset: z.number().int().default(0) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -723,7 +723,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.owners',
-    description: 'Dueños de inventario.',
+    description: m('Dueños de inventario.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`SELECT id, code, name, archived_at FROM wms.owner WHERE org_id = ${ctx.orgId} ORDER BY code`;
@@ -732,7 +732,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.partners',
-    description: 'Proveedores, clientes y transportistas.',
+    description: m('Proveedores, clientes y transportistas.'),
     input: z.object({ kind: z.enum(['supplier', 'customer', 'carrier']).optional() }),
     async handler(ctx, i) {
       return ctx.db`SELECT id, kind, code, name, contact FROM wms.partner WHERE org_id = ${ctx.orgId}
@@ -742,7 +742,7 @@ export function registerSetup(r: Registry) {
 
   r.query({
     name: 'view.item_classes',
-    description: 'Clases de artículo con su clase padre.',
+    description: m('Clases de artículo con su clase padre.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`SELECT c.id, c.code, c.name, p.code AS parent_code FROM wms.item_class c

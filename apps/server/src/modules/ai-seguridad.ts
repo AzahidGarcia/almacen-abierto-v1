@@ -23,6 +23,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AppError } from '../core/errors.js';
 import { redactText } from '../obs/log.js';
 import type { Services } from './index.js';
+import { m, t } from '../idiomas/index.js';
 
 /**
  * Cómo puede usar el asistente un comando:
@@ -42,42 +43,42 @@ interface Permitido { uso: UsoChat; motivo: string }
  */
 export const CHAT_COMMANDS: Record<string, Permitido> = {
   // Inventario: mover, retener y liberar (se revierte con el comando contrario).
-  'inventory.move': { uso: 'propone', motivo: 'Mover existencia entre ubicaciones; se regresa con otro movimiento.' },
-  'inventory.hold_place': { uso: 'propone', motivo: 'Poner una retención; se quita con inventory.hold_release.' },
-  'inventory.hold_release': { uso: 'propone', motivo: 'Quitar una retención.' },
-  'inventory.change_status': { uso: 'propone', motivo: 'Cambiar el estado de una existencia (disponible, dañado…); se regresa igual.' },
-  'inventory.consolidation_task': { uso: 'propone', motivo: 'Crea una tarea de consolidación; nada se mueve hasta que alguien la hace.' },
-  'inventory.transfer_create': { uso: 'propone', motivo: 'Crea un traspaso en borrador; se embarca después con su propio paso.' },
-  'lot.hold': { uso: 'propone', motivo: 'Retener un lote; se libera con lot.release.' },
-  'lot.release': { uso: 'propone', motivo: 'Liberar un lote retenido.' },
-  'location.lock': { uso: 'propone', motivo: 'Bloquear una ubicación; se desbloquea con location.unlock.' },
-  'location.unlock': { uso: 'propone', motivo: 'Desbloquear una ubicación.' },
-  'lpn.move': { uso: 'propone', motivo: 'Mover un contenedor completo; se regresa con otro movimiento.' },
+  'inventory.move': { uso: 'propone', motivo: m('Mover existencia entre ubicaciones; se regresa con otro movimiento.') },
+  'inventory.hold_place': { uso: 'propone', motivo: m('Poner una retención; se quita con inventory.hold_release.') },
+  'inventory.hold_release': { uso: 'propone', motivo: m('Quitar una retención.') },
+  'inventory.change_status': { uso: 'propone', motivo: m('Cambiar el estado de una existencia (disponible, dañado…); se regresa igual.') },
+  'inventory.consolidation_task': { uso: 'propone', motivo: m('Crea una tarea de consolidación; nada se mueve hasta que alguien la hace.') },
+  'inventory.transfer_create': { uso: 'propone', motivo: m('Crea un traspaso en borrador; se embarca después con su propio paso.') },
+  'lot.hold': { uso: 'propone', motivo: m('Retener un lote; se libera con lot.release.') },
+  'lot.release': { uso: 'propone', motivo: m('Liberar un lote retenido.') },
+  'location.lock': { uso: 'propone', motivo: m('Bloquear una ubicación; se desbloquea con location.unlock.') },
+  'location.unlock': { uso: 'propone', motivo: m('Desbloquear una ubicación.') },
+  'lpn.move': { uso: 'propone', motivo: m('Mover un contenedor completo; se regresa con otro movimiento.') },
   // Tareas y trabajo del día.
-  'task.assign': { uso: 'propone', motivo: 'Asignar una tarea a una persona; se reasigna o se suelta.' },
-  'task.release': { uso: 'propone', motivo: 'Soltar una tarea para que otra persona la tome.' },
-  'task.claim': { uso: 'propone', motivo: 'Tomar una tarea para uno mismo.' },
-  'replenish.urgent': { uso: 'propone', motivo: 'Pedir un reabasto urgente de una ubicación (crea una tarea).' },
-  'count.trigger': { uso: 'propone', motivo: 'Pedir un conteo de una ubicación (crea una tarea; no ajusta nada).' },
+  'task.assign': { uso: 'propone', motivo: m('Asignar una tarea a una persona; se reasigna o se suelta.') },
+  'task.release': { uso: 'propone', motivo: m('Soltar una tarea para que otra persona la tome.') },
+  'task.claim': { uso: 'propone', motivo: m('Tomar una tarea para uno mismo.') },
+  'replenish.urgent': { uso: 'propone', motivo: m('Pedir un reabasto urgente de una ubicación (crea una tarea).') },
+  'count.trigger': { uso: 'propone', motivo: m('Pedir un conteo de una ubicación (crea una tarea; no ajusta nada).') },
   // Entradas.
-  'receipt.open': { uso: 'propone', motivo: 'Abrir una recepción.' },
-  'receipt.release_putaway': { uso: 'propone', motivo: 'Liberar lo recibido para acomodo (crea tareas).' },
+  'receipt.open': { uso: 'propone', motivo: m('Abrir una recepción.') },
+  'receipt.release_putaway': { uso: 'propone', motivo: m('Liberar lo recibido para acomodo (crea tareas).') },
   // Salidas.
-  'order.allocate': { uso: 'propone', motivo: 'Reservar existencia para un pedido; se libera con su propio paso.' },
-  'order.release': { uso: 'propone', motivo: 'Liberar un pedido a piso.' },
-  'wave.plan': { uso: 'propone', motivo: 'Armar una ola en planeación (no libera nada).' },
-  'wave.preview': { uso: 'propone', motivo: 'Vista previa de una ola.' },
+  'order.allocate': { uso: 'propone', motivo: m('Reservar existencia para un pedido; se libera con su propio paso.') },
+  'order.release': { uso: 'propone', motivo: m('Liberar un pedido a piso.') },
+  'wave.plan': { uso: 'propone', motivo: m('Armar una ola en planeación (no libera nada).') },
+  'wave.preview': { uso: 'propone', motivo: m('Vista previa de una ola.') },
   // Andenes y patio.
-  'dock.schedule': { uso: 'propone', motivo: 'Agendar una cita de andén.' },
-  'dock.update': { uso: 'propone', motivo: 'Cambiar una cita de andén.' },
-  'yard.move_request': { uso: 'propone', motivo: 'Pedir un movimiento de remolque en el patio.' },
+  'dock.schedule': { uso: 'propone', motivo: m('Agendar una cita de andén.') },
+  'dock.update': { uso: 'propone', motivo: m('Cambiar una cita de andén.') },
+  'yard.move_request': { uso: 'propone', motivo: m('Pedir un movimiento de remolque en el patio.') },
   // Diseñador: solo borradores. Publicar o regresar es de una persona en el diseñador.
-  'flow.validate': { uso: 'ensayo', motivo: 'Revisar un flujo de la pistola (en ensayo, no guarda).' },
-  'flow.save_draft': { uso: 'propone', motivo: 'Guardar un flujo como BORRADOR; no cambia lo que usa la pistola.' },
-  'process.validate': { uso: 'ensayo', motivo: 'Revisar un proceso del sistema (en ensayo, no guarda).' },
-  'process.save_draft': { uso: 'propone', motivo: 'Guardar un proceso como BORRADOR; no cambia lo publicado.' },
+  'flow.validate': { uso: 'ensayo', motivo: m('Revisar un flujo de la pistola (en ensayo, no guarda).') },
+  'flow.save_draft': { uso: 'propone', motivo: m('Guardar un flujo como BORRADOR; no cambia lo que usa la pistola.') },
+  'process.validate': { uso: 'ensayo', motivo: m('Revisar un proceso del sistema (en ensayo, no guarda).') },
+  'process.save_draft': { uso: 'propone', motivo: m('Guardar un proceso como BORRADOR; no cambia lo publicado.') },
   // Lo usa la confirmación en producción con ai.prod_confirmation = "aprobacion".
-  'chat.request_approval': { uso: 'interno', motivo: 'Convierte una propuesta confirmada en solicitud para que OTRA persona la apruebe.' },
+  'chat.request_approval': { uso: 'interno', motivo: m('Convierte una propuesta confirmada en solicitud para que OTRA persona la apruebe.') },
 };
 
 /**
@@ -87,23 +88,23 @@ export const CHAT_COMMANDS: Record<string, Permitido> = {
  * que nada quede guardado. Igual pasan por la lista de "nunca".
  */
 export const SCENARIO_COMMANDS: Record<string, string> = {
-  'warehouse.create': 'Preparar un almacén de prueba.',
-  'zone.create': 'Preparar una zona de prueba.',
-  'location.create': 'Preparar una ubicación de prueba.',
-  'item.create': 'Preparar un artículo de prueba.',
-  'inventory.adjust': 'Poner saldo de prueba.',
-  'movement.correct': 'Probar la corrección de un movimiento.',
-  'asn.create': 'Preparar un aviso de llegada.',
-  'order.create': 'Preparar un pedido.',
-  'order.cancel': 'Probar la cancelación de un pedido.',
-  'receipt.receive_line': 'Probar una recepción.',
-  'receipt.close': 'Probar el cierre de una recepción.',
-  'putaway.confirm': 'Probar un acomodo.',
-  'pick.confirm': 'Probar un surtido.',
-  'pick.short': 'Probar un faltante en surtido.',
-  'wave.release': 'Probar la liberación de una ola.',
-  'count.submit': 'Probar un conteo.',
-  'task.cancel': 'Probar la cancelación de una tarea.',
+  'warehouse.create': m('Preparar un almacén de prueba.'),
+  'zone.create': m('Preparar una zona de prueba.'),
+  'location.create': m('Preparar una ubicación de prueba.'),
+  'item.create': m('Preparar un artículo de prueba.'),
+  'inventory.adjust': m('Poner saldo de prueba.'),
+  'movement.correct': m('Probar la corrección de un movimiento.'),
+  'asn.create': m('Preparar un aviso de llegada.'),
+  'order.create': m('Preparar un pedido.'),
+  'order.cancel': m('Probar la cancelación de un pedido.'),
+  'receipt.receive_line': m('Probar una recepción.'),
+  'receipt.close': m('Probar el cierre de una recepción.'),
+  'putaway.confirm': m('Probar un acomodo.'),
+  'pick.confirm': m('Probar un surtido.'),
+  'pick.short': m('Probar un faltante en surtido.'),
+  'wave.release': m('Probar la liberación de una ola.'),
+  'count.submit': m('Probar un conteo.'),
+  'task.cancel': m('Probar la cancelación de una tarea.'),
 };
 
 /**
@@ -138,7 +139,7 @@ export const CHAT_QUERIES: Record<string, string> = Object.fromEntries([
   'view.flows', 'view.flow_versions', 'view.processes', 'view.process_versions', 'view.rules', 'view.rule_catalog',
   // Rastreo de errores: las de soporte piden support.view; la propia la puede cualquiera.
   'view.errors', 'view.trace', 'view.my_command_failures',
-].map((q) => [q, 'Lectura de operación o de diseño, con los permisos de la persona.']));
+].map((q) => [q, t('Lectura de operación o de diseño, con los permisos de la persona.')]));
 
 /**
  * Familias que el asistente NUNCA lee, propone, ensaya ni pone en un plan de
@@ -147,64 +148,64 @@ export const CHAT_QUERIES: Record<string, string> = Object.fromEntries([
  * todas las consultas de importación.
  */
 export const NUNCA: { patron: string; motivo: string }[] = [
-  { patron: 'user.', motivo: 'Cambios de usuarios.' },
-  { patron: 'role.', motivo: 'Cambios de roles y permisos.' },
-  { patron: 'apikey.', motivo: 'Llaves de API (secretos).' },
-  { patron: 'me.mfa_', motivo: 'Segundo factor (MFA) de la persona.' },
-  { patron: 'me.set_ai_', motivo: 'Proveedor de IA: se elige en Ajustes, no desde el chat.' },
-  { patron: 'setting.', motivo: 'Ajustes: incluyen seguridad (MFA, sesiones, auditoría) y la configuración del asistente.' },
-  { patron: 'security_alert.', motivo: 'Alertas de seguridad.' },
-  { patron: 'audit.', motivo: 'Auditoría.' },
-  { patron: 'approval.', motivo: 'Decidir aprobaciones es de una persona, nunca del asistente.' },
-  { patron: 'environment.', motivo: 'Cambios entre ambientes y paquetes de configuración.' },
-  { patron: 'import.', motivo: 'Importaciones masivas.' },
-  { patron: 'inventory.load', motivo: 'Carga masiva de inventario.' },
-  { patron: 'location.generate', motivo: 'Generación masiva de ubicaciones.' },
-  { patron: 'location.update_many', motivo: 'Cambio masivo de ubicaciones.' },
-  { patron: 'rack.', motivo: 'Racks y sus datos de carga (seguridad física).' },
-  { patron: 'count.apply_variances', motivo: 'Aplicar diferencias de conteo en bloque.' },
-  { patron: 'count.physical_start', motivo: 'Inventario físico completo (congela el almacén).' },
-  { patron: 'yard.mark_no_shows', motivo: 'Marcar citas en bloque.' },
-  { patron: 'safety_exception.', motivo: 'Excepciones a normas de seguridad de racks.' },
-  { patron: 'webhook.', motivo: 'Integraciones y sus secretos.' },
-  { patron: 'endpoint.', motivo: 'Integraciones y sus secretos.' },
-  { patron: 'integration.', motivo: 'Integraciones.' },
-  { patron: 'mapping.', motivo: 'Mapeos de integración.' },
-  { patron: 'inventory.publish_snapshot', motivo: 'Manda inventario a sistemas externos.' },
-  { patron: 'device.', motivo: 'Equipos externos y sus tokens.' },
-  { patron: 'printer.', motivo: 'Impresoras (salida a la red).' },
-  { patron: 'label.print', motivo: 'Imprime en una impresora real (también en ensayo).' },
-  { patron: 'lpn.print', motivo: 'Imprime en una impresora real (también en ensayo).' },
-  { patron: 'flow.publish', motivo: 'Publicar flujos es de una persona en el diseñador.' },
-  { patron: 'flow.rollback', motivo: 'Regresar flujos es de una persona en el diseñador.' },
-  { patron: 'process.publish', motivo: 'Publicar procesos es de una persona en el diseñador.' },
-  { patron: 'process.rollback', motivo: 'Regresar procesos es de una persona en el diseñador.' },
-  { patron: 'macro.', motivo: 'Macros: ejecutan secuencias de comandos.' },
-  { patron: 'command_text.', motivo: 'Publicar textos de comandos.' },
-  { patron: 'rule.', motivo: 'Reglas propias: cambian la lógica del sistema.' },
-  { patron: 'custom_field.define', motivo: 'Definir campos cambia el esquema de datos.' },
-  { patron: 'custom_field.archive', motivo: 'Archivar campos.' },
-  { patron: 'billing.', motivo: 'Cobro.' },
-  { patron: 'owner.archive', motivo: 'Archivar dueños.' },
-  { patron: 'warehouse.archive', motivo: 'Archivar almacenes.' },
+  { patron: 'user.', motivo: m('Cambios de usuarios.') },
+  { patron: 'role.', motivo: m('Cambios de roles y permisos.') },
+  { patron: 'apikey.', motivo: m('Llaves de API (secretos).') },
+  { patron: 'me.mfa_', motivo: m('Segundo factor (MFA) de la persona.') },
+  { patron: 'me.set_ai_', motivo: m('Proveedor de IA: se elige en Ajustes, no desde el chat.') },
+  { patron: 'setting.', motivo: m('Ajustes: incluyen seguridad (MFA, sesiones, auditoría) y la configuración del asistente.') },
+  { patron: 'security_alert.', motivo: m('Alertas de seguridad.') },
+  { patron: 'audit.', motivo: m('Auditoría.') },
+  { patron: 'approval.', motivo: m('Decidir aprobaciones es de una persona, nunca del asistente.') },
+  { patron: 'environment.', motivo: m('Cambios entre ambientes y paquetes de configuración.') },
+  { patron: 'import.', motivo: m('Importaciones masivas.') },
+  { patron: 'inventory.load', motivo: m('Carga masiva de inventario.') },
+  { patron: 'location.generate', motivo: m('Generación masiva de ubicaciones.') },
+  { patron: 'location.update_many', motivo: m('Cambio masivo de ubicaciones.') },
+  { patron: 'rack.', motivo: m('Racks y sus datos de carga (seguridad física).') },
+  { patron: 'count.apply_variances', motivo: m('Aplicar diferencias de conteo en bloque.') },
+  { patron: 'count.physical_start', motivo: m('Inventario físico completo (congela el almacén).') },
+  { patron: 'yard.mark_no_shows', motivo: m('Marcar citas en bloque.') },
+  { patron: 'safety_exception.', motivo: m('Excepciones a normas de seguridad de racks.') },
+  { patron: 'webhook.', motivo: m('Integraciones y sus secretos.') },
+  { patron: 'endpoint.', motivo: m('Integraciones y sus secretos.') },
+  { patron: 'integration.', motivo: m('Integraciones.') },
+  { patron: 'mapping.', motivo: m('Mapeos de integración.') },
+  { patron: 'inventory.publish_snapshot', motivo: m('Manda inventario a sistemas externos.') },
+  { patron: 'device.', motivo: m('Equipos externos y sus tokens.') },
+  { patron: 'printer.', motivo: m('Impresoras (salida a la red).') },
+  { patron: 'label.print', motivo: m('Imprime en una impresora real (también en ensayo).') },
+  { patron: 'lpn.print', motivo: m('Imprime en una impresora real (también en ensayo).') },
+  { patron: 'flow.publish', motivo: m('Publicar flujos es de una persona en el diseñador.') },
+  { patron: 'flow.rollback', motivo: m('Regresar flujos es de una persona en el diseñador.') },
+  { patron: 'process.publish', motivo: m('Publicar procesos es de una persona en el diseñador.') },
+  { patron: 'process.rollback', motivo: m('Regresar procesos es de una persona en el diseñador.') },
+  { patron: 'macro.', motivo: m('Macros: ejecutan secuencias de comandos.') },
+  { patron: 'command_text.', motivo: m('Publicar textos de comandos.') },
+  { patron: 'rule.', motivo: m('Reglas propias: cambian la lógica del sistema.') },
+  { patron: 'custom_field.define', motivo: m('Definir campos cambia el esquema de datos.') },
+  { patron: 'custom_field.archive', motivo: m('Archivar campos.') },
+  { patron: 'billing.', motivo: m('Cobro.') },
+  { patron: 'owner.archive', motivo: m('Archivar dueños.') },
+  { patron: 'warehouse.archive', motivo: m('Archivar almacenes.') },
   // Consultas con datos sensibles o de configuración.
-  { patron: 'view.users', motivo: 'Usuarios.' },
-  { patron: 'view.roles', motivo: 'Roles.' },
-  { patron: 'view.role_users', motivo: 'Usuarios por rol.' },
-  { patron: 'view.permission_catalog', motivo: 'Permisos.' },
-  { patron: 'view.api_keys', motivo: 'Llaves de API.' },
-  { patron: 'view.security_', motivo: 'Seguridad.' },
-  { patron: 'view.audit', motivo: 'Auditoría.' },
-  { patron: 'view.settings', motivo: 'Ajustes.' },
-  { patron: 'view.setting_history', motivo: 'Ajustes.' },
-  { patron: 'view.ai_chat_log', motivo: 'Bitácora del propio asistente (conversaciones de otras personas).' },
-  { patron: 'view.environment_', motivo: 'Ambientes y paquetes de configuración.' },
-  { patron: 'view.webhooks', motivo: 'Integraciones.' },
-  { patron: 'view.endpoints', motivo: 'Integraciones.' },
-  { patron: 'view.mapping', motivo: 'Integraciones.' },
-  { patron: 'view.inbox', motivo: 'Mensajes de integración en crudo.' },
-  { patron: 'view.import_', motivo: 'Importaciones.' },
-  { patron: 'view.device', motivo: 'Equipos externos.' },
+  { patron: 'view.users', motivo: m('Usuarios.') },
+  { patron: 'view.roles', motivo: m('Roles.') },
+  { patron: 'view.role_users', motivo: m('Usuarios por rol.') },
+  { patron: 'view.permission_catalog', motivo: m('Permisos.') },
+  { patron: 'view.api_keys', motivo: m('Llaves de API.') },
+  { patron: 'view.security_', motivo: m('Seguridad.') },
+  { patron: 'view.audit', motivo: m('Auditoría.') },
+  { patron: 'view.settings', motivo: m('Ajustes.') },
+  { patron: 'view.setting_history', motivo: m('Ajustes.') },
+  { patron: 'view.ai_chat_log', motivo: m('Bitácora del propio asistente (conversaciones de otras personas).') },
+  { patron: 'view.environment_', motivo: m('Ambientes y paquetes de configuración.') },
+  { patron: 'view.webhooks', motivo: m('Integraciones.') },
+  { patron: 'view.endpoints', motivo: m('Integraciones.') },
+  { patron: 'view.mapping', motivo: m('Integraciones.') },
+  { patron: 'view.inbox', motivo: m('Mensajes de integración en crudo.') },
+  { patron: 'view.import_', motivo: m('Importaciones.') },
+  { patron: 'view.device', motivo: m('Equipos externos.') },
 ];
 
 /** ¿El nombre cae en la lista de "nunca"? Devuelve el motivo o null. */
@@ -222,19 +223,19 @@ export type Revision = { ok: true } | { ok: false; motivo: string };
  */
 export function revisarComando(services: Services, name: string, uso: UsoChat | 'escenario'): Revision {
   const nunca = motivoNunca(name);
-  if (nunca) return { ok: false, motivo: `El asistente nunca usa ${name}: ${nunca}` };
+  if (nunca) return { ok: false, motivo: t('El asistente nunca usa {name}: {nunca}', { name, nunca }) };
   const def = services.registry.getCommand(name)?.definition;
-  if (!def) return { ok: false, motivo: `No existe el comando "${name}".` };
-  if (def.secretResultFields?.length) return { ok: false, motivo: `${name} devuelve secretos: el asistente no lo usa.` };
+  if (!def) return { ok: false, motivo: t('No existe el comando "{name}".', { name }) };
+  if (def.secretResultFields?.length) return { ok: false, motivo: t('{name} devuelve secretos: el asistente no lo usa.', { name }) };
   const p = CHAT_COMMANDS[name];
   if (uso === 'escenario') {
     // En un plan de escenarios (que siempre se deshace) vale lo que se puede proponer o ensayar, más los de preparar datos.
     if ((p && p.uso !== 'interno') || SCENARIO_COMMANDS[name]) return { ok: true };
-    return { ok: false, motivo: `${name} no está en la lista de comandos que el asistente puede usar en escenarios.` };
+    return { ok: false, motivo: t('{name} no está en la lista de comandos que el asistente puede usar en escenarios.', { name }) };
   }
-  if (def.destructive) return { ok: false, motivo: `${name} es destructivo: el asistente no lo propone.` };
-  if (!p) return { ok: false, motivo: `${name} no está en la lista de comandos que el asistente puede usar.` };
-  if (p.uso !== uso && !(uso === 'ensayo' && p.uso === 'propone')) return { ok: false, motivo: `El asistente no puede usar ${name} de esta forma (${uso}).` };
+  if (def.destructive) return { ok: false, motivo: t('{name} es destructivo: el asistente no lo propone.', { name }) };
+  if (!p) return { ok: false, motivo: t('{name} no está en la lista de comandos que el asistente puede usar.', { name }) };
+  if (p.uso !== uso && !(uso === 'ensayo' && p.uso === 'propone')) return { ok: false, motivo: t('El asistente no puede usar {name} de esta forma ({uso}).', { name, uso }) };
   return { ok: true };
 }
 
@@ -300,11 +301,11 @@ export function conTopes<P extends ProveedorJson>(p: P, maxLlamadas = MAX_LLAMAD
     llamadas: () => n,
     async json(system: string, user: string, schema: Record<string, unknown>) {
       n += 1;
-      if (n > maxLlamadas) throw new AppError('ai_limit', `El asistente pasó el tope de ${maxLlamadas} llamadas al modelo en un mensaje.`, 429);
-      if (system.length + user.length > MAX_CONTEXTO) throw new AppError('ai_limit', `El texto para el asistente pasa el tope de ${MAX_CONTEXTO} caracteres. Pregunta algo más acotado.`, 413);
+      if (n > maxLlamadas) throw new AppError('ai_limit', t('El asistente pasó el tope de {maxLlamadas} llamadas al modelo en un mensaje.', { maxLlamadas }), 429);
+      if (system.length + user.length > MAX_CONTEXTO) throw new AppError('ai_limit', t('El texto para el asistente pasa el tope de {max} caracteres. Pregunta algo más acotado.', { max: MAX_CONTEXTO }), 413);
       const out = await p.json(system, user, schema);
-      if (!out || typeof out !== 'object' || Array.isArray(out)) throw new AppError('ai_bad_output', 'El asistente respondió algo que no es un objeto JSON.', 502);
-      if (JSON.stringify(out).length > MAX_RESPUESTA) throw new AppError('ai_limit', 'La respuesta del asistente pasa el tope de tamaño.', 502);
+      if (!out || typeof out !== 'object' || Array.isArray(out)) throw new AppError('ai_bad_output', t('El asistente respondió algo que no es un objeto JSON.'), 502);
+      if (JSON.stringify(out).length > MAX_RESPUESTA) throw new AppError('ai_limit', t('La respuesta del asistente pasa el tope de tamaño.'), 502);
       return out;
     },
   } as P & { llamadas(): number };

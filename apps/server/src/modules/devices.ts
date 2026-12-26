@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { DEVICE_KINDS, DEVICE_PROTOCOLS, DeviceEvent } from '@almacen/device-contract';
 import type { Registry } from '../core/registry.js';
 import { afterCommit } from '../core/after-commit.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import type { CommandContext } from '../core/types.js';
 import { randomToken, sha256 } from '../security/crypto.js';
 import { notify } from '../devices/senales.js';
@@ -31,8 +31,9 @@ import { locationByCode, warehouseByCode } from './lookup.js';
 import {
   DEVICE_ROBOT_FLEET, type DeviceRow, deviceByCode, enqueueCommand, forgetDeviceKinds, journal, openException, queueDivert,
 } from './devices-core.js';
+import { m, t } from '../idiomas/index.js';
 
-const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, 'Usa letras, números, punto, guion o guion bajo');
+const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, m('Usa letras, números, punto, guion o guion bajo'));
 
 /**
  * Comandos que una orden puede pedir correr cuando el equipo confirma el
@@ -48,23 +49,23 @@ function assertNoSecrets(value: unknown, path = 'config'): void {
   if (Array.isArray(value)) value.forEach((v, i) => assertNoSecrets(v, `${path}.${i}`));
   else if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
-      if (SECRET_KEY.test(k)) throw invalid(`La configuración no puede llevar secretos ("${path}.${k}"). Ponlos en variables de entorno del gateway.`);
+      if (SECRET_KEY.test(k)) throw invalid(t('La configuración no puede llevar secretos ("{path}.{k}"). Ponlos en variables de entorno del gateway.', { path, k }));
       assertNoSecrets(v, `${path}.${k}`);
     }
   }
 }
-const configInput = z.record(z.string(), z.unknown()).refine((c) => JSON.stringify(c).length <= 8192, 'La configuración es demasiado grande (máximo 8 KB).');
+const configInput = z.record(z.string(), z.unknown()).refine((c) => JSON.stringify(c).length <= 8192, m('La configuración es demasiado grande (máximo 8 KB).'));
 
 /** Token nuevo de equipo: "aad_" + 32 bytes aleatorios. Solo se guarda su hash. */
 const newToken = () => `aad_${randomToken(32)}`;
 
 /** Fila completa del equipo que ejecuta (actor de tipo device). */
 async function actorDevice(ctx: CommandContext): Promise<DeviceRow> {
-  if (ctx.actor.kind !== 'device' || !ctx.actor.id) throw forbidden('Solo un equipo autenticado con su token puede hacer esto.');
+  if (ctx.actor.kind !== 'device' || !ctx.actor.id) throw forbidden(t('Solo un equipo autenticado con su token puede hacer esto.'));
   const [d] = await ctx.tx<DeviceRow[]>`
     SELECT id, org_id, warehouse_id, code, name, kind, protocol, config, status, assigned_user_id, station_location_id, gateway_id
     FROM wms.device WHERE id = ${ctx.actor.id} AND archived_at IS NULL AND status = 'active'`;
-  if (!d) throw forbidden('El equipo ya no está activo.');
+  if (!d) throw forbidden(t('El equipo ya no está activo.'));
   return d;
 }
 
@@ -78,7 +79,7 @@ async function handledDeviceIds(ctx: CommandContext, deviceId: string): Promise<
 async function userIdByName(ctx: CommandContext, username: string | null | undefined): Promise<string | null> {
   if (!username) return null;
   const [u] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.app_user WHERE org_id = ${ctx.orgId} AND username = ${username.toLowerCase()} AND archived_at IS NULL`;
-  if (!u) throw notFound(`el usuario "${username}"`);
+  if (!u) throw missing(t('No encontré el usuario "{username}".', { username }));
   return u.id;
 }
 
@@ -100,12 +101,12 @@ async function ackCommand(ctx: CommandContext, allowedDeviceIds: string[], comma
     SELECT c.id, c.device_id, c.type, c.status, c.reference, d.warehouse_id, d.code AS device_code
     FROM wms.device_command c JOIN wms.device d ON d.id = c.device_id
     WHERE c.id = ${commandId} AND c.org_id = ${ctx.orgId} FOR UPDATE OF c`;
-  if (!cmd || !allowedDeviceIds.includes(cmd.device_id)) throw notFound('la orden para este equipo');
+  if (!cmd || !allowedDeviceIds.includes(cmd.device_id)) throw missing(t('No encontré la orden para este equipo.'));
   if (cmd.status === 'acked' || cmd.status === 'failed') return { commandId, status: cmd.status, repeated: true };
   if (cmd.status === 'expired' || cmd.status === 'cancelled') {
     await journal(ctx.tx, ctx.orgId, { deviceId: cmd.device_id, direction: 'in', kind: 'ack', messageId: commandId, status: 'rejected',
-      detail: { ok, reason: reason ?? null, why: `la orden ya estaba ${cmd.status === 'expired' ? 'vencida' : 'cancelada'}` }, commandLogId: ctx.commandLogId });
-    throw conflict(cmd.status === 'expired' ? 'La orden ya venció; se avisó como excepción.' : 'La orden ya se canceló.', { status: cmd.status });
+      detail: { ok, reason: reason ?? null, why: cmd.status === 'expired' ? t('la orden ya estaba vencida') : t('la orden ya estaba cancelada') }, commandLogId: ctx.commandLogId });
+    throw conflict(cmd.status === 'expired' ? t('La orden ya venció; se avisó como excepción.') : t('La orden ya se canceló.'), { status: cmd.status });
   }
   const status = ok ? 'acked' : 'failed';
   await ctx.tx`UPDATE wms.device_command SET status = ${status}, done_at = now(), result_ok = ${ok}, result_reason = ${reason ?? null}
@@ -114,7 +115,7 @@ async function ackCommand(ctx: CommandContext, allowedDeviceIds: string[], comma
     detail: { type: cmd.type, ok, reason: reason ?? null }, commandLogId: ctx.commandLogId });
   if (!ok) {
     await openException(ctx, { warehouseId: cmd.warehouse_id, deviceId: cmd.device_id, kind: 'command_failed',
-      message: `El equipo ${cmd.device_code} no pudo hacer la orden ${cmd.type}: ${reason ?? 'sin motivo'}.`, detail: { commandId, type: cmd.type, reason: reason ?? null } });
+      message: t('El equipo {device_code} no pudo hacer la orden {type}: {reason}.', { device_code: cmd.device_code, type: cmd.type, reason: reason ?? t('sin motivo') }), detail: { commandId, type: cmd.type, reason: reason ?? null } });
   }
   // Quien espera el resultado (por ejemplo la prueba del asistente) se entera de inmediato.
   afterCommit(ctx.tx, async () => notify(`command:${commandId}`));
@@ -141,9 +142,9 @@ async function onScan(ctx: CommandContext, d: DeviceRow, ev: Ev<'scan'>) {
     const [l] = await ctx.tx<{ id: string; code: string }[]>`SELECT id, code FROM wms.lpn WHERE warehouse_id = ${d.warehouse_id} AND code = ${ev.data}`;
     if (l) return { routed: 'lpn', lpnCode: l.code };
     // Sin coincidencia: el sorter manda la caja a su carril de excepciones por sí solo.
-    return { routed: 'none', message: `El código ${ev.data} no es una caja ni un LPN de este almacén.` };
+    return { routed: 'none', message: t('El código {data} no es una caja ni un LPN de este almacén.', { data: ev.data }) };
   }
-  if (!d.assigned_user_id) throw invalid(`El escáner ${d.code} no tiene operador asignado. Asígnalo en Equipos o ponlo en modo túnel.`);
+  if (!d.assigned_user_id) throw invalid(t('El escáner {code} no tiene operador asignado. Asígnalo en Equipos o ponlo en modo túnel.', { code: d.code }));
   const inputId = await sendToOperator(ctx, d.assigned_user_id, d.id, 'scan', { data: ev.data, symbology: ev.symbology ?? null, at: ev.at });
   return { routed: 'operator', inputId };
 }
@@ -214,8 +215,8 @@ async function onDivertConfirm(ctx: CommandContext, d: DeviceRow, ev: Ev<'divert
   const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.container WHERE warehouse_id = ${d.warehouse_id} AND code = ${ev.containerCode}`;
   if (!ev.ok || !c) {
     const message = c
-      ? `El sorter ${d.code} no pudo desviar la caja ${ev.containerCode} al carril ${ev.lane}: ${ev.reason ?? 'sin motivo'}.`
-      : `El sorter ${d.code} reporta la caja ${ev.containerCode}, que no existe en este almacén.`;
+      ? t('El sorter {code} no pudo desviar la caja {containerCode} al carril {lane}: {reason}.', { code: d.code, containerCode: ev.containerCode, lane: ev.lane, reason: ev.reason ?? t('sin motivo') })
+      : t('El sorter {code} reporta la caja {containerCode}, que no existe en este almacén.', { code: d.code, containerCode: ev.containerCode });
     const exceptionId = await openException(ctx, { warehouseId: d.warehouse_id, deviceId: d.id, kind: 'divert_failed', message,
       detail: { containerCode: ev.containerCode, lane: ev.lane, reason: ev.reason ?? null } });
     return { sorted: false, exceptionId };
@@ -236,51 +237,51 @@ async function onLightAck(ctx: CommandContext, d: DeviceRow, ev: Ev<'light_ack'>
     WHERE device_id = ${d.id} AND type = 'light_on' AND body->>'slot' = ${ev.slot}
       AND status IN ('queued','sent','acked') AND reference ? 'onConfirm' AND NOT (reference ? 'confirmedAt')
     ORDER BY created_at LIMIT 1 FOR UPDATE`;
-  if (!cmd?.reference.onConfirm) throw invalid(`No hay una luz encendida esperando confirmación en ${ev.slot}.`);
+  if (!cmd?.reference.onConfirm) throw invalid(t('No hay una luz encendida esperando confirmación en {slot}.', { slot: ev.slot }));
   const onConfirm = cmd.reference.onConfirm;
-  if (!CONFIRM_COMMANDS.has(onConfirm.command)) throw forbidden(`La luz pide un comando no permitido (${onConfirm.command}).`);
-  const t = await loadTask(ctx, String(onConfirm.input.taskId), false);
-  const pending = (t.qty ?? 0) - t.done_qty;
+  if (!CONFIRM_COMMANDS.has(onConfirm.command)) throw forbidden(t('La luz pide un comando no permitido ({command}).', { command: onConfirm.command }));
+  const taskRow = await loadTask(ctx, String(onConfirm.input.taskId), false);
+  const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
   // La luz muestra la cantidad en la unidad de surtido (por ejemplo cajas): se pasa a piezas.
-  const factor = Number(t.payload.uomFactor ?? 1) || 1;
+  const factor = Number(taskRow.payload.uomFactor ?? 1) || 1;
   const units = ev.qty !== undefined ? ev.qty * factor : pending;
   let result: unknown;
   if (ev.short || units < pending) {
-    result = await ctx.call('pick.short', { ...onConfirm.input, foundQty: Math.min(units, pending), reason: `Faltante en el módulo de luces ${d.code}` });
+    result = await ctx.call('pick.short', { ...onConfirm.input, foundQty: Math.min(units, pending), reason: t('Faltante en el módulo de luces {code}', { code: d.code }) });
   } else {
     result = await ctx.call(onConfirm.command, { ...onConfirm.input, qty: units });
   }
   await ctx.tx`UPDATE wms.device_command SET reference = reference || ${ctx.tx.json({ confirmedAt: ev.at, confirmEventId: ev.id })} WHERE id = ${cmd.id}`;
-  return { taskId: t.id, units, short: !!ev.short || units < pending, result };
+  return { taskId: taskRow.id, units, short: !!ev.short || units < pending, result };
 }
 
 /** Surtido por voz: igual que la pistola (pick.confirm / pick.short), con respuesta hablada. */
 async function onVoiceConfirm(ctx: CommandContext, d: DeviceRow, ev: Ev<'voice_confirm'>) {
-  if (!ev.taskId) throw invalid('El sistema de voz debe mandar la tarea (taskId).');
+  if (!ev.taskId) throw invalid(t('El sistema de voz debe mandar la tarea (taskId).'));
   const operatorId = await userIdByName(ctx, ev.operator);
-  const t = await loadTask(ctx, ev.taskId, false);
-  if (t.kind !== 'pick') throw invalid('Por voz solo se confirma surtido.');
+  const taskRow = await loadTask(ctx, ev.taskId, false);
+  if (taskRow.kind !== 'pick') throw invalid(t('Por voz solo se confirma surtido.'));
   // La tarea debe ser de ese operador (o de nadie todavía).
-  if (t.assigned_to && t.assigned_to !== operatorId && t.assigned_to !== d.id) throw forbidden('Esa tarea la tiene asignada otra persona.');
+  if (taskRow.assigned_to && taskRow.assigned_to !== operatorId && taskRow.assigned_to !== d.id) throw forbidden(t('Esa tarea la tiene asignada otra persona.'));
   const intent = parseVoice(ev.words);
   const say = (text: string) => enqueueCommand(ctx, d, { type: 'speak', operator: ev.operator, text });
   if (intent.action === 'unknown') {
-    await say('No entendí. Di "listo" y la cantidad, o "corto" y lo que encontraste.');
+    await say(t('No entendí. Di "listo" y la cantidad, o "corto" y lo que encontraste.'));
     return { understood: false };
   }
-  const [loc] = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.location WHERE id = ${t.from_location_id}`;
-  const [item] = await ctx.tx<{ sku: string }[]>`SELECT sku FROM wms.item WHERE id = ${t.item_id}`;
-  const pending = (t.qty ?? 0) - t.done_qty;
-  const base = { taskId: t.id, locationCode: loc!.code, sku: item!.sku };
+  const [loc] = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.location WHERE id = ${taskRow.from_location_id}`;
+  const [item] = await ctx.tx<{ sku: string }[]>`SELECT sku FROM wms.item WHERE id = ${taskRow.item_id}`;
+  const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
+  const base = { taskId: taskRow.id, locationCode: loc!.code, sku: item!.sku };
   if (intent.action === 'short') {
-    const out = await ctx.call('pick.short', { ...base, foundQty: Math.min(intent.found, pending), reason: `Faltante por voz (${ev.operator})` });
-    await say(`Faltante registrado. Tomaste ${Math.min(intent.found, pending)}.`);
+    const out = await ctx.call('pick.short', { ...base, foundQty: Math.min(intent.found, pending), reason: t('Faltante por voz ({operator})', { operator: ev.operator }) });
+    await say(t('Faltante registrado. Tomaste {found}.', { found: Math.min(intent.found, pending) }));
     return { understood: true, action: 'short', result: out };
   }
   const qty = intent.qty ?? pending;
   const out = await ctx.call<{ done: boolean; remaining: number }>('pick.confirm', { ...base, qty });
-  await say(out.done ? 'Listo. Tarea terminada.' : `Listo. Faltan ${out.remaining}.`);
-  await ctx.audit('device.voice_confirm', 'task', t.id, null, { operator: ev.operator, words: ev.words, qty });
+  await say(out.done ? t('Listo. Tarea terminada.') : t('Listo. Faltan {remaining}.', { remaining: out.remaining }));
+  await ctx.audit('device.voice_confirm', 'task', taskRow.id, null, { operator: ev.operator, words: ev.words, qty });
   return { understood: true, action: 'confirm', qty, done: out.done, remaining: out.remaining };
 }
 
@@ -288,26 +289,26 @@ async function onVoiceConfirm(ctx: CommandContext, d: DeviceRow, ev: Ev<'voice_c
 async function onRobotState(ctx: CommandContext, d: DeviceRow, ev: Ev<'robot_state'>) {
   // La orden del robot lleva el id de la tarea (ver dispatchRobots).
   const taskId = ev.orderId ?? '';
-  if (!/^[0-9a-f-]{36}$/i.test(taskId)) return { taskId: null, note: 'Estado sin orden del WMS (robot libre o cargando).' };
-  const [t] = await ctx.tx<{ id: string; kind: string; status: string; warehouse_id: string; to_code: string | null; robot: string | null }[]>`
+  if (!/^[0-9a-f-]{36}$/i.test(taskId)) return { taskId: null, note: t('Estado sin orden del WMS (robot libre o cargando).') };
+  const [taskRow] = await ctx.tx<{ id: string; kind: string; status: string; warehouse_id: string; to_code: string | null; robot: string | null }[]>`
     SELECT t.id, t.kind, t.status, t.warehouse_id, tl.code AS to_code, t.payload->>'robotDevice' AS robot
     FROM wms.task t LEFT JOIN wms.location tl ON tl.id = t.to_location_id
     WHERE t.id = ${taskId} AND t.org_id = ${ctx.orgId}`;
-  if (!t || t.robot !== d.id) throw notFound('la tarea de esta flota de robots');
+  if (!taskRow || taskRow.robot !== d.id) throw missing(t('No encontré la tarea de esta flota de robots.'));
   const robot = { robotId: ev.robotId, state: ev.state, node: ev.at_node ?? null, error: ev.error ?? null, at: ev.at };
-  await ctx.tx`UPDATE wms.task SET payload = payload || ${ctx.tx.json({ robot })} WHERE id = ${t.id}`;
+  await ctx.tx`UPDATE wms.task SET payload = payload || ${ctx.tx.json({ robot })} WHERE id = ${taskRow.id}`;
   if (ev.state === 'error') {
-    const exceptionId = await openException(ctx, { warehouseId: t.warehouse_id, deviceId: d.id, kind: 'robot_error',
-      message: `El robot ${ev.robotId} reporta un error en la tarea: ${ev.error ?? 'sin detalle'}.`, detail: { taskId: t.id, ...robot } });
-    return { taskId: t.id, state: ev.state, exceptionId };
+    const exceptionId = await openException(ctx, { warehouseId: taskRow.warehouse_id, deviceId: d.id, kind: 'robot_error',
+      message: t('El robot {robotId} reporta un error en la tarea: {error}.', { robotId: ev.robotId, error: ev.error ?? t('sin detalle') }), detail: { taskId: taskRow.id, ...robot } });
+    return { taskId: taskRow.id, state: ev.state, exceptionId };
   }
   // Llegó al destino de la tarea: se confirma con el mismo comando que usaría una persona.
-  if (ev.state === 'arrived' && t.to_code && ev.at_node === t.to_code && t.status !== 'done') {
-    const command = t.kind === 'putaway' ? 'putaway.confirm' : 'replenish.confirm';
-    const result = await ctx.call(command, { taskId: t.id, toLocationCode: t.to_code });
-    return { taskId: t.id, state: ev.state, confirmed: command, result };
+  if (ev.state === 'arrived' && taskRow.to_code && ev.at_node === taskRow.to_code && taskRow.status !== 'done') {
+    const command = taskRow.kind === 'putaway' ? 'putaway.confirm' : 'replenish.confirm';
+    const result = await ctx.call(command, { taskId: taskRow.id, toLocationCode: taskRow.to_code });
+    return { taskId: taskRow.id, state: ev.state, confirmed: command, result };
   }
-  return { taskId: t.id, state: ev.state };
+  return { taskId: taskRow.id, state: ev.state };
 }
 
 // ---------------------------------------------------------------------
@@ -317,7 +318,7 @@ async function onRobotState(ctx: CommandContext, d: DeviceRow, ev: Ev<'robot_sta
 export function registerDevices(r: Registry) {
   r.command({
     name: 'device.register',
-    description: 'Registra un equipo externo (escáner, impresora, báscula, RFID, banda, sorter, voz, luces, robots). Devuelve su token UNA sola vez.',
+    description: m('Registra un equipo externo (escáner, impresora, báscula, RFID, banda, sorter, voz, luces, robots). Devuelve su token UNA sola vez.'),
     permission: 'device.manage',
     secretResultFields: ['token'],
     input: z.object({
@@ -338,7 +339,7 @@ export function registerDevices(r: Registry) {
       const station = i.stationLocationCode ? await locationByCode(ctx.tx, w.id, i.stationLocationCode) : null;
       const gateway = i.gatewayCode ? await deviceByCode(ctx.tx, ctx.orgId, i.gatewayCode) : null;
       const [dup] = await ctx.tx`SELECT 1 FROM wms.device WHERE org_id = ${ctx.orgId} AND code = ${i.code} AND archived_at IS NULL`;
-      if (dup) throw conflict(`Ya hay un equipo con el código ${i.code}.`);
+      if (dup) throw conflict(t('Ya hay un equipo con el código {code}.', { code: i.code }));
       const token = newToken();
       const [d] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.device (org_id, warehouse_id, code, name, kind, protocol, config, token_hash, assigned_user_id, station_location_id, gateway_id, created_by)
@@ -350,14 +351,14 @@ export function registerDevices(r: Registry) {
       await ctx.audit('device.register', 'device', d!.id, null, { ...i });
       return {
         id: d!.id, code: i.code, token: ctx.dryRun ? '[ensayo]' : token,
-        note: 'Guarda este token ahora en el gateway o el equipo: no se vuelve a mostrar. Si se pierde, rótalo.',
+        note: t('Guarda este token ahora en el gateway o el equipo: no se vuelve a mostrar. Si se pierde, rótalo.'),
       };
     },
   });
 
   r.command({
     name: 'device.update',
-    description: 'Cambia nombre, configuración, operador asignado, estación, gateway o estado (activo / desactivado) de un equipo.',
+    description: m('Cambia nombre, configuración, operador asignado, estación, gateway o estado (activo / desactivado) de un equipo.'),
     permission: 'device.manage',
     input: z.object({
       code, name: z.string().trim().min(1).max(120).optional(), config: configInput.optional(),
@@ -379,7 +380,7 @@ export function registerDevices(r: Registry) {
       let gatewayId = before.gateway_id;
       if (i.gatewayCode !== undefined) {
         gatewayId = i.gatewayCode === null ? null : (await deviceByCode(ctx.tx, ctx.orgId, i.gatewayCode)).id;
-        if (gatewayId === before.id) throw invalid('Un equipo no puede ser su propio gateway.');
+        if (gatewayId === before.id) throw invalid(t('Un equipo no puede ser su propio gateway.'));
       }
       await ctx.tx`
         UPDATE wms.device SET name = ${i.name ?? before.name}, config = ${ctx.tx.json((i.config ?? before.config) as never)},
@@ -394,7 +395,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.archive',
-    description: 'Archiva un equipo: su token deja de servir al instante y sus órdenes pendientes se cancelan. No se borra nada.',
+    description: m('Archiva un equipo: su token deja de servir al instante y sus órdenes pendientes se cancelan. No se borra nada.'),
     permission: 'device.manage',
     destructive: true,
     input: z.object({ code, reason: z.string().trim().min(3).max(300) }),
@@ -418,7 +419,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.rotate_token',
-    description: 'Da un token nuevo al equipo (se muestra una sola vez). El anterior deja de servir al instante o después de los minutos de gracia que indiques.',
+    description: m('Da un token nuevo al equipo (se muestra una sola vez). El anterior deja de servir al instante o después de los minutos de gracia que indiques.'),
     permission: 'device.manage',
     secretResultFields: ['token'],
     input: z.object({ code, graceMinutes: z.number().int().min(0).max(1440).default(0) }),
@@ -435,13 +436,13 @@ export function registerDevices(r: Registry) {
         WHERE id = ${d.id}`;
       await ctx.audit('device.rotate_token', 'device', d.id, null, { graceMinutes: i.graceMinutes });
       return { id: d.id, code: d.code, token: ctx.dryRun ? '[ensayo]' : token, previousValidMinutes: i.graceMinutes,
-        note: 'Guarda este token ahora: no se vuelve a mostrar.' };
+        note: t('Guarda este token ahora: no se vuelve a mostrar.') };
     },
   });
 
   r.command({
     name: 'device.test',
-    description: 'Manda una orden de prueba al equipo. El resultado llega cuando el equipo la confirma (ver la consulta view.device_command o la ruta /api/device-tools/test).',
+    description: m('Manda una orden de prueba al equipo. El resultado llega cuando el equipo la confirma (ver la consulta view.device_command o la ruta /api/device-tools/test).'),
     permission: 'device.manage',
     input: z.object({ code }),
     async scope(i, ctx) {
@@ -449,7 +450,7 @@ export function registerDevices(r: Registry) {
     },
     async handler(ctx, i) {
       const d = await deviceByCode(ctx.tx, ctx.orgId, i.code);
-      if (d.status !== 'active') throw invalid(`El equipo ${d.code} está desactivado.`);
+      if (d.status !== 'active') throw invalid(t('El equipo {code} está desactivado.', { code: d.code }));
       const commandId = await enqueueCommand(ctx, d, { type: 'test' }, { kind: 'test' });
       return { commandId, code: d.code };
     },
@@ -457,19 +458,19 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.exception_resolve',
-    description: 'Cierra una excepción de equipo (desvío fallido, orden vencida, robot con error) con lo que se hizo.',
+    description: m('Cierra una excepción de equipo (desvío fallido, orden vencida, robot con error) con lo que se hizo.'),
     permission: 'device.resolve',
     input: z.object({ id: z.string().uuid(), resolution: z.string().trim().min(3).max(500) }),
     async scope(i, ctx) {
       const [e] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.device_exception WHERE id = ${i.id} AND org_id = ${ctx.orgId}`;
-      if (!e) throw notFound('la excepción');
+      if (!e) throw missing(t('No encontré la excepción.'));
       return { warehouseId: e.warehouse_id };
     },
     async handler(ctx, i) {
       const res = await ctx.tx`
         UPDATE wms.device_exception SET status = 'resolved', resolution = ${i.resolution}, resolved_at = now(), resolved_by = ${ctx.actor.id}
         WHERE id = ${i.id} AND org_id = ${ctx.orgId} AND status = 'open' RETURNING id`;
-      if (!res.length) throw conflict('La excepción ya estaba cerrada.');
+      if (!res.length) throw conflict(t('La excepción ya estaba cerrada.'));
       await ctx.audit('device.exception_resolve', 'device_exception', i.id, null, i);
       return { id: i.id };
     },
@@ -477,7 +478,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.expire_commands',
-    description: 'Marca vencidas las órdenes que ningún equipo confirmó a tiempo y abre una excepción por cada una. Lo corre el worker cada pocos segundos.',
+    description: m('Marca vencidas las órdenes que ningún equipo confirmó a tiempo y abre una excepción por cada una. Lo corre el worker cada pocos segundos.'),
     permission: 'device.manage',
     input: z.object({}),
     async handler(ctx) {
@@ -492,8 +493,8 @@ export function registerDevices(r: Registry) {
           detail: { was: c.status }, commandLogId: ctx.commandLogId });
         await openException(ctx, { warehouseId: c.warehouse_id, deviceId: c.device_id, kind: 'command_expired',
           message: c.status === 'queued'
-            ? `El equipo ${c.device_code} no recogió la orden ${c.type} a tiempo: revisa que esté conectado.`
-            : `El equipo ${c.device_code} recibió la orden ${c.type} pero no la confirmó a tiempo.`,
+            ? t('El equipo {device_code} no recogió la orden {type} a tiempo: revisa que esté conectado.', { device_code: c.device_code, type: c.type })
+            : t('El equipo {device_code} recibió la orden {type} pero no la confirmó a tiempo.', { device_code: c.device_code, type: c.type }),
           detail: { commandId: c.id, type: c.type } });
       }
       return { expired: expired.length };
@@ -502,7 +503,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.dispatch_robots',
-    description: 'Manda a la flota de robots las tareas de acomodo, reabasto y movimiento que salen de una zona con robots (ajuste devices.robot_fleet). Lo corre el worker.',
+    description: m('Manda a la flota de robots las tareas de acomodo, reabasto y movimiento que salen de una zona con robots (ajuste devices.robot_fleet). Lo corre el worker.'),
     permission: 'device.manage',
     input: z.object({ limit: z.number().int().min(1).max(500).default(100) }),
     async handler(ctx, i) {
@@ -538,7 +539,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'lpn.epc_set',
-    description: 'Graba el EPC (etiqueta RFID) de un LPN, para reconocer tarimas y cajas completas en una lectura RFID. EPC vacío = quitarlo.',
+    description: m('Graba el EPC (etiqueta RFID) de un LPN, para reconocer tarimas y cajas completas en una lectura RFID. EPC vacío = quitarlo.'),
     input: z.object({ warehouseCode: code, lpnCode: z.string().trim().min(1).max(64), epc: z.string().max(80) }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -546,9 +547,9 @@ export function registerDevices(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const epc = normalizeEpc(i.epc) || null;
-      if (epc && !/^[0-9A-F]{8,64}$/.test(epc)) throw invalid('El EPC debe ser hexadecimal (de 8 a 64 caracteres).');
+      if (epc && !/^[0-9A-F]{8,64}$/.test(epc)) throw invalid(t('El EPC debe ser hexadecimal (de 8 a 64 caracteres).'));
       const [l] = await ctx.tx<{ id: string; epc: string | null }[]>`SELECT id, epc FROM wms.lpn WHERE warehouse_id = ${w.id} AND code = ${i.lpnCode} FOR UPDATE`;
-      if (!l) throw notFound(`el LPN "${i.lpnCode}"`);
+      if (!l) throw missing(t('No encontré el LPN "{lpnCode}".', { lpnCode: i.lpnCode }));
       await ctx.tx`UPDATE wms.lpn SET epc = ${epc} WHERE id = ${l.id}`;
       await ctx.audit('lpn.epc_set', 'lpn', l.id, { epc: l.epc }, { epc });
       return { lpnCode: i.lpnCode, epc };
@@ -559,12 +560,12 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.event',
-    description: 'Un equipo reporta un evento del contrato (escaneo, peso, RFID, desvío, luz, voz, robot…). Solo lo usa la ruta POST /api/devices/events.',
+    description: m('Un equipo reporta un evento del contrato (escaneo, peso, RFID, desvío, luz, voz, robot…). Solo lo usa la ruta POST /api/devices/events.'),
     permission: 'device.io',
     input: DeviceEvent,
     async handler(ctx, ev) {
       const d = await actorDevice(ctx);
-      if (ev.deviceCode !== d.code) throw forbidden('El evento es de otro equipo.');
+      if (ev.deviceCode !== d.code) throw forbidden(t('El evento es de otro equipo.'));
       let result: unknown;
       switch (ev.type) {
         case 'heartbeat':
@@ -593,7 +594,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.commands_take',
-    description: 'El equipo (o su gateway) recoge sus órdenes pendientes; quedan como enviadas. Solo lo usa la ruta GET /api/devices/commands.',
+    description: m('El equipo (o su gateway) recoge sus órdenes pendientes; quedan como enviadas. Solo lo usa la ruta GET /api/devices/commands.'),
     permission: 'device.io',
     input: z.object({ limit: z.number().int().min(1).max(100).default(50) }),
     async handler(ctx, i) {
@@ -620,7 +621,7 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.command_ack',
-    description: 'El equipo confirma (ok) o rechaza (con motivo) una orden. Solo lo usa la ruta POST /api/devices/commands/:id/ack.',
+    description: m('El equipo confirma (ok) o rechaza (con motivo) una orden. Solo lo usa la ruta POST /api/devices/commands/:id/ack.'),
     permission: 'device.io',
     input: z.object({ commandId: z.string().uuid(), ok: z.boolean(), reason: z.string().max(200).optional() }),
     async handler(ctx, i) {
@@ -631,12 +632,12 @@ export function registerDevices(r: Registry) {
 
   r.command({
     name: 'device.say',
-    description: 'Manda un mensaje hablado al operador por el sistema de voz (por ejemplo el motivo de un error). Solo lo usa la ruta de eventos.',
+    description: m('Manda un mensaje hablado al operador por el sistema de voz (por ejemplo el motivo de un error). Solo lo usa la ruta de eventos.'),
     permission: 'device.io',
     input: z.object({ operator: z.string().max(64), text: z.string().min(1).max(500) }),
     async handler(ctx, i) {
       const d = await actorDevice(ctx);
-      if (d.kind !== 'voice') throw invalid('Solo un equipo de voz habla.');
+      if (d.kind !== 'voice') throw invalid(t('Solo un equipo de voz habla.'));
       return { commandId: await enqueueCommand(ctx, d, { type: 'speak', operator: i.operator, text: i.text }) };
     },
   });
@@ -645,7 +646,7 @@ export function registerDevices(r: Registry) {
 
   r.query({
     name: 'view.devices',
-    description: 'Equipos registrados con su estado, última señal, último peso, órdenes pendientes y excepciones abiertas. Nunca muestra tokens.',
+    description: m('Equipos registrados con su estado, última señal, último peso, órdenes pendientes y excepciones abiertas. Nunca muestra tokens.'),
     permission: 'device.view',
     input: z.object({ warehouseCode: z.string().optional(), includeArchived: z.boolean().default(false) }),
     async handler(ctx, i) {
@@ -669,7 +670,7 @@ export function registerDevices(r: Registry) {
 
   r.query({
     name: 'view.device_activity',
-    description: 'Bitácora de equipos: cada evento recibido y cada orden (en cola, enviada, confirmada, vencida), con su resultado. La más reciente primero.',
+    description: m('Bitácora de equipos: cada evento recibido y cada orden (en cola, enviada, confirmada, vencida), con su resultado. La más reciente primero.'),
     permission: 'device.view',
     input: z.object({
       code: z.string().optional(), warehouseCode: z.string().optional(),
@@ -690,7 +691,7 @@ export function registerDevices(r: Registry) {
 
   r.query({
     name: 'view.device_command',
-    description: 'Estado de una orden a un equipo (en cola, enviada, confirmada, fallida, vencida) y su motivo.',
+    description: m('Estado de una orden a un equipo (en cola, enviada, confirmada, fallida, vencida) y su motivo.'),
     permission: 'device.view',
     input: z.object({ id: z.string().uuid() }),
     async handler(ctx, i) {
@@ -698,14 +699,14 @@ export function registerDevices(r: Registry) {
         SELECT c.id, c.type, c.status, c.attempts, c.result_ok, c.result_reason, c.created_at, c.sent_at, c.done_at, c.expires_at,
                d.code AS device_code, c.reference
         FROM wms.device_command c JOIN wms.device d ON d.id = c.device_id WHERE c.id = ${i.id} AND c.org_id = ${ctx.orgId}`;
-      if (!c) throw notFound('la orden');
+      if (!c) throw missing(t('No encontré la orden.'));
       return c;
     },
   });
 
   r.query({
     name: 'view.device_exceptions',
-    description: 'Excepciones de equipos para atender: desvíos fallidos en el sorter, órdenes sin confirmar, robots con error.',
+    description: m('Excepciones de equipos para atender: desvíos fallidos en el sorter, órdenes sin confirmar, robots con error.'),
     permission: 'device.view',
     input: z.object({ warehouseCode: z.string(), status: z.enum(['open', 'resolved', 'all']).default('open'), limit: z.number().int().max(1000).default(200) }),
     async handler(ctx, i) {
@@ -719,7 +720,7 @@ export function registerDevices(r: Registry) {
 
   r.query({
     name: 'view.station_weight',
-    description: 'Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.',
+    description: m('Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.'),
     input: z.object({ warehouseCode: z.string(), deviceCode: z.string(), maxAgeSeconds: z.number().int().min(1).max(3600).default(30) }),
     async handler(ctx, i) {
       const [row] = await ctx.db<{ kg: number | null; stable: boolean | null; at: Date | null; fresh: boolean }[]>`
@@ -727,14 +728,14 @@ export function registerDevices(r: Registry) {
                coalesce(p.weight_at > now() - make_interval(secs => ${i.maxAgeSeconds}), false) AS fresh
         FROM wms.device d JOIN wms.warehouse w ON w.id = d.warehouse_id LEFT JOIN wms.device_presence p ON p.device_id = d.id
         WHERE d.org_id = ${ctx.orgId} AND w.code = ${i.warehouseCode} AND d.code = ${i.deviceCode} AND d.kind = 'scale' AND d.archived_at IS NULL`;
-      if (!row) throw notFound(`la báscula "${i.deviceCode}"`);
+      if (!row) throw missing(t('No encontré la báscula "{deviceCode}".', { deviceCode: i.deviceCode }));
       return row;
     },
   });
 
   r.query({
     name: 'me.device_input',
-    description: 'Lo que tus equipos (escáner de anillo, báscula, lector RFID) le mandaron a tu pistola en los últimos minutos, después del último id que ya viste.',
+    description: m('Lo que tus equipos (escáner de anillo, báscula, lector RFID) le mandaron a tu pistola en los últimos minutos, después del último id que ya viste.'),
     input: z.object({ afterId: z.number().int().min(0).default(0), limit: z.number().int().min(1).max(200).default(50) }),
     async handler(ctx, i) {
       if (ctx.actor.kind !== 'user' || !ctx.actor.id) return [];

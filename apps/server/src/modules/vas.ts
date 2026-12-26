@@ -17,11 +17,12 @@
 import { z } from 'zod';
 import type { CommandExtension, Registry } from '../core/registry.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement, type StockStatus } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import { defaultOwner, ensureLot, itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -36,8 +37,8 @@ export type VasKind = (typeof VAS_KINDS)[number];
 
 export const KIT_ALLOW_SHORTAGE = defineSetting({
   key: 'kit.allow_create_with_shortage',
-  label: 'Crear órdenes de armado con faltantes',
-  description: 'Si está activo, una orden de armado se crea aunque hoy no alcancen los componentes (se avisa). Si no, se rechaza con la lista de faltantes.',
+  label: m('Crear órdenes de armado con faltantes'),
+  description: m('Si está activo, una orden de armado se crea aunque hoy no alcancen los componentes (se avisa). Si no, se rechaza con la lista de faltantes.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -52,8 +53,8 @@ const defaultInstruction = z.object({
 
 export const VAS_ORDER_DEFAULTS = defineSetting<z.infer<typeof defaultInstruction>[]>({
   key: 'vas.order_defaults',
-  label: 'VAS de cada pedido',
-  description: 'Servicios que se agregan a todos los pedidos del cliente (por ejemplo, etiquetar con precio). Se aplican con vas.apply_defaults o al cerrar el empaque.',
+  label: m('VAS de cada pedido'),
+  description: m('Servicios que se agregan a todos los pedidos del cliente (por ejemplo, etiquetar con precio). Se aplican con vas.apply_defaults o al cerrar el empaque.'),
   default: [],
   schema: z.array(defaultInstruction).max(20) as never,
   scopes: ['org', 'warehouse', 'owner'],
@@ -90,7 +91,7 @@ export async function pendingVasForOrder(db: Db, orderId: string) {
 export async function applyVasDefaults(ctx: CommandContext, orderId: string) {
   const [o] = await ctx.tx<{ id: string; warehouse_id: string; owner_id: string; status: string }[]>`
     SELECT id, warehouse_id, owner_id, status FROM wms.outbound_order WHERE id = ${orderId} AND org_id = ${ctx.orgId}`;
-  if (!o) throw notFound('el pedido');
+  if (!o) throw missing(t('No encontré el pedido.'));
   const defaults = (await resolveSetting<z.infer<typeof defaultInstruction>[]>(ctx.tx, ctx.orgId, VAS_ORDER_DEFAULTS.key,
     { warehouseId: o.warehouse_id, ownerId: o.owner_id })).value;
   let created = 0;
@@ -123,14 +124,14 @@ export async function assertVasDoneForOrder(ctx: CommandContext, orderId: string
   const pending = await pendingVasForOrder(ctx.tx, orderId);
   if (pending.length) {
     const list = pending.map((t) => `${t.kind} (${t.done_qty}/${t.qty})`).join(', ');
-    throw conflict(`El pedido tiene servicios de valor agregado sin terminar: ${list}. Termínalos antes de cerrar la caja.`, { pendingVas: pending });
+    throw conflict(t('El pedido tiene servicios de valor agregado sin terminar: {list}. Termínalos antes de cerrar la caja.', { list }), { pendingVas: pending });
   }
 }
 
 /** Igual que assertVasDoneForOrder, a partir de la caja que se quiere cerrar. */
 export async function assertVasDoneForContainer(ctx: CommandContext, containerId: string) {
   const [c] = await ctx.tx<{ order_id: string }[]>`SELECT order_id FROM wms.container WHERE id = ${containerId} AND org_id = ${ctx.orgId}`;
-  if (!c) throw notFound('la caja');
+  if (!c) throw missing(t('No encontré la caja.'));
   await assertVasDoneForOrder(ctx, c.order_id);
 }
 
@@ -161,12 +162,12 @@ async function loadWorkOrder(ctx: CommandContext, id: string, lock = true): Prom
                                    qty_planned::float, qty_done::float, status FROM wms.work_order WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<WorkOrderRow[]>`SELECT id, warehouse_id, owner_id, wo_number, kind, kit_item_id, bom_id, station_location_id,
                                    qty_planned::float, qty_done::float, status FROM wms.work_order WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('la orden de trabajo');
+  if (!rows[0]) throw missing(t('No encontré la orden de trabajo.'));
   return rows[0];
 }
 
 function assertWorkable(wo: WorkOrderRow) {
-  if (wo.status === 'done' || wo.status === 'cancelled') throw conflict(`La orden ${wo.wo_number} ya está ${wo.status === 'done' ? 'terminada' : 'cancelada'}.`);
+  if (wo.status === 'done' || wo.status === 'cancelled') throw conflict(wo.status === 'done' ? t('La orden {number} ya está terminada.', { number: wo.wo_number }) : t('La orden {number} ya está cancelada.', { number: wo.wo_number }));
 }
 
 /** Para la terminal de mano: la orden se identifica por su número (se escanea de la hoja de trabajo). */
@@ -174,10 +175,10 @@ const woRef = { workOrderId: z.string().uuid().optional(), warehouseCode: code.o
 
 async function resolveWorkOrderId(ctx: CommandContext, i: { workOrderId?: string; warehouseCode?: string; woNumber?: string }) {
   if (i.workOrderId) return i.workOrderId;
-  if (!i.warehouseCode || !i.woNumber) throw invalid('Indica la orden de trabajo (su id, o el almacén y su número).');
+  if (!i.warehouseCode || !i.woNumber) throw invalid(t('Indica la orden de trabajo (su id, o el almacén y su número).'));
   const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
   const [wo] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.work_order WHERE org_id = ${ctx.orgId} AND warehouse_id = ${w.id} AND wo_number = ${i.woNumber}`;
-  if (!wo) throw notFound(`la orden de trabajo "${i.woNumber}"`);
+  if (!wo) throw missing(t('No encontré la orden de trabajo "{woNumber}".', { woNumber: i.woNumber }));
   return wo.id;
 }
 
@@ -206,7 +207,7 @@ export function registerVas(r: Registry) {
   // ---------------- Lista de materiales ----------------
   r.command({
     name: 'kit.bom_set',
-    description: 'Define la lista de materiales de un kit. Si ya tenía una, se archiva y esta queda como versión nueva.',
+    description: m('Define la lista de materiales de un kit. Si ya tenía una, se archiva y esta queda como versión nueva.'),
     input: z.object({
       kitSku: code, ownerCode: code.optional(), note: z.string().trim().max(300).optional(),
       components: z.array(z.object({ sku: code, qty: qtySchema })).min(1).max(200),
@@ -218,14 +219,14 @@ export function registerVas(r: Registry) {
     async handler(ctx, i) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : await defaultOwner(ctx.tx, ctx.orgId);
       const kit = await itemByCode(ctx.tx, ctx.orgId, i.kitSku, owner.id);
-      if (kit.serial_controlled) throw invalid('Un kit controlado por serie no está soportado todavía: quita la serie al kit o captura las series de sus componentes.');
+      if (kit.serial_controlled) throw invalid(t('Un kit controlado por serie no está soportado todavía: quita la serie al kit o captura las series de sus componentes.'));
       const seen = new Set<string>();
       const comps: { id: string; qty: number; sku: string }[] = [];
       for (const c of i.components) {
         const item = await itemByCode(ctx.tx, ctx.orgId, c.sku, owner.id);
-        if (item.id === kit.id) throw invalid('Un kit no puede llevarse a sí mismo como componente.');
-        if (seen.has(item.id)) throw invalid(`${item.sku} aparece dos veces: junta las cantidades en una sola línea.`);
-        if (item.serial_controlled && !Number.isInteger(c.qty)) throw invalid(`${item.sku} lleva serie: su cantidad por kit debe ser entera.`);
+        if (item.id === kit.id) throw invalid(t('Un kit no puede llevarse a sí mismo como componente.'));
+        if (seen.has(item.id)) throw invalid(t('{sku} aparece dos veces: junta las cantidades en una sola línea.', { sku: item.sku }));
+        if (item.serial_controlled && !Number.isInteger(c.qty)) throw invalid(t('{sku} lleva serie: su cantidad por kit debe ser entera.', { sku: item.sku }));
         seen.add(item.id);
         comps.push({ id: item.id, qty: c.qty, sku: item.sku });
       }
@@ -233,7 +234,7 @@ export function registerVas(r: Registry) {
       const [cycle] = await ctx.tx<{ n: number }[]>`
         SELECT count(*)::int AS n FROM wms.kit_bom b JOIN wms.kit_bom_line l ON l.bom_id = b.id
         WHERE b.archived_at IS NULL AND b.kit_item_id = ANY(${comps.map((c) => c.id)}) AND l.component_item_id = ${kit.id}`;
-      if (cycle!.n > 0) throw invalid('Ese kit ya es componente de uno de sus componentes: se formaría un ciclo.');
+      if (cycle!.n > 0) throw invalid(t('Ese kit ya es componente de uno de sus componentes: se formaría un ciclo.'));
       const [prev] = await ctx.tx<{ id: string; version: number }[]>`
         SELECT id, version FROM wms.kit_bom WHERE kit_item_id = ${kit.id} AND archived_at IS NULL FOR UPDATE`;
       if (prev) await ctx.tx`UPDATE wms.kit_bom SET archived_at = now() WHERE id = ${prev.id}`;
@@ -252,7 +253,7 @@ export function registerVas(r: Registry) {
   // ---------------- Órdenes de trabajo ----------------
   r.command({
     name: 'kit.order_create',
-    description: 'Crea una orden de armado (kit) o desarmado (dekit) en una estación. Al armar, revisa que alcancen los componentes y lista los faltantes.',
+    description: m('Crea una orden de armado (kit) o desarmado (dekit) en una estación. Al armar, revisa que alcancen los componentes y lista los faltantes.'),
     input: z.object({
       warehouseCode: code, kitSku: code, ownerCode: code.optional(), qty: qtySchema, stationLocationCode: code,
       kind: z.enum(['kit', 'dekit']).default('kit'), woNumber: code.optional(),
@@ -265,9 +266,9 @@ export function registerVas(r: Registry) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : await defaultOwner(ctx.tx, ctx.orgId);
       const kit = await itemByCode(ctx.tx, ctx.orgId, i.kitSku, owner.id);
       const station = await locationByCode(ctx.tx, w.id, i.stationLocationCode);
-      if (!Number.isInteger(i.qty)) throw invalid('Los kits se arman o desarman en piezas enteras.');
+      if (!Number.isInteger(i.qty)) throw invalid(t('Los kits se arman o desarman en piezas enteras.'));
       const [bom] = await ctx.tx<{ id: string; version: number }[]>`SELECT id, version FROM wms.kit_bom WHERE kit_item_id = ${kit.id} AND archived_at IS NULL`;
-      if (!bom) throw invalid(`${kit.sku} no tiene lista de materiales: defínela con kit.bom_set.`);
+      if (!bom) throw invalid(t('{sku} no tiene lista de materiales: defínela con kit.bom_set.', { sku: kit.sku }));
       const comps = await ctx.tx<{ item_id: string; qty_per: number; sku: string }[]>`
         SELECT l.component_item_id AS item_id, l.qty_per::float, it.sku FROM wms.kit_bom_line l JOIN wms.item it ON it.id = l.component_item_id
         WHERE l.bom_id = ${bom.id} ORDER BY it.sku`;
@@ -286,8 +287,8 @@ export function registerVas(r: Registry) {
         if (shortages.length) {
           const allow = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, KIT_ALLOW_SHORTAGE.key, { warehouseId: w.id, ownerId: owner.id })).value;
           if (!allow) {
-            const list = shortages.map((s) => `${s.sku} (se necesitan ${s.required}, hay ${s.available})`).join(', ');
-            throw conflict(`Faltan componentes para armar ${i.qty} de ${kit.sku}: ${list}.`, { shortages });
+            const list = shortages.map((s) => t('{sku} (se necesitan {required}, hay {available})', s)).join(', ');
+            throw conflict(t('Faltan componentes para armar {qty} de {sku}: {list}.', { qty: i.qty, sku: kit.sku, list }), { shortages });
           }
         }
       }
@@ -312,7 +313,7 @@ export function registerVas(r: Registry) {
 
   r.command({
     name: 'kit.stage',
-    description: 'Lleva un componente a la estación de armado. Queda retenido (no se asigna a pedidos). No acepta lotes retenidos por calidad.',
+    description: m('Lleva un componente a la estación de armado. Queda retenido (no se asigna a pedidos). No acepta lotes retenidos por calidad.'),
     input: z.object({ ...woRef, fromLocationCode: code, sku: code, qty: qtySchema, lotCode: code.optional(), serial: code.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadWorkOrder(ctx, await resolveWorkOrderId(ctx, i), false)).warehouse_id };
@@ -320,24 +321,24 @@ export function registerVas(r: Registry) {
     async handler(ctx, i) {
       const wo = await loadWorkOrder(ctx, await resolveWorkOrderId(ctx, i));
       assertWorkable(wo);
-      if (wo.kind !== 'kit') throw invalid('En un desarmado no se llevan componentes: se desarma el kit con kit.unbuild.');
+      if (wo.kind !== 'kit') throw invalid(t('En un desarmado no se llevan componentes: se desarma el kit con kit.unbuild.'));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, wo.owner_id);
       const [comp] = await ctx.tx<{ id: string; required_qty: number; staged_qty: number; consumed_qty: number; returned_qty: number }[]>`
         SELECT id, required_qty::float, staged_qty::float, consumed_qty::float, returned_qty::float FROM wms.work_order_component
         WHERE work_order_id = ${wo.id} AND item_id = ${item.id} FOR UPDATE`;
-      if (!comp) throw invalid(`${item.sku} no es componente de la orden ${wo.wo_number}.`);
+      if (!comp) throw invalid(t('{sku} no es componente de la orden {wo_number}.', { sku: item.sku, wo_number: wo.wo_number }));
       const units = i.qty * item.factor;
       // Lo que falta llevar = requerido para lo que no se ha armado − lo que ya está en la estación.
       const atStation = comp.staged_qty - comp.consumed_qty - comp.returned_qty;
       const stillNeeded = comp.required_qty - comp.consumed_qty - atStation;
-      if (units > stillNeeded) throw invalid(`De ${item.sku} solo faltan ${Math.max(stillNeeded, 0)} en la estación para esta orden.`);
+      if (units > stillNeeded) throw invalid(t('De {sku} solo faltan {stillNeeded} en la estación para esta orden.', { sku: item.sku, stillNeeded: Math.max(stillNeeded, 0) }));
       const lot = i.lotCode ? await ensureLot(ctx.tx, ctx.orgId, item.id, i.lotCode) : null;
-      if (lot?.on_hold) throw conflict(`El lote ${i.lotCode} de ${item.sku} está retenido: no se puede usar en un kit. Toma otro lote.`);
+      if (lot?.on_hold) throw conflict(t('El lote {lotCode} de {sku} está retenido: no se puede usar en un kit. Toma otro lote.', { lotCode: i.lotCode, sku: item.sku }));
       const from = await locationByCode(ctx.tx, wo.warehouse_id, i.fromLocationCode);
       const movementId = await applyMovement(ctx, {
         type: 'move', itemId: item.id, ownerId: wo.owner_id, lotId: lot?.id ?? null, serial: i.serial ?? null,
         from: { locationId: from.id }, to: { locationId: wo.station_location_id, status: 'hold' }, qty: units,
-        reference: { kind: 'work_order', id: wo.id }, note: `Componente para ${wo.wo_number}`,
+        reference: { kind: 'work_order', id: wo.id }, note: t('Componente para {wo_number}', { wo_number: wo.wo_number }),
       });
       await ctx.tx`UPDATE wms.work_order_component SET staged_qty = staged_qty + ${units} WHERE id = ${comp.id}`;
       await ctx.tx`UPDATE wms.work_order SET status = 'in_progress' WHERE id = ${wo.id} AND status = 'open'`;
@@ -347,7 +348,7 @@ export function registerVas(r: Registry) {
 
   r.command({
     name: 'kit.unstage',
-    description: 'Regresa un componente de la estación a una ubicación, disponible otra vez (corrige un componente equivocado o sobrante).',
+    description: m('Regresa un componente de la estación a una ubicación, disponible otra vez (corrige un componente equivocado o sobrante).'),
     input: z.object({ workOrderId: z.string().uuid(), sku: code, qty: qtySchema, toLocationCode: code, lotCode: code.optional(), serial: code.optional(), reason: reasonText }),
     async scope(i, ctx) {
       return { warehouseId: (await loadWorkOrder(ctx, i.workOrderId, false)).warehouse_id };
@@ -360,15 +361,15 @@ export function registerVas(r: Registry) {
       const [comp] = await ctx.tx<{ id: string; staged_qty: number; consumed_qty: number; returned_qty: number }[]>`
         SELECT id, staged_qty::float, consumed_qty::float, returned_qty::float FROM wms.work_order_component
         WHERE work_order_id = ${wo.id} AND item_id = ${item.id} FOR UPDATE`;
-      if (!comp) throw invalid(`${item.sku} no es componente de la orden ${wo.wo_number}.`);
+      if (!comp) throw invalid(t('{sku} no es componente de la orden {wo_number}.', { sku: item.sku, wo_number: wo.wo_number }));
       const atStation = comp.staged_qty - comp.consumed_qty - comp.returned_qty;
-      if (units > atStation) throw invalid(`En la estación solo hay ${atStation} de ${item.sku} de esta orden.`);
+      if (units > atStation) throw invalid(t('En la estación solo hay {atStation} de {sku} de esta orden.', { atStation, sku: item.sku }));
       const lot = i.lotCode ? await ensureLot(ctx.tx, ctx.orgId, item.id, i.lotCode) : null;
       const to = await locationByCode(ctx.tx, wo.warehouse_id, i.toLocationCode);
       const movementId = await applyMovement(ctx, {
         type: 'move', itemId: item.id, ownerId: wo.owner_id, lotId: lot?.id ?? null, serial: i.serial ?? null,
         from: { locationId: wo.station_location_id, status: 'hold' }, to: { locationId: to.id, status: 'available' }, qty: units,
-        reference: { kind: 'work_order', id: wo.id }, note: `Regreso de componente de ${wo.wo_number}: ${i.reason}`,
+        reference: { kind: 'work_order', id: wo.id }, note: t('Regreso de componente de {wo_number}: {reason}', { wo_number: wo.wo_number, reason: i.reason }),
       });
       await ctx.tx`UPDATE wms.work_order_component SET returned_qty = returned_qty + ${units} WHERE id = ${comp.id}`;
       return { movementId };
@@ -377,7 +378,7 @@ export function registerVas(r: Registry) {
 
   r.command({
     name: 'kit.build',
-    description: 'Arma kits: consume de la estación los componentes de la lista de materiales y produce el kit. Cada consumo y cada producción es un movimiento inmutable.',
+    description: m('Arma kits: consume de la estación los componentes de la lista de materiales y produce el kit. Cada consumo y cada producción es un movimiento inmutable.'),
     input: z.object({ ...woRef, qty: qtySchema, kitLotCode: code.optional(), kitExpiryDate: isoDate.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadWorkOrder(ctx, await resolveWorkOrderId(ctx, i), false)).warehouse_id };
@@ -385,11 +386,11 @@ export function registerVas(r: Registry) {
     async handler(ctx, i) {
       const wo = await loadWorkOrder(ctx, await resolveWorkOrderId(ctx, i));
       assertWorkable(wo);
-      if (wo.kind !== 'kit') throw invalid('Esta es una orden de desarmado: usa kit.unbuild.');
-      if (!Number.isInteger(i.qty)) throw invalid('Los kits se arman en piezas enteras.');
-      if (wo.qty_done + i.qty > wo.qty_planned) throw invalid(`La orden ${wo.wo_number} es de ${wo.qty_planned} kits y ya se armaron ${wo.qty_done}.`);
+      if (wo.kind !== 'kit') throw invalid(t('Esta es una orden de desarmado: usa kit.unbuild.'));
+      if (!Number.isInteger(i.qty)) throw invalid(t('Los kits se arman en piezas enteras.'));
+      if (wo.qty_done + i.qty > wo.qty_planned) throw invalid(t('La orden {wo_number} es de {qty_planned} kits y ya se armaron {qty_done}.', { wo_number: wo.wo_number, qty_planned: wo.qty_planned, qty_done: wo.qty_done }));
       const kit = await ctx.tx<{ sku: string; lot_controlled: boolean }[]>`SELECT sku, lot_controlled FROM wms.item WHERE id = ${wo.kit_item_id}`;
-      if (kit[0]!.lot_controlled && !i.kitLotCode) throw invalid(`El kit ${kit[0]!.sku} se controla por lote: captura el lote del kit.`);
+      if (kit[0]!.lot_controlled && !i.kitLotCode) throw invalid(t('El kit {sku} se controla por lote: captura el lote del kit.', { sku: kit[0]!.sku }));
       const comps = await ctx.tx<{ id: string; item_id: string; qty_per: number; sku: string }[]>`
         SELECT c.id, c.item_id, c.qty_per::float, it.sku FROM wms.work_order_component c JOIN wms.item it ON it.id = c.item_id
         WHERE c.work_order_id = ${wo.id} ORDER BY it.sku FOR UPDATE OF c`;
@@ -404,7 +405,7 @@ export function registerVas(r: Registry) {
         const held = stock.filter((s) => s.lot_on_hold).reduce((t, s) => t + s.qty, 0);
         const have = usable.reduce((t, s) => t + s.qty, 0);
         if (have < need) {
-          problems.push(`${c.sku}: se necesitan ${need} y en la estación hay ${have}` + (held > 0 ? ` (más ${held} de un lote retenido que no se puede usar)` : ''));
+          problems.push(held > 0 ? t('{sku}: se necesitan {need} y en la estación hay {have} (más {held} de un lote retenido que no se puede usar)', { sku: c.sku, need, have, held }) : t('{sku}: se necesitan {need} y en la estación hay {have}', { sku: c.sku, need, have }));
           continue;
         }
         let left = need;
@@ -417,15 +418,15 @@ export function registerVas(r: Registry) {
         }
         plan.push({ comp: c, takes });
       }
-      if (problems.length) throw conflict(`No se puede armar: ${problems.join('; ')}.`, { problems });
+      if (problems.length) throw conflict(t('No se puede armar: {problems}.', { problems: problems.join('; ') }), { problems });
 
       // Consumo de componentes.
       for (const p of plan) {
-        for (const t of p.takes) {
+        for (const taskRow of p.takes) {
           await applyMovement(ctx, {
-            type: 'kit_consume', itemId: p.comp.item_id, ownerId: wo.owner_id, lotId: t.lot_id, serial: t.serial,
-            from: { locationId: wo.station_location_id, status: 'hold' }, to: null, qty: t.qty,
-            reference: { kind: 'work_order', id: wo.id }, note: `Armado ${wo.wo_number}`,
+            type: 'kit_consume', itemId: p.comp.item_id, ownerId: wo.owner_id, lotId: taskRow.lot_id, serial: taskRow.serial,
+            from: { locationId: wo.station_location_id, status: 'hold' }, to: null, qty: taskRow.qty,
+            reference: { kind: 'work_order', id: wo.id }, note: t('Armado {wo_number}', { wo_number: wo.wo_number }),
           });
         }
         await ctx.tx`UPDATE wms.work_order_component SET consumed_qty = consumed_qty + ${p.comp.qty_per * i.qty} WHERE id = ${p.comp.id}`;
@@ -435,7 +436,7 @@ export function registerVas(r: Registry) {
       const movementId = await applyMovement(ctx, {
         type: 'kit_produce', itemId: wo.kit_item_id, ownerId: wo.owner_id, lotId: kitLot?.id ?? null,
         to: { locationId: wo.station_location_id, status: 'available' }, qty: i.qty,
-        reference: { kind: 'work_order', id: wo.id }, note: `Armado ${wo.wo_number}`,
+        reference: { kind: 'work_order', id: wo.id }, note: t('Armado {wo_number}', { wo_number: wo.wo_number }),
       });
       await ctx.tx`UPDATE wms.work_order SET qty_done = qty_done + ${i.qty}, updated_by = ${ctx.actor.id} WHERE id = ${wo.id}`;
       await refreshWorkOrder(ctx, wo.id);
@@ -446,7 +447,7 @@ export function registerVas(r: Registry) {
 
   r.command({
     name: 'kit.unbuild',
-    description: 'Desarma kits: consume el kit de su ubicación y produce sus componentes disponibles en la estación.',
+    description: m('Desarma kits: consume el kit de su ubicación y produce sus componentes disponibles en la estación.'),
     input: z.object({
       ...woRef, fromLocationCode: code, qty: qtySchema, kitLotCode: code.optional(),
       // Lote de cada componente que se controla por lote (no se puede adivinar).
@@ -458,20 +459,20 @@ export function registerVas(r: Registry) {
     async handler(ctx, i) {
       const wo = await loadWorkOrder(ctx, await resolveWorkOrderId(ctx, i));
       assertWorkable(wo);
-      if (wo.kind !== 'dekit') throw invalid('Esta es una orden de armado: usa kit.build.');
-      if (!Number.isInteger(i.qty)) throw invalid('Los kits se desarman en piezas enteras.');
-      if (wo.qty_done + i.qty > wo.qty_planned) throw invalid(`La orden ${wo.wo_number} es de ${wo.qty_planned} kits y ya se desarmaron ${wo.qty_done}.`);
+      if (wo.kind !== 'dekit') throw invalid(t('Esta es una orden de armado: usa kit.build.'));
+      if (!Number.isInteger(i.qty)) throw invalid(t('Los kits se desarman en piezas enteras.'));
+      if (wo.qty_done + i.qty > wo.qty_planned) throw invalid(t('La orden {wo_number} es de {qty_planned} kits y ya se desarmaron {qty_done}.', { wo_number: wo.wo_number, qty_planned: wo.qty_planned, qty_done: wo.qty_done }));
       const from = await locationByCode(ctx.tx, wo.warehouse_id, i.fromLocationCode);
       const kitLot = i.kitLotCode ? await ensureLot(ctx.tx, ctx.orgId, wo.kit_item_id, i.kitLotCode) : null;
       const comps = await ctx.tx<{ id: string; item_id: string; qty_per: number; sku: string; lot_controlled: boolean }[]>`
         SELECT c.id, c.item_id, c.qty_per::float, it.sku, it.lot_controlled FROM wms.work_order_component c JOIN wms.item it ON it.id = c.item_id
         WHERE c.work_order_id = ${wo.id} ORDER BY it.sku FOR UPDATE OF c`;
       for (const c of comps) {
-        if (c.lot_controlled && !i.componentLots.some((l) => l.sku === c.sku)) throw invalid(`${c.sku} se controla por lote: indica el lote del componente.`);
+        if (c.lot_controlled && !i.componentLots.some((l) => l.sku === c.sku)) throw invalid(t('{sku} se controla por lote: indica el lote del componente.', { sku: c.sku }));
       }
       const movementId = await applyMovement(ctx, {
         type: 'kit_consume', itemId: wo.kit_item_id, ownerId: wo.owner_id, lotId: kitLot?.id ?? null,
-        from: { locationId: from.id }, to: null, qty: i.qty, reference: { kind: 'work_order', id: wo.id }, note: `Desarmado ${wo.wo_number}`,
+        from: { locationId: from.id }, to: null, qty: i.qty, reference: { kind: 'work_order', id: wo.id }, note: t('Desarmado {wo_number}', { wo_number: wo.wo_number }),
       });
       for (const c of comps) {
         const cl = i.componentLots.find((l) => l.sku === c.sku);
@@ -479,7 +480,7 @@ export function registerVas(r: Registry) {
         await applyMovement(ctx, {
           type: 'kit_produce', itemId: c.item_id, ownerId: wo.owner_id, lotId: lot?.id ?? null,
           to: { locationId: wo.station_location_id, status: 'available' }, qty: c.qty_per * i.qty,
-          reference: { kind: 'work_order', id: wo.id }, note: `Desarmado ${wo.wo_number}`,
+          reference: { kind: 'work_order', id: wo.id }, note: t('Desarmado {wo_number}', { wo_number: wo.wo_number }),
         });
         await ctx.tx`UPDATE wms.work_order_component SET consumed_qty = consumed_qty + ${c.qty_per * i.qty} WHERE id = ${c.id}`;
       }
@@ -492,7 +493,7 @@ export function registerVas(r: Registry) {
 
   r.command({
     name: 'kit.order_cancel',
-    description: 'Cancela una orden de armado aunque esté a medias: lo armado se queda, y los componentes que quedaron en la estación vuelven a disponible.',
+    description: m('Cancela una orden de armado aunque esté a medias: lo armado se queda, y los componentes que quedaron en la estación vuelven a disponible.'),
     input: z.object({ workOrderId: z.string().uuid(), reason: reasonText, returnToLocationCode: code.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadWorkOrder(ctx, i.workOrderId, false)).warehouse_id };
@@ -515,7 +516,7 @@ export function registerVas(r: Registry) {
           await applyMovement(ctx, {
             type: toId === wo.station_location_id ? 'status' : 'move', itemId: c.item_id, ownerId: wo.owner_id, lotId: s.lot_id, serial: s.serial,
             from: { locationId: wo.station_location_id, status: 'hold' }, to: { locationId: toId, status: 'available' }, qty: take,
-            reference: { kind: 'work_order', id: wo.id }, note: `Cancelación de ${wo.wo_number}: ${i.reason}`,
+            reference: { kind: 'work_order', id: wo.id }, note: t('Cancelación de {wo_number}: {reason}', { wo_number: wo.wo_number, reason: i.reason }),
           });
           left -= take;
         }
@@ -533,27 +534,27 @@ export function registerVas(r: Registry) {
   // ---------------- VAS en pedidos ----------------
   r.command({
     name: 'vas.instruction_add',
-    description: 'Agrega un servicio de valor agregado a un pedido o a una de sus líneas (etiquetar, re-etiquetar, envolver para regalo, ensamble ligero). Bloquea el empaque hasta terminarlo.',
+    description: m('Agrega un servicio de valor agregado a un pedido o a una de sus líneas (etiquetar, re-etiquetar, envolver para regalo, ensamble ligero). Bloquea el empaque hasta terminarlo.'),
     input: z.object({
       orderId: z.string().uuid(), lineNo: z.coerce.number().int().positive().optional(),
-      kind: z.enum(VAS_KINDS).refine((k) => k !== 'recondition', 'El reacondicionado sale de la inspección de devoluciones.'),
+      kind: z.enum(VAS_KINDS).refine((k) => k !== 'recondition', m('El reacondicionado sale de la inspección de devoluciones.')),
       instructions: z.string().trim().min(3).max(500), qty: qtySchema.optional(),
     }),
     async scope(i, ctx) {
       const [o] = await ctx.tx<{ warehouse_id: string; owner_id: string }[]>`SELECT warehouse_id, owner_id FROM wms.outbound_order WHERE id = ${i.orderId} AND org_id = ${ctx.orgId}`;
-      if (!o) throw notFound('el pedido');
+      if (!o) throw missing(t('No encontré el pedido.'));
       return { warehouseId: o.warehouse_id, ownerId: o.owner_id };
     },
     async handler(ctx, i) {
       const [o] = await ctx.tx<{ id: string; warehouse_id: string; owner_id: string; status: string; order_number: string }[]>`
         SELECT id, warehouse_id, owner_id, status, order_number FROM wms.outbound_order WHERE id = ${i.orderId} FOR UPDATE`;
-      if (['shipped', 'cancelled', 'packed'].includes(o!.status)) throw conflict(`El pedido ${o!.order_number} ya está ${o!.status}: no se le puede agregar VAS.`);
+      if (['shipped', 'cancelled', 'packed'].includes(o!.status)) throw conflict(t('El pedido {order_number} ya está {status}: no se le puede agregar VAS.', { order_number: o!.order_number, status: o!.status }));
       let line: { id: string; item_id: string; qty: number } | undefined;
       if (i.lineNo) {
         [line] = await ctx.tx<{ id: string; item_id: string; qty: number }[]>`
           SELECT id, item_id, (qty - short_qty)::float AS qty FROM wms.order_line WHERE order_id = ${o!.id} AND line_no = ${i.lineNo}`;
-        if (!line) throw notFound(`la línea ${i.lineNo} del pedido ${o!.order_number}`);
-        if (i.qty && i.qty > line.qty) throw invalid(`La línea ${i.lineNo} es de ${line.qty} piezas.`);
+        if (!line) throw missing(t('No encontré la línea {lineNo} del pedido {order_number}.', { lineNo: i.lineNo, order_number: o!.order_number }));
+        if (i.qty && i.qty > line.qty) throw invalid(t('La línea {lineNo} es de {qty} piezas.', { lineNo: i.lineNo, qty: line.qty }));
       }
       const taskId = await createVasTask(ctx, {
         warehouseId: o!.warehouse_id, ownerId: o!.owner_id, kind: i.kind, instructions: i.instructions,
@@ -566,11 +567,11 @@ export function registerVas(r: Registry) {
 
   r.command({
     name: 'vas.apply_defaults',
-    description: 'Agrega a un pedido los servicios de valor agregado que su cliente pide siempre (ajuste vas.order_defaults).',
+    description: m('Agrega a un pedido los servicios de valor agregado que su cliente pide siempre (ajuste vas.order_defaults).'),
     input: z.object({ orderId: z.string().uuid() }),
     async scope(i, ctx) {
       const [o] = await ctx.tx<{ warehouse_id: string; owner_id: string }[]>`SELECT warehouse_id, owner_id FROM wms.outbound_order WHERE id = ${i.orderId} AND org_id = ${ctx.orgId}`;
-      if (!o) throw notFound('el pedido');
+      if (!o) throw missing(t('No encontré el pedido.'));
       return { warehouseId: o.warehouse_id, ownerId: o.owner_id };
     },
     async handler(ctx, i) {
@@ -586,30 +587,30 @@ export function registerVas(r: Registry) {
     }[]>`SELECT id, warehouse_id, owner_id, kind, status, qty::float, done_qty::float, order_id, order_line_id, item_id, lot_id, serial,
                 location_id, reference_kind, reference_id, assigned_to
          FROM wms.vas_task WHERE id = ${id} AND org_id = ${ctx.orgId} ${lock ? ctx.tx`FOR UPDATE` : ctx.tx``}`;
-    if (!rows[0]) throw notFound('la tarea de VAS');
+    if (!rows[0]) throw missing(t('No encontré la tarea de VAS.'));
     return rows[0];
   }
 
   r.command({
     name: 'vas.task_start',
-    description: 'Tomas una tarea de VAS: queda asignada a ti y en proceso.',
+    description: m('Tomas una tarea de VAS: queda asignada a ti y en proceso.'),
     input: z.object({ taskId: z.string().uuid() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadVasTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadVasTask(ctx, i.taskId);
-      if (t.status === 'done' || t.status === 'cancelled') throw conflict('La tarea de VAS ya está cerrada.');
-      if (t.assigned_to && t.assigned_to !== ctx.actor.id) throw conflict('Esa tarea de VAS la tiene otra persona.');
+      const task = await loadVasTask(ctx, i.taskId);
+      if (task.status === 'done' || task.status === 'cancelled') throw conflict(t('La tarea de VAS ya está cerrada.'));
+      if (task.assigned_to && task.assigned_to !== ctx.actor.id) throw conflict(t('Esa tarea de VAS la tiene otra persona.'));
       await ctx.tx`UPDATE wms.vas_task SET status = 'in_progress', assigned_to = ${ctx.actor.id}, started_at = coalesce(started_at, now()),
-                   updated_by = ${ctx.actor.id} WHERE id = ${t.id}`;
-      return { taskId: t.id };
+                   updated_by = ${ctx.actor.id} WHERE id = ${task.id}`;
+      return { taskId: task.id };
     },
   });
 
   r.command({
     name: 'vas.task_complete',
-    description: 'Registra lo terminado de una tarea de VAS. En un pedido solo se puede hacer VAS de lo ya surtido. Al reacondicionar, indica si queda apta (restock) o no (scrap).',
+    description: m('Registra lo terminado de una tarea de VAS. En un pedido solo se puede hacer VAS de lo ya surtido. Al reacondicionar, indica si queda apta (restock) o no (scrap).'),
     input: z.object({
       taskId: z.string().uuid(), qty: qtySchema.optional(), note: z.string().trim().max(300).optional(),
       outcome: z.enum(['restock', 'scrap']).optional(),
@@ -618,73 +619,73 @@ export function registerVas(r: Registry) {
       return { warehouseId: (await loadVasTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadVasTask(ctx, i.taskId);
-      if (t.status === 'done' || t.status === 'cancelled') throw conflict('La tarea de VAS ya está cerrada.');
-      const qty = i.qty ?? t.qty - t.done_qty;
-      if (qty > t.qty - t.done_qty) throw invalid(`Solo faltan ${t.qty - t.done_qty} en esta tarea de VAS.`);
+      const taskRow = await loadVasTask(ctx, i.taskId);
+      if (taskRow.status === 'done' || taskRow.status === 'cancelled') throw conflict(t('La tarea de VAS ya está cerrada.'));
+      const qty = i.qty ?? taskRow.qty - taskRow.done_qty;
+      if (qty > taskRow.qty - taskRow.done_qty) throw invalid(t('Solo faltan {qty} en esta tarea de VAS.', { qty: taskRow.qty - taskRow.done_qty }));
 
       // VAS de pedido: no se trabaja sobre lo que todavía no se surte.
-      if (t.order_id) {
-        const [p] = t.order_line_id
-          ? await ctx.tx<{ picked: number }[]>`SELECT picked_qty::float AS picked FROM wms.order_line WHERE id = ${t.order_line_id}`
-          : await ctx.tx<{ picked: number }[]>`SELECT coalesce(sum(picked_qty), 0)::float AS picked FROM wms.order_line WHERE order_id = ${t.order_id}`;
-        const ready = t.order_line_id ? p!.picked : p!.picked > 0 ? t.qty : 0;
-        if (t.done_qty + qty > ready) {
-          throw conflict(`Solo hay ${ready} piezas surtidas para este servicio: termina el surtido antes del VAS.`);
+      if (taskRow.order_id) {
+        const [p] = taskRow.order_line_id
+          ? await ctx.tx<{ picked: number }[]>`SELECT picked_qty::float AS picked FROM wms.order_line WHERE id = ${taskRow.order_line_id}`
+          : await ctx.tx<{ picked: number }[]>`SELECT coalesce(sum(picked_qty), 0)::float AS picked FROM wms.order_line WHERE order_id = ${taskRow.order_id}`;
+        const ready = taskRow.order_line_id ? p!.picked : p!.picked > 0 ? taskRow.qty : 0;
+        if (taskRow.done_qty + qty > ready) {
+          throw conflict(t('Solo hay {ready} piezas surtidas para este servicio: termina el surtido antes del VAS.', { ready }));
         }
       }
 
       let movementId: number | null = null;
       let putawayTaskId: string | null = null;
-      if (t.kind === 'recondition') {
+      if (taskRow.kind === 'recondition') {
         // Reacondicionado: la pieza estaba retenida; sale apta (disponible) o como dañada para destruir o devolver.
-        if (!i.outcome) throw invalid('Indica cómo quedó la pieza: restock (apta) o scrap (no sirve).');
+        if (!i.outcome) throw invalid(t('Indica cómo quedó la pieza: restock (apta) o scrap (no sirve).'));
         const status: StockStatus = i.outcome === 'restock' ? 'available' : 'damaged';
         movementId = await applyMovement(ctx, {
-          type: 'status', itemId: t.item_id!, ownerId: t.owner_id, lotId: t.lot_id, serial: t.serial,
-          from: { locationId: t.location_id!, status: 'hold' }, to: { locationId: t.location_id!, status }, qty,
-          note: `Reacondicionado: ${i.outcome}${i.note ? ` (${i.note})` : ''}`, reference: { kind: 'vas_task', id: t.id },
+          type: 'status', itemId: taskRow.item_id!, ownerId: taskRow.owner_id, lotId: taskRow.lot_id, serial: taskRow.serial,
+          from: { locationId: taskRow.location_id!, status: 'hold' }, to: { locationId: taskRow.location_id!, status }, qty,
+          note: `${t('Reacondicionado: {outcome}', { outcome: i.outcome })}${i.note ? ` (${i.note})` : ''}`, reference: { kind: 'vas_task', id: taskRow.id },
         });
         if (i.outcome === 'restock') {
           const [tk] = await ctx.tx<{ id: string }[]>`
             INSERT INTO wms.task (org_id, warehouse_id, kind, item_id, owner_id, lot_id, from_location_id, qty, payload, reference_kind, reference_id, created_by)
-            VALUES (${ctx.orgId}, ${t.warehouse_id}, 'putaway', ${t.item_id}, ${t.owner_id}, ${t.lot_id}, ${t.location_id}, ${qty},
-                    ${ctx.tx.json({ status: 'available', serial: t.serial, reason: 'Reacondicionado apto' })}, 'vas_task', ${t.id}, ${ctx.actor.id})
+            VALUES (${ctx.orgId}, ${taskRow.warehouse_id}, 'putaway', ${taskRow.item_id}, ${taskRow.owner_id}, ${taskRow.lot_id}, ${taskRow.location_id}, ${qty},
+                    ${ctx.tx.json({ status: 'available', serial: taskRow.serial, reason: 'Reacondicionado apto' })}, 'vas_task', ${taskRow.id}, ${ctx.actor.id})
             RETURNING id`;
           putawayTaskId = tk!.id;
         }
       }
-      const done = t.done_qty + qty >= t.qty;
+      const done = taskRow.done_qty + qty >= taskRow.qty;
       await ctx.tx`UPDATE wms.vas_task SET done_qty = done_qty + ${qty}, status = ${done ? 'done' : 'in_progress'},
                    started_at = coalesce(started_at, now()), finished_at = ${done ? ctx.tx`now()` : null},
                    assigned_to = coalesce(assigned_to, ${ctx.actor.id}), outcome = coalesce(${i.outcome ?? null}, outcome),
-                   note = coalesce(${i.note ?? null}, note), updated_by = ${ctx.actor.id} WHERE id = ${t.id}`;
-      await ctx.emit('vas.task_progress', { taskId: t.id, kind: t.kind, qty, done, orderId: t.order_id });
-      return { taskId: t.id, done, remaining: t.qty - t.done_qty - qty, movementId, putawayTaskId };
+                   note = coalesce(${i.note ?? null}, note), updated_by = ${ctx.actor.id} WHERE id = ${taskRow.id}`;
+      await ctx.emit('vas.task_progress', { taskId: taskRow.id, kind: taskRow.kind, qty, done, orderId: taskRow.order_id });
+      return { taskId: taskRow.id, done, remaining: taskRow.qty - taskRow.done_qty - qty, movementId, putawayTaskId };
     },
   });
 
   r.command({
     name: 'vas.task_cancel',
-    description: 'Cancela una tarea de VAS (por ejemplo, el cliente ya no la quiere). Un reacondicionado no se cancela: se termina con su resultado.',
+    description: m('Cancela una tarea de VAS (por ejemplo, el cliente ya no la quiere). Un reacondicionado no se cancela: se termina con su resultado.'),
     input: z.object({ taskId: z.string().uuid(), reason: reasonText }),
     async scope(i, ctx) {
       return { warehouseId: (await loadVasTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadVasTask(ctx, i.taskId);
-      if (t.status === 'done' || t.status === 'cancelled') throw conflict('La tarea de VAS ya está cerrada.');
-      if (t.kind === 'recondition') throw conflict('Un reacondicionado no se cancela: termínalo como restock o scrap para que la pieza no quede retenida sin dueño.');
-      await ctx.tx`UPDATE wms.vas_task SET status = 'cancelled', finished_at = now(), note = ${i.reason}, updated_by = ${ctx.actor.id} WHERE id = ${t.id}`;
-      await ctx.audit('vas.task_cancel', 'vas_task', t.id, null, i);
-      return { taskId: t.id };
+      const task = await loadVasTask(ctx, i.taskId);
+      if (task.status === 'done' || task.status === 'cancelled') throw conflict(t('La tarea de VAS ya está cerrada.'));
+      if (task.kind === 'recondition') throw conflict(t('Un reacondicionado no se cancela: termínalo como restock o scrap para que la pieza no quede retenida sin dueño.'));
+      await ctx.tx`UPDATE wms.vas_task SET status = 'cancelled', finished_at = now(), note = ${i.reason}, updated_by = ${ctx.actor.id} WHERE id = ${task.id}`;
+      await ctx.audit('vas.task_cancel', 'vas_task', task.id, null, i);
+      return { taskId: task.id };
     },
   });
 
   // ---------------- Consultas ----------------
   r.query({
     name: 'view.vas_tasks',
-    description: 'Tareas de servicios de valor agregado (VAS) con su pedido y avance.',
+    description: m('Tareas de servicios de valor agregado (VAS) con su pedido y avance.'),
     input: z.object({ warehouseCode: code, status: z.enum(['active', 'open', 'in_progress', 'done', 'cancelled']).default('active'), orderId: z.string().uuid().optional() }),
     async handler(ctx, i) {
       return ctx.db`
@@ -705,7 +706,7 @@ export function registerVas(r: Registry) {
 
   r.query({
     name: 'view.kit_boms',
-    description: 'Listas de materiales vigentes de los kits.',
+    description: m('Listas de materiales vigentes de los kits.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`
@@ -718,7 +719,7 @@ export function registerVas(r: Registry) {
 
   r.query({
     name: 'view.work_orders',
-    description: 'Órdenes de armado y desarmado de kits con su avance.',
+    description: m('Órdenes de armado y desarmado de kits con su avance.'),
     input: z.object({ warehouseCode: code, status: z.enum(['active', 'open', 'in_progress', 'done', 'cancelled']).default('active') }),
     async handler(ctx, i) {
       return ctx.db`
@@ -734,12 +735,12 @@ export function registerVas(r: Registry) {
 
   r.query({
     name: 'view.work_order',
-    description: 'Detalle de una orden de armado: componentes requeridos, en estación, consumidos y regresados.',
+    description: m('Detalle de una orden de armado: componentes requeridos, en estación, consumidos y regresados.'),
     input: z.object({ workOrderId: z.string().uuid() }),
     async handler(ctx, i) {
       const [wo] = await ctx.db`SELECT wo.*, k.sku AS kit_sku, loc.code AS station FROM wms.work_order wo JOIN wms.item k ON k.id = wo.kit_item_id
                                 JOIN wms.location loc ON loc.id = wo.station_location_id WHERE wo.id = ${i.workOrderId} AND wo.org_id = ${ctx.orgId}`;
-      if (!wo) throw notFound('la orden de trabajo');
+      if (!wo) throw missing(t('No encontré la orden de trabajo.'));
       const components = await ctx.db`
         SELECT it.sku, it.description, c.qty_per::float, c.required_qty::float, c.staged_qty::float, c.consumed_qty::float, c.returned_qty::float,
                (c.staged_qty - c.consumed_qty - c.returned_qty)::float AS at_station

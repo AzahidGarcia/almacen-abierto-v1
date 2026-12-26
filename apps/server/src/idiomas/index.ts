@@ -4,7 +4,6 @@
 //   t('Faltan {n} piezas', { n })                       texto para una persona
 //   tn(n, 'Hay {n} pedido', 'Hay {n} pedidos')          con plural
 //   m('Recepción')                                      marca un texto de una constante; se traduce al responder con t(x)
-//   une(lista, ' ')                                     junta frases ya traducidas (en vez de lista.join)
 //
 // La regla que cuida la base de datos: LO QUE SE GUARDA VA EN ESPAÑOL, lo pida
 // quien lo pida. Por eso hay dos modos:
@@ -46,6 +45,18 @@ export function idiomaDePeticion(encabezado: string | undefined, cookie: string 
   return idiomaValido(encabezado) ?? idiomaValido(cookie) ?? idiomaValido(process.env.IDIOMA_POR_DEFECTO) ?? IDIOMA_BASE;
 }
 
+/**
+ * Texto fijo de una etiqueta ZPL. La etiqueta es lo que se le entrega a una
+ * persona: sale en el idioma de la petición aunque se imprima desde un comando.
+ * La letra de fábrica de las impresoras Zebra (^A0) no trae chino ni japonés
+ * (saldrían cuadros vacíos), así que en esos idiomas el texto fijo va en
+ * inglés, o en español si no hay catálogo en inglés.
+ */
+export function textoEtiqueta(fn: () => string): string {
+  const idioma = idiomaActual();
+  return conIdioma(idioma === 'ja' || idioma === 'zh-CN' ? 'en' : idioma, fn);
+}
+
 /** Marca un texto de una constante para que el extractor lo vea. No traduce. */
 export function m<T extends string>(texto: T, _contexto?: string): T {
   return texto;
@@ -62,10 +73,27 @@ function entregar(arma: (traducido: boolean, estado: EstadoIdioma | null) => str
   return espanol;
 }
 
+/**
+ * Cambia por su traducción lo que t() recordó en este comando: el texto
+ * completo o, si se juntaron varias frases (una lista con join, un aviso
+ * pegado al final), cada frase dentro del texto. Las frases cortas solo se
+ * cambian completas, para no tocar datos que las contengan.
+ */
+function cambiarRecordado(recuerdo: Map<string, string>, texto: string): string {
+  const completo = recuerdo.get(texto);
+  if (completo !== undefined) return completo;
+  let out = texto;
+  for (const [espanol, otro] of [...recuerdo].sort((a, b) => b[0].length - a[0].length)) {
+    if (espanol.length < 12) break;
+    if (out.includes(espanol)) out = out.replaceAll(espanol, () => otro);
+  }
+  return out;
+}
+
 /** Dentro de un comando las variables que son textos llegan en español: aquí se cambian por su traducción. */
 function variablesDe(e: EstadoIdioma | null, vars?: Variables): Variables | undefined {
   if (!vars || !e?.recuerdo?.size) return vars;
-  return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'string' ? (e.recuerdo!.get(v) ?? v) : v]));
+  return Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, typeof v === 'string' ? cambiarRecordado(e.recuerdo!, v) : v]));
 }
 
 /** Traduce un texto. La clave es el texto en español, con {variables}. */
@@ -78,9 +106,12 @@ export function tn(n: number, uno: string, muchos: string, vars?: Variables): st
   return entregar((traducido, e) => ponerVariables((traducido && buscarPlural(e!.idioma, n, uno, muchos)) || (n === 1 ? uno : muchos), { n, ...variablesDe(e, vars) }));
 }
 
-/** Junta textos ya traducidos con un separador, sin perder su traducción dentro de un comando. */
-export function une(textos: readonly string[], separador: string): string {
-  return entregar((_, e) => textos.map((x) => e?.recuerdo?.get(x) ?? x).join(separador));
+/** Etiqueta marcada con m() dentro de una frase: en minúscula ("artículo"), salvo en alemán, donde los sustantivos van con mayúscula. */
+export function minuscula(etiqueta: string): string {
+  return entregar((traducido, e) => {
+    const texto = (traducido && buscar(e!.idioma, etiqueta)) || etiqueta;
+    return e?.idioma === 'de' ? texto : texto.toLowerCase();
+  });
 }
 
 /** Para mostrar un texto que el sistema guardó en español (motivos de aprobación, avisos, errores de importación…). */
@@ -89,9 +120,14 @@ export function tGuardado<T extends string | null | undefined>(texto: T): T {
   return entregar((traducido, e) => (traducido ? traducirFrase(e!.idioma, texto) : texto)) as T;
 }
 
-/** Copia de un catálogo (procesos, flujos, ajustes…) con esos campos traducidos, a cualquier profundidad. */
+/**
+ * Copia de un catálogo (procesos, flujos, ajustes…) con esos campos
+ * traducidos, a cualquier profundidad. Dentro de un comando regresa el mismo
+ * catálogo en español: ahí se usa para decidir o guardar, no para mostrar.
+ */
 export function traducirCampos<T>(valor: T, campos: readonly string[]): T {
-  if (idiomaActual() === IDIOMA_BASE) return valor;
+  const e = peticion.getStore();
+  if (!e || e.idioma === IDIOMA_BASE || e.recuerdo) return valor;
   const ver = (x: unknown): unknown => {
     if (Array.isArray(x)) return x.map(ver);
     if (!esObjeto(x)) return x;
@@ -112,7 +148,7 @@ export async function guardandoEnEspanol<T>(fn: () => Promise<T>): Promise<T> {
   if (!e || e.idioma === IDIOMA_BASE || e.recuerdo) return fn();
   const recuerdo = new Map<string, string>();
   const ver = (x: unknown): unknown => {
-    if (typeof x === 'string') return recuerdo.get(x) ?? x;
+    if (typeof x === 'string') return cambiarRecordado(recuerdo, x);
     if (Array.isArray(x)) return x.map(ver);
     return esObjeto(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, ver(v)])) : x;
   };

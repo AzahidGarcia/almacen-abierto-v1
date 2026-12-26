@@ -36,18 +36,19 @@ import { appEnv, AMBIENTES } from '../core/ambiente.js';
 import { hasPermission } from '../core/authz.js';
 import { parseInput, toAppError } from '../core/bus.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { AppError, conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { AppError, conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { runQuery } from '../core/queries.js';
 import { toJsonSchema } from '../core/registry.js';
 import type { Actor } from '../core/types.js';
 import type { Services } from './index.js';
-import { AI_ENABLED, askAi, asData, proposeAi, rehearse, SYSTEM_RULES, type Rehearsal } from './ai.js';
+import { AI_ENABLED, askAi, asData, proposeAi, rehearse, systemRules, type Rehearsal } from './ai.js';
 import { conTopes, consultaPermitida, huellaContenido, limpiarSecretos, nuevoToken, revisarComando, sinSecretos, tokenValido, type UsoChat } from './ai-seguridad.js';
 import { AI_SEND_DATA_SETTING, dataNotice, providerFromConfig, resolveProviderConfig, type Provider, type ProviderConfig } from './ai-proveedores.js';
 import { buscarManuales, hayManuales, normalizar, type Fragmento } from './ai-manuales.js';
 import { definitionSchema } from './flow-design.js';
 import { PROCESSES, processDefinitionSchema } from './process-design.js';
 import { ambientePermiteEscenarios, correrPlan, escenariosSchema, leerMatriz, pareceMatriz, validarPlan, type Plan } from './ai-escenarios.js';
+import { m, t } from '../idiomas/index.js';
 
 export const CHAT_INTENTS = ['consulta', 'accion', 'guia', 'error', 'flujo', 'escenarios'] as const;
 export type ChatIntent = (typeof CHAT_INTENTS)[number];
@@ -62,32 +63,32 @@ export const MAX_MESSAGE = 8000;
 
 export const AI_LIMIT_USER = defineSetting<number>({
   key: 'ai.daily_limit_user',
-  label: 'Mensajes al asistente por persona al día',
-  description: 'Cuántos mensajes puede mandar cada persona en 24 horas. Cuida el costo del proveedor.',
+  label: m('Mensajes al asistente por persona al día'),
+  description: m('Cuántos mensajes puede mandar cada persona en 24 horas. Cuida el costo del proveedor.'),
   default: 200,
   schema: z.number().int().min(0).max(100_000) as never,
   scopes: ['org'],
 });
 export const AI_LIMIT_ORG = defineSetting<number>({
   key: 'ai.daily_limit_org',
-  label: 'Mensajes al asistente por organización al día',
-  description: 'Tope de toda la organización en 24 horas.',
+  label: m('Mensajes al asistente por organización al día'),
+  description: m('Tope de toda la organización en 24 horas.'),
   default: 2000,
   schema: z.number().int().min(0).max(10_000_000) as never,
   scopes: ['org'],
 });
 export const AI_LIMIT_MINUTE_USER = defineSetting<number>({
   key: 'ai.minute_limit_user',
-  label: 'Mensajes al asistente por persona por minuto',
-  description: 'Tope de ráfaga: cuántos mensajes (y bloqueos) puede mandar cada persona en 60 segundos.',
+  label: m('Mensajes al asistente por persona por minuto'),
+  description: m('Tope de ráfaga: cuántos mensajes (y bloqueos) puede mandar cada persona en 60 segundos.'),
   default: 20,
   schema: z.number().int().min(1).max(1000) as never,
   scopes: ['org'],
 });
 export const AI_PROD_CONFIRMATION = defineSetting<string>({
   key: 'ai.prod_confirmation',
-  label: 'Confirmación extra del asistente en producción',
-  description: '"escribir": la persona escribe CONFIRMAR antes de ejecutar. "aprobacion": se crea una solicitud que otra persona aprueba.',
+  label: m('Confirmación extra del asistente en producción'),
+  description: m('"escribir": la persona escribe CONFIRMAR antes de ejecutar. "aprobacion": se crea una solicitud que otra persona aprueba.'),
   default: 'escribir',
   schema: z.enum(['escribir', 'aprobacion']) as never,
   scopes: ['org'],
@@ -137,9 +138,9 @@ async function setting<T>(services: Services, actor: Actor, key: string): Promis
 
 async function assertEnabled(services: Services, actor: Actor, permission: string) {
   // Solo personas: el chat propone y una PERSONA confirma. Una llave de API o un equipo no conversan.
-  if (actor.kind !== 'user' || !actor.id) throw forbidden('El asistente solo lo usan personas con su propia sesión.');
-  if (!hasPermission(actor.permissions, permission)) throw forbidden(`No tienes el permiso "${permission}".`);
-  if (!(await setting<boolean>(services, actor, AI_ENABLED.key))) throw forbidden('El asistente de IA está apagado para esta organización.');
+  if (actor.kind !== 'user' || !actor.id) throw forbidden(t('El asistente solo lo usan personas con su propia sesión.'));
+  if (!hasPermission(actor.permissions, permission)) throw forbidden(t('No tienes el permiso "{permission}".', { permission }));
+  if (!(await setting<boolean>(services, actor, AI_ENABLED.key))) throw forbidden(t('El asistente de IA está apagado para esta organización.'));
 }
 
 /**
@@ -158,9 +159,9 @@ async function checkLimits(services: Services, actor: Actor, sessionId: string) 
            count(*) FILTER (WHERE actor_id IS NOT DISTINCT FROM ${actor.id} AND created_at > now() - interval '60 seconds')::int AS minute
     FROM wms.ai_chat_log WHERE org_id = ${actor.orgId} AND kind IN ('turno','bloqueo') AND created_at > now() - interval '24 hours'`;
   let error: AppError | null = null;
-  if ((n?.minute ?? 0) >= lm) error = new AppError('rate_limited', `Mandaste ${lm} mensajes al asistente en un minuto. Espera un momento (ai.minute_limit_user).`, 429);
-  else if ((n?.mine ?? 0) >= lu) error = new AppError('rate_limited', `Llegaste al límite de ${lu} mensajes al asistente en 24 horas. Pide a administración que lo suba (ai.daily_limit_user).`, 429);
-  else if ((n?.org ?? 0) >= lo) error = new AppError('rate_limited', `La organización llegó a su límite de ${lo} mensajes al asistente en 24 horas (ai.daily_limit_org).`, 429);
+  if ((n?.minute ?? 0) >= lm) error = new AppError('rate_limited', t('Mandaste {lm} mensajes al asistente en un minuto. Espera un momento (ai.minute_limit_user).', { lm }), 429);
+  else if ((n?.mine ?? 0) >= lu) error = new AppError('rate_limited', t('Llegaste al límite de {lu} mensajes al asistente en 24 horas. Pide a administración que lo suba (ai.daily_limit_user).', { lu }), 429);
+  else if ((n?.org ?? 0) >= lo) error = new AppError('rate_limited', t('La organización llegó a su límite de {lo} mensajes al asistente en 24 horas (ai.daily_limit_org).', { lo }), 429);
   if (error) {
     await logBlock(services, actor, { sessionId, motivo: 'cuota', detalle: error.message });
     throw error;
@@ -184,7 +185,7 @@ function lazyProvider(services: Services, actor: Actor, opts: Opts) {
       if (provider) return provider;
       cfg = await resolveProviderConfig(services.sql, actor, opts.env);
       if (cfg.external && !(await setting<boolean>(services, actor, AI_SEND_DATA_SETTING.key))) {
-        throw forbidden(`El proveedor ${cfg.kind} está fuera de este servidor y la organización no autorizó mandarle datos. Actívalo en Ajustes (ai.send_data_external) o usa un modelo local.`);
+        throw forbidden(t('El proveedor {kind} está fuera de este servidor y la organización no autorizó mandarle datos. Actívalo en Ajustes (ai.send_data_external) o usa un modelo local.', { kind: cfg.kind }));
       }
       provider = conTopes(providerFromConfig(cfg, opts.env));
       return provider;
@@ -241,7 +242,7 @@ async function ensayar(services: Services, actor: Actor, name: string, input: un
 
 function rehearsalView(r: Rehearsal | null, error: string | null): ProposalView['ensayo'] {
   if (error) return { ok: false, error };
-  if (!r) return { ok: false, error: 'No se pudo ensayar.' };
+  if (!r) return { ok: false, error: t('No se pudo ensayar.') };
   return r.status === 'dry_run' ? { ok: true, status: 'dry_run', result: r.result } : { ok: true, status: 'pending_approval', result: { reason: r.reason } };
 }
 
@@ -290,8 +291,8 @@ export async function chatTurn(services: Services, actor: Actor, raw: z.input<ty
   const crudo = (raw as { message?: unknown } | null)?.message;
   const sesion = z.string().uuid().safeParse((raw as { sessionId?: unknown } | null)?.sessionId);
   if (typeof crudo === 'string' && crudo.length > MAX_MESSAGE) {
-    await logBlock(services, actor, { sessionId: sesion.success ? sesion.data : null, motivo: 'mensaje_gigante', detalle: `Mensaje de ${crudo.length} caracteres (máximo ${MAX_MESSAGE}).`, message: crudo.slice(0, 500), traceId: opts.traceId });
-    throw invalid(`El mensaje es demasiado largo (${crudo.length} caracteres; máximo ${MAX_MESSAGE}). Divídelo en partes.`);
+    await logBlock(services, actor, { sessionId: sesion.success ? sesion.data : null, motivo: 'mensaje_gigante', detalle: t('Mensaje de {n} caracteres (máximo {max}).', { n: crudo.length, max: MAX_MESSAGE }), message: crudo.slice(0, 500), traceId: opts.traceId });
+    throw invalid(t('El mensaje es demasiado largo ({n} caracteres; máximo {max}). Divídelo en partes.', { n: crudo.length, max: MAX_MESSAGE }));
   }
   const input = parseInput(chatInput, raw);
   await checkLimits(services, actor, input.sessionId ?? randomUUID());
@@ -336,7 +337,7 @@ type In = z.output<typeof chatInput>;
 /** ¿Qué tipo de ayuda pide el mensaje? Solo se ofrecen los tipos que la persona puede usar. */
 async function classify(services: Services, actor: Actor, message: string, provider: Provider): Promise<ChatIntent> {
   const allowed = CHAT_INTENTS.filter((i) => i !== 'accion' && i !== 'flujo' ? (i !== 'escenarios' || hasPermission(actor.permissions, SCENARIOS_PERMISSION)) : hasPermission(actor.permissions, 'ai.propose'));
-  const out = await provider.json(SYSTEM_RULES,
+  const out = await provider.json(systemRules(),
     `Mensaje: ${message}\n\nClasifica el mensaje en UNO de estos tipos:\n- consulta: pregunta sobre datos (inventario, pedidos, tareas…)\n- accion: pide hacer un cambio (mover, retener, crear…)\n- guia: pregunta cómo se hace un proceso\n- error: quiere saber por qué algo falló o rastrear un error\n- flujo: quiere diseñar o cambiar un flujo de la pistola o un proceso del sistema (recepción, acomodo, conteo, surtido…)\n- escenarios: quiere probar escenarios o reglas nuevas`,
     { type: 'object', properties: { intent: { type: 'string', enum: allowed }, why: { type: 'string' } }, required: ['intent', 'why'], additionalProperties: false });
   const intent = String(out.intent) as ChatIntent;
@@ -351,7 +352,7 @@ async function doQuery(services: Services, actor: Actor, input: In, llm: Llm, re
 }
 
 async function doAction(services: Services, actor: Actor, input: In, llm: Llm, reply: ChatReply, opts: Opts) {
-  if (!hasPermission(actor.permissions, 'ai.propose')) throw forbidden('No tienes el permiso "ai.propose" para que el asistente proponga acciones.');
+  if (!hasPermission(actor.permissions, 'ai.propose')) throw forbidden(t('No tienes el permiso "ai.propose" para que el asistente proponga acciones.'));
   // Este paso NO lee datos de la base: solo el mensaje y el catálogo de comandos
   // de la lista permitida que el rol de la persona puede ejecutar (proposableCommands).
   // Si el modelo propone otra cosa, proposeAi lo frena (ai_blocked) y queda como bloqueo.
@@ -359,7 +360,7 @@ async function doAction(services: Services, actor: Actor, input: In, llm: Llm, r
   reply.tools.push({ herramienta: 'catalogo_comandos', nombre: out.command, ok: true });
   reply.answer = String(out.explanation ?? '');
   if (out.input === null) {
-    reply.answer += ` No pude armar una entrada válida: ${out.error}`;
+    reply.answer += ' ' + t('No pude armar una entrada válida: {error}', { error: out.error });
     return;
   }
   reply.tools.push({ herramienta: 'ensayo', nombre: out.command, ok: !out.error, detalle: out.error ?? undefined });
@@ -380,14 +381,14 @@ function relatedCatalog(services: Services, actor: Actor, message: string): stri
 
 async function doGuide(services: Services, actor: Actor, input: In, llm: Llm, reply: ChatReply) {
   const fragments: Fragmento[] = buscarManuales(input.message);
-  reply.tools.push({ herramienta: 'manuales', nombre: fragments.map((f) => f.fuente).join(', ') || (hayManuales() ? 'sin coincidencias' : 'manuales no disponibles en este servidor'), ok: fragments.length > 0 });
+  reply.tools.push({ herramienta: 'manuales', nombre: fragments.map((f) => f.fuente).join(', ') || (hayManuales() ? t('sin coincidencias') : t('manuales no disponibles en este servidor')), ok: fragments.length > 0 });
   const catalog = relatedCatalog(services, actor, input.message);
   reply.tools.push({ herramienta: 'catalogo_comandos', nombre: catalog.map((c) => c.split(':')[0]).join(', '), ok: catalog.length > 0 });
   if (!fragments.length && !catalog.length) {
-    reply.answer = hayManuales() ? 'No encontré ese proceso en los manuales. Prueba con otras palabras (por ejemplo "recibir una orden de compra").' : 'Este servidor no tiene los manuales a la mano (DOCS_DIR). Consulta docs/manuales en el repositorio.';
+    reply.answer = hayManuales() ? t('No encontré ese proceso en los manuales. Prueba con otras palabras (por ejemplo "recibir una orden de compra").') : t('Este servidor no tiene los manuales a la mano (DOCS_DIR). Consulta docs/manuales en el repositorio.');
     return;
   }
-  const out = await (await llm.get()).json(SYSTEM_RULES,
+  const out = await (await llm.get()).json(systemRules(),
     `Pregunta: ${input.message}\nManuales:\n${asData(fragments, 8000)}\nComandos y consultas relacionados que la persona puede usar:\n${catalog.join('\n') || '(ninguno)'}\n\nExplica el proceso en pasos cortos y numerados, usando solo lo que dicen los manuales. Di de qué manual sale.`,
     { type: 'object', properties: { guia: { type: 'string' }, pasosJson: { type: 'string' } }, required: ['guia', 'pasosJson'], additionalProperties: false });
   reply.answer = String(out.guia ?? '');
@@ -447,7 +448,7 @@ async function doErrors(services: Services, actor: Actor, input: In, llm: Llm, r
       reply.tools.push({ herramienta: 'consulta', nombre: 'view.trace', ok: false, detalle: toAppError(err).message });
     }
   } else if (traceId) {
-    reply.tools.push({ herramienta: 'consulta', nombre: 'view.trace', ok: false, detalle: registry.getQuery('view.trace') ? 'sin permiso (support.view): solo se buscan tus propios errores' : 'no disponible en este servidor' });
+    reply.tools.push({ herramienta: 'consulta', nombre: 'view.trace', ok: false, detalle: registry.getQuery('view.trace') ? t('sin permiso (support.view): solo se buscan tus propios errores') : t('no disponible en este servidor') });
   }
 
   // 2. Errores recientes.
@@ -459,7 +460,7 @@ async function doErrors(services: Services, actor: Actor, input: In, llm: Llm, r
       for (const r of rows) {
         errores.push({ comando: r.where || '?', mensaje: r.message, codigo: r.code, cuando: iso(r.last_seen_at), traceId: r.trace_id, usuario: r.username });
       }
-      reply.tools.push({ herramienta: 'consulta', nombre: 'view.errors', ok: true, detalle: `${errores.length} errores (de la organización, 7 días)` });
+      reply.tools.push({ herramienta: 'consulta', nombre: 'view.errors', ok: true, detalle: t('{n} errores (de la organización, 7 días)', { n: errores.length }) });
     } catch (err) {
       reply.tools.push({ herramienta: 'consulta', nombre: 'view.errors', ok: false, detalle: toAppError(err).message });
     }
@@ -468,12 +469,12 @@ async function doErrors(services: Services, actor: Actor, input: In, llm: Llm, r
     // consulta view.my_command_failures (runQuery con el usuario real: RLS y permiso).
     const rows = (await runQuery(sql, registry, actor, 'view.my_command_failures', { traceId: traceId ?? undefined })) as { command_name: string; error_code: string; error_message: string; created_at: Date; trace_id: string | null; username: string | null }[];
     for (const r of rows) errores.push({ comando: r.command_name, mensaje: r.error_message, codigo: r.error_code, cuando: iso(r.created_at), traceId: r.trace_id, usuario: r.username });
-    const why = registry.getQuery('view.errors') ? 'sin support.view solo ves los tuyos' : 'view.errors no está disponible en este servidor';
-    reply.tools.push({ herramienta: 'consulta', nombre: 'view.my_command_failures', ok: true, detalle: `${errores.length} errores tuyos (7 días; ${why})` });
+    const why = registry.getQuery('view.errors') ? t('sin support.view solo ves los tuyos') : t('view.errors no está disponible en este servidor');
+    reply.tools.push({ herramienta: 'consulta', nombre: 'view.my_command_failures', ok: true, detalle: t('{n} errores tuyos (7 días; {why})', { n: errores.length, why }) });
   }
 
   reply.rows = errores;
-  const out = await (await llm.get()).json(SYSTEM_RULES,
+  const out = await (await llm.get()).json(systemRules(),
     `Pregunta: ${input.message}\nErrores:\n${asData(errores, 10_000)}\nTraza:\n${asData(traza, 8000)}\n\nDi cuál error parece ser el que pregunta la persona, qué lo causó y de 1 a 4 pasos concretos para resolverlo.`,
     { type: 'object', properties: { diagnostico: { type: 'string' }, pasosJson: { type: 'string' } }, required: ['diagnostico', 'pasosJson'], additionalProperties: false });
   reply.answer = String(out.diagnostico ?? '');
@@ -496,16 +497,16 @@ interface FlowProblemRow { nivel?: string; mensaje?: string; paso?: string }
  */
 async function doFlow(services: Services, actor: Actor, input: In, llm: Llm, reply: ChatReply, opts: Opts) {
   const { registry, sql } = services;
-  if (!hasPermission(actor.permissions, 'ai.propose')) throw forbidden('No tienes el permiso "ai.propose" para que el asistente proponga cambios.');
+  if (!hasPermission(actor.permissions, 'ai.propose')) throw forbidden(t('No tienes el permiso "ai.propose" para que el asistente proponga cambios.'));
   // "proceso" en el mensaje = un proceso del sistema completo, no las pantallas de la pistola.
   if (/\bproceso/i.test(input.message)) return doProcess(services, actor, input, llm, reply, opts);
   const validateDef = registry.getCommand('flow.validate')?.definition;
   if (!validateDef) {
-    reply.tools.push({ herramienta: 'flow.validate', nombre: 'flow.validate', ok: false, detalle: 'no disponible en este servidor' });
-    reply.answer = 'La herramienta de diseño de flujos (flow.validate) todavía no está disponible en este servidor. Cuando lo esté, podré proponerte cambios y validarlos.';
+    reply.tools.push({ herramienta: 'flow.validate', nombre: 'flow.validate', ok: false, detalle: t('no disponible en este servidor') });
+    reply.answer = t('La herramienta de diseño de flujos (flow.validate) todavía no está disponible en este servidor. Cuando lo esté, podré proponerte cambios y validarlos.');
     return;
   }
-  if (!hasPermission(actor.permissions, validateDef.permission ?? 'flow.validate')) throw forbidden('No tienes el permiso "flow.validate" para revisar flujos.');
+  if (!hasPermission(actor.permissions, validateDef.permission ?? 'flow.validate')) throw forbidden(t('No tienes el permiso "flow.validate" para revisar flujos.'));
 
   // Flujos que ve la persona. Si el mensaje nombra uno, se manda su definición
   // completa; de los demás solo el id, el título y el comando (cabe en el límite).
@@ -525,14 +526,14 @@ async function doFlow(services: Services, actor: Actor, input: In, llm: Llm, rep
     elegido: elegido ? { id: elegido.id, title: elegido.title, command: elegido.command, definicion: elegido.definicion } : null,
     otros: flujos.filter((f) => f !== elegido).map((f) => ({ id: f.id, title: f.title, command: f.command })),
   };
-  const out = await (await llm.get()).json(SYSTEM_RULES,
+  const out = await (await llm.get()).json(systemRules(),
     `Petición: ${input.message}\nFlujos:\n${asData(datosFlujos, 12_000)}\nEsquema de la definición de un flujo: ${JSON.stringify(toJsonSchema(definitionSchema))}\n\nPropón la definición completa del flujo con el cambio pedido. flowId es el id de un flujo existente o uno nuevo que empiece con x_.`,
     { type: 'object', properties: { flowId: { type: 'string' }, definicionJson: { type: 'string' }, resumen: { type: 'string' } }, required: ['flowId', 'definicionJson', 'resumen'], additionalProperties: false });
   let definicion: unknown;
   try {
     definicion = JSON.parse(String(out.definicionJson ?? '{}'));
   } catch {
-    reply.answer = 'El asistente armó una definición de flujo que no es JSON válido. Reformula la petición.';
+    reply.answer = t('El asistente armó una definición de flujo que no es JSON válido. Reformula la petición.');
     return;
   }
   const flowId = String(out.flowId ?? '');
@@ -550,27 +551,27 @@ async function doFlow(services: Services, actor: Actor, input: In, llm: Llm, rep
     validacion = { ok: false, problemas: [{ nivel: 'error', mensaje: toAppError(err).message }] };
     reply.tools.push({ herramienta: 'flow.validate', nombre: flowId, ok: false, detalle: toAppError(err).message });
   }
-  reply.answer = `${String(out.resumen ?? '')}${validacion.ok ? ' La validación no encontró errores.' : ' La validación encontró errores: corrígelos antes de guardar.'}`;
-  reply.steps = validacion.problemas.map((p) => `${p.nivel === 'aviso' ? 'Aviso' : 'Error'}${p.paso ? ` en ${p.paso}` : ''}: ${p.mensaje ?? ''}`);
+  reply.answer = `${String(out.resumen ?? '')} ${validacion.ok ? t('La validación no encontró errores.') : t('La validación encontró errores: corrígelos antes de guardar.')}`;
+  reply.steps = validacion.problemas.map((p) => problemaEnTexto(p.nivel, p.paso, p.mensaje));
   if (!validacion.ok) return; // flow.save_draft rechazaría lo mismo: no se propone.
 
   // 2. Proponer guardarlo como BORRADOR (nunca publicarlo): solo tras confirmación.
   const saveDef = registry.getCommand('flow.save_draft')?.definition;
   if (!saveDef || !hasPermission(actor.permissions, saveDef.permission ?? 'flow.save_draft')) {
-    reply.tools.push({ herramienta: 'flow.save_draft', nombre: 'flow.save_draft', ok: false, detalle: saveDef ? `sin permiso (${saveDef.permission ?? 'flow.save_draft'})` : 'no disponible en este servidor' });
+    reply.tools.push({ herramienta: 'flow.save_draft', nombre: 'flow.save_draft', ok: false, detalle: saveDef ? t('sin permiso ({permission})', { permission: saveDef.permission ?? t('flow.save_draft') }) : t('no disponible en este servidor') });
     return;
   }
   let parsed: unknown = null;
   let error: string | null = null;
   let ensayo: Rehearsal | null = null;
   try {
-    parsed = parseInput(saveDef.input, { ...destino, nota: `Propuesto por el asistente: ${String(out.resumen ?? '')}`.slice(0, 500) });
+    parsed = parseInput(saveDef.input, { ...destino, nota: t('Propuesto por el asistente: {detail}', { detail: String(out.resumen ?? '') }).slice(0, 500) });
     ensayo = await ensayar(services, actor, 'flow.save_draft', parsed, 'propone');
   } catch (err) {
     error = toAppError(err).message;
   }
   if (parsed === null) {
-    reply.answer += ` No pude armar el borrador: ${error}`;
+    reply.answer += ' ' + t('No pude armar el borrador: {error}', { error });
     return;
   }
   reply.proposals.push(await saveProposal(services, actor, reply.sessionId, reply.turnId, {
@@ -596,11 +597,11 @@ async function doProcess(services: Services, actor: Actor, input: In, llm: Llm, 
   const { registry, sql } = services;
   const validateDef = registry.getCommand('process.validate')?.definition;
   if (!validateDef) {
-    reply.tools.push({ herramienta: 'process.validate', nombre: 'process.validate', ok: false, detalle: 'no disponible en este servidor' });
-    reply.answer = 'El diseñador de procesos (process.validate) todavía no está disponible en este servidor.';
+    reply.tools.push({ herramienta: 'process.validate', nombre: 'process.validate', ok: false, detalle: t('no disponible en este servidor') });
+    reply.answer = t('El diseñador de procesos (process.validate) todavía no está disponible en este servidor.');
     return;
   }
-  if (!hasPermission(actor.permissions, validateDef.permission ?? 'process.validate')) throw forbidden('No tienes el permiso "process.validate" para revisar procesos.');
+  if (!hasPermission(actor.permissions, validateDef.permission ?? 'process.validate')) throw forbidden(t('No tienes el permiso "process.validate" para revisar procesos.'));
 
   let procesos: ProcessRow[] = [];
   const vp = registry.getQuery('view.processes');
@@ -619,14 +620,14 @@ async function doProcess(services: Services, actor: Actor, input: In, llm: Llm, 
     elegido: elegido ? { id: elegido.id, nombre: elegido.nombre, definicion: elegido.definicion } : null,
     otros: procesos.filter((p) => p !== elegido).map((p) => ({ id: p.id, nombre: p.nombre })),
   };
-  const out = await (await llm.get()).json(SYSTEM_RULES,
+  const out = await (await llm.get()).json(systemRules(),
     `Petición: ${input.message}\nProcesos:\n${asData(datos, 14_000)}\nEsquema de la definición de un proceso: ${JSON.stringify(toJsonSchema(processDefinitionSchema))}\nProcesos válidos: ${PROCESSES.map((p) => p.id).join(', ')}\n\nPropón la definición completa del proceso con el cambio pedido. Usa solo comandos que ya existen; no inventes lógica.`,
     { type: 'object', properties: { processId: { type: 'string' }, procesoJson: { type: 'string' }, resumen: { type: 'string' } }, required: ['processId', 'procesoJson', 'resumen'], additionalProperties: false });
   let definicion: unknown;
   try {
     definicion = JSON.parse(String(out.procesoJson ?? '{}'));
   } catch {
-    reply.answer = 'El asistente armó una definición de proceso que no es JSON válido. Reformula la petición.';
+    reply.answer = t('El asistente armó una definición de proceso que no es JSON válido. Reformula la petición.');
     return;
   }
   const processId = String(out.processId ?? '');
@@ -643,27 +644,27 @@ async function doProcess(services: Services, actor: Actor, input: In, llm: Llm, 
     validacion = { ok: false, problemas: [{ nivel: 'error', mensaje: toAppError(err).message }] };
     reply.tools.push({ herramienta: 'process.validate', nombre: processId, ok: false, detalle: toAppError(err).message });
   }
-  reply.answer = `${String(out.resumen ?? '')}${validacion.ok ? ' La validación no encontró errores.' : ' La validación encontró errores: corrígelos antes de guardar.'}`;
-  reply.steps = validacion.problemas.map((p) => `${p.nivel === 'aviso' ? 'Aviso' : 'Error'}${p.elemento ? ` en ${p.elemento}` : ''}: ${p.mensaje ?? ''}`);
+  reply.answer = `${String(out.resumen ?? '')} ${validacion.ok ? t('La validación no encontró errores.') : t('La validación encontró errores: corrígelos antes de guardar.')}`;
+  reply.steps = validacion.problemas.map((p) => problemaEnTexto(p.nivel, p.elemento, p.mensaje));
   if (!validacion.ok) return; // process.save_draft rechazaría lo mismo: no se propone.
 
   // 2. Proponer guardarlo como BORRADOR (nunca publicarlo): solo tras confirmación.
   const saveDef = registry.getCommand('process.save_draft')?.definition;
   if (!saveDef || !hasPermission(actor.permissions, saveDef.permission ?? 'process.save_draft')) {
-    reply.tools.push({ herramienta: 'process.save_draft', nombre: 'process.save_draft', ok: false, detalle: saveDef ? `sin permiso (${saveDef.permission ?? 'process.save_draft'})` : 'no disponible en este servidor' });
+    reply.tools.push({ herramienta: 'process.save_draft', nombre: 'process.save_draft', ok: false, detalle: saveDef ? t('sin permiso ({permission})', { permission: saveDef.permission ?? t('process.save_draft') }) : t('no disponible en este servidor') });
     return;
   }
   let parsed: unknown = null;
   let error: string | null = null;
   let ensayo: Rehearsal | null = null;
   try {
-    parsed = parseInput(saveDef.input, { ...destino, nota: `Propuesto por el asistente: ${String(out.resumen ?? '')}`.slice(0, 500) });
+    parsed = parseInput(saveDef.input, { ...destino, nota: t('Propuesto por el asistente: {detail}', { detail: String(out.resumen ?? '') }).slice(0, 500) });
     ensayo = await ensayar(services, actor, 'process.save_draft', parsed, 'propone');
   } catch (err) {
     error = toAppError(err).message;
   }
   if (parsed === null) {
-    reply.answer += ` No pude armar el borrador: ${error}`;
+    reply.answer += ' ' + t('No pude armar el borrador: {error}', { error });
     return;
   }
   reply.proposals.push(await saveProposal(services, actor, reply.sessionId, reply.turnId, {
@@ -674,7 +675,7 @@ async function doProcess(services: Services, actor: Actor, input: In, llm: Llm, 
 
 /** Matriz o descripción → plan de escenarios (todavía no corre: la persona confirma). */
 async function doScenarioPlan(services: Services, actor: Actor, input: In, llm: Llm, reply: ChatReply, opts: Opts) {
-  if (!hasPermission(actor.permissions, SCENARIOS_PERMISSION)) throw forbidden(`No tienes el permiso "${SCENARIOS_PERMISSION}" para probar escenarios.`);
+  if (!hasPermission(actor.permissions, SCENARIOS_PERMISSION)) throw forbidden(t('No tienes el permiso "{permission}" para probar escenarios.', { permission: SCENARIOS_PERMISSION }));
   let escenarios;
   if (pareceMatriz(input.message)) {
     escenarios = leerMatriz(input.message);
@@ -684,7 +685,7 @@ async function doScenarioPlan(services: Services, actor: Actor, input: In, llm: 
     // Solo comandos de la lista permitida para escenarios que el rol puede ejecutar.
     const cmds = services.registry.describe().commands.filter((c) => hasPermission(actor.permissions, c.permission) && revisarComando(services, c.name, 'escenario').ok);
     const catalog = cmds.map((c) => `- ${c.name}: ${c.description}\n  entrada: ${JSON.stringify(c.input)}`).join('\n').slice(0, 60_000);
-    const out = await (await llm.get()).json(SYSTEM_RULES,
+    const out = await (await llm.get()).json(systemRules(),
       `Descripción: ${input.message}\n\nComandos permitidos:\n${catalog}\n\nArma una lista JSON de escenarios: [{"nombre","datos":{},"pasos":[{"comando","entrada":{},"esperado":"ok|error|aprobacion","mensajeContiene"}],"resultadoEsperado"}]. Usa solo comandos de la lista.`,
       { type: 'object', properties: { escenariosJson: { type: 'string' }, nota: { type: 'string' } }, required: ['escenariosJson', 'nota'], additionalProperties: false });
     let lista: unknown;
@@ -696,7 +697,7 @@ async function doScenarioPlan(services: Services, actor: Actor, input: In, llm: 
     const r = escenariosSchema.safeParse(lista);
     reply.tools.push({ herramienta: 'plan_escenarios', nombre: 'descripcion', ok: r.success });
     if (!r.success) {
-      reply.answer = `No pude armar escenarios válidos con esa descripción. ${String(out.nota ?? '')} Puedes pegar una matriz CSV o JSON.`;
+      reply.answer = t('No pude armar escenarios válidos con esa descripción. {detail} Puedes pegar una matriz CSV o JSON.', { detail: String(out.nota ?? '') });
       return;
     }
     escenarios = r.data;
@@ -710,7 +711,13 @@ async function doScenarioPlan(services: Services, actor: Actor, input: In, llm: 
   const id = await log(services, actor, { sessionId: reply.sessionId, parentId: reply.turnId, kind: 'plan_escenarios', proposal: { ...plan, tokenHash, expiresAt }, status: 'propuesta', cfg: llm.config, traceId: opts.traceId });
   reply.plan = { id, token, ...plan, ambiente };
   const pasos = plan.escenarios.reduce((n, e) => n + e.pasos.length, 0);
-  reply.answer = `${reply.answer ? `${reply.answer} ` : ''}Plan: ${plan.escenarios.length} escenario(s), ${pasos} paso(s). ${plan.problemas.length ? `Hay ${plan.problemas.length} problema(s) que corregir.` : ambiente.ok ? 'Revísalo y confírmalo para correrlo (nada quedará guardado).' : ambiente.motivo}`;
+  reply.answer = `${reply.answer ? `${reply.answer} ` : ''}${t('Plan: {escenarios} escenario(s), {pasos} paso(s).', { escenarios: plan.escenarios.length, pasos })} ${plan.problemas.length ? t('Hay {n} problema(s) que corregir.', { n: plan.problemas.length }) : ambiente.ok ? t('Revísalo y confírmalo para correrlo (nada quedará guardado).') : ambiente.motivo}`;
+}
+
+/** Un problema de la validación en una línea: "Error en qty: ...". */
+function problemaEnTexto(nivel: string | undefined, donde: string | null | undefined, mensaje: string | undefined): string {
+  const tipo = nivel === 'aviso' ? t('Aviso') : t('Error');
+  return donde ? t('{tipo} en {donde}: {mensaje}', { tipo, donde, mensaje }) : `${tipo}: ${mensaje ?? ''}`;
 }
 
 // ---------------- Confirmaciones ----------------
@@ -731,9 +738,11 @@ async function loadOwn(services: Services, actor: Actor, id: string, kind: 'prop
   if (!row || row.actor_id !== actor.id) {
     await logBlock(services, actor, {
       sessionId: row?.session_id ?? null, parentId: row ? row.id : null, traceId,
-      motivo: row ? 'ajena' : 'no_existe', detalle: row ? `Intento de confirmar ${kind === 'propuesta' ? 'una propuesta' : 'un plan'} de otra persona.` : `No existe ${kind === 'propuesta' ? 'esa propuesta' : 'ese plan'} en tu organización (${id}).`,
+      motivo: row ? 'ajena' : 'no_existe', detalle: row
+        ? (kind === 'propuesta' ? t('Intento de confirmar una propuesta de otra persona.') : t('Intento de confirmar un plan de otra persona.'))
+        : (kind === 'propuesta' ? t('No existe esa propuesta en tu organización ({id}).', { id }) : t('No existe ese plan en tu organización ({id}).', { id })),
     });
-    throw notFound(kind === 'propuesta' ? 'esa propuesta (o no es tuya)' : 'ese plan (o no es tuyo)');
+    throw missing(kind === 'propuesta' ? t('No encontré esa propuesta (o no es tuya).') : t('No encontré ese plan (o no es tuyo).'));
   }
   return row;
 }
@@ -749,8 +758,8 @@ async function parseConfirm<T extends z.ZodTypeAny>(services: Services, actor: A
   const r = schema.safeParse(raw ?? {});
   if (r.success) return r.data;
   const extra = r.error.issues.find((i) => i.code === 'unrecognized_keys');
-  await logBlock(services, actor, { motivo: 'confirmacion_mal_formada', detalle: extra ? 'La confirmación traía campos de más (solo se acepta id, token y CONFIRMAR).' : 'Confirmación sin id o sin token válidos.', traceId });
-  throw invalid(extra ? 'La confirmación solo lleva el id de la propuesta, su token y CONFIRMAR: lo que se ejecuta es lo que guardó el servidor.' : 'Falta el id o el token de confirmación.');
+  await logBlock(services, actor, { motivo: 'confirmacion_mal_formada', detalle: extra ? t('La confirmación traía campos de más (solo se acepta id, token y CONFIRMAR).') : t('Confirmación sin id o sin token válidos.'), traceId });
+  throw invalid(extra ? t('La confirmación solo lleva el id de la propuesta, su token y CONFIRMAR: lo que se ejecuta es lo que guardó el servidor.') : t('Falta el id o el token de confirmación.'));
 }
 
 /**
@@ -784,31 +793,31 @@ export async function confirmProposal(services: Services, actor: Actor, raw: z.i
   const row = await loadOwn(services, actor, input.proposalId, 'propuesta', opts.traceId);
   const p = row.proposal as StoredProposal;
   const base = { sessionId: row.session_id, parentId: row.id, kind: 'confirmacion', traceId: opts.traceId ?? row.trace_id, intent: null };
-  const ambiente = appEnv(opts.env) ?? 'sin APP_ENV';
+  const ambiente = appEnv(opts.env) ?? t('sin APP_ENV');
   const bloquear = async (motivo: string, detalle: string, error: AppError): Promise<never> => {
     await logBlock(services, actor, { sessionId: row.session_id, parentId: row.id, motivo, detalle, traceId: base.traceId, extra: { command: p.command } });
     throw error;
   };
 
-  if (!tokenValido(input.token, p.tokenHash)) await bloquear('token_invalido', 'El token no corresponde a la propuesta (alterado, de otra propuesta o de antes de esta versión).', forbidden('El código de confirmación no corresponde a esta propuesta. Pide la propuesta otra vez.'));
+  if (!tokenValido(input.token, p.tokenHash)) await bloquear('token_invalido', t('El token no corresponde a la propuesta (alterado, de otra propuesta o de antes de esta versión).'), forbidden(t('El código de confirmación no corresponde a esta propuesta. Pide la propuesta otra vez.')));
   const huella = huellaContenido({ orgId: actor.orgId, actorId: actor.id, command: p.command, input: p.input });
-  if (p.contentHash !== huella) await bloquear('contenido_alterado', 'La huella del contenido no coincide con lo que se propuso.', forbidden('El contenido de la propuesta no coincide con lo que se ofreció. No se ejecutó nada.'));
+  if (p.contentHash !== huella) await bloquear('contenido_alterado', t('La huella del contenido no coincide con lo que se propuso.'), forbidden(t('El contenido de la propuesta no coincide con lo que se ofreció. No se ejecutó nada.')));
   const lista = revisarComando(services, p.command, 'propone');
-  if (!lista.ok) await bloquear('fuera_de_lista', lista.motivo, forbidden(`${lista.motivo} No se ejecutó nada.`));
-  if (!p.ejecutable) throw invalid('El ensayo de esta propuesta falló: no se puede ejecutar. Pide otra.');
-  if (vencida(row, p.expiresAt)) await bloquear('vencida', `La propuesta pasó de ${PROPOSAL_MINUTES} minutos.`, invalid(`La propuesta venció (dura ${PROPOSAL_MINUTES} minutos). Pídela otra vez para ensayarla con los datos de ahora.`));
+  if (!lista.ok) await bloquear('fuera_de_lista', lista.motivo, forbidden(t('{motivo} No se ejecutó nada.', { motivo: lista.motivo })));
+  if (!p.ejecutable) throw invalid(t('El ensayo de esta propuesta falló: no se puede ejecutar. Pide otra.'));
+  if (vencida(row, p.expiresAt)) await bloquear('vencida', t('La propuesta pasó de {minutes} minutos.', { minutes: PROPOSAL_MINUTES }), invalid(t('La propuesta venció (dura {minutes} minutos). Pídela otra vez para ensayarla con los datos de ahora.', { minutes: PROPOSAL_MINUTES })));
 
   return conCandado(services, row.id, async () => {
     // ¿Ya se usó? Un token sirve UNA vez: la segunda vez se rechaza (y queda como bloqueo).
     const [prev] = await services.sql<{ status: string }[]>`
       SELECT status FROM wms.ai_chat_log
       WHERE parent_id = ${row.id} AND org_id = ${actor.orgId} AND kind = 'confirmacion' AND status IN ('ejecutada','pendiente_aprobacion') LIMIT 1`;
-    if (prev) await bloquear('ya_usada', `La propuesta ya se confirmó (${prev.status}).`, conflict('Esta propuesta ya se confirmó: no se ejecuta dos veces. Pide otra si hace falta.'));
+    if (prev) await bloquear('ya_usada', t('La propuesta ya se confirmó ({status}).', { status: prev.status }), conflict(t('Esta propuesta ya se confirmó: no se ejecuta dos veces. Pide otra si hace falta.')));
 
     const requiere = await requirement(services, actor, opts.env);
     if (requiere === 'CONFIRMAR' && input.confirmText?.trim() !== 'CONFIRMAR') {
       await log(services, actor, { ...base, confirmation: { como: 'CONFIRMAR', ambiente }, result: { error: 'Falta escribir CONFIRMAR' }, status: 'rechazada' });
-      throw forbidden('Estás en producción: escribe CONFIRMAR (en mayúsculas) para ejecutar esta acción.');
+      throw forbidden(t('Estás en producción: escribe CONFIRMAR (en mayúsculas) para ejecutar esta acción.'));
     }
 
     try {
@@ -845,16 +854,16 @@ export async function runScenarioPlan(services: Services, actor: Actor, raw: z.i
     await logBlock(services, actor, { sessionId: row.session_id, parentId: row.id, motivo, detalle, traceId: base.traceId });
     throw error;
   };
-  if (!tokenValido(input.token, stored.tokenHash)) await bloquear('token_invalido', 'El token no corresponde al plan.', forbidden('El código de confirmación no corresponde a este plan. Pide el plan otra vez.'));
+  if (!tokenValido(input.token, stored.tokenHash)) await bloquear('token_invalido', t('El token no corresponde al plan.'), forbidden(t('El código de confirmación no corresponde a este plan. Pide el plan otra vez.')));
   const amb = ambientePermiteEscenarios(opts.env);
   if (!amb.ok) {
     await log(services, actor, { ...base, confirmation: { como: 'boton', ambiente: appEnv(opts.env) ?? 'sin APP_ENV' }, result: { error: amb.motivo }, status: 'rechazada' });
     await bloquear('escenarios_en_produccion', amb.motivo, forbidden(amb.motivo));
   }
-  if (vencida(row, stored.expiresAt)) await bloquear('vencida', `El plan pasó de ${PROPOSAL_MINUTES} minutos.`, invalid(`El plan venció (dura ${PROPOSAL_MINUTES} minutos). Pídelo otra vez.`));
+  if (vencida(row, stored.expiresAt)) await bloquear('vencida', t('El plan pasó de {minutes} minutos.', { minutes: PROPOSAL_MINUTES }), invalid(t('El plan venció (dura {minutes} minutos). Pídelo otra vez.', { minutes: PROPOSAL_MINUTES })));
   return conCandado(services, row.id, async () => {
     const [prev] = await services.sql`SELECT 1 FROM wms.ai_chat_log WHERE parent_id = ${row.id} AND org_id = ${actor.orgId} AND kind = 'corrida_escenarios' AND status IN ('ok','con_fallas') LIMIT 1`;
-    if (prev) await bloquear('ya_usada', 'El plan ya se corrió.', conflict('Este plan ya se corrió. Para repetirlo, pídelo otra vez.'));
+    if (prev) await bloquear('ya_usada', t('El plan ya se corrió.'), conflict(t('Este plan ya se corrió. Para repetirlo, pídelo otra vez.')));
     // El plan se vuelve a validar: los permisos de la persona o la lista permitida pudieron cambiar.
     const plan = validarPlan(services, actor, stored.escenarios);
     try {
@@ -879,8 +888,8 @@ export async function guardedAi<T>(services: Services, actor: Actor, intent: 'co
   await assertEnabled(services, actor, intent === 'accion' ? 'ai.propose' : 'ai.ask');
   const sessionId = randomUUID();
   if (message.length > MAX_MESSAGE) {
-    await logBlock(services, actor, { sessionId, motivo: 'mensaje_gigante', detalle: `Mensaje de ${message.length} caracteres (máximo ${MAX_MESSAGE}).`, message: message.slice(0, 500), traceId: opts.traceId });
-    throw invalid(`El mensaje es demasiado largo (máximo ${MAX_MESSAGE} caracteres).`);
+    await logBlock(services, actor, { sessionId, motivo: 'mensaje_gigante', detalle: t('Mensaje de {n} caracteres (máximo {max}).', { n: message.length, max: MAX_MESSAGE }), message: message.slice(0, 500), traceId: opts.traceId });
+    throw invalid(t('El mensaje es demasiado largo (máximo {max} caracteres).', { max: MAX_MESSAGE }));
   }
   await checkLimits(services, actor, sessionId);
   try {

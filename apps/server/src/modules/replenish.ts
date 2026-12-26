@@ -18,6 +18,7 @@ import type { CommandContext } from '../core/types.js';
 import { itemByCode, locationByCode, warehouseByCode } from './lookup.js';
 import { assertCanWork, loadTask } from './tasks.js';
 import { triggerCount } from './counts.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 
@@ -100,18 +101,18 @@ async function replenishRule(ctx: CommandContext, warehouseId: string, rule: Rul
 export function registerReplenish(r: Registry) {
   r.command({
     name: 'replenish.rule_set',
-    description: 'Define mínimo, máximo y (opcional) cantidad por caja de un artículo en una ubicación de surtido.',
+    description: m('Define mínimo, máximo y (opcional) cantidad por caja de un artículo en una ubicación de surtido.'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, minQty: z.coerce.number().min(0), maxQty: z.coerce.number().positive(),
       caseQty: z.coerce.number().positive().optional(),
     }),
-    importable: { entity: 'replenish_rule', order: 45, label: 'Reglas de reabasto' },
+    importable: { entity: 'replenish_rule', order: 45, label: m('Reglas de reabasto') },
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
-      if (i.maxQty <= i.minQty) throw invalid('El máximo debe ser mayor que el mínimo.');
-      if (i.caseQty && i.caseQty > i.maxQty) throw invalid('La caja no cabe: la cantidad por caja es mayor al máximo de la ubicación.');
+      if (i.maxQty <= i.minQty) throw invalid(t('El máximo debe ser mayor que el mínimo.'));
+      if (i.caseQty && i.caseQty > i.maxQty) throw invalid(t('La caja no cabe: la cantidad por caja es mayor al máximo de la ubicación.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
@@ -127,8 +128,7 @@ export function registerReplenish(r: Registry) {
   r.command({
     name: 'replenish.generate',
     description:
-      'Revisa las ubicaciones de surtido bajo su mínimo y crea tareas de reabasto desde almacenaje. ' +
-      'Las que están vacías salen como urgentes. Avisa las que no tienen de dónde reabastecer.',
+      m('Revisa las ubicaciones de surtido bajo su mínimo y crea tareas de reabasto desde almacenaje. Las que están vacías salen como urgentes. Avisa las que no tienen de dónde reabastecer.'),
     input: z.object({ warehouseCode: code }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -151,8 +151,7 @@ export function registerReplenish(r: Registry) {
   r.command({
     name: 'replenish.urgent',
     description:
-      'Reabasto urgente de una ubicación de surtido (por ejemplo quedó vacía al surtir): llena al máximo aunque no haya bajado del mínimo ' +
-      'y la tarea sale con prioridad alta.',
+      m('Reabasto urgente de una ubicación de surtido (por ejemplo quedó vacía al surtir): llena al máximo aunque no haya bajado del mínimo y la tarea sale con prioridad alta.'),
     input: z.object({ warehouseCode: code, locationCode: code, sku: code.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -161,7 +160,7 @@ export function registerReplenish(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const rules = (await ruleNeeds(ctx, w.id, loc.id)).filter((x) => !i.sku || x.sku === i.sku);
-      if (!rules.length) throw invalid(`La ubicación ${i.locationCode} no tiene regla de reabasto${i.sku ? ` para ${i.sku}` : ''}.`);
+      if (!rules.length) throw invalid(i.sku ? t('La ubicación {code} no tiene regla de reabasto para {sku}.', { code: i.locationCode, sku: i.sku }) : t('La ubicación {code} no tiene regla de reabasto.', { code: i.locationCode }));
       let created = 0;
       const noSource: { location: string; sku: string; missing: number }[] = [];
       for (const rule of rules) {
@@ -179,27 +178,27 @@ export function registerReplenish(r: Registry) {
 
   r.command({
     name: 'replenish.confirm',
-    description: 'Confirma una tarea de reabasto (o de movimiento) escaneando el destino.',
+    description: m('Confirma una tarea de reabasto (o de movimiento) escaneando el destino.'),
     input: z.object({ taskId: z.string().uuid(), toLocationCode: code, qty: z.coerce.number().positive().optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.kind !== 'replenish' && t.kind !== 'move') throw invalid('Esa tarea no es de reabasto.');
-      assertCanWork(ctx, t);
-      const to = await locationByCode(ctx.tx, t.warehouse_id, i.toLocationCode);
-      if (to.id !== t.to_location_id) throw invalid('Esa no es la ubicación de destino de la tarea.');
-      const pending = (t.qty ?? 0) - t.done_qty;
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.kind !== 'replenish' && taskRow.kind !== 'move') throw invalid(t('Esa tarea no es de reabasto.'));
+      assertCanWork(ctx, taskRow);
+      const to = await locationByCode(ctx.tx, taskRow.warehouse_id, i.toLocationCode);
+      if (to.id !== taskRow.to_location_id) throw invalid(t('Esa no es la ubicación de destino de la tarea.'));
+      const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
       const qty = Math.min(i.qty ?? pending, pending);
-      if (qty <= 0) throw conflict('La tarea ya no tiene cantidad pendiente.');
+      if (qty <= 0) throw conflict(t('La tarea ya no tiene cantidad pendiente.'));
       const movementId = await applyMovement(ctx, {
-        type: t.kind === 'move' ? 'move' : 'replenish', itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id,
-        from: { locationId: t.from_location_id! }, to: { locationId: to.id }, qty, reference: { kind: 'task', id: t.id },
+        type: taskRow.kind === 'move' ? 'move' : 'replenish', itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: taskRow.lot_id,
+        from: { locationId: taskRow.from_location_id! }, to: { locationId: to.id }, qty, reference: { kind: 'task', id: taskRow.id },
       });
-      const done = t.done_qty + qty >= (t.qty ?? 0);
+      const done = taskRow.done_qty + qty >= (taskRow.qty ?? 0);
       await ctx.tx`UPDATE wms.task SET done_qty = done_qty + ${qty}, status = ${done ? 'done' : 'in_progress'}, finished_at = ${done ? ctx.tx`now()` : null},
-                   assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${t.id}`;
+                   assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${taskRow.id}`;
       return { movementId, done };
     },
   });
@@ -207,50 +206,49 @@ export function registerReplenish(r: Registry) {
   r.command({
     name: 'replenish.short',
     description:
-      'Reporta que el origen del reabasto no tiene lo esperado: mueve lo que sí hay, cierra la tarea, pide conteo del origen ' +
-      'y busca otro origen para lo que falta.',
+      m('Reporta que el origen del reabasto no tiene lo esperado: mueve lo que sí hay, cierra la tarea, pide conteo del origen y busca otro origen para lo que falta.'),
     input: z.object({ taskId: z.string().uuid(), foundQty: z.coerce.number().min(0), reason: z.string().trim().min(3).max(500) }),
     async scope(i, ctx) {
       return { warehouseId: (await loadTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.kind !== 'replenish') throw invalid('Esa tarea no es de reabasto.');
-      assertCanWork(ctx, t);
-      const pending = (t.qty ?? 0) - t.done_qty;
-      if (i.foundQty > pending) throw invalid(`La tarea solo pide ${pending}: si hay más, confirma normal.`);
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.kind !== 'replenish') throw invalid(t('Esa tarea no es de reabasto.'));
+      assertCanWork(ctx, taskRow);
+      const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
+      if (i.foundQty > pending) throw invalid(t('La tarea solo pide {pending}: si hay más, confirma normal.', { pending }));
       let movementId: number | null = null;
       if (i.foundQty > 0) {
         movementId = await applyMovement(ctx, {
-          type: 'replenish', itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id,
-          from: { locationId: t.from_location_id! }, to: { locationId: t.to_location_id! }, qty: i.foundQty, reference: { kind: 'task', id: t.id },
+          type: 'replenish', itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: taskRow.lot_id,
+          from: { locationId: taskRow.from_location_id! }, to: { locationId: taskRow.to_location_id! }, qty: i.foundQty, reference: { kind: 'task', id: taskRow.id },
         });
       }
       const missing = pending - i.foundQty;
       await ctx.tx`UPDATE wms.task SET done_qty = done_qty + ${i.foundQty}, status = 'done', finished_at = now(),
                    assigned_to = coalesce(assigned_to, ${ctx.actor.id}), payload = payload || ${ctx.tx.json({ short: missing, shortReason: i.reason })}
-                   WHERE id = ${t.id}`;
+                   WHERE id = ${taskRow.id}`;
       // El origen dijo tener algo que no estaba: se cuenta.
-      const count = await triggerCount(ctx, { warehouseId: t.warehouse_id, locationId: t.from_location_id!, event: 'pick_variance', note: `Faltante en reabasto: ${i.reason}` });
+      const count = await triggerCount(ctx, { warehouseId: taskRow.warehouse_id, locationId: taskRow.from_location_id!, event: 'pick_variance', note: t('Faltante en reabasto: {reason}', { reason: i.reason }) });
       // Lo que faltó se intenta cubrir desde otro origen (sin el que falló).
       let tasksCreated = 0, stillMissing = 0;
-      if (missing > 0 && t.reference_kind === 'replenish_rule') {
-        const [rule] = (await ruleNeeds(ctx, t.warehouse_id, t.to_location_id)).filter((x) => x.item_id === t.item_id);
+      if (missing > 0 && taskRow.reference_kind === 'replenish_rule') {
+        const [rule] = (await ruleNeeds(ctx, taskRow.warehouse_id, taskRow.to_location_id)).filter((x) => x.item_id === taskRow.item_id);
         if (rule) {
-          const res = await replenishRule(ctx, t.warehouse_id, rule, true, t.from_location_id);
+          const res = await replenishRule(ctx, taskRow.warehouse_id, rule, true, taskRow.from_location_id);
           tasksCreated = res.created;
           stillMissing = res.missing;
-          if (res.missing > 0) await ctx.emit('replenish.no_source', { warehouseId: t.warehouse_id, items: [{ location: rule.location_code, sku: rule.sku, missing: res.missing }] });
+          if (res.missing > 0) await ctx.emit('replenish.no_source', { warehouseId: taskRow.warehouse_id, items: [{ location: rule.location_code, sku: rule.sku, missing: res.missing }] });
         }
       }
-      await ctx.audit('replenish.short', 'task', t.id, null, { ...i, missing });
+      await ctx.audit('replenish.short', 'task', taskRow.id, null, { ...i, missing });
       return { movementId, missing, countTaskId: count.taskId, tasksCreated, stillMissing };
     },
   });
 
   r.query({
     name: 'view.replenish_rules',
-    description: 'Reglas de reabasto con saldo actual, lo pendiente en tareas y si está bajo el mínimo.',
+    description: m('Reglas de reabasto con saldo actual, lo pendiente en tareas y si está bajo el mínimo.'),
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);

@@ -3,6 +3,7 @@
 //
 // Funciones puras (sin base de datos). Las usa modules/analytics.ts para
 // las consultas de pronóstico, punto de reorden, valores raros y slotting.
+import { t } from '../idiomas/index.js';
 
 export function mean(xs: number[]) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
@@ -21,7 +22,7 @@ export function std(xs: number[]) {
  */
 export function forecast(daily: number[], horizon: number, alpha = 0.3, beta = 0.1) {
   const n = daily.length;
-  if (n === 0) return { values: Array(horizon).fill(0) as number[], errorStd: 0, method: 'sin historia' };
+  if (n === 0) return { values: Array(horizon).fill(0) as number[], errorStd: 0, method: t('sin historia') };
   // Factores semanales: promedio del día de la semana entre el promedio general.
   const overall = mean(daily) || 1;
   const seasonal = Array(7).fill(1) as number[];
@@ -44,7 +45,7 @@ export function forecast(daily: number[], horizon: number, alpha = 0.3, beta = 0
     trend = beta * (level - prev) + (1 - beta) * trend;
   }
   const values = Array.from({ length: horizon }, (_, h) => Math.max(0, (level + trend * (h + 1)) * (seasonal[(n + h) % 7] || 1)));
-  return { values, errorStd: std(errors.slice(-28)), method: useSeason ? 'Holt con estacionalidad semanal' : 'Holt' };
+  return { values, errorStd: std(errors.slice(-28)), method: useSeason ? t('Holt con estacionalidad semanal') : t('Holt') };
 }
 
 /**

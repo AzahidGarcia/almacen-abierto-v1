@@ -17,22 +17,23 @@ import { z } from 'zod';
 import { DeviceCommand } from '@almacen/device-contract';
 import { defineSetting, resolveSetting } from '../core/config.js';
 import { afterCommit } from '../core/after-commit.js';
-import { invalid, notFound } from '../core/errors.js';
+import { invalid, missing } from '../core/errors.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db, Tx } from '../db/client.js';
 import { notify } from '../devices/senales.js';
 import { triggerOn } from './process-gates.js';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Ajustes (configuración multinivel)
 // ---------------------------------------------------------------------
 
-const deviceCode = z.string().max(64).regex(/^$|^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, 'Código de equipo inválido');
+const deviceCode = z.string().max(64).regex(/^$|^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, m('Código de equipo inválido'));
 
 export const DEVICE_ACK_TIMEOUT = defineSetting({
   key: 'devices.ack_timeout_seconds',
-  label: 'Tiempo para que un equipo confirme una orden (segundos)',
-  description: 'Si el equipo no confirma (ack) una orden en este tiempo, la orden se marca vencida y se abre una excepción para revisarlo.',
+  label: m('Tiempo para que un equipo confirme una orden (segundos)'),
+  description: m('Si el equipo no confirma (ack) una orden en este tiempo, la orden se marca vencida y se abre una excepción para revisarlo.'),
   default: 120,
   schema: z.number().int().min(5).max(86_400),
   scopes: ['org', 'warehouse'],
@@ -40,8 +41,8 @@ export const DEVICE_ACK_TIMEOUT = defineSetting({
 
 export const DEVICE_LABEL_PRINTER = defineSetting({
   key: 'devices.label_printer',
-  label: 'Impresora de etiquetas (código del equipo)',
-  description: 'Equipo tipo impresora que imprime las etiquetas de caja. Vacío = ninguna. Se puede fijar por almacén, zona, estación (ubicación) o dueño.',
+  label: m('Impresora de etiquetas (código del equipo)'),
+  description: m('Equipo tipo impresora que imprime las etiquetas de caja. Vacío = ninguna. Se puede fijar por almacén, zona, estación (ubicación) o dueño.'),
   default: '',
   schema: deviceCode,
   scopes: ['org', 'warehouse', 'zone', 'location', 'owner'],
@@ -49,8 +50,8 @@ export const DEVICE_LABEL_PRINTER = defineSetting({
 
 export const DEVICE_PRINT_ON_PACK_CLOSE = defineSetting({
   key: 'devices.print_on_pack_close',
-  label: 'Imprimir la etiqueta al cerrar la caja',
-  description: 'Al cerrar una caja de empaque se manda su etiqueta a la impresora configurada en devices.label_printer.',
+  label: m('Imprimir la etiqueta al cerrar la caja'),
+  description: m('Al cerrar una caja de empaque se manda su etiqueta a la impresora configurada en devices.label_printer.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -58,8 +59,8 @@ export const DEVICE_PRINT_ON_PACK_CLOSE = defineSetting({
 
 export const DEVICE_LIGHT_MODULE = defineSetting({
   key: 'devices.light_module',
-  label: 'Módulo de luces (pick-to-light)',
-  description: 'Equipo de luces que se prende en la ubicación al liberar el surtido. Se fija por zona o por ubicación (estación). Vacío = sin luces.',
+  label: m('Módulo de luces (pick-to-light)'),
+  description: m('Equipo de luces que se prende en la ubicación al liberar el surtido. Se fija por zona o por ubicación (estación). Vacío = sin luces.'),
   default: '',
   schema: deviceCode,
   scopes: ['org', 'warehouse', 'zone', 'location'],
@@ -67,8 +68,8 @@ export const DEVICE_LIGHT_MODULE = defineSetting({
 
 export const DEVICE_SORTER = defineSetting({
   key: 'devices.sorter',
-  label: 'Sorter de salida (código del equipo)',
-  description: 'Al cerrar una caja o leerla en el túnel de la banda, se le pide a este sorter que la desvíe a su carril. Vacío = sin sorter.',
+  label: m('Sorter de salida (código del equipo)'),
+  description: m('Al cerrar una caja o leerla en el túnel de la banda, se le pide a este sorter que la desvíe a su carril. Vacío = sin sorter.'),
   default: '',
   schema: deviceCode,
   scopes: ['org', 'warehouse', 'zone'],
@@ -76,8 +77,8 @@ export const DEVICE_SORTER = defineSetting({
 
 export const DEVICE_SORTER_LANES = defineSetting({
   key: 'devices.sorter_lanes',
-  label: 'Carriles del sorter por transportista',
-  description: 'Carril de cada transportista (su código) en el sorter, por ejemplo {"DHL": "3", "*": "9"}. "*" es el carril para los demás; sin carril la caja va al carril de excepciones "EXC".',
+  label: m('Carriles del sorter por transportista'),
+  description: m('Carril de cada transportista (su código) en el sorter, por ejemplo {"DHL": "3", "*": "9"}. "*" es el carril para los demás; sin carril la caja va al carril de excepciones "EXC".'),
   default: {} as Record<string, string>,
   schema: z.record(z.string().max(64), z.string().min(1).max(32)),
   scopes: ['org', 'warehouse'],
@@ -85,8 +86,8 @@ export const DEVICE_SORTER_LANES = defineSetting({
 
 export const DEVICE_ROBOT_FLEET = defineSetting({
   key: 'devices.robot_fleet',
-  label: 'Flota de robots (código del equipo)',
-  description: 'Las tareas de reabasto y de movimiento que salen de esta zona se mandan a la flota de robots en lugar de a una persona. Vacío = sin robots.',
+  label: m('Flota de robots (código del equipo)'),
+  description: m('Las tareas de reabasto y de movimiento que salen de esta zona se mandan a la flota de robots en lugar de a una persona. Vacío = sin robots.'),
   default: '',
   schema: deviceCode,
   scopes: ['org', 'warehouse', 'zone'],
@@ -144,7 +145,7 @@ export async function deviceByCode(db: Db, orgId: string, code: string): Promise
   const [d] = await db<DeviceRow[]>`
     SELECT id, org_id, warehouse_id, code, name, kind, protocol, config, status, assigned_user_id, station_location_id, gateway_id
     FROM wms.device WHERE org_id = ${orgId} AND code = ${code} AND archived_at IS NULL`;
-  if (!d) throw notFound(`el equipo "${code}"`);
+  if (!d) throw missing(t('No encontré el equipo "{code}".', { code }));
   return d;
 }
 
@@ -186,7 +187,7 @@ export interface CommandReference {
 export async function enqueueCommand(ctx: CommandContext, device: Pick<DeviceRow, 'id' | 'code' | 'warehouse_id' | 'gateway_id'>,
   body: CommandBody, reference: CommandReference = {}): Promise<string> {
   const parsed = DeviceCommand.safeParse({ ...body, id: randomUUID(), deviceCode: device.code, at: new Date().toISOString() });
-  if (!parsed.success) throw invalid(`La orden para el equipo ${device.code} no cumple el contrato: ${parsed.error.issues[0]?.message ?? ''}`);
+  if (!parsed.success) throw invalid(t('La orden para el equipo {code} no cumple el contrato: {message}', { code: device.code, message: parsed.error.issues[0]?.message ?? '' }));
   const cmd = parsed.data;
   const timeout = (await resolveSetting<number>(ctx.tx, ctx.orgId, DEVICE_ACK_TIMEOUT.key, { warehouseId: device.warehouse_id })).value;
   await ctx.tx`

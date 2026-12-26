@@ -25,7 +25,7 @@ import type { Registry } from '../core/registry.js';
 import type { QueryContext } from '../core/types.js';
 import { hasPermission } from '../core/authz.js';
 import { resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { PROCESS_COMMANDS } from '../core/custom-rules-schema.js';
 import type { Tx } from '../db/client.js';
 import type { RuleInfo } from './flow-design.js';
@@ -38,8 +38,11 @@ import {
   KNOWN_EVENTS, PROCESSES, PROCESS_IDS, factoryDefinition, processById, processDefinitionSchema, processDoc, validateProcess,
   type ProcessDefinition, type ProcessValidation, type ProcessValidationContext,
 } from './process-design.js';
+import { m, t, tn } from '../idiomas/index.js';
 
-const processId = z.string().refine((v) => PROCESS_IDS.includes(v), `Elige uno de estos procesos: ${PROCESS_IDS.join(', ')}.`);
+const processId = z.string().superRefine((v, ctx) => {
+  if (!PROCESS_IDS.includes(v)) ctx.addIssue({ code: 'custom', message: t('Elige uno de estos procesos: {list}.', { list: PROCESS_IDS.join(', ') }) });
+});
 const whCode = z.string().trim().min(1).max(64).optional();
 
 // ---------------------------------------------------------------------
@@ -149,7 +152,7 @@ export function registerProcesses(r: Registry) {
   function failIfErrors(v: ProcessValidation, what: string) {
     const errors = v.problemas.filter((p) => p.nivel === 'error');
     if (!errors.length) return;
-    throw invalid(`No se puede ${what}: ${errors.length === 1 ? 'hay un problema' : `hay ${errors.length} problemas`}. ${errors.map((e) => e.mensaje).join(' ')}`, { problemas: v.problemas });
+    throw invalid(tn(errors.length, 'No se puede {what}: hay un problema. {list}', 'No se puede {what}: hay {n} problemas. {list}', { what, list: errors.map((e) => e.mensaje).join(' ') }), { problemas: v.problemas });
   }
 
   /** Documentación al publicar: Markdown con tabla y diagrama (se guarda en doc_md). */
@@ -157,7 +160,7 @@ export function registerProcesses(r: Registry) {
 
   r.command({
     name: 'process.validate',
-    description: 'Revisa un proceso del sistema (recepción, acomodo, conteo, surtido y embarque…) antes de guardarlo: etapas obligatorias, orden, comandos y roles, condiciones, aprobaciones, disparadores, eventos sin consumidor y choques con ajustes y reglas propias. Regresa problemas, diagrama y qué tiene efecto real. No guarda nada.',
+    description: m('Revisa un proceso del sistema (recepción, acomodo, conteo, surtido y embarque…) antes de guardarlo: etapas obligatorias, orden, comandos y roles, condiciones, aprobaciones, disparadores, eventos sin consumidor y choques con ajustes y reglas propias. Regresa problemas, diagrama y qué tiene efecto real. No guarda nada.'),
     permission: 'process.validate',
     input: z.object({
       processId,
@@ -175,7 +178,7 @@ export function registerProcesses(r: Registry) {
 
   r.command({
     name: 'process.save_draft',
-    description: 'Guarda un proceso del sistema como borrador (versión nueva). No se guarda si tiene errores; los avisos quedan anotados para revisarlos al publicar. Un borrador no cambia nada en la operación.',
+    description: m('Guarda un proceso del sistema como borrador (versión nueva). No se guarda si tiene errores; los avisos quedan anotados para revisarlos al publicar. Un borrador no cambia nada en la operación.'),
     permission: 'process.edit',
     input: z.object({
       processId,
@@ -187,18 +190,18 @@ export function registerProcesses(r: Registry) {
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       const v = await validation(ctx, i.processId, i.definicion, scope.warehouseId, i.baseVersion);
-      failIfErrors(v, 'guardar el borrador');
+      failIfErrors(v, t('guardar el borrador'));
       const row = await insertVersion(ctx, {
         kind: 'process', key: i.processId, warehouseId: scope.warehouseId, definition: v.definicion, problems: v.problemas, note: i.nota, basedOn: i.baseVersion ?? null,
       });
-      await ctx.audit('process.save_draft', 'design_version', row.id, null, { processId: i.processId, version: row.version, warehouse: scope.warehouseCode ?? 'organización' });
+      await ctx.audit('process.save_draft', 'design_version', row.id, null, { processId: i.processId, version: row.version, warehouse: scope.warehouseCode ?? t('organización') });
       return { version: row.version, problemas: v.problemas };
     },
   });
 
   r.command({
     name: 'process.publish',
-    description: 'Publica una versión de un proceso del sistema en un almacén o en toda la organización: las etapas y disparadores con efecto real se leen desde ese momento y su documentación se regenera. Si hay avisos, hay que aceptarlos. Puede pedir aprobación (ajuste flows.publish_requires_approval).',
+    description: m('Publica una versión de un proceso del sistema en un almacén o en toda la organización: las etapas y disparadores con efecto real se leen desde ese momento y su documentación se regenera. Si hay avisos, hay que aceptarlos. Puede pedir aprobación (ajuste flows.publish_requires_approval).'),
     permission: 'process.publish',
     input: z.object({
       processId,
@@ -214,25 +217,25 @@ export function registerProcesses(r: Registry) {
       const wh = i.warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode) : null;
       const version = i.version === 'ultima' ? await latestVersion(ctx.tx, ctx.orgId, 'process', i.processId, wh?.id ?? null) : i.version;
       const row = await versionRow(ctx.tx, ctx.orgId, 'process', i.processId, wh?.id ?? null, version);
-      if (!row) throw notFound(`la versión ${i.version} del proceso ${i.processId}`);
-      return { reason: `Publicar la versión ${version} del proceso ${processById(i.processId)!.nombre}${i.warehouseCode ? ` en ${i.warehouseCode}` : ' en toda la organización'}`, warehouseId: wh?.id ?? null };
+      if (!row) throw missing(t('No encontré la versión {version} del proceso {processId}.', { version: i.version, processId: i.processId }));
+      return { reason: i.warehouseCode ? t('Publicar la versión {version} del proceso {name} en {warehouse}', { version, name: t(processById(i.processId)!.nombre), warehouse: i.warehouseCode }) : t('Publicar la versión {version} del proceso {name} en toda la organización', { version, name: t(processById(i.processId)!.nombre) }), warehouseId: wh?.id ?? null };
     },
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       const version = i.version === 'ultima' ? await latestVersion(ctx.tx, ctx.orgId, 'process', i.processId, scope.warehouseId) : i.version;
       const row = await versionRow(ctx.tx, ctx.orgId, 'process', i.processId, scope.warehouseId, version);
-      if (!row) throw notFound(`la versión ${i.version} del proceso ${i.processId}`);
-      if (row.status === 'published') throw conflict(`La versión ${version} ya está publicada.`);
+      if (!row) throw missing(t('No encontré la versión {version} del proceso {processId}.', { version: i.version, processId: i.processId }));
+      if (row.status === 'published') throw conflict(t('La versión {version} ya está publicada.', { version }));
       // Se revisa otra vez contra el sistema de hoy: un ajuste, un rol o una regla pudo cambiar desde el borrador.
       const v = await validation(ctx, i.processId, row.definition, scope.warehouseId);
       failIfErrors(v, 'publicar');
       const avisos = v.problemas.filter((p) => p.nivel === 'aviso' && p.codigo !== 'version_nueva');
       if (avisos.length && !i.aceptoAvisos) {
-        throw invalid(`Hay ${avisos.length === 1 ? 'un aviso' : `${avisos.length} avisos`} que revisar antes de publicar: ${avisos.map((a) => a.mensaje).join(' ')} Si estás de acuerdo, confirma "Revisé los avisos".`, { problemas: v.problemas });
+        throw invalid(tn(avisos.length, 'Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', 'Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', { list: avisos.map((a) => a.mensaje).join(' ') }), { problemas: v.problemas });
       }
-      const retired = await publishVersion(ctx, row, docOf(i.processId, v.definicion!, `${version}${scope.warehouseCode ? ` del almacén ${scope.warehouseCode}` : ' de la organización'}`));
+      const retired = await publishVersion(ctx, row, docOf(i.processId, v.definicion!, `${version}${scope.warehouseCode ? ` ${t('del almacén {code}', { code: scope.warehouseCode })}` : ` ${t('de la organización')}`}`));
       await ctx.audit('process.publish', 'design_version', row.id, retired ? { version: retired } : null, {
-        processId: i.processId, version, warehouse: scope.warehouseCode ?? 'organización', nota: i.nota ?? null, avisos: avisos.map((a) => a.mensaje),
+        processId: i.processId, version, warehouse: scope.warehouseCode ?? t('organización'), nota: i.nota ?? null, avisos: avisos.map((a) => a.mensaje),
       });
       await ctx.emit('process.published', { processId: i.processId, version, warehouseCode: scope.warehouseCode });
       return { processId: i.processId, version, retirada: retired, avisos: avisos.length };
@@ -241,7 +244,7 @@ export function registerProcesses(r: Registry) {
 
   r.command({
     name: 'process.rollback',
-    description: 'Vuelve atrás un proceso del sistema: publica otra vez una versión anterior (como versión nueva) o, sin versión, retira la publicada y el proceso vuelve a lo de fábrica (o al de la organización). Puede pedir aprobación.',
+    description: m('Vuelve atrás un proceso del sistema: publica otra vez una versión anterior (como versión nueva) o, sin versión, retira la publicada y el proceso vuelve a lo de fábrica (o al de la organización). Puede pedir aprobación.'),
     permission: 'process.publish',
     input: z.object({
       processId,
@@ -253,26 +256,26 @@ export function registerProcesses(r: Registry) {
     async needsApproval(i, ctx) {
       if (!(await resolveSetting<boolean>(ctx.tx, ctx.orgId, FLOW_PUBLISH_APPROVAL.key)).value) return null;
       const wh = i.warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode) : null;
-      return { reason: `Volver atrás el proceso ${processById(i.processId)!.nombre}${i.toVersion ? ` a la versión ${i.toVersion}` : ' a lo de fábrica'}: ${i.motivo}`, warehouseId: wh?.id ?? null };
+      return { reason: i.toVersion ? t('Volver atrás el proceso {name} a la versión {version}: {motivo}', { name: t(processById(i.processId)!.nombre), version: i.toVersion, motivo: i.motivo }) : t('Volver atrás el proceso {name} a lo de fábrica: {motivo}', { name: t(processById(i.processId)!.nombre), motivo: i.motivo }), warehouseId: wh?.id ?? null };
     },
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       if (!i.toVersion) {
         const retired = await retirePublished(ctx, 'process', i.processId, scope.warehouseId);
-        await ctx.audit('process.rollback', 'design_version', null, { version: retired }, { processId: i.processId, aFabrica: true, motivo: i.motivo, warehouse: scope.warehouseCode ?? 'organización' });
+        await ctx.audit('process.rollback', 'design_version', null, { version: retired }, { processId: i.processId, aFabrica: true, motivo: i.motivo, warehouse: scope.warehouseCode ?? t('organización') });
         await ctx.emit('process.published', { processId: i.processId, version: null, warehouseCode: scope.warehouseCode });
         return { processId: i.processId, version: null, retirada: retired };
       }
       const old = await versionRow(ctx.tx, ctx.orgId, 'process', i.processId, scope.warehouseId, i.toVersion);
-      if (!old) throw notFound(`la versión ${i.toVersion} del proceso ${i.processId}`);
+      if (!old) throw missing(t('No encontré la versión {toVersion} del proceso {processId}.', { toVersion: i.toVersion, processId: i.processId }));
       // La versión vieja se revisa contra el sistema de hoy antes de volver a publicarla.
       const v = await validation(ctx, i.processId, old.definition, scope.warehouseId);
-      failIfErrors(v, `volver a la versión ${i.toVersion}`);
+      failIfErrors(v, t('volver a la versión {toVersion}', { toVersion: i.toVersion }));
       const row = await insertVersion(ctx, {
         kind: 'process', key: i.processId, warehouseId: scope.warehouseId, definition: old.definition, problems: v.problemas,
-        note: `Vuelta a la versión ${i.toVersion}: ${i.motivo}`, basedOn: i.toVersion,
+        note: t('Vuelta a la versión {toVersion}: {motivo}', { toVersion: i.toVersion, motivo: i.motivo }), basedOn: i.toVersion,
       });
-      const retired = await publishVersion(ctx, row, docOf(i.processId, v.definicion!, `${row.version} (igual a la ${i.toVersion})`));
+      const retired = await publishVersion(ctx, row, docOf(i.processId, v.definicion!, t('{version} (igual a la {toVersion})', { version: row.version, toVersion: i.toVersion })));
       await ctx.audit('process.rollback', 'design_version', row.id, retired ? { version: retired } : null, { processId: i.processId, aVersion: i.toVersion, nueva: row.version, motivo: i.motivo });
       await ctx.emit('process.published', { processId: i.processId, version: row.version, warehouseCode: scope.warehouseCode });
       return { processId: i.processId, version: row.version, desde: i.toVersion, retirada: retired };
@@ -287,7 +290,7 @@ export function registerProcesses(r: Registry) {
 
   r.query({
     name: 'view.processes',
-    description: 'Procesos del sistema para el diseñador: de dónde sale cada uno (fábrica, organización o almacén), su versión publicada, si hay un borrador más nuevo, su definición editable, el catálogo de fábrica (qué es obligatorio, el orden mínimo y qué tiene efecto real) y la documentación con su diagrama.',
+    description: m('Procesos del sistema para el diseñador: de dónde sale cada uno (fábrica, organización o almacén), su versión publicada, si hay un borrador más nuevo, su definición editable, el catálogo de fábrica (qué es obligatorio, el orden mínimo y qué tiene efecto real) y la documentación con su diagrama.'),
     permission: 'view.processes',
     input: z.object({ warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
@@ -324,7 +327,7 @@ export function registerProcesses(r: Registry) {
               cableado: t.cableado ? { donde: t.cableado.donde, alApagar: t.cableado.alApagar, ajustes: t.cableado.ajustes.map((a) => a.key) } : null,
             })),
           },
-          markdown: processDoc(p, def, '##', row ? `${row.version}` : 'de fábrica'),
+          markdown: processDoc(p, def, '##', row ? `${row.version}` : t('de fábrica')),
         };
       });
       return {
@@ -339,13 +342,13 @@ export function registerProcesses(r: Registry) {
 
   r.query({
     name: 'view.process_versions',
-    description: 'Historial de versiones de un proceso del sistema en un nivel (organización o almacén): estado, quién y cuándo, nota y avisos.',
+    description: m('Historial de versiones de un proceso del sistema en un nivel (organización o almacén): estado, quién y cuándo, nota y avisos.'),
     permission: 'view.processes',
     input: z.object({ processId: z.string().min(2).max(60), warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
       const rows = await listVersions(ctx.db, ctx.orgId, 'process', i.processId, await warehouseIdOf(ctx, i.warehouseCode));
       return rows.map((v) => ({
-        version: v.version, status: v.status, nivel: v.warehouse_code ?? 'organización', nota: v.note, desde: v.based_on,
+        version: v.version, status: v.status, nivel: v.warehouse_code ?? t('organización'), nota: v.note, desde: v.based_on,
         avisos: (v.problems as { nivel: string }[]).filter((p) => p.nivel === 'aviso').length,
         created_at: v.created_at, published_at: v.published_at, retired_at: v.retired_at, definicion: v.definition, documentacion: v.doc_md,
       }));

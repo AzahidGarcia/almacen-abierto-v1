@@ -22,6 +22,7 @@ import { destinationViolation, type ItemFull, type LocationFull, type Violation 
 import { isOverridable, PHYSICAL_RULES, SAFETY_RULE_LABEL } from './location-safety.js';
 import { suggestPutaway } from './putaway.js';
 import type { CommandContext } from './types.js';
+import { t } from '../idiomas/index.js';
 
 interface ExceptionRow { id: string; rule: string; reason: string; used_count: number; max_uses: number; created_by: string | null }
 
@@ -81,7 +82,7 @@ export async function settleDestinationViolation(ctx: CommandContext, p: SettleI
       await ctx.audit('safety_exception.used', 'location_safety_exception', ex.id,
         { used_count: ex.used_count },
         { used_count: ex.used_count + 1, rule: ex.rule, location: p.loc.code, sku: p.item.sku, qty: p.qty, movementType: p.movementType, command: ctx.commandName });
-      p.onWarning?.(`Se usó la excepción autorizada para "${SAFETY_RULE_LABEL[ex.rule] ?? ex.rule}" en ${p.loc.code} (motivo: ${ex.reason}).`);
+      p.onWarning?.(t('Se usó la excepción autorizada para "{rule}" en {code} (motivo: {reason}).', { rule: t(SAFETY_RULE_LABEL[ex.rule] ?? ex.rule), code: p.loc.code, reason: ex.reason }));
     }
     return;
   }
@@ -105,12 +106,12 @@ async function explain(ctx: CommandContext, p: SettleInput, v: Violation): Promi
     });
     if (alt) {
       alternative = alt.locationCode;
-      text += ` Sugerencia: ${alt.locationCode} sí lo acepta.`;
+      text += ' ' + t('Sugerencia: {locationCode} sí lo acepta.', { locationCode: alt.locationCode });
     }
   } catch {
     // Sin sugerencia: el rechazo se explica igual.
   }
-  if (isOverridable(v.rule)) text += ' Si de verdad hace falta, un supervisor puede autorizar una excepción con motivo (safety_exception.grant).';
-  else text += ' Es un límite físico: no tiene excepción.';
+  if (isOverridable(v.rule)) text += ' ' + t('Si de verdad hace falta, un supervisor puede autorizar una excepción con motivo (safety_exception.grant).');
+  else text += ' ' + t('Es un límite físico: no tiene excepción.');
   return { text, alternative };
 }

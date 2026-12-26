@@ -6,7 +6,7 @@
 // movimiento que se puede explicar.
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { applyMovement, type StockStatus } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import {
@@ -16,12 +16,13 @@ import {
 import { resolveSetting } from '../core/config.js';
 import { ensureLot, itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';
 import { RELEASE_BY_OTHER_PERSON, approvalFor, assertApproverLevel, unitCost } from './inventory-rules.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const status = z.enum(['available', 'quarantine', 'damaged', 'hold', 'inspection']);
 
-const HOLD_LABEL: Record<string, string> = { lot: 'lote', item: 'artículo', owner: 'dueño', location: 'ubicación' };
+const HOLD_LABEL: Record<string, string> = { lot: m('lote'), item: m('artículo'), owner: m('dueño'), location: m('ubicación') };
 
 interface HoldRow {
   id: string;
@@ -64,22 +65,22 @@ export async function placeHold(ctx: CommandContext, i: PlaceHoldInput) {
   const w = i.warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode) : null;
   let lotId: string | null = null, itemId: string | null = null, ownerId: string | null = null, locationId: string | null = null;
   if (i.kind === 'lot' || i.kind === 'item') {
-    if (!i.sku) throw invalid('Indica el artículo.');
+    if (!i.sku) throw invalid(t('Indica el artículo.'));
     const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
     const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, owner?.id);
     itemId = item.id;
     if (i.kind === 'item' && owner) ownerId = owner.id;
     if (i.kind === 'lot') {
-      if (!i.lotCode) throw invalid('Indica el lote.');
+      if (!i.lotCode) throw invalid(t('Indica el lote.'));
       const [lot] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.lot WHERE item_id = ${item.id} AND lot_code = ${i.lotCode}`;
-      if (!lot) throw notFound(`el lote "${i.lotCode}"`);
+      if (!lot) throw missing(t('No encontré el lote "{lotCode}".', { lotCode: i.lotCode }));
       lotId = lot.id;
     }
   } else if (i.kind === 'owner') {
-    if (!i.ownerCode) throw invalid('Indica el dueño.');
+    if (!i.ownerCode) throw invalid(t('Indica el dueño.'));
     ownerId = (await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode)).id;
   } else {
-    if (!w || !i.locationCode) throw invalid('Indica el almacén y la ubicación.');
+    if (!w || !i.locationCode) throw invalid(t('Indica el almacén y la ubicación.'));
     locationId = (await locationByCode(ctx.tx, w.id, i.locationCode)).id;
   }
   // No dupliques una retención igual que sigue activa.
@@ -88,7 +89,7 @@ export async function placeHold(ctx: CommandContext, i: PlaceHoldInput) {
       AND warehouse_id IS NOT DISTINCT FROM ${w?.id ?? null} AND lot_id IS NOT DISTINCT FROM ${lotId}
       AND item_id IS NOT DISTINCT FROM ${i.kind === 'item' ? itemId : null}
       AND owner_id IS NOT DISTINCT FROM ${ownerId} AND location_id IS NOT DISTINCT FROM ${locationId}`;
-  if (dup) throw conflict(`Ya hay una retención activa igual por ${HOLD_LABEL[i.kind]} (${dup.id}).`);
+  if (dup) throw conflict(t('Ya hay una retención activa igual por {kind} ({id}).', { kind: t(HOLD_LABEL[i.kind]!), id: dup.id }));
   const [hold] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.inventory_hold (org_id, warehouse_id, kind, lot_id, item_id, owner_id, location_id, reason_code, reason, placed_by)
     VALUES (${ctx.orgId}, ${w?.id ?? null}, ${i.kind}, ${lotId}, ${i.kind === 'item' ? itemId : null}, ${ownerId}, ${locationId},
@@ -103,7 +104,7 @@ export async function placeHold(ctx: CommandContext, i: PlaceHoldInput) {
   return {
     holdId: hold!.id, stock,
     // Lo que ya estaba asignado antes de retener no se desasigna solo: el supervisor decide.
-    warning: allocated > 0 ? `${allocated} unidades ya estaban asignadas a pedidos antes de la retención: revisa esos pedidos.` : null,
+    warning: allocated > 0 ? t('{allocated} unidades ya estaban asignadas a pedidos antes de la retención: revisa esos pedidos.', { allocated }) : null,
   };
 }
 
@@ -112,11 +113,11 @@ export async function releaseHold(ctx: CommandContext, holdId: string, note: str
   const [h] = await ctx.tx<HoldRow[]>`
     SELECT id, kind, lot_id, warehouse_id, placed_by, released_at FROM wms.inventory_hold
     WHERE id = ${holdId} AND org_id = ${ctx.orgId} FOR UPDATE`;
-  if (!h) throw notFound('la retención');
-  if (h.released_at) throw conflict('Esa retención ya fue liberada.');
+  if (!h) throw missing(t('No encontré la retención.'));
+  if (h.released_at) throw conflict(t('Esa retención ya fue liberada.'));
   const otherPerson = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, RELEASE_BY_OTHER_PERSON.key, { warehouseId: h.warehouse_id })).value;
   if (h.placed_by === ctx.actor.id && otherPerson) {
-    throw forbidden('Tú pusiste esta retención: la tiene que liberar otra persona.');
+    throw forbidden(t('Tú pusiste esta retención: la tiene que liberar otra persona.'));
   }
   await ctx.tx`UPDATE wms.inventory_hold SET released_at = now(), released_by = ${ctx.actor.id}, release_note = ${note} WHERE id = ${h.id}`;
   if (h.lot_id) {
@@ -134,10 +135,9 @@ export function registerInventoryControl(r: Registry) {
   r.command({
     name: 'inventory.reason_set',
     description:
-      'Da de alta o cambia un motivo de ajuste: su categoría (merma, daño, hallazgo, error humano), dirección y si requiere aprobación. ' +
-      'Sin almacén vale para toda la organización; con almacén lo sustituye solo ahí.',
+      m('Da de alta o cambia un motivo de ajuste: su categoría (merma, daño, hallazgo, error humano), dirección y si requiere aprobación. Sin almacén vale para toda la organización; con almacén lo sustituye solo ahí.'),
     input: z.object({
-      code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,40}$/, 'Usa mayúsculas, números, guion o guion bajo'),
+      code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,40}$/, m('Usa mayúsculas, números, guion o guion bajo')),
       name: z.string().trim().min(3).max(120),
       category: z.enum(['shrinkage', 'damage', 'found', 'human_error', 'count_variance', 'operational']),
       direction: z.enum(['in', 'out', 'both']).default('both'),
@@ -145,7 +145,7 @@ export function registerInventoryControl(r: Registry) {
       warehouseCode: code.optional(),
       archived: z.boolean().default(false),
     }),
-    importable: { entity: 'adjust_reason', order: 15, label: 'Motivos de ajuste' },
+    importable: { entity: 'adjust_reason', order: 15, label: m('Motivos de ajuste') },
     async scope(i, ctx) {
       return { warehouseId: i.warehouseCode ? (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id : null };
     },
@@ -168,7 +168,7 @@ export function registerInventoryControl(r: Registry) {
 
   r.query({
     name: 'view.adjust_reasons',
-    description: 'Catálogo de motivos de ajuste (los del almacén sustituyen a los de la organización).',
+    description: m('Catálogo de motivos de ajuste (los del almacén sustituyen a los de la organización).'),
     input: z.object({ warehouseCode: code.optional(), includeArchived: z.boolean().default(false) }),
     async handler(ctx, i) {
       const w = i.warehouseCode ? await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode) : null;
@@ -185,8 +185,7 @@ export function registerInventoryControl(r: Registry) {
   r.command({
     name: 'inventory.hold_place',
     description:
-      'Retiene inventario por lote, artículo, dueño o ubicación (calidad, retiro sanitario, disputa con el cliente). ' +
-      'Lo retenido no se asigna a pedidos ni se usa para reabastecer, incluso lo que llegue después.',
+      m('Retiene inventario por lote, artículo, dueño o ubicación (calidad, retiro sanitario, disputa con el cliente). Lo retenido no se asigna a pedidos ni se usa para reabastecer, incluso lo que llegue después.'),
     input: z.object({
       kind: z.enum(['lot', 'item', 'owner', 'location']),
       warehouseCode: code.optional(), sku: code.optional(), lotCode: code.optional(), ownerCode: code.optional(), locationCode: code.optional(),
@@ -200,7 +199,7 @@ export function registerInventoryControl(r: Registry) {
 
   r.command({
     name: 'inventory.hold_release',
-    description: 'Libera una retención. La libera una persona distinta a quien la puso; queda en la auditoría quién y por qué.',
+    description: m('Libera una retención. La libera una persona distinta a quien la puso; queda en la auditoría quién y por qué.'),
     input: z.object({ holdId: z.string().uuid(), note: z.string().trim().min(5).max(500) }),
     async scope(i, ctx) {
       const [h] = await ctx.tx<{ warehouse_id: string | null }[]>`SELECT warehouse_id FROM wms.inventory_hold WHERE id = ${i.holdId} AND org_id = ${ctx.orgId}`;
@@ -211,7 +210,7 @@ export function registerInventoryControl(r: Registry) {
 
   r.query({
     name: 'view.holds',
-    description: 'Retenciones activas (o todas) con lo que retienen y quién las puso o liberó.',
+    description: m('Retenciones activas (o todas) con lo que retienen y quién las puso o liberó.'),
     input: z.object({ warehouseCode: code.optional(), includeReleased: z.boolean().default(false) }),
     async handler(ctx, i) {
       const w = i.warehouseCode ? await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode) : null;
@@ -238,8 +237,7 @@ export function registerInventoryControl(r: Registry) {
   r.command({
     name: 'inventory.owner_change',
     description:
-      'Traspasa inventario de un cliente a otro (por ejemplo una venta entre clientes de un 3PL) sin moverlo físicamente. ' +
-      'Siempre requiere aprobación de otra persona.',
+      m('Traspasa inventario de un cliente a otro (por ejemplo una venta entre clientes de un 3PL) sin moverlo físicamente. Siempre requiere aprobación de otra persona.'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, qty: z.coerce.number().positive(),
       fromOwnerCode: code, toOwnerCode: code, lotCode: code.optional(), status: status.default('available'),
@@ -255,13 +253,13 @@ export function registerInventoryControl(r: Registry) {
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, from.id);
       const check = await approvalFor(ctx.tx, ctx.orgId, {
         warehouseId: w.id, itemId: item.id, units: i.qty * item.factor, value: i.qty * item.factor * (await unitCost(ctx.tx, ctx.orgId, item.id, from.id)),
-        forced: 'un cambio de dueño siempre lo aprueba otra persona',
+        forced: t('un cambio de dueño siempre lo aprueba otra persona'),
       });
-      return { reason: `Cambiar ${i.qty} de ${i.sku} de ${i.fromOwnerCode} a ${i.toOwnerCode} (${check.why})`, impact: { qty: i.qty, value: check.value }, warehouseId: w.id };
+      return { reason: t('Cambiar {qty} de {sku} de {fromOwnerCode} a {toOwnerCode} ({why})', { qty: i.qty, sku: i.sku, fromOwnerCode: i.fromOwnerCode, toOwnerCode: i.toOwnerCode, why: check.why }), impact: { qty: i.qty, value: check.value }, warehouseId: w.id };
     },
     async handler(ctx, i) {
-      if (!ctx.approvalId) throw forbidden('Un cambio de dueño necesita aprobación.');
-      if (i.fromOwnerCode === i.toOwnerCode) throw invalid('El dueño de origen y destino son el mismo.');
+      if (!ctx.approvalId) throw forbidden(t('Un cambio de dueño necesita aprobación.'));
+      if (i.fromOwnerCode === i.toOwnerCode) throw invalid(t('El dueño de origen y destino son el mismo.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const from = await ownerByCode(ctx.tx, ctx.orgId, i.fromOwnerCode);
@@ -269,11 +267,11 @@ export function registerInventoryControl(r: Registry) {
       const srcItem = await itemByCode(ctx.tx, ctx.orgId, i.sku, from.id);
       // Cada cliente tiene su catálogo: el artículo debe existir también en el del nuevo dueño.
       const [dstItem] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.item WHERE owner_id = ${to.id} AND sku = ${srcItem.sku} AND archived_at IS NULL`;
-      if (!dstItem) throw invalid(`El dueño ${i.toOwnerCode} no tiene el artículo ${srcItem.sku} en su catálogo: dalo de alta primero.`);
+      if (!dstItem) throw invalid(t('El dueño {toOwnerCode} no tiene el artículo {sku} en su catálogo: dalo de alta primero.', { toOwnerCode: i.toOwnerCode, sku: srcItem.sku }));
       let srcLot: string | null = null, dstLot: string | null = null;
       if (i.lotCode) {
         const [lot] = await ctx.tx<{ id: string; expiry_date: string | null }[]>`SELECT id, expiry_date::text FROM wms.lot WHERE item_id = ${srcItem.id} AND lot_code = ${i.lotCode}`;
-        if (!lot) throw notFound(`el lote "${i.lotCode}"`);
+        if (!lot) throw missing(t('No encontré el lote "{lotCode}".', { lotCode: i.lotCode }));
         srcLot = lot.id;
         dstLot = (await ensureLot(ctx.tx, ctx.orgId, dstItem.id, i.lotCode, lot.expiry_date)).id;
       }
@@ -283,7 +281,7 @@ export function registerInventoryControl(r: Registry) {
       const units = i.qty * srcItem.factor;
       await assertApproverLevel(ctx, await approvalFor(ctx.tx, ctx.orgId, { warehouseId: w.id, itemId: srcItem.id, units, value: units * cost }));
       const side = { locationId: loc.id, status: i.status as StockStatus };
-      const note = `Cambio de dueño ${i.fromOwnerCode} → ${i.toOwnerCode}: ${i.reason}`;
+      const note = t('Cambio de dueño {fromOwnerCode} → {toOwnerCode}: {reason}', { fromOwnerCode: i.fromOwnerCode, toOwnerCode: i.toOwnerCode, reason: i.reason });
       const outId = await applyMovement(ctx, {
         type: 'adjust', category: 'operational', itemId: srcItem.id, ownerId: from.id, lotId: srcLot,
         from: side, to: null, qty: units, reasonCode: 'CAMBIO_DUENO', note,
@@ -301,23 +299,23 @@ export function registerInventoryControl(r: Registry) {
   // ---------------- Atributos de lote ----------------
   r.command({
     name: 'inventory.lot_update',
-    description: 'Corrige atributos de un lote (caducidad o fecha de fabricación mal capturadas). Queda el antes y el después en la auditoría.',
+    description: m('Corrige atributos de un lote (caducidad o fecha de fabricación mal capturadas). Queda el antes y el después en la auditoría.'),
     input: z.object({
       sku: code, lotCode: code, ownerCode: code.optional(),
       expiryDate: isoDate.nullable().optional(), manufacturedOn: isoDate.nullable().optional(),
       reason: z.string().trim().min(5).max(500),
     }),
     async handler(ctx, i) {
-      if (i.expiryDate === undefined && i.manufacturedOn === undefined) throw invalid('Indica qué atributo cambias.');
+      if (i.expiryDate === undefined && i.manufacturedOn === undefined) throw invalid(t('Indica qué atributo cambias.'));
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, owner?.id);
       const [lot] = await ctx.tx<{ id: string; expiry_date: string | null; manufactured_on: string | null }[]>`
         SELECT id, expiry_date::text, manufactured_on::text FROM wms.lot WHERE item_id = ${item.id} AND lot_code = ${i.lotCode} FOR UPDATE`;
-      if (!lot) throw notFound(`el lote "${i.lotCode}"`);
-      if (item.expiry_controlled && i.expiryDate === null) throw invalid(`${item.sku} se controla por caducidad: el lote no puede quedar sin fecha.`);
+      if (!lot) throw missing(t('No encontré el lote "{lotCode}".', { lotCode: i.lotCode }));
+      if (item.expiry_controlled && i.expiryDate === null) throw invalid(t('{sku} se controla por caducidad: el lote no puede quedar sin fecha.', { sku: item.sku }));
       const expiry = i.expiryDate === undefined ? lot.expiry_date : i.expiryDate;
       const made = i.manufacturedOn === undefined ? lot.manufactured_on : i.manufacturedOn;
-      if (expiry && made && made > expiry) throw invalid('La fecha de fabricación no puede ser posterior a la caducidad.');
+      if (expiry && made && made > expiry) throw invalid(t('La fecha de fabricación no puede ser posterior a la caducidad.'));
       await ctx.tx`UPDATE wms.lot SET expiry_date = ${expiry}, manufactured_on = ${made} WHERE id = ${lot.id}`;
       await ctx.audit('inventory.lot_update', 'lot', lot.id,
         { expiryDate: lot.expiry_date, manufacturedOn: lot.manufactured_on }, { expiryDate: expiry, manufacturedOn: made, reason: i.reason });
@@ -332,8 +330,7 @@ export function registerInventoryControl(r: Registry) {
   r.command({
     name: 'inventory.lpn_relabel',
     description:
-      'Cambia la etiqueta (código) de un LPN o tarima, por ejemplo si la etiqueta se dañó. El contenido no se mueve. ' +
-      'Si el almacén usa SSCC, la etiqueta nueva debe ser un SSCC válido; una etiqueta ya usada no se reutiliza.',
+      m('Cambia la etiqueta (código) de un LPN o tarima, por ejemplo si la etiqueta se dañó. El contenido no se mueve. Si el almacén usa SSCC, la etiqueta nueva debe ser un SSCC válido; una etiqueta ya usada no se reutiliza.'),
     input: z.object({ warehouseCode: code, lpnCode: code, newLpnCode: code, reason: z.string().trim().min(3).max(500) }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -341,7 +338,7 @@ export function registerInventoryControl(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const lpn = await lpnByCode(ctx.tx, w.id, i.lpnCode, true);
-      if (lpn.status === 'shipped' || lpn.status === 'void') throw conflict(`El LPN ${lpn.code} está ${LPN_STATUS[lpn.status]}: no se re-etiqueta.`);
+      if (lpn.status === 'shipped' || lpn.status === 'void') throw conflict(t('El LPN {code} está {status}: no se re-etiqueta.', { code: lpn.code, status: t(LPN_STATUS[lpn.status]!) }));
       const next = await newLpnCode(ctx.tx, ctx.orgId, w.id, i.newLpnCode);
       await ctx.tx`UPDATE wms.lpn SET code = ${next.code}, is_sscc = ${next.isSscc} WHERE id = ${lpn.id}`;
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: lpn.id, event: 'relabel', actorId: ctx.actor.id, commandLogId: ctx.commandLogId,
@@ -354,8 +351,7 @@ export function registerInventoryControl(r: Registry) {
   r.command({
     name: 'inventory.lpn_merge',
     description:
-      'Une dos LPN o tarimas: todo el contenido del primero pasa al segundo (en la ubicación del segundo) y la etiqueta del primero ' +
-      'se anula. Si el primero trae cajas (sub-LPN) adentro, pasan al segundo; para eso deben estar en la misma ubicación.',
+      m('Une dos LPN o tarimas: todo el contenido del primero pasa al segundo (en la ubicación del segundo) y la etiqueta del primero se anula. Si el primero trae cajas (sub-LPN) adentro, pasan al segundo; para eso deben estar en la misma ubicación.'),
     input: z.object({ warehouseCode: code, fromLpnCode: code, toLpnCode: code }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -364,28 +360,28 @@ export function registerInventoryControl(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const from = await lpnByCode(ctx.tx, w.id, i.fromLpnCode, true);
       const to = await lpnByCode(ctx.tx, w.id, i.toLpnCode, true);
-      if (from.id === to.id) throw invalid('Es el mismo LPN.');
+      if (from.id === to.id) throw invalid(t('Es el mismo LPN.'));
       for (const l of [from, to]) {
-        if (l.status !== 'active') throw conflict(`El LPN ${l.code} está ${LPN_STATUS[l.status]}: ${l.status === 'closed' ? 'reábrelo primero' : 'no se puede unir'}.`);
+        if (l.status !== 'active') throw conflict(l.status === 'closed' ? t('El LPN {code} está {status}: reábrelo primero.', { code: l.code, status: t(LPN_STATUS[l.status]!) }) : t('El LPN {code} está {status}: no se puede unir.', { code: l.code, status: t(LPN_STATUS[l.status]!) }));
       }
       const subtree = await lpnSubtree(ctx.tx, from.id);
-      if (subtree.some((t) => t.id === to.id)) throw invalid(`${to.code} está dentro de ${from.code}: desanídalo antes de unirlos.`);
+      if (subtree.some((t) => t.id === to.id)) throw invalid(t('{code} está dentro de {code2}: desanídalo antes de unirlos.', { code: to.code, code2: from.code }));
       const contents = await lpnContents(ctx, from.id);
       const children = subtree.filter((t) => t.depth === 1);
-      if (!contents.length && !children.length) throw conflict(`El LPN ${from.code} está vacío.`);
+      if (!contents.length && !children.length) throw conflict(t('El LPN {code} está vacío.', { code: from.code }));
       const destLoc = to.location_id ?? (await lpnContents(ctx, to.id))[0]?.location_id ?? null;
-      if (!destLoc) throw conflict(`El LPN ${to.code} está vacío y sin ubicación: no sé dónde está. Usa dividir para pasar mercancía a un LPN nuevo.`);
-      if (children.length && from.location_id !== destLoc) throw conflict(`${from.code} trae cajas adentro y está en otra ubicación: lleva primero ${from.code} junto a ${to.code}.`);
+      if (!destLoc) throw conflict(t('El LPN {code} está vacío y sin ubicación: no sé dónde está. Usa dividir para pasar mercancía a un LPN nuevo.', { code: to.code }));
+      if (children.length && from.location_id !== destLoc) throw conflict(t('{code} trae cajas adentro y está en otra ubicación: lleva primero {code} junto a {code2}.', { code: from.code, code2: to.code }));
       for (const c of children) {
-        if (c.nest_rank >= to.nest_rank) throw invalid(`El LPN ${c.code} no cabe dentro de ${to.code} (${LPN_KIND[c.kind]} dentro de ${LPN_KIND[to.kind]}).`);
+        if (c.nest_rank >= to.nest_rank) throw invalid(t('El LPN {code} no cabe dentro de {code2} ({kind} dentro de {kind2}).', { code: c.code, code2: to.code, kind: t(LPN_KIND[c.kind]!), kind2: t(LPN_KIND[to.kind]!) }));
       }
       const ids: number[] = [];
       for (const b of contents) {
-        if (b.allocated_qty > 0) throw conflict(`El LPN ${from.code} tiene ${b.allocated_qty} unidades asignadas a pedidos: surte o libera primero.`);
+        if (b.allocated_qty > 0) throw conflict(t('El LPN {code} tiene {allocated_qty} unidades asignadas a pedidos: surte o libera primero.', { code: from.code, allocated_qty: b.allocated_qty }));
         ids.push(await applyMovement(ctx, {
           type: 'move', itemId: b.item_id, ownerId: b.owner_id, lotId: b.lot_id, serial: b.serial,
           from: { locationId: b.location_id, lpnId: from.id, status: b.status }, to: { locationId: destLoc, lpnId: to.id, status: b.status },
-          qty: b.qty, note: `Unir LPN ${from.code} en ${to.code}`, reference: { kind: 'lpn', id: to.id },
+          qty: b.qty, note: t('Unir LPN {code} en {code2}', { code: from.code, code2: to.code }), reference: { kind: 'lpn', id: to.id },
         }));
       }
       if (children.length) {
@@ -405,8 +401,7 @@ export function registerInventoryControl(r: Registry) {
   r.command({
     name: 'inventory.lpn_split',
     description:
-      'Divide un LPN: pasa una cantidad de un artículo a otro LPN (nuevo o existente). Sin LPN de origen, arma un LPN ' +
-      'con inventario suelto de una ubicación (paletizar). Un LPN cerrado no se divide: reábrelo primero.',
+      m('Divide un LPN: pasa una cantidad de un artículo a otro LPN (nuevo o existente). Sin LPN de origen, arma un LPN con inventario suelto de una ubicación (paletizar). Un LPN cerrado no se divide: reábrelo primero.'),
     input: z.object({
       warehouseCode: code, fromLpnCode: code.optional(), fromLocationCode: code.optional(), toLpnCode: code, sku: code,
       qty: z.coerce.number().positive(), lotCode: code.optional(), toLocationCode: code.optional(),
@@ -416,15 +411,15 @@ export function registerInventoryControl(r: Registry) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
-      if (i.fromLpnCode && normalizeLpnCode(i.fromLpnCode) === normalizeLpnCode(i.toLpnCode)) throw invalid('Es el mismo LPN.');
-      if (!i.fromLpnCode && !i.fromLocationCode) throw invalid('Indica el LPN de origen o la ubicación del inventario suelto.');
+      if (i.fromLpnCode && normalizeLpnCode(i.fromLpnCode) === normalizeLpnCode(i.toLpnCode)) throw invalid(t('Es el mismo LPN.'));
+      if (!i.fromLpnCode && !i.fromLocationCode) throw invalid(t('Indica el LPN de origen o la ubicación del inventario suelto.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
       let b: Awaited<ReturnType<typeof lpnContents>>[number] | undefined;
       let fromLpnId: string | null = null;
       if (i.fromLpnCode) {
         const src = await lpnByCode(ctx.tx, w.id, i.fromLpnCode, true);
-        if (src.status !== 'active') throw conflict(`El LPN ${src.code} está ${LPN_STATUS[src.status]}: ${src.status === 'closed' ? 'reábrelo para sacarle mercancía' : 'ya no tiene inventario'}.`);
+        if (src.status !== 'active') throw conflict(src.status === 'closed' ? t('El LPN {code} está {status}: reábrelo para sacarle mercancía.', { code: src.code, status: t(LPN_STATUS[src.status]!) }) : t('El LPN {code} está {status}: ya no tiene inventario.', { code: src.code, status: t(LPN_STATUS[src.status]!) }));
         fromLpnId = src.id;
         b = (await lpnContents(ctx, fromLpnId)).find((c) => c.item_id === item.id && (!i.lotCode || c.lot_code === i.lotCode));
       } else {
@@ -435,7 +430,7 @@ export function registerInventoryControl(r: Registry) {
           WHERE b.location_id = ${loc.id} AND b.item_id = ${item.id} AND b.lpn_id IS NULL AND b.qty > 0
             AND (${i.lotCode ?? null}::text IS NULL OR lot.lot_code = ${i.lotCode ?? null}) ORDER BY b.qty DESC LIMIT 1`;
       }
-      if (!b) throw conflict(`${i.fromLpnCode ? `El LPN ${normalizeLpnCode(i.fromLpnCode)}` : `La ubicación ${i.fromLocationCode}`} no tiene ${i.sku}${i.lotCode ? ` del lote ${i.lotCode}` : ''}.`);
+      if (!b) throw conflict(t('{place} no tiene {product}.', { place: i.fromLpnCode ? t('El LPN {code}', { code: normalizeLpnCode(i.fromLpnCode) }) : t('La ubicación {code}', { code: i.fromLocationCode }), product: i.lotCode ? t('{sku} del lote {lot}', { sku: i.sku, lot: i.lotCode }) : i.sku }));
       const destLoc = i.toLocationCode ? (await locationByCode(ctx.tx, w.id, i.toLocationCode)).id : b.location_id;
       // El LPN destino: el que ya existe o uno nuevo con esa etiqueta.
       let to = await findLpn(ctx.tx, w.id, i.toLpnCode, true);
@@ -448,7 +443,7 @@ export function registerInventoryControl(r: Registry) {
       const id = await applyMovement(ctx, {
         type: 'move', itemId: b.item_id, ownerId: b.owner_id, lotId: b.lot_id, serial: b.serial,
         from: { locationId: b.location_id, lpnId: fromLpnId, status: b.status }, to: { locationId: destLoc, lpnId: to.id, status: b.status },
-        qty: i.qty * item.factor, note: `Dividir ${i.fromLpnCode ? `LPN ${normalizeLpnCode(i.fromLpnCode)}` : 'inventario suelto'} hacia ${to.code}`,
+        qty: i.qty * item.factor, note: i.fromLpnCode ? t('Dividir LPN {code} hacia {to}', { code: normalizeLpnCode(i.fromLpnCode), to: to.code }) : t('Dividir inventario suelto hacia {to}', { to: to.code }),
         reference: { kind: 'lpn', id: to.id },
       });
       await lpnEvent(ctx.tx, { orgId: ctx.orgId, lpnId: to.id, event: 'split', actorId: ctx.actor.id, commandLogId: ctx.commandLogId, toLocationId: destLoc,
@@ -462,8 +457,7 @@ export function registerInventoryControl(r: Registry) {
   r.query({
     name: 'view.consolidation',
     description:
-      'Sugiere consolidar: el mismo artículo, lote y dueño repartido en varias ubicaciones de almacenaje con poco inventario. ' +
-      'Propone pasar la de menos a la de más, si cabe.',
+      m('Sugiere consolidar: el mismo artículo, lote y dueño repartido en varias ubicaciones de almacenaje con poco inventario. Propone pasar la de menos a la de más, si cabe.'),
     input: z.object({ warehouseCode: code, zoneCode: code.optional(), maxFillPct: z.number().min(1).max(100).default(50), limit: z.number().int().max(500).default(100) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -504,7 +498,7 @@ export function registerInventoryControl(r: Registry) {
 
   r.command({
     name: 'inventory.consolidation_task',
-    description: 'Crea una tarea de movimiento para consolidar (se confirma en RF como reabasto/movimiento escaneando el destino).',
+    description: m('Crea una tarea de movimiento para consolidar (se confirma en RF como reabasto/movimiento escaneando el destino).'),
     input: z.object({ warehouseCode: code, fromLocationCode: code, toLocationCode: code, sku: code, lotCode: code.optional(), qty: z.coerce.number().positive().optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -513,20 +507,20 @@ export function registerInventoryControl(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const from = await locationByCode(ctx.tx, w.id, i.fromLocationCode);
       const to = await locationByCode(ctx.tx, w.id, i.toLocationCode);
-      if (from.id === to.id) throw invalid('Origen y destino son la misma ubicación.');
+      if (from.id === to.id) throw invalid(t('Origen y destino son la misma ubicación.'));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
       const [b] = await ctx.tx<{ lot_id: string | null; owner_id: string; free: number }[]>`
         SELECT b.lot_id, b.owner_id, (b.qty - b.allocated_qty)::float AS free FROM wms.inventory_balance b LEFT JOIN wms.lot lot ON lot.id = b.lot_id
         WHERE b.location_id = ${from.id} AND b.item_id = ${item.id} AND b.status = 'available' AND b.lpn_id IS NULL AND b.qty > 0
           AND (${i.lotCode ?? null}::text IS NULL OR lot.lot_code = ${i.lotCode ?? null})
         ORDER BY b.qty DESC LIMIT 1`;
-      if (!b || b.free <= 0) throw conflict(`No hay ${i.sku} libre en ${i.fromLocationCode}.`);
+      if (!b || b.free <= 0) throw conflict(t('No hay {sku} libre en {fromLocationCode}.', { sku: i.sku, fromLocationCode: i.fromLocationCode }));
       const qty = Math.min(i.qty ?? b.free, b.free);
-      const [t] = await ctx.tx<{ id: string }[]>`
+      const [entry] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.task (org_id, warehouse_id, kind, priority, item_id, owner_id, lot_id, from_location_id, to_location_id, qty, payload, created_by)
         VALUES (${ctx.orgId}, ${w.id}, 'move', 60, ${item.id}, ${b.owner_id}, ${b.lot_id}, ${from.id}, ${to.id}, ${qty},
                 ${ctx.tx.json({ reason: 'consolidación' })}, ${ctx.actor.id}) RETURNING id`;
-      return { taskId: t!.id, qty };
+      return { taskId: entry!.id, qty };
     },
   });
 
@@ -534,7 +528,7 @@ export function registerInventoryControl(r: Registry) {
   r.query({
     name: 'view.adjustments',
     description:
-      'Ajustes y diferencias de conteo con motivo, categoría y valor. Los ajustes revertidos por error se marcan y no cuentan en el neto.',
+      m('Ajustes y diferencias de conteo con motivo, categoría y valor. Los ajustes revertidos por error se marcan y no cuentan en el neto.'),
     input: z.object({ warehouseCode: code, days: z.number().int().min(1).max(366).default(30), category: z.string().optional() }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);

@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { toJsonSchema, type Registry } from '../core/registry.js';
 import type { CommandContext, QueryContext } from '../core/types.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { PROCESS_COMMANDS } from '../core/custom-rules-schema.js';
 import type { Services } from './index.js';
 import { warehouseByCode } from './lookup.js';
@@ -29,12 +29,13 @@ import {
 import {
   designScope, insertVersion, latestVersion, listVersions, publishVersion, publishedFor, retirePublished, versionRow, type DesignRow,
 } from './design-store.js';
+import { m, t, tn } from '../idiomas/index.js';
 
 /** Publicar un flujo o una macro pide la aprobación de otra persona. */
 export const FLOW_PUBLISH_APPROVAL = defineSetting({
   key: 'flows.publish_requires_approval',
-  label: 'Publicar flujos y macros pide aprobación',
-  description: 'Si está activo, publicar o volver atrás un flujo de la pistola o un comando compuesto necesita que otra persona lo apruebe.',
+  label: m('Publicar flujos y macros pide aprobación'),
+  description: m('Si está activo, publicar o volver atrás un flujo de la pistola o un comando compuesto necesita que otra persona lo apruebe.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org'],
@@ -42,7 +43,7 @@ export const FLOW_PUBLISH_APPROVAL = defineSetting({
 
 const flowId = z.string().trim().min(2).max(60).refine(
   (v) => BASE_FLOWS.some((f) => f.id === v) || CUSTOM_FLOW_ID.test(v),
-  'Usa el id de un flujo de fábrica o uno nuevo que empiece con x_ (por ejemplo x_recibir_frio).',
+  m('Usa el id de un flujo de fábrica o uno nuevo que empiece con x_ (por ejemplo x_recibir_frio).'),
 );
 const whCode = z.string().trim().min(1).max(64).optional();
 
@@ -124,12 +125,12 @@ export function registerFlows(r: Registry, services: () => Services) {
   function failIfErrors(v: FlowValidation, what: string) {
     const errors = v.problemas.filter((p) => p.nivel === 'error');
     if (!errors.length) return;
-    throw invalid(`No se puede ${what}: ${errors.length === 1 ? 'hay un problema' : `hay ${errors.length} problemas`}. ${errors.map((e) => e.mensaje).join(' ')}`, { problemas: v.problemas });
+    throw invalid(tn(errors.length, 'No se puede {what}: hay un problema. {list}', 'No se puede {what}: hay {n} problemas. {list}', { what, list: errors.map((e) => e.mensaje).join(' ') }), { problemas: v.problemas });
   }
 
   r.command({
     name: 'flow.validate',
-    description: 'Revisa un flujo de la pistola antes de guardarlo: campos del comando, pasos que no se alcanzan, tipos, escaneos físicos, cuenta de pasos, reglas y choques. Regresa los problemas y el diagrama. No guarda nada.',
+    description: m('Revisa un flujo de la pistola antes de guardarlo: campos del comando, pasos que no se alcanzan, tipos, escaneos físicos, cuenta de pasos, reglas y choques. Regresa los problemas y el diagrama. No guarda nada.'),
     permission: 'flow.validate',
     input: z.object({
       flowId,
@@ -147,7 +148,7 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.command({
     name: 'flow.rehearse',
-    description: 'Ensayo de un flujo: lo recorre con datos de prueba como la pistola y prueba el comando de destino sin guardar nada (dryRun). Dice qué pantallas se verían y qué contestaría el servidor.',
+    description: m('Ensayo de un flujo: lo recorre con datos de prueba como la pistola y prueba el comando de destino sin guardar nada (dryRun). Dice qué pantallas se verían y qué contestaría el servidor.'),
     permission: 'flow.validate',
     input: z.object({
       flowId,
@@ -173,7 +174,7 @@ export function registerFlows(r: Registry, services: () => Services) {
           LEFT JOIN wms.location fl ON fl.id = t.from_location_id LEFT JOIN wms.location tl ON tl.id = t.to_location_id
           LEFT JOIN wms.item it ON it.id = t.item_id
           WHERE t.id = ${i.taskId} AND t.org_id = ${ctx.orgId}`;
-        if (!found) throw notFound('la tarea de prueba');
+        if (!found) throw missing(t('No encontré la tarea de prueba.'));
         task = found;
       }
       const plan = rehearse(flow, i.valores, task);
@@ -187,8 +188,8 @@ export function registerFlows(r: Registry, services: () => Services) {
       try {
         const out = await services().bus.execute(ctx.actor, flow.command, payload, { dryRun: true });
         servidor = out.status === 'pending_approval'
-          ? { ok: true, mensaje: `Pediría la aprobación de otra persona: ${out.reason}` }
-          : { ok: true, mensaje: 'El comando lo aceptaría.', resultado: 'result' in out ? out.result : null };
+          ? { ok: true, mensaje: t('Pediría la aprobación de otra persona: {reason}', { reason: out.reason }) }
+          : { ok: true, mensaje: t('El comando lo aceptaría.'), resultado: 'result' in out ? out.result : null };
       } catch (e) {
         servidor = { ok: false, mensaje: (e as Error).message };
       }
@@ -198,7 +199,7 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.command({
     name: 'flow.save_draft',
-    description: 'Guarda un flujo de la pistola como borrador (versión nueva). No se guarda si tiene errores; los avisos quedan anotados para revisarlos al publicar.',
+    description: m('Guarda un flujo de la pistola como borrador (versión nueva). No se guarda si tiene errores; los avisos quedan anotados para revisarlos al publicar.'),
     permission: 'flow.edit',
     input: z.object({
       flowId,
@@ -210,19 +211,19 @@ export function registerFlows(r: Registry, services: () => Services) {
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       const v = await validation(ctx, i.flowId, i.definicion, scope.warehouseId, i.baseVersion);
-      failIfErrors(v, 'guardar el borrador');
+      failIfErrors(v, t('guardar el borrador'));
       const def = definitionSchema.parse(i.definicion);
       const row = await insertVersion(ctx, {
         kind: 'flow', key: i.flowId, warehouseId: scope.warehouseId, definition: def, problems: v.problemas, note: i.nota, basedOn: i.baseVersion ?? null,
       });
-      await ctx.audit('flow.save_draft', 'design_version', row.id, null, { flowId: i.flowId, version: row.version, warehouse: scope.warehouseCode ?? 'organización' });
+      await ctx.audit('flow.save_draft', 'design_version', row.id, null, { flowId: i.flowId, version: row.version, warehouse: scope.warehouseCode ?? t('organización') });
       return { version: row.version, problemas: v.problemas };
     },
   });
 
   r.command({
     name: 'flow.publish',
-    description: 'Publica una versión de un flujo de la pistola: desde ese momento la pistola la usa en ese almacén (o en toda la organización) y su documentación se regenera. Si hay avisos, hay que aceptarlos. Puede pedir aprobación (ajuste flows.publish_requires_approval).',
+    description: m('Publica una versión de un flujo de la pistola: desde ese momento la pistola la usa en ese almacén (o en toda la organización) y su documentación se regenera. Si hay avisos, hay que aceptarlos. Puede pedir aprobación (ajuste flows.publish_requires_approval).'),
     permission: 'flow.publish',
     input: z.object({
       flowId,
@@ -238,27 +239,27 @@ export function registerFlows(r: Registry, services: () => Services) {
       const wh = i.warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode) : null;
       const version = i.version === 'ultima' ? await latestVersion(ctx.tx, ctx.orgId, 'flow', i.flowId, wh?.id ?? null) : i.version;
       const row = await versionRow(ctx.tx, ctx.orgId, 'flow', i.flowId, wh?.id ?? null, version);
-      if (!row) throw notFound(`la versión ${i.version} del flujo ${i.flowId}`);
-      return { reason: `Publicar la versión ${version} del flujo ${i.flowId}${i.warehouseCode ? ` en ${i.warehouseCode}` : ' en toda la organización'}`, warehouseId: wh?.id ?? null };
+      if (!row) throw missing(t('No encontré la versión {version} del flujo {flowId}.', { version: i.version, flowId: i.flowId }));
+      return { reason: i.warehouseCode ? t('Publicar la versión {version} del flujo {name} en {warehouse}', { version, name: i.flowId, warehouse: i.warehouseCode }) : t('Publicar la versión {version} del flujo {name} en toda la organización', { version, name: i.flowId }), warehouseId: wh?.id ?? null };
     },
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       const version = i.version === 'ultima' ? await latestVersion(ctx.tx, ctx.orgId, 'flow', i.flowId, scope.warehouseId) : i.version;
       const row = await versionRow(ctx.tx, ctx.orgId, 'flow', i.flowId, scope.warehouseId, version);
-      if (!row) throw notFound(`la versión ${i.version} del flujo ${i.flowId}`);
-      if (row.status === 'published') throw conflict(`La versión ${version} ya está publicada.`);
+      if (!row) throw missing(t('No encontré la versión {version} del flujo {flowId}.', { version: i.version, flowId: i.flowId }));
+      if (row.status === 'published') throw conflict(t('La versión {version} ya está publicada.', { version }));
       // Se vuelve a revisar contra el sistema de hoy: un comando o una regla pudo cambiar desde el borrador.
       const v = await validation(ctx, i.flowId, row.definition, scope.warehouseId);
       failIfErrors(v, 'publicar');
       const avisos = v.problemas.filter((p) => p.nivel === 'aviso' && p.codigo !== 'version_nueva');
       if (avisos.length && !i.aceptoAvisos) {
-        throw invalid(`Hay ${avisos.length === 1 ? 'un aviso' : `${avisos.length} avisos`} que revisar antes de publicar: ${avisos.map((a) => a.mensaje).join(' ')} Si estás de acuerdo, confirma "Revisé los avisos".`, { problemas: v.problemas });
+        throw invalid(tn(avisos.length, 'Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', 'Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', { list: avisos.map((a) => a.mensaje).join(' ') }), { problemas: v.problemas });
       }
       const doc = flowDoc(v.flujo!, '##');
       const retired = await publishVersion(ctx, row, doc);
       const def = row.definition as FlowDefinition;
       await ctx.audit('flow.publish', 'design_version', row.id, retired ? { version: retired } : null, {
-        flowId: i.flowId, version, warehouse: scope.warehouseCode ?? 'organización', nota: i.nota ?? null,
+        flowId: i.flowId, version, warehouse: scope.warehouseCode ?? t('organización'), nota: i.nota ?? null,
         avisos: avisos.map((a) => a.mensaje), escaneosQuitados: def.escaneosQuitados ?? [],
       });
       await ctx.emit('flow.published', { flowId: i.flowId, version, warehouseCode: scope.warehouseCode });
@@ -268,7 +269,7 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.command({
     name: 'flow.rollback',
-    description: 'Vuelve atrás un flujo de la pistola: publica otra vez una versión anterior (como versión nueva) o, sin versión, retira la publicada y la pistola vuelve al flujo de fábrica (o al de la organización). Puede pedir aprobación.',
+    description: m('Vuelve atrás un flujo de la pistola: publica otra vez una versión anterior (como versión nueva) o, sin versión, retira la publicada y la pistola vuelve al flujo de fábrica (o al de la organización). Puede pedir aprobación.'),
     permission: 'flow.publish',
     input: z.object({
       flowId,
@@ -280,24 +281,24 @@ export function registerFlows(r: Registry, services: () => Services) {
     async needsApproval(i, ctx) {
       if (!(await resolveSetting<boolean>(ctx.tx, ctx.orgId, FLOW_PUBLISH_APPROVAL.key)).value) return null;
       const wh = i.warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode) : null;
-      return { reason: `Volver atrás el flujo ${i.flowId}${i.toVersion ? ` a la versión ${i.toVersion}` : ' a lo de fábrica'}: ${i.motivo}`, warehouseId: wh?.id ?? null };
+      return { reason: i.toVersion ? t('Volver atrás el flujo {name} a la versión {version}: {motivo}', { name: i.flowId, version: i.toVersion, motivo: i.motivo }) : t('Volver atrás el flujo {name} a lo de fábrica: {motivo}', { name: i.flowId, motivo: i.motivo }), warehouseId: wh?.id ?? null };
     },
     async handler(ctx, i) {
       const scope = await designScope(ctx, i.warehouseCode);
       if (!i.toVersion) {
         const retired = await retirePublished(ctx, 'flow', i.flowId, scope.warehouseId);
-        await ctx.audit('flow.rollback', 'design_version', null, { version: retired }, { flowId: i.flowId, aFabrica: true, motivo: i.motivo, warehouse: scope.warehouseCode ?? 'organización' });
+        await ctx.audit('flow.rollback', 'design_version', null, { version: retired }, { flowId: i.flowId, aFabrica: true, motivo: i.motivo, warehouse: scope.warehouseCode ?? t('organización') });
         await ctx.emit('flow.published', { flowId: i.flowId, version: null, warehouseCode: scope.warehouseCode });
         return { flowId: i.flowId, version: null, retirada: retired };
       }
       const old = await versionRow(ctx.tx, ctx.orgId, 'flow', i.flowId, scope.warehouseId, i.toVersion);
-      if (!old) throw notFound(`la versión ${i.toVersion} del flujo ${i.flowId}`);
+      if (!old) throw missing(t('No encontré la versión {toVersion} del flujo {flowId}.', { toVersion: i.toVersion, flowId: i.flowId }));
       // La versión vieja se revisa contra el sistema de hoy antes de volver a publicarla.
       const v = await validation(ctx, i.flowId, old.definition, scope.warehouseId);
-      failIfErrors(v, `volver a la versión ${i.toVersion}`);
+      failIfErrors(v, t('volver a la versión {toVersion}', { toVersion: i.toVersion }));
       const row = await insertVersion(ctx, {
         kind: 'flow', key: i.flowId, warehouseId: scope.warehouseId, definition: old.definition, problems: v.problemas,
-        note: `Vuelta a la versión ${i.toVersion}: ${i.motivo}`, basedOn: i.toVersion,
+        note: t('Vuelta a la versión {toVersion}: {motivo}', { toVersion: i.toVersion, motivo: i.motivo }), basedOn: i.toVersion,
       });
       const retired = await publishVersion(ctx, row, flowDoc(v.flujo!, '##'));
       await ctx.audit('flow.rollback', 'design_version', row.id, retired ? { version: retired } : null, { flowId: i.flowId, aVersion: i.toVersion, nueva: row.version, motivo: i.motivo });
@@ -314,7 +315,7 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.query({
     name: 'view.rf_flows',
-    description: 'Pantallas RF disponibles para ti: el diseño publicado de tu almacén o de la organización y, si no hay, el de fábrica con su variante de Personalizar.',
+    description: m('Pantallas RF disponibles para ti: el diseño publicado de tu almacén o de la organización y, si no hay, el de fábrica con su variante de Personalizar.'),
     permission: 'me.view',
     input: z.object({ warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
@@ -325,7 +326,7 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.query({
     name: 'view.flows',
-    description: 'Flujos de la pistola para el Diseñador: de dónde sale cada uno (fábrica, organización o almacén), su versión publicada, si hay un borrador más nuevo y su definición editable.',
+    description: m('Flujos de la pistola para el Diseñador: de dónde sale cada uno (fábrica, organización o almacén), su versión publicada, si hay un borrador más nuevo y su definición editable.'),
     permission: 'view.flows',
     input: z.object({ warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
@@ -373,13 +374,13 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.query({
     name: 'view.flow_versions',
-    description: 'Historial de versiones de un flujo de la pistola en un nivel (organización o almacén): estado, quién y cuándo, nota y avisos.',
+    description: m('Historial de versiones de un flujo de la pistola en un nivel (organización o almacén): estado, quién y cuándo, nota y avisos.'),
     permission: 'view.flows',
     input: z.object({ flowId: z.string().min(2).max(60), warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
       const rows = await listVersions(ctx.db, ctx.orgId, 'flow', i.flowId, await warehouseIdOf(ctx, i.warehouseCode));
       return rows.map((v) => ({
-        version: v.version, status: v.status, nivel: v.warehouse_code ?? 'organización', nota: v.note, desde: v.based_on,
+        version: v.version, status: v.status, nivel: v.warehouse_code ?? t('organización'), nota: v.note, desde: v.based_on,
         avisos: (v.problems as { nivel: string }[]).filter((p) => p.nivel === 'aviso').length,
         created_at: v.created_at, published_at: v.published_at, retired_at: v.retired_at, definicion: v.definition,
       }));
@@ -388,20 +389,20 @@ export function registerFlows(r: Registry, services: () => Services) {
 
   r.query({
     name: 'view.flow_doc',
-    description: 'Documentación del flujo que corre hoy en la pistola (organización o almacén): pantallas, notas y diagrama Mermaid generado con el mismo motor.',
+    description: m('Documentación del flujo que corre hoy en la pistola (organización o almacén): pantallas, notas y diagrama Mermaid generado con el mismo motor.'),
     permission: 'view.flows',
     input: z.object({ flowId: z.string().min(2).max(60), warehouseCode: z.string().optional() }),
     async handler(ctx, i) {
       const all = await effectiveFlows(ctx.db, ctx.orgId, await warehouseIdOf(ctx, i.warehouseCode));
       const e = all.find((x) => x.flow.id === i.flowId);
-      if (!e) throw notFound(`el flujo ${i.flowId}`);
+      if (!e) throw missing(t('No encontré el flujo {flowId}.', { flowId: i.flowId }));
       return { origen: e.source, version: e.row?.version ?? null, markdown: flowDoc(e.flow, '##') };
     },
   });
 
   r.query({
     name: 'view.flow_catalog',
-    description: 'Lo que el Diseñador de flujos puede usar: comandos que se pueden llamar desde la pistola con sus campos, flujos de fábrica de los que se puede partir y reglas propias con su punto de enganche.',
+    description: m('Lo que el Diseñador de flujos puede usar: comandos que se pueden llamar desde la pistola con sus campos, flujos de fábrica de los que se puede partir y reglas propias con su punto de enganche.'),
     permission: 'view.flows',
     input: z.object({}),
     async handler(ctx) {

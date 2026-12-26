@@ -7,13 +7,14 @@
 import { z } from 'zod';
 import { ALLOCATION_STRATEGY, MIN_SHELF_LIFE_DAYS, PICK_FROM_STORAGE, defineSetting, resolveSetting } from '../core/config.js';
 import { hasPermission } from '../core/authz.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { afterCommit } from '../core/after-commit.js';
 import { applyMovement, release, reserve } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import type { TaskRow } from './tasks.js';
 import { queueLightsForNewPicks } from './devices-core.js';
+import { m, t } from '../idiomas/index.js';
 
 export type PickMethod = 'discrete' | 'batch' | 'zone' | 'zone_pass' | 'cluster';
 export const PICK_METHODS = ['discrete', 'batch', 'zone', 'zone_pass', 'cluster'] as const;
@@ -25,8 +26,8 @@ export type ShortageAction = 'ship_partial' | 'backorder' | 'cancel_line';
 
 export const OVER_PICK_TOLERANCE_PCT = defineSetting({
   key: 'outbound.over_pick_tolerance_pct',
-  label: 'Tolerancia de sobre-surtido (%)',
-  description: 'Cuánto se puede surtir de más sobre lo que pide la tarea. 0 = no se acepta surtir de más.',
+  label: m('Tolerancia de sobre-surtido (%)'),
+  description: m('Cuánto se puede surtir de más sobre lo que pide la tarea. 0 = no se acepta surtir de más.'),
   default: 0,
   schema: z.number().min(0).max(100),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -34,8 +35,8 @@ export const OVER_PICK_TOLERANCE_PCT = defineSetting({
 
 export const OVER_PICK_EXCESS = defineSetting({
   key: 'outbound.over_pick_excess',
-  label: 'Qué pasa con lo surtido de más',
-  description: 'Dentro de la tolerancia: el excedente se regresa a la ubicación, o se queda en el pedido si el cliente acepta recibir de más.',
+  label: m('Qué pasa con lo surtido de más'),
+  description: m('Dentro de la tolerancia: el excedente se regresa a la ubicación, o se queda en el pedido si el cliente acepta recibir de más.'),
   default: 'return_to_location' as 'return_to_location' | 'keep_if_customer_accepts',
   schema: z.enum(['return_to_location', 'keep_if_customer_accepts']),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -43,8 +44,8 @@ export const OVER_PICK_EXCESS = defineSetting({
 
 export const SHORTAGE_ACTION = defineSetting({
   key: 'outbound.shortage_action',
-  label: 'Decisión ante faltante',
-  description: 'Cuando una línea no se puede completar: embarcar parcial, dejar lo que falta pendiente (backorder) o cancelar la línea completa. El cliente puede tener su propia regla.',
+  label: m('Decisión ante faltante'),
+  description: m('Cuando una línea no se puede completar: embarcar parcial, dejar lo que falta pendiente (backorder) o cancelar la línea completa. El cliente puede tener su propia regla.'),
   default: 'ship_partial' as ShortageAction,
   schema: z.enum(['ship_partial', 'backorder', 'cancel_line']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -52,8 +53,8 @@ export const SHORTAGE_ACTION = defineSetting({
 
 export const ALLOW_SUBSTITUTION = defineSetting({
   key: 'outbound.allow_substitution',
-  label: 'Permitir sustitutos al surtir',
-  description: 'Si está activo, el surtidor puede tomar un artículo sustituto registrado cuando falta el original. El cliente puede prohibirlo.',
+  label: m('Permitir sustitutos al surtir'),
+  description: m('Si está activo, el surtidor puede tomar un artículo sustituto registrado cuando falta el original. El cliente puede prohibirlo.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -61,8 +62,8 @@ export const ALLOW_SUBSTITUTION = defineSetting({
 
 export const ALLOW_LOT_SWAP = defineSetting({
   key: 'outbound.allow_lot_swap',
-  label: 'Permitir surtir otro lote',
-  description: 'Si el surtidor escanea un lote distinto al asignado, se acepta cuando cumple la estrategia (FEFO/FIFO) y la vida útil mínima.',
+  label: m('Permitir surtir otro lote'),
+  description: m('Si el surtidor escanea un lote distinto al asignado, se acepta cuando cumple la estrategia (FEFO/FIFO) y la vida útil mínima.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -70,8 +71,8 @@ export const ALLOW_LOT_SWAP = defineSetting({
 
 export const PICK_BY_UOM = defineSetting({
   key: 'outbound.pick_by_uom',
-  label: 'Surtir por unidad de medida',
-  description: 'Divide cada línea en tarimas y cajas completas (preferentemente de almacenaje) y piezas sueltas (de ubicaciones de surtido).',
+  label: m('Surtir por unidad de medida'),
+  description: m('Divide cada línea en tarimas y cajas completas (preferentemente de almacenaje) y piezas sueltas (de ubicaciones de surtido).'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -79,8 +80,8 @@ export const PICK_BY_UOM = defineSetting({
 
 export const PACK_SCAN_EACH = defineSetting({
   key: 'outbound.pack_scan_each',
-  label: 'Empaque pieza por pieza',
-  description: 'Al empacar, cada escaneo cuenta una sola pieza (o un empaque completo si se escanea su código). No se teclean cantidades.',
+  label: m('Empaque pieza por pieza'),
+  description: m('Al empacar, cada escaneo cuenta una sola pieza (o un empaque completo si se escanea su código). No se teclean cantidades.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -88,8 +89,8 @@ export const PACK_SCAN_EACH = defineSetting({
 
 export const PACK_WEIGHT_CHECK = defineSetting({
   key: 'outbound.pack_weight_check',
-  label: 'Validar peso de la caja',
-  description: 'Compara el peso capturado al cerrar contra el esperado (artículos + caja): no validar, solo avisar o bloquear.',
+  label: m('Validar peso de la caja'),
+  description: m('Compara el peso capturado al cerrar contra el esperado (artículos + caja): no validar, solo avisar o bloquear.'),
   default: 'block' as 'off' | 'warn' | 'block',
   schema: z.enum(['off', 'warn', 'block']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -97,8 +98,8 @@ export const PACK_WEIGHT_CHECK = defineSetting({
 
 export const PACK_WEIGHT_TOLERANCE_PCT = defineSetting({
   key: 'outbound.pack_weight_tolerance_pct',
-  label: 'Tolerancia de peso de caja (%)',
-  description: 'Diferencia aceptada entre el peso de la báscula y el peso esperado.',
+  label: m('Tolerancia de peso de caja (%)'),
+  description: m('Diferencia aceptada entre el peso de la báscula y el peso esperado.'),
   default: 5,
   schema: z.number().min(0).max(100),
   scopes: ['org', 'warehouse', 'owner'],
@@ -106,8 +107,8 @@ export const PACK_WEIGHT_TOLERANCE_PCT = defineSetting({
 
 export const CARTON_FILL_PCT = defineSetting({
   key: 'outbound.carton_fill_pct',
-  label: 'Llenado máximo de caja (%)',
-  description: 'Porcentaje del volumen interior de la caja que se usa al sugerir cajas (deja holgura para acomodo y relleno).',
+  label: m('Llenado máximo de caja (%)'),
+  description: m('Porcentaje del volumen interior de la caja que se usa al sugerir cajas (deja holgura para acomodo y relleno).'),
   default: 85,
   schema: z.number().min(10).max(100),
   scopes: ['org', 'warehouse'],
@@ -136,7 +137,7 @@ export async function loadOrder(ctx: CommandContext, id: string, lock = true): P
   const rows = lock
     ? await ctx.tx<OrderRow[]>`SELECT * FROM wms.outbound_order WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<OrderRow[]>`SELECT * FROM wms.outbound_order WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('el pedido');
+  if (!rows[0]) throw missing(t('No encontré el pedido.'));
   return rows[0];
 }
 
@@ -195,8 +196,8 @@ async function uomPortions(ctx: CommandContext, itemId: string, qty: number) {
 // ---------------------------------------------------------------------
 
 export const ROTATION_LABEL: Record<string, string> = {
-  FIFO: 'primero en entrar (fecha de recepción)', FEFO: 'primero en caducar', LIFO: 'último en entrar',
-  FMFO: 'primero fabricado', LOT: 'por código de lote',
+  FIFO: m('primero en entrar (fecha de recepción)'), FEFO: m('primero en caducar'), LIFO: m('último en entrar'),
+  FMFO: m('primero fabricado'), LOT: m('por código de lote'),
 };
 
 /**
@@ -269,7 +270,7 @@ async function orderCandidates(ctx: CommandContext, info: AllocationInfo, rows: 
  */
 export async function allocateOrder(ctx: CommandContext, orderId: string) {
   const order = await loadOrder(ctx, orderId);
-  if (['cancelled', 'shipped'].includes(order.status)) throw conflict(`El pedido está ${order.status}.`);
+  if (['cancelled', 'shipped'].includes(order.status)) throw conflict(t('El pedido está {status}.', { status: order.status }));
   const lines = await ctx.tx<{ id: string; item_id: string; lot_code: string | null; remaining: number }[]>`
     SELECT id, item_id, lot_code, (qty - allocated_qty - short_qty - substituted_qty)::float AS remaining
     FROM wms.order_line WHERE order_id = ${orderId} ORDER BY line_no FOR UPDATE`;
@@ -566,16 +567,16 @@ export async function loadBalance(ctx: CommandContext, p: { locationId: string; 
  * la reserva original, reserva el nuevo saldo y crea una tarea nueva para esa
  * parte, en la misma ola. Devuelve el id de la tarea nueva.
  */
-export async function moveTaskToSource(ctx: CommandContext, t: TaskRow, b: BalanceRow, qty: number, reason: string) {
-  if (b.item_id !== t.item_id || b.owner_id !== t.owner_id) throw invalid('Ese inventario no es del mismo artículo y dueño que la tarea.');
-  if (!['pick', 'storage'].includes(b.role) || b.archived_at) throw invalid(`No se puede surtir de ${b.code}: no es una ubicación de surtido ni de almacenaje.`);
+export async function moveTaskToSource(ctx: CommandContext, row: TaskRow, b: BalanceRow, qty: number, reason: string) {
+  if (b.item_id !== row.item_id || b.owner_id !== row.owner_id) throw invalid(t('Ese inventario no es del mismo artículo y dueño que la tarea.'));
+  if (!['pick', 'storage'].includes(b.role) || b.archived_at) throw invalid(t('No se puede surtir de {code}: no es una ubicación de surtido ni de almacenaje.', { code: b.code }));
   const [counting] = await ctx.tx`SELECT 1 FROM wms.task WHERE kind = 'count' AND from_location_id = ${b.location_id} AND status IN ('open','assigned','in_progress')`;
-  if (counting) throw conflict(`${b.code} tiene un conteo pendiente: no se puede surtir de ahí hasta contarla.`);
-  if (b.free < qty) throw conflict(`En ${b.code} solo hay ${b.free} libres de ese artículo/lote; se necesitan ${qty}.`);
-  const taken = await takeFromTask(ctx, t, qty);
+  if (counting) throw conflict(t('{code} tiene un conteo pendiente: no se puede surtir de ahí hasta contarla.', { code: b.code }));
+  if (b.free < qty) throw conflict(t('En {code} solo hay {free} libres de ese artículo/lote; se necesitan {qty}.', { code: b.code, free: b.free, qty }));
+  const taken = await takeFromTask(ctx, row, qty);
   const total = taken.reduce((s, x) => s + x.take, 0);
-  if (total <= 0) throw conflict('La tarea ya no tiene cantidad pendiente.');
-  if (!(await reserve(ctx.tx, b.id, total))) throw conflict(`El inventario de ${b.code} lo acaba de tomar otro pedido.`);
+  if (total <= 0) throw conflict(t('La tarea ya no tiene cantidad pendiente.'));
+  if (!(await reserve(ctx.tx, b.id, total))) throw conflict(t('El inventario de {code} lo acaba de tomar otro pedido.', { code: b.code }));
   const orders: { allocationId: string; orderId: string; orderNumber?: string; qty: number }[] = [];
   const newAllocIds: string[] = [];
   for (const x of taken) {
@@ -585,13 +586,13 @@ export async function moveTaskToSource(ctx: CommandContext, t: TaskRow, b: Balan
     newAllocIds.push(a!.id);
     orders.push({ allocationId: a!.id, orderId: x.orderId, qty: x.take });
   }
-  const payload = { ...t.payload, orders, splitFrom: t.id, splitReason: reason };
+  const payload = { ...row.payload, orders, splitFrom: row.id, splitReason: reason };
   const [nt] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.task (org_id, warehouse_id, kind, status, priority, assigned_to, group_id, reference_kind, reference_id, item_id, owner_id, lot_id,
                           from_location_id, to_location_id, qty, sequence, payload, created_by)
     SELECT org_id, warehouse_id, 'pick', 'open', priority, ${ctx.actor.id}, group_id, reference_kind, reference_id, item_id, owner_id, ${b.lot_id},
            ${b.location_id}, to_location_id, ${total}, sequence, ${ctx.tx.json(payload as never)}, ${ctx.actor.id}
-    FROM wms.task WHERE id = ${t.id} RETURNING id`;
+    FROM wms.task WHERE id = ${row.id} RETURNING id`;
   await ctx.tx`UPDATE wms.allocation SET pick_task_id = ${nt!.id} WHERE id = ANY(${newAllocIds})`;
   return nt!.id;
 }
@@ -803,13 +804,13 @@ export interface PickResult {
 export const yesNo = z.preprocess((v) => v === true || v === 'true' || v === 'si' || v === 'sí' || v === 'Sí' || v === 'Si', z.boolean());
 
 /** Zona en relevo: una zona no surte hasta que las anteriores pasen el contenedor. */
-export async function assertZoneTurn(ctx: CommandContext, t: TaskRow) {
-  if (t.payload.method !== 'zone_pass') return;
+export async function assertZoneTurn(ctx: CommandContext, row: TaskRow) {
+  if (row.payload.method !== 'zone_pass') return;
   const [prev] = await ctx.tx<{ zone: string }[]>`
     SELECT payload->>'zone' AS zone FROM wms.task WHERE kind = 'pick' AND status IN ('open','assigned','in_progress')
-      AND payload->>'orderId' = ${String(t.payload.orderId)} AND (payload->>'zoneSeq')::int < ${Number(t.payload.zoneSeq)}
+      AND payload->>'orderId' = ${String(row.payload.orderId)} AND (payload->>'zoneSeq')::int < ${Number(row.payload.zoneSeq)}
     ORDER BY (payload->>'zoneSeq')::int LIMIT 1`;
-  if (prev) throw conflict(`El contenedor ${String(t.payload.containerCode)} de este pedido sigue en la zona ${prev.zone}: espera a que te lo pasen.`);
+  if (prev) throw conflict(t('El contenedor {containerCode} de este pedido sigue en la zona {zone}: espera a que te lo pasen.', { containerCode: String(row.payload.containerCode), zone: prev.zone }));
 }
 
 /** Mete lo surtido al contenedor del pedido (cluster / relevo): queda empacado. */
@@ -831,62 +832,62 @@ export async function packIntoTote(ctx: CommandContext, containerId: string, s: 
  * retenidos y el lote pedido por el cliente NO se pueden saltar.
  * Devuelve la tarea nueva que apunta al lote escaneado.
  */
-export async function swapLot(ctx: CommandContext, t: TaskRow, loc: { id: string; code: string }, assignedCode: string, newCode: string, qty: number,
+export async function swapLot(ctx: CommandContext, row: TaskRow, loc: { id: string; code: string }, assignedCode: string, newCode: string, qty: number,
   rotationOverrideReason?: string) {
-  const sctx = { warehouseId: t.warehouse_id, itemId: t.item_id, ownerId: t.owner_id };
+  const sctx = { warehouseId: row.warehouse_id, itemId: row.item_id, ownerId: row.owner_id };
   const allowed = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, ALLOW_LOT_SWAP.key, sctx)).value;
-  if (!allowed) throw invalid(`El lote debe ser ${assignedCode}.`);
+  if (!allowed) throw invalid(t('El lote debe ser {assignedCode}.', { assignedCode }));
   type LotRow = { id: string; expiry: string | null; created_at: Date; on_hold: boolean; made: string | null };
-  const [assigned] = await ctx.tx<LotRow[]>`SELECT id, expiry_date::text AS expiry, created_at, on_hold, manufactured_on::text AS made FROM wms.lot WHERE id = ${t.lot_id}`;
-  const [lot] = await ctx.tx<LotRow[]>`SELECT id, expiry_date::text AS expiry, created_at, on_hold, manufactured_on::text AS made FROM wms.lot WHERE item_id = ${t.item_id} AND lot_code = ${newCode}`;
-  if (!lot) throw invalid(`El lote ${newCode} no existe para este artículo. El lote asignado es ${assignedCode}.`);
-  if (lot.on_hold) throw conflict(`El lote ${newCode} está retenido: no se puede surtir.`);
+  const [assigned] = await ctx.tx<LotRow[]>`SELECT id, expiry_date::text AS expiry, created_at, on_hold, manufactured_on::text AS made FROM wms.lot WHERE id = ${row.lot_id}`;
+  const [lot] = await ctx.tx<LotRow[]>`SELECT id, expiry_date::text AS expiry, created_at, on_hold, manufactured_on::text AS made FROM wms.lot WHERE item_id = ${row.item_id} AND lot_code = ${newCode}`;
+  if (!lot) throw invalid(t('El lote {newCode} no existe para este artículo. El lote asignado es {assignedCode}.', { newCode, assignedCode }));
+  if (lot.on_hold) throw conflict(t('El lote {newCode} está retenido: no se puede surtir.', { newCode }));
   // Pedido de la tarea (para la rotación y la vida útil del cliente).
   const [ord] = await ctx.tx<{ customer_id: string | null; order_line_id: string; lot_code: string | null }[]>`
     SELECT o.customer_id, ol.id AS order_line_id, ol.lot_code FROM wms.allocation a JOIN wms.order_line ol ON ol.id = a.order_line_id
-    JOIN wms.outbound_order o ON o.id = ol.order_id WHERE a.pick_task_id = ${t.id} AND a.status = 'open' LIMIT 1`;
+    JOIN wms.outbound_order o ON o.id = ol.order_id WHERE a.pick_task_id = ${row.id} AND a.status = 'open' LIMIT 1`;
   const cust = await customerRotation(ctx.tx, ord?.customer_id ?? null);
   const strategy = cust?.allocation_strategy ?? (await resolveSetting<string>(ctx.tx, ctx.orgId, ALLOCATION_STRATEGY.key, sctx)).value;
   let breaks: string | null = null;
   if (strategy === 'FEFO' && lot.expiry && assigned?.expiry && lot.expiry > assigned.expiry) {
-    breaks = `El lote ${newCode} caduca el ${lot.expiry}, después que el asignado (${assignedCode}, ${assigned.expiry}). Con FEFO surte primero ${assignedCode}.`;
+    breaks = t('El lote {newCode} caduca el {expiry}, después que el asignado ({assignedCode}, {expiry2}). Con FEFO surte primero {assignedCode}.', { newCode, expiry: lot.expiry, assignedCode, expiry2: assigned.expiry });
   }
   if (strategy === 'FIFO' && assigned && lot.created_at > assigned.created_at) {
-    breaks = `El lote ${newCode} es más nuevo que el asignado (${assignedCode}). Con FIFO surte primero ${assignedCode}.`;
+    breaks = t('El lote {newCode} es más nuevo que el asignado ({assignedCode}). Con FIFO surte primero {assignedCode}.', { newCode, assignedCode });
   }
   if (strategy === 'FMFO' && lot.made && assigned?.made && lot.made > assigned.made) {
-    breaks = `El lote ${newCode} se fabricó el ${lot.made}, después que el asignado (${assignedCode}, ${assigned.made}). Con FMFO surte primero ${assignedCode}.`;
+    breaks = t('El lote {newCode} se fabricó el {made}, después que el asignado ({assignedCode}, {made2}). Con FMFO surte primero {assignedCode}.', { newCode, made: lot.made, assignedCode, made2: assigned.made });
   }
   if (breaks) {
-    if (!rotationOverrideReason) throw invalid(`${breaks} Si de verdad hay que surtir otro lote, un supervisor puede autorizarlo con un motivo.`);
+    if (!rotationOverrideReason) throw invalid(t('{breaks} Si de verdad hay que surtir otro lote, un supervisor puede autorizarlo con un motivo.', { breaks }));
     if (!hasPermission(ctx.actor.permissions, 'pick.rotation_override')) {
-      throw forbidden('Surtir fuera de rotación necesita el permiso "pick.rotation_override" (supervisión).');
+      throw forbidden(t('Surtir fuera de rotación necesita el permiso "pick.rotation_override" (supervisión).'));
     }
   }
   const minLife = Math.max((await resolveSetting<number>(ctx.tx, ctx.orgId, MIN_SHELF_LIFE_DAYS.key, sctx)).value, cust?.min_shelf_life_days ?? 0);
   if (minLife > 0 && lot.expiry) {
     const [ok] = await ctx.tx<{ ok: boolean }[]>`SELECT ${lot.expiry}::date >= current_date + ${minLife}::int AS ok`;
-    if (!ok?.ok) throw invalid(`El lote ${newCode} no cumple la vida útil mínima de ${minLife} días.`);
+    if (!ok?.ok) throw invalid(t('El lote {newCode} no cumple la vida útil mínima de {minLife} días.', { newCode, minLife }));
   }
   // Vida útil mínima del cliente en porcentaje de la vida total.
   const minPct = cust?.min_shelf_life_pct ?? 0;
   if (minPct > 0 && lot.expiry && lot.made) {
     const [ok] = await ctx.tx<{ ok: boolean }[]>`
       SELECT (${lot.expiry}::date - current_date) >= ${minPct}::numeric / 100 * (${lot.expiry}::date - ${lot.made}::date) AS ok`;
-    if (!ok?.ok) throw invalid(`El lote ${newCode} no conserva el ${minPct}% de su vida que pide el cliente.`);
+    if (!ok?.ok) throw invalid(t('El lote {newCode} no conserva el {minPct}% de su vida que pide el cliente.', { newCode, minPct }));
   }
   // Si el cliente pidió un lote específico, no se cambia.
-  if (ord?.lot_code && ord.lot_code !== newCode) throw invalid(`El cliente pidió el lote ${ord.lot_code}: no se puede surtir otro.`);
-  const b = await loadBalance(ctx, { locationId: loc.id, itemId: t.item_id!, ownerId: t.owner_id!, lotId: lot.id });
-  if (!b) throw conflict(`No hay lote ${newCode} disponible en ${loc.code}.`);
+  if (ord?.lot_code && ord.lot_code !== newCode) throw invalid(t('El cliente pidió el lote {lot_code}: no se puede surtir otro.', { lot_code: ord.lot_code }));
+  const b = await loadBalance(ctx, { locationId: loc.id, itemId: row.item_id!, ownerId: row.owner_id!, lotId: lot.id });
+  if (!b) throw conflict(t('No hay lote {newCode} disponible en {code}.', { newCode, code: loc.code }));
   if (breaks) {
     await ctx.tx`
       INSERT INTO wms.rotation_override (org_id, warehouse_id, item_id, order_line_id, task_id, lot_id, expected_lot_id, strategy, reason, created_by)
-      VALUES (${ctx.orgId}, ${t.warehouse_id}, ${t.item_id}, ${ord?.order_line_id ?? null}, ${t.id}, ${lot.id}, ${assigned?.id ?? null},
+      VALUES (${ctx.orgId}, ${row.warehouse_id}, ${row.item_id}, ${ord?.order_line_id ?? null}, ${row.id}, ${lot.id}, ${assigned?.id ?? null},
               ${strategy}, ${rotationOverrideReason!}, ${ctx.actor.id})`;
-    await ctx.audit('pick.rotation_override', 'task', t.id, { lot: assignedCode }, { lot: newCode, strategy, reason: rotationOverrideReason });
+    await ctx.audit('pick.rotation_override', 'task', row.id, { lot: assignedCode }, { lot: newCode, strategy, reason: rotationOverrideReason });
   }
-  return moveTaskToSource(ctx, t, b, qty, breaks ? `Lote ${newCode} fuera de rotación: ${rotationOverrideReason}` : `Lote ${newCode} en lugar de ${assignedCode}`);
+  return moveTaskToSource(ctx, row, b, qty, breaks ? t('Lote {newCode} fuera de rotación: {rotationOverrideReason}', { newCode, rotationOverrideReason }) : t('Lote {newCode} en lugar de {assignedCode}', { newCode, assignedCode }));
 }
 
 /**
@@ -894,15 +895,15 @@ export async function swapLot(ctx: CommandContext, t: TaskRow, loc: { id: string
  * pedido y su cliente acepta recibir de más hasta su porcentaje. El excedente
  * se toma de inventario libre (no de lo reservado para otros pedidos).
  */
-export async function keepOverPick(ctx: CommandContext, t: TaskRow, src: { locationId: string; lpnId: string | null; balanceId: string | null },
+export async function keepOverPick(ctx: CommandContext, row: TaskRow, src: { locationId: string; lpnId: string | null; balanceId: string | null },
   excess: number, toteId: string | null) {
-  const sctx = { warehouseId: t.warehouse_id, itemId: t.item_id, ownerId: t.owner_id };
+  const sctx = { warehouseId: row.warehouse_id, itemId: row.item_id, ownerId: row.owner_id };
   const mode = (await resolveSetting<string>(ctx.tx, ctx.orgId, OVER_PICK_EXCESS.key, sctx)).value;
   if (mode !== 'keep_if_customer_accepts') return false;
   const lines = await ctx.tx<{ id: string; order_id: string; qty: number; over_qty: number; customer_id: string | null; balance_id: string }[]>`
     SELECT DISTINCT ON (ol.id) ol.id, ol.order_id, ol.qty::float, ol.over_qty::float, o.customer_id, a.balance_id
     FROM wms.allocation a JOIN wms.order_line ol ON ol.id = a.order_line_id JOIN wms.outbound_order o ON o.id = ol.order_id
-    WHERE a.pick_task_id = ${t.id} AND a.status <> 'cancelled'`;
+    WHERE a.pick_task_id = ${row.id} AND a.status <> 'cancelled'`;
   if (lines.length !== 1) return false; // tarea de varios pedidos: no se sabe a quién darle el excedente
   const line = lines[0]!;
   const policy = await customerPolicy(ctx, line.customer_id);
@@ -911,16 +912,16 @@ export async function keepOverPick(ctx: CommandContext, t: TaskRow, src: { locat
   const [bal] = await ctx.tx<{ free: number }[]>`SELECT (qty - allocated_qty)::float AS free FROM wms.inventory_balance WHERE id = ${src.balanceId ?? line.balance_id}`;
   if ((bal?.free ?? 0) < excess) return false; // lo libre no alcanza: que se regrese
   await applyMovement(ctx, {
-    type: 'pick', itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id, from: { locationId: src.locationId, lpnId: src.lpnId },
-    to: { locationId: t.to_location_id! }, qty: excess, reference: { kind: 'task', id: t.id }, note: 'Sobre-surtido aceptado por el cliente',
+    type: 'pick', itemId: row.item_id!, ownerId: row.owner_id!, lotId: row.lot_id, from: { locationId: src.locationId, lpnId: src.lpnId },
+    to: { locationId: row.to_location_id! }, qty: excess, reference: { kind: 'task', id: row.id }, note: t('Sobre-surtido aceptado por el cliente'),
   });
   const [a] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.allocation (org_id, order_line_id, balance_id, location_id, lot_id, qty, picked_qty, staged_location_id, pick_task_id, status)
-    VALUES (${ctx.orgId}, ${line.id}, ${src.balanceId ?? line.balance_id}, ${src.locationId}, ${t.lot_id}, ${excess}, ${excess}, ${t.to_location_id}, ${t.id}, 'picked')
+    VALUES (${ctx.orgId}, ${line.id}, ${src.balanceId ?? line.balance_id}, ${src.locationId}, ${row.lot_id}, ${excess}, ${excess}, ${row.to_location_id}, ${row.id}, 'picked')
     RETURNING id`;
   await ctx.tx`UPDATE wms.order_line SET over_qty = over_qty + ${excess}, allocated_qty = allocated_qty + ${excess}, picked_qty = picked_qty + ${excess}
                WHERE id = ${line.id}`;
-  if (toteId) await packIntoTote(ctx, toteId, { allocationId: a!.id, orderLineId: line.id, orderId: line.order_id, take: excess }, t.item_id!, t.lot_id, null);
+  if (toteId) await packIntoTote(ctx, toteId, { allocationId: a!.id, orderLineId: line.id, orderId: line.order_id, take: excess }, row.item_id!, row.lot_id, null);
   await refreshOrderStatus(ctx, line.order_id);
   return true;
 }
@@ -1007,8 +1008,8 @@ export async function packUnits(ctx: CommandContext, p: { containerId: string; o
     SELECT id, (picked_qty - packed_qty)::float AS available FROM wms.order_line
     WHERE order_id = ${p.orderId} AND item_id = ${p.item.id} AND picked_qty > packed_qty ORDER BY line_no FOR UPDATE`;
   const total = lines.reduce((s, l) => s + l.available, 0);
-  if (!lines.length) throw invalid(`${p.item.sku} no está surtido para este pedido (o ya está todo empacado).`);
-  if (p.units > total) throw invalid(`Solo hay ${total} de ${p.item.sku} surtidos sin empacar.`);
+  if (!lines.length) throw invalid(t('{sku} no está surtido para este pedido (o ya está todo empacado).', { sku: p.item.sku }));
+  if (p.units > total) throw invalid(t('Solo hay {total} de {sku} surtidos sin empacar.', { total, sku: p.item.sku }));
   let left = p.units;
   for (const l of lines) {
     if (left <= 0) break;

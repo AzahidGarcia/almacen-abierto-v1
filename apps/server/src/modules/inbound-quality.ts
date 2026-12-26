@@ -7,11 +7,12 @@
 // La devolución al proveedor saca del almacén lo rechazado.
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement, type StockStatus } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import { createPutawayTask } from './inbound-core.js';
 import { warehouseByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
 interface InspectionRow {
   id: string; warehouse_id: string; inspection_number: string; receipt_id: string; item_id: string; owner_id: string;
@@ -20,13 +21,13 @@ interface InspectionRow {
 }
 
 async function loadInspection(ctx: CommandContext, p: { inspectionId?: string; inspectionNumber?: string }, lock = true) {
-  if (!p.inspectionId && !p.inspectionNumber) throw invalid('Indica la inspección (id o número INS-...).');
+  if (!p.inspectionId && !p.inspectionNumber) throw invalid(t('Indica la inspección (id o número INS-...).'));
   const rows = await ctx.tx<InspectionRow[]>`
     SELECT id, warehouse_id, inspection_number, receipt_id, item_id, owner_id, lot_id, serial, lpn_id, location_id, qty::float, status,
            rejected_qty::float, returned_qty::float, disposition
     FROM wms.inbound_inspection
     WHERE org_id = ${ctx.orgId} AND (id = ${p.inspectionId ?? null}::uuid OR inspection_number = ${p.inspectionNumber ?? null})`;
-  if (!rows[0]) throw notFound('la inspección');
+  if (!rows[0]) throw missing(t('No encontré la inspección.'));
   if (lock) await ctx.tx`SELECT id FROM wms.inbound_inspection WHERE id = ${rows[0].id} FOR UPDATE`;
   return rows[0];
 }
@@ -42,7 +43,7 @@ async function takeHeldStock(ctx: CommandContext, insp: InspectionRow): Promise<
     WHERE org_id = ${ctx.orgId} AND kind = 'putaway' AND status IN ('open','assigned','in_progress') AND payload->>'inspectionId' = ${insp.id}
     FOR UPDATE`;
   if (tasks.some((t) => t.done_qty > 0)) {
-    throw conflict(`El acomodo de ${insp.inspection_number} va a la mitad: termínalo antes de dictaminar o devolver.`);
+    throw conflict(t('El acomodo de {inspection_number} va a la mitad: termínalo antes de dictaminar o devolver.', { inspection_number: insp.inspection_number }));
   }
   for (const t of tasks) {
     await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(),
@@ -60,7 +61,7 @@ async function locationRole(ctx: CommandContext, locationId: string) {
 export function registerInboundQuality(r: Registry) {
   r.command({
     name: 'receipt.inspection_decide',
-    description: 'Dictamen de calidad sobre lo retenido: aprobado, rechazado o parcial. Lo rechazado va a dañado o a devolución al proveedor.',
+    description: m('Dictamen de calidad sobre lo retenido: aprobado, rechazado o parcial. Lo rechazado va a dañado o a devolución al proveedor.'),
     input: z.object({
       inspectionId: z.string().uuid().optional(), inspectionNumber: z.string().trim().max(32).optional(),
       result: z.enum(['approved', 'rejected', 'partial']),
@@ -73,7 +74,7 @@ export function registerInboundQuality(r: Registry) {
     },
     async handler(ctx, i) {
       const insp = await loadInspection(ctx, i);
-      if (insp.status !== 'pending') throw conflict(`La inspección ${insp.inspection_number} ya tiene dictamen (${insp.status}).`);
+      if (insp.status !== 'pending') throw conflict(t('La inspección {inspection_number} ya tiene dictamen ({status}).', { inspection_number: insp.inspection_number, status: insp.status }));
       let accepted = 0;
       let rejected = 0;
       if (i.result === 'approved') accepted = insp.qty;
@@ -82,11 +83,11 @@ export function registerInboundQuality(r: Registry) {
         accepted = i.acceptedQty ?? 0;
         rejected = i.rejectedQty ?? insp.qty - accepted;
         if (accepted <= 0 || rejected <= 0 || accepted + rejected !== insp.qty) {
-          throw invalid(`En un dictamen parcial, aprobado + rechazado debe ser ${insp.qty} y ninguno puede ser cero.`);
+          throw invalid(t('En un dictamen parcial, aprobado + rechazado debe ser {qty} y ninguno puede ser cero.', { qty: insp.qty }));
         }
       }
-      if (rejected > 0 && !i.disposition) throw invalid('Indica qué se hace con lo rechazado: dañado o devolver al proveedor.');
-      if (rejected > 0 && !i.note) throw invalid('Explica el motivo del rechazo en la nota.');
+      if (rejected > 0 && !i.disposition) throw invalid(t('Indica qué se hace con lo rechazado: dañado o devolver al proveedor.'));
+      if (rejected > 0 && !i.note) throw invalid(t('Explica el motivo del rechazo en la nota.'));
 
       const locationId = await takeHeldStock(ctx, insp);
       const role = await locationRole(ctx, locationId);
@@ -98,7 +99,7 @@ export function registerInboundQuality(r: Registry) {
       if (accepted > 0) {
         await applyMovement(ctx, {
           type: 'status', itemId: insp.item_id, ownerId: insp.owner_id, lotId: insp.lot_id, serial: insp.serial,
-          from, to: { ...from, status: 'available' }, qty: accepted, note: `Liberado por calidad (${insp.inspection_number})`, reference,
+          from, to: { ...from, status: 'available' }, qty: accepted, note: t('Liberado por calidad ({inspection_number})', { inspection_number: insp.inspection_number }), reference,
         });
         // Lo liberado se manda a su ubicación de almacenaje.
         const task = await createPutawayTask(ctx, {
@@ -113,7 +114,7 @@ export function registerInboundQuality(r: Registry) {
         await applyMovement(ctx, {
           type: 'status', category: i.disposition === 'damaged' ? 'damage' : 'operational', itemId: insp.item_id, ownerId: insp.owner_id,
           lotId: insp.lot_id, serial: insp.serial, from, to: { ...from, status }, qty: rejected, reasonCode: i.disposition,
-          note: `Rechazado por calidad (${insp.inspection_number}): ${i.note}`, reference,
+          note: t('Rechazado por calidad ({inspection_number}): {note}', { inspection_number: insp.inspection_number, note: i.note }), reference,
         });
         // Si sigue en el andén, se lleva a devoluciones/cuarentena; si ya está en cuarentena, se queda.
         if (!['returns', 'quarantine'].includes(role)) {
@@ -135,21 +136,21 @@ export function registerInboundQuality(r: Registry) {
 
   r.command({
     name: 'receipt.return_to_vendor',
-    description: 'Saca del almacén lo que calidad rechazó para devolverlo al proveedor.',
+    description: m('Saca del almacén lo que calidad rechazó para devolverlo al proveedor.'),
     input: z.object({ inspectionId: z.string().uuid().optional(), inspectionNumber: z.string().trim().max(32).optional(), note: z.string().max(500).optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadInspection(ctx, i, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const insp = await loadInspection(ctx, i);
-      if (insp.disposition !== 'return_to_vendor') throw conflict(`La inspección ${insp.inspection_number} no tiene nada para devolver al proveedor.`);
+      if (insp.disposition !== 'return_to_vendor') throw conflict(t('La inspección {inspection_number} no tiene nada para devolver al proveedor.', { inspection_number: insp.inspection_number }));
       const pending = (insp.rejected_qty ?? 0) - insp.returned_qty;
-      if (pending <= 0) throw conflict('Lo rechazado ya se devolvió.');
+      if (pending <= 0) throw conflict(t('Lo rechazado ya se devolvió.'));
       const locationId = await takeHeldStock(ctx, insp);
       const movementId = await applyMovement(ctx, {
         type: 'ship', itemId: insp.item_id, ownerId: insp.owner_id, lotId: insp.lot_id, serial: insp.serial,
         from: { locationId, lpnId: insp.lpn_id, status: 'hold' }, qty: pending, reasonCode: 'return_to_vendor',
-        note: `Devolución al proveedor (${insp.inspection_number})${i.note ? `: ${i.note}` : ''}`, reference: { kind: 'inspection', id: insp.id },
+        note: `${t('Devolución al proveedor ({inspection_number})', { inspection_number: insp.inspection_number })}${i.note ? `: ${i.note}` : ''}`, reference: { kind: 'inspection', id: insp.id },
       });
       await ctx.tx`UPDATE wms.inbound_inspection SET returned_qty = returned_qty + ${pending} WHERE id = ${insp.id}`;
       await ctx.audit('receipt.return_to_vendor', 'inbound_inspection', insp.id, null, { qty: pending, note: i.note ?? null });
@@ -160,7 +161,7 @@ export function registerInboundQuality(r: Registry) {
 
   r.query({
     name: 'view.inspections',
-    description: 'Inspecciones de calidad de entradas.',
+    description: m('Inspecciones de calidad de entradas.'),
     input: z.object({ warehouseCode: z.string(), status: z.enum(['pending', 'approved', 'rejected', 'partial', 'cancelled', 'all']).default('pending') }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);

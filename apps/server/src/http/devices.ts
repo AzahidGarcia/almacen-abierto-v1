@@ -27,6 +27,7 @@ import { readOperatorInput } from '../modules/devices.js';
 import { type DeviceAuth, deviceActorOf, loadDeviceByToken } from '../security/actors.js';
 import { waitFor } from '../devices/senales.js';
 import { clientIp } from './security.js';
+import { guardandoEnEspanol, t } from '../idiomas/index.js';
 
 /** Máximo de eventos por llamada (lo dice el contrato). */
 const MAX_EVENTS = 500;
@@ -86,13 +87,13 @@ export function registerDeviceRoutes(app: Hono<any>, services: Services, h: Help
     const header = c.req.header('authorization') ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     const ip = clientIp(c);
-    if (badTokens(ip) >= BAD_TOKEN_PER_MINUTE) throw new AppError('rate_limited', 'Demasiados intentos con token equivocado. Espera un minuto.', 429);
+    if (badTokens(ip) >= BAD_TOKEN_PER_MINUTE) throw new AppError('rate_limited', t('Demasiados intentos con token equivocado. Espera un minuto.'), 429);
     const auth = token ? await loadDeviceByToken(sql, token) : null;
     if (!auth) {
       overLimit(`bad:${ip}`, Number.POSITIVE_INFINITY); // solo cuenta el intento
-      throw new AppError('device_unauthorized', 'Token de equipo inválido, archivado o desactivado.', 401);
+      throw new AppError('device_unauthorized', t('Token de equipo inválido, archivado o desactivado.'), 401);
     }
-    if (overLimit(auth.id, DEVICE_RATE_PER_MINUTE)) throw new AppError('rate_limited', 'Demasiadas solicitudes de este equipo. Espera un momento.', 429);
+    if (overLimit(auth.id, DEVICE_RATE_PER_MINUTE)) throw new AppError('rate_limited', t('Demasiadas solicitudes de este equipo. Espera un momento.'), 429);
     // Última señal: a lo más una escritura cada 5 segundos por equipo.
     await sql`
       INSERT INTO wms.device_presence (device_id, org_id, last_ip) VALUES (${auth.id}, ${auth.orgId}, ${ip})
@@ -106,52 +107,55 @@ export function registerDeviceRoutes(app: Hono<any>, services: Services, h: Help
     const auth = await authDevice(c);
     const body = await c.req.json().catch(() => null) as unknown;
     const list = Array.isArray(body) ? body : (body as { events?: unknown })?.events;
-    if (!Array.isArray(list)) throw invalid('Manda una lista de eventos (o { "events": [...] }).');
-    if (list.length > MAX_EVENTS) throw invalid(`Máximo ${MAX_EVENTS} eventos por llamada.`);
+    if (!Array.isArray(list)) throw invalid(t('Manda una lista de eventos (o { "events": [...] }).'));
+    if (list.length > MAX_EVENTS) throw invalid(t('Máximo {max} eventos por llamada.', { max: MAX_EVENTS }));
     const devices = await handledDevices(services, auth);
     const results: { id: string | null; status: 'ok' | 'duplicate' | 'error' | 'rejected'; result?: unknown; error?: { code: string; message: string } }[] = [];
-    // En orden: un escaneo y su peso llegan en la secuencia en que pasaron.
-    for (const raw of list) {
-      const rawId = typeof (raw as { id?: unknown })?.id === 'string' ? String((raw as { id: string }).id) : null;
-      const parsed = DeviceEvent.safeParse(raw);
-      if (!parsed.success) {
-        const issue = parsed.error.issues[0];
-        const message = `Evento inválido${issue ? ` en "${issue.path.join('.')}": ${issue.message}` : ''}.`;
-        await journal(sql, auth.orgId, { deviceId: auth.id, direction: 'in', kind: 'invalid', messageId: z.string().uuid().safeParse(rawId).success ? rawId : null,
-          status: 'rejected', detail: { message } });
-        results.push({ id: rawId, status: 'rejected', error: { code: 'invalid', message } });
-        continue;
-      }
-      const ev = parsed.data;
-      // El evento debe ser de este equipo o de uno que conecta como gateway (y de su organización).
-      const target = devices.get(ev.deviceCode);
-      if (!target) {
-        const message = `El equipo "${ev.deviceCode}" no existe en tu organización o este token no lo maneja.`;
-        await journal(sql, auth.orgId, { deviceId: auth.id, direction: 'in', kind: ev.type, messageId: ev.id, status: 'rejected', detail: { message } });
-        results.push({ id: ev.id, status: 'rejected', error: { code: 'unknown_device', message } });
-        continue;
-      }
-      const actor = deviceActorOf(target);
-      try {
-        const out = await bus.execute(actor, 'device.event', ev, { idempotencyKey: `device-event:${ev.id}` });
-        if (out.status === 'done' && out.replayed) {
-          await journal(sql, auth.orgId, { deviceId: target.id, direction: 'in', kind: ev.type, messageId: ev.id, status: 'duplicate', detail: {} });
-          results.push({ id: ev.id, status: 'duplicate', result: out.result });
-        } else {
-          results.push({ id: ev.id, status: 'ok', result: out.status === 'done' ? out.result : out });
+    // El diario del equipo se guarda en español; la respuesta sale en el idioma de quien llama.
+    return c.json(await guardandoEnEspanol(async () => {
+      // En orden: un escaneo y su peso llegan en la secuencia en que pasaron.
+      for (const raw of list) {
+        const rawId = typeof (raw as { id?: unknown })?.id === 'string' ? String((raw as { id: string }).id) : null;
+        const parsed = DeviceEvent.safeParse(raw);
+        if (!parsed.success) {
+          const issue = parsed.error.issues[0];
+          const message = issue ? t('Evento inválido en "{field}": {message}.', { field: issue.path.join('.'), message: issue.message }) : t('Evento inválido.');
+          await journal(sql, auth.orgId, { deviceId: auth.id, direction: 'in', kind: 'invalid', messageId: z.string().uuid().safeParse(rawId).success ? rawId : null,
+            status: 'rejected', detail: { message } });
+          results.push({ id: rawId, status: 'rejected', error: { code: 'invalid', message } });
+          continue;
         }
-      } catch (err) {
-        const e = toAppError(err);
-        await journal(sql, auth.orgId, { deviceId: target.id, direction: 'in', kind: ev.type, messageId: ev.id, status: 'error',
-          detail: { code: e.code, message: e.message } });
-        results.push({ id: ev.id, status: 'error', error: { code: e.code, message: e.message } });
-        // En voz, el operador escucha por qué no se pudo (en lugar de quedarse esperando).
-        if (ev.type === 'voice_confirm' && target.kind === 'voice') {
-          await bus.execute(actor, 'device.say', { operator: ev.operator, text: `No se pudo. ${e.message}`.slice(0, 500) }).catch(() => {});
+        const ev = parsed.data;
+        // El evento debe ser de este equipo o de uno que conecta como gateway (y de su organización).
+        const target = devices.get(ev.deviceCode);
+        if (!target) {
+          const message = t('El equipo "{deviceCode}" no existe en tu organización o este token no lo maneja.', { deviceCode: ev.deviceCode });
+          await journal(sql, auth.orgId, { deviceId: auth.id, direction: 'in', kind: ev.type, messageId: ev.id, status: 'rejected', detail: { message } });
+          results.push({ id: ev.id, status: 'rejected', error: { code: 'unknown_device', message } });
+          continue;
+        }
+        const actor = deviceActorOf(target);
+        try {
+          const out = await bus.execute(actor, 'device.event', ev, { idempotencyKey: `device-event:${ev.id}` });
+          if (out.status === 'done' && out.replayed) {
+            await journal(sql, auth.orgId, { deviceId: target.id, direction: 'in', kind: ev.type, messageId: ev.id, status: 'duplicate', detail: {} });
+            results.push({ id: ev.id, status: 'duplicate', result: out.result });
+          } else {
+            results.push({ id: ev.id, status: 'ok', result: out.status === 'done' ? out.result : out });
+          }
+        } catch (err) {
+          const e = toAppError(err);
+          await journal(sql, auth.orgId, { deviceId: target.id, direction: 'in', kind: ev.type, messageId: ev.id, status: 'error',
+            detail: { code: e.code, message: e.message } });
+          results.push({ id: ev.id, status: 'error', error: { code: e.code, message: e.message } });
+          // En voz, el operador escucha por qué no se pudo (en lugar de quedarse esperando).
+          if (ev.type === 'voice_confirm' && target.kind === 'voice') {
+            await bus.execute(actor, 'device.say', { operator: ev.operator, text: t('No se pudo. {message}', { message: e.message }).slice(0, 500) }).catch(() => {});
+          }
         }
       }
-    }
-    return c.json({ results });
+      return { results };
+    }));
   });
 
   // ---------------- Órdenes (espera larga) ----------------
@@ -184,7 +188,7 @@ export function registerDeviceRoutes(app: Hono<any>, services: Services, h: Help
     const auth = await authDevice(c);
     const id = c.req.param('id');
     const body = parseInput(z.object({ ok: z.boolean(), reason: z.string().max(200).optional() }), await c.req.json().catch(() => ({})));
-    if (!z.string().uuid().safeParse(id).success) throw invalid('El id de la orden no es válido.');
+    if (!z.string().uuid().safeParse(id).success) throw invalid(t('El id de la orden no es válido.'));
     const out = await bus.execute(auth.actor, 'device.command_ack', { commandId: id, ...body }, { idempotencyKey: `device-ack:${id}:${body.ok}` });
     return c.json(out.status === 'done' ? out.result as object : out);
   });
@@ -225,10 +229,10 @@ export function registerDeviceRoutes(app: Hono<any>, services: Services, h: Help
         return c.json({
           commandId, status: cmd?.status ?? 'unknown', ok: cmd?.status === 'acked', reason: cmd?.result_reason ?? null,
           latencyMs: done ? Date.now() - started : null,
-          message: cmd?.status === 'acked' ? 'El equipo respondió: está conectado.'
-            : cmd?.status === 'failed' ? `El equipo respondió con un problema: ${cmd.result_reason ?? 'sin motivo'}.`
-            : cmd?.status === 'sent' ? 'El equipo recibió la prueba pero todavía no contesta.'
-            : 'El equipo no ha recogido la prueba: revisa que el gateway esté encendido y tenga el token correcto.',
+          message: cmd?.status === 'acked' ? t('El equipo respondió: está conectado.')
+            : cmd?.status === 'failed' ? t('El equipo respondió con un problema: {result_reason}.', { result_reason: cmd.result_reason ?? t('sin motivo') })
+            : cmd?.status === 'sent' ? t('El equipo recibió la prueba pero todavía no contesta.')
+            : t('El equipo no ha recogido la prueba: revisa que el gateway esté encendido y tenga el token correcto.'),
         });
       }
       await waitFor([`command:${commandId}`], Math.min(left, 500), c.req.raw.signal);
@@ -238,7 +242,7 @@ export function registerDeviceRoutes(app: Hono<any>, services: Services, h: Help
   // Entradas de equipos para la pistola del operador (escáner de anillo, báscula, RFID), con espera larga.
   app.get('/api/me/device-input', async (c) => {
     const actor = h.requireActor(c);
-    if (actor.kind !== 'user' || !actor.id) throw forbidden('Solo para personas.');
+    if (actor.kind !== 'user' || !actor.id) throw forbidden(t('Solo para personas.'));
     if (!hasPermission(actor.permissions, 'me.device_input')) throw forbidden();
     const after = Math.max(Number(c.req.query('after') ?? 0) || 0, 0);
     const wait = Math.min(Math.max(Number(c.req.query('wait') ?? 0) || 0, 0), MAX_WAIT_SECONDS) * 1000;

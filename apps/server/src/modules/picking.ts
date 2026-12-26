@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { resolveSetting } from '../core/config.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing, notFound } from '../core/errors.js';
 import { applyMovement, reserve } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import { itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';
@@ -18,6 +18,7 @@ import {
   loadBalance, loadOrder, maybeCompleteWave, moveTaskToSource, reallocateAfterShort, refreshOrderStatus, releaseShort, shortTask,
   takeFromTask, unwindOrder, waveSummary,
 } from './outbound-core.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const reason = z.string().trim().min(3).max(200);
@@ -27,11 +28,11 @@ type DoPick = (ctx: CommandContext, i: { taskId: string; locationCode: string; s
 
 /** Tarea de surtido que se puede trabajar, con la ubicación escaneada validada. */
 async function pickTaskAt(ctx: CommandContext, taskId: string, locationCode: string) {
-  const t = await loadTask(ctx, taskId);
-  if (t.kind !== 'pick') throw invalid('Esa tarea no es de surtido.');
-  assertCanWork(ctx, t);
-  const loc = await locationByCode(ctx.tx, t.warehouse_id, locationCode);
-  return { t, loc };
+  const taskRow = await loadTask(ctx, taskId);
+  if (taskRow.kind !== 'pick') throw invalid(t('Esa tarea no es de surtido.'));
+  assertCanWork(ctx, taskRow);
+  const loc = await locationByCode(ctx.tx, taskRow.warehouse_id, locationCode);
+  return { t: taskRow, loc };
 }
 
 async function taskLocationCode(ctx: CommandContext, t: TaskRow) {
@@ -46,17 +47,17 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'pick.location_empty',
-    description: 'El surtidor llega y la ubicación está vacía: crea conteo de la ubicación, reasigna desde otra ubicación esta tarea y las demás que apuntaban ahí, y si ya no hay aplica la decisión ante faltante.',
-    input: z.object({ taskId: z.string().uuid(), locationCode: code, reason: reason.default('Ubicación vacía al surtir') }),
+    description: m('El surtidor llega y la ubicación está vacía: crea conteo de la ubicación, reasigna desde otra ubicación esta tarea y las demás que apuntaban ahí, y si ya no hay aplica la decisión ante faltante.'),
+    input: z.object({ taskId: z.string().uuid(), locationCode: code, reason: reason.default(m('Ubicación vacía al surtir')) }),
     scope: taskScope,
     async handler(ctx, i) {
-      const { t, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
-      if (loc.id !== t.from_location_id) throw invalid(`Confirma vacía la ubicación de la tarea (${await taskLocationCode(ctx, t)}), no otra.`);
-      const missing = (t.qty ?? 0) - t.done_qty;
-      const out = await shortTask(ctx, t, missing, i.reason, { count: true });
+      const { t: taskRow, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
+      if (loc.id !== taskRow.from_location_id) throw invalid(t('Confirma vacía la ubicación de la tarea ({ctx}), no otra.', { ctx: await taskLocationCode(ctx, taskRow) }));
+      const missing = (taskRow.qty ?? 0) - taskRow.done_qty;
+      const out = await shortTask(ctx, taskRow, missing, i.reason, { count: true });
       // Las otras tareas activas del mismo artículo en esa ubicación tampoco se podrán surtir: se reasignan.
       const others = await ctx.tx<TaskRow[]>`
-        SELECT * FROM wms.task WHERE kind = 'pick' AND from_location_id = ${loc.id} AND item_id = ${t.item_id} AND id <> ${t.id}
+        SELECT * FROM wms.task WHERE kind = 'pick' AND from_location_id = ${loc.id} AND item_id = ${taskRow.item_id} AND id <> ${taskRow.id}
           AND status IN ('open','assigned','in_progress') AND qty > done_qty FOR UPDATE`;
       let otherTasks = 0;
       for (const o of others) {
@@ -64,132 +65,132 @@ export function registerPicking(r: Registry, doPick: DoPick) {
         await reallocateAfterShort(ctx, o, orderIds, i.reason);
         otherTasks += 1;
       }
-      await ctx.audit('pick.location_empty', 'task', t.id, null, { ...i, ...out, otherTasks });
-      await ctx.emit('pick.short', { taskId: t.id, missing, reason: 'location_empty' });
+      await ctx.audit('pick.location_empty', 'task', taskRow.id, null, { ...i, ...out, otherTasks });
+      await ctx.emit('pick.short', { taskId: taskRow.id, missing, reason: 'location_empty' });
       return { ...out, otherTasksReallocated: otherTasks };
     },
   });
 
   r.command({
     name: 'pick.damaged',
-    description: 'Artículo dañado en la ubicación: lo pasa a estado dañado (mismo lugar, para que calidad decida), libera esa parte y la reasigna de otro inventario.',
+    description: m('Artículo dañado en la ubicación: lo pasa a estado dañado (mismo lugar, para que calidad decida), libera esa parte y la reasigna de otro inventario.'),
     input: z.object({ taskId: z.string().uuid(), locationCode: code, sku: code, damagedQty: z.coerce.number().positive(), reason }),
     scope: taskScope,
     async handler(ctx, i) {
-      const { t, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
-      if (loc.id !== t.from_location_id) throw invalid(`Reporta el daño en la ubicación de la tarea (${await taskLocationCode(ctx, t)}).`);
+      const { t: taskRow, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
+      if (loc.id !== taskRow.from_location_id) throw invalid(t('Reporta el daño en la ubicación de la tarea ({ctx}).', { ctx: await taskLocationCode(ctx, taskRow) }));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
-      if (item.id !== t.item_id) throw invalid('Ese no es el artículo de la tarea.');
+      if (item.id !== taskRow.item_id) throw invalid(t('Ese no es el artículo de la tarea.'));
       const units = i.damagedQty * item.factor;
-      const pending = (t.qty ?? 0) - t.done_qty;
+      const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
       // 1) Libera de la tarea lo dañado (hasta lo pendiente) para poder cambiarle el estado.
-      const orderIds = await releaseShort(ctx, t, Math.min(units, pending), `Dañado: ${i.reason}`);
+      const orderIds = await releaseShort(ctx, taskRow, Math.min(units, pending), t('Dañado: {reason}', { reason: i.reason }));
       // 2) Cambia el estado del inventario: sigue en la ubicación, pero dañado (no se asigna).
       const movementId = await applyMovement(ctx, {
-        type: 'status', category: 'damage', itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id,
+        type: 'status', category: 'damage', itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: taskRow.lot_id,
         from: { locationId: loc.id, status: 'available' }, to: { locationId: loc.id, status: 'damaged' },
-        qty: units, reasonCode: 'DAMAGED_AT_PICK', note: i.reason, reference: { kind: 'task', id: t.id },
+        qty: units, reasonCode: 'DAMAGED_AT_PICK', note: i.reason, reference: { kind: 'task', id: taskRow.id },
       });
       // 3) Reasigna lo que faltó para los pedidos (de esta u otra ubicación).
-      const out = await reallocateAfterShort(ctx, t, orderIds, `Dañado: ${i.reason}`);
-      await ctx.audit('pick.damaged', 'task', t.id, null, { ...i, movementId, ...out });
-      await ctx.emit('inventory.damaged', { taskId: t.id, locationId: loc.id, itemId: t.item_id, qty: units });
+      const out = await reallocateAfterShort(ctx, taskRow, orderIds, t('Dañado: {reason}', { reason: i.reason }));
+      await ctx.audit('pick.damaged', 'task', taskRow.id, null, { ...i, movementId, ...out });
+      await ctx.emit('inventory.damaged', { taskId: taskRow.id, locationId: loc.id, itemId: taskRow.item_id, qty: units });
       return { movementId, damaged: units, ...out };
     },
   });
 
   r.command({
     name: 'pick.from_alternate',
-    description: 'Surte de una ubicación distinta a la asignada (con motivo): pasa la reserva a esa ubicación y confirma el surtido.',
+    description: m('Surte de una ubicación distinta a la asignada (con motivo): pasa la reserva a esa ubicación y confirma el surtido.'),
     input: z.object({ taskId: z.string().uuid(), locationCode: code, sku: code, qty: z.coerce.number().positive(), reason, containerCode: code.optional() }),
     scope: taskScope,
     async handler(ctx, i) {
-      const { t, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
-      if (loc.id === t.from_location_id) throw invalid('Esa es la ubicación asignada: usa el surtido normal.');
+      const { t: taskRow, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
+      if (loc.id === taskRow.from_location_id) throw invalid(t('Esa es la ubicación asignada: usa el surtido normal.'));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
-      if (item.id !== t.item_id) throw invalid('Ese no es el artículo de la tarea.');
+      if (item.id !== taskRow.item_id) throw invalid(t('Ese no es el artículo de la tarea.'));
       const units = i.qty * item.factor;
-      const pending = (t.qty ?? 0) - t.done_qty;
-      if (units > pending) throw invalid(`Solo faltan ${pending} por surtir en esta tarea.`);
+      const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
+      if (units > pending) throw invalid(t('Solo faltan {pending} por surtir en esta tarea.', { pending }));
       // Mismo lote que el asignado (para otro lote, usa el surtido normal escaneando el lote).
-      const b = await loadBalance(ctx, { locationId: loc.id, itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id });
-      if (!b || b.status !== 'available') throw conflict(`No hay ${item.sku} disponible${t.lot_id ? ' de ese lote' : ''} en ${loc.code}.`);
-      const newTaskId = await moveTaskToSource(ctx, t, b, units, `Ubicación alterna: ${i.reason}`);
-      const lot = t.lot_id ? (await ctx.tx<{ lot_code: string }[]>`SELECT lot_code FROM wms.lot WHERE id = ${t.lot_id}`)[0]?.lot_code : undefined;
+      const b = await loadBalance(ctx, { locationId: loc.id, itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: taskRow.lot_id });
+      if (!b || b.status !== 'available') throw conflict(taskRow.lot_id ? t('No hay {sku} disponible de ese lote en {code}.', { sku: item.sku, code: loc.code }) : t('No hay {sku} disponible en {code}.', { sku: item.sku, code: loc.code }));
+      const newTaskId = await moveTaskToSource(ctx, taskRow, b, units, t('Ubicación alterna: {reason}', { reason: i.reason }));
+      const lot = taskRow.lot_id ? (await ctx.tx<{ lot_code: string }[]>`SELECT lot_code FROM wms.lot WHERE id = ${taskRow.lot_id}`)[0]?.lot_code : undefined;
       const out = await doPick(ctx, { taskId: newTaskId, locationCode: loc.code, sku: item.sku, qty: units, lotCode: lot, containerCode: i.containerCode, confirmOverPick: false });
-      await ctx.audit('pick.from_alternate', 'task', t.id, null, { ...i, newTaskId });
-      await maybeCompleteWave(ctx, t.group_id);
+      await ctx.audit('pick.from_alternate', 'task', taskRow.id, null, { ...i, newTaskId });
+      await maybeCompleteWave(ctx, taskRow.group_id);
       return { taskId: newTaskId, movementId: out.movementId, putTo: out.putTo };
     },
   });
 
   r.command({
     name: 'pick.substitute',
-    description: 'Surte un artículo sustituto registrado cuando falta el original, si el dueño y el cliente lo permiten. El original queda cubierto en la línea y el sustituto va en una línea nueva ligada.',
+    description: m('Surte un artículo sustituto registrado cuando falta el original, si el dueño y el cliente lo permiten. El original queda cubierto en la línea y el sustituto va en una línea nueva ligada.'),
     input: z.object({
       taskId: z.string().uuid(), locationCode: code, sku: code, qty: z.coerce.number().positive(), lotCode: code.optional(), reason,
       containerCode: code.optional(),
     }),
     scope: taskScope,
     async handler(ctx, i) {
-      const { t, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
+      const { t: taskRow, loc } = await pickTaskAt(ctx, i.taskId, i.locationCode);
       const sub = await itemByCode(ctx.tx, ctx.orgId, i.sku);
-      if (sub.id === t.item_id) throw invalid('Ese es el artículo original: usa el surtido normal.');
+      if (sub.id === taskRow.item_id) throw invalid(t('Ese es el artículo original: usa el surtido normal.'));
       // La sustitución es por línea de pedido: la tarea debe ser de una sola línea.
       const lines = await ctx.tx<{ id: string; order_id: string }[]>`
         SELECT DISTINCT a.order_line_id AS id, ol.order_id FROM wms.allocation a JOIN wms.order_line ol ON ol.id = a.order_line_id
-        WHERE a.pick_task_id = ${t.id} AND a.status = 'open'`;
-      if (lines.length !== 1) throw invalid('Esta tarea junta varios pedidos: sustituye desde la tarea de un solo pedido.');
+        WHERE a.pick_task_id = ${taskRow.id} AND a.status = 'open'`;
+      if (lines.length !== 1) throw invalid(t('Esta tarea junta varios pedidos: sustituye desde la tarea de un solo pedido.'));
       const order = await loadOrder(ctx, lines[0]!.order_id);
       const policy = await customerPolicy(ctx, order.customer_id);
       const allowed = policy?.allow_substitution ?? (await resolveSetting<boolean>(ctx.tx, ctx.orgId, ALLOW_SUBSTITUTION.key,
-        { warehouseId: t.warehouse_id, itemId: t.item_id, ownerId: t.owner_id })).value;
-      if (!allowed) throw forbidden(policy?.allow_substitution === false ? 'El cliente de este pedido no acepta sustitutos.' : 'Este artículo no permite sustitutos.');
+        { warehouseId: taskRow.warehouse_id, itemId: taskRow.item_id, ownerId: taskRow.owner_id })).value;
+      if (!allowed) throw forbidden(policy?.allow_substitution === false ? t('El cliente de este pedido no acepta sustitutos.') : t('Este artículo no permite sustitutos.'));
       const [rule] = await ctx.tx<{ ratio: number }[]>`
         SELECT ratio::float FROM wms.item_substitute
-        WHERE item_id = ${t.item_id} AND substitute_item_id = ${sub.id} AND archived_at IS NULL
+        WHERE item_id = ${taskRow.item_id} AND substitute_item_id = ${sub.id} AND archived_at IS NULL
           AND (customer_id IS NULL OR customer_id = ${order.customer_id})
         ORDER BY customer_id NULLS LAST, priority LIMIT 1`;
-      if (!rule) throw invalid(`${sub.sku} no está registrado como sustituto permitido de este artículo.`);
-      if (sub.owner_id !== order.owner_id) throw invalid('El sustituto debe ser del mismo dueño de inventario.');
+      if (!rule) throw invalid(t('{sku} no está registrado como sustituto permitido de este artículo.', { sku: sub.sku }));
+      if (sub.owner_id !== order.owner_id) throw invalid(t('El sustituto debe ser del mismo dueño de inventario.'));
       const subUnits = i.qty * sub.factor;
       const covers = subUnits / rule.ratio; // unidades del original que cubre
-      const pending = (t.qty ?? 0) - t.done_qty;
-      if (covers > pending + 1e-9) throw invalid(`Con ${subUnits} del sustituto cubres ${covers} y solo faltan ${pending}.`);
+      const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
+      if (covers > pending + 1e-9) throw invalid(t('Con {subUnits} del sustituto cubres {covers} y solo faltan {pending}.', { subUnits, covers, pending }));
       // Saldo del sustituto en la ubicación escaneada.
       let lotId: string | null = null;
       if (i.lotCode) {
         const [lot] = await ctx.tx<{ id: string; on_hold: boolean }[]>`SELECT id, on_hold FROM wms.lot WHERE item_id = ${sub.id} AND lot_code = ${i.lotCode}`;
-        if (!lot) throw notFound(`el lote ${i.lotCode} del sustituto`);
-        if (lot.on_hold) throw conflict(`El lote ${i.lotCode} está retenido.`);
+        if (!lot) throw missing(t('No encontré el lote {lotCode} del sustituto.', { lotCode: i.lotCode }));
+        if (lot.on_hold) throw conflict(t('El lote {lotCode} está retenido.', { lotCode: i.lotCode }));
         lotId = lot.id;
-      } else if (sub.lot_controlled) throw invalid('El sustituto se controla por lote: escanea el lote.');
+      } else if (sub.lot_controlled) throw invalid(t('El sustituto se controla por lote: escanea el lote.'));
       const b = await loadBalance(ctx, { locationId: loc.id, itemId: sub.id, ownerId: order.owner_id, lotId });
-      if (!b || b.free < subUnits) throw conflict(`En ${loc.code} no hay ${subUnits} libres de ${sub.sku}.`);
+      if (!b || b.free < subUnits) throw conflict(t('En {code} no hay {subUnits} libres de {sku}.', { code: loc.code, subUnits, sku: sub.sku }));
       // 1) El original deja de surtirse por esa cantidad: se libera y queda "cubierto por sustituto".
       const lineId = lines[0]!.id;
       await ctx.tx`SELECT id FROM wms.order_line WHERE id = ${lineId} FOR UPDATE`;
-      const taken = (await takeFromTask(ctx, t, covers)).reduce((s, x) => s + x.take, 0);
+      const taken = (await takeFromTask(ctx, taskRow, covers)).reduce((s, x) => s + x.take, 0);
       await ctx.tx`UPDATE wms.order_line SET allocated_qty = allocated_qty - ${taken}, substituted_qty = substituted_qty + ${taken} WHERE id = ${lineId}`;
       // 2) Línea nueva con el sustituto, ligada a la original, ya reservada en la ubicación escaneada.
       const [ln] = await ctx.tx<{ n: number }[]>`SELECT coalesce(max(line_no), 0)::int + 1 AS n FROM wms.order_line WHERE order_id = ${order.id}`;
       const [newLine] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.order_line (org_id, order_id, line_no, item_id, qty, allocated_qty, substitute_for_line_id)
         VALUES (${ctx.orgId}, ${order.id}, ${ln!.n}, ${sub.id}, ${subUnits}, ${subUnits}, ${lineId}) RETURNING id`;
-      if (!(await reserve(ctx.tx, b.id, subUnits))) throw conflict(`El inventario de ${loc.code} lo acaba de tomar otro pedido.`);
+      if (!(await reserve(ctx.tx, b.id, subUnits))) throw conflict(t('El inventario de {code} lo acaba de tomar otro pedido.', { code: loc.code }));
       const [a] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.allocation (org_id, order_line_id, balance_id, location_id, lot_id, qty) VALUES (${ctx.orgId}, ${newLine!.id}, ${b.id}, ${loc.id}, ${lotId}, ${subUnits}) RETURNING id`;
       // 3) Tarea para el sustituto (misma ola y mismo contenedor) y se surte en este mismo paso.
-      const payload = { ...t.payload, orders: [{ allocationId: a!.id, orderId: order.id, orderNumber: order.order_number, qty: subUnits }], substituteFor: t.id, substituteReason: i.reason };
+      const payload = { ...taskRow.payload, orders: [{ allocationId: a!.id, orderId: order.id, orderNumber: order.order_number, qty: subUnits }], substituteFor: taskRow.id, substituteReason: i.reason };
       const [nt] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.task (org_id, warehouse_id, kind, priority, assigned_to, group_id, reference_kind, reference_id, item_id, owner_id, lot_id,
                               from_location_id, to_location_id, qty, sequence, payload, created_by)
-        VALUES (${ctx.orgId}, ${t.warehouse_id}, 'pick', ${0}, ${ctx.actor.id}, ${t.group_id}, 'order', ${order.id}, ${sub.id}, ${order.owner_id}, ${lotId},
-                ${loc.id}, ${t.to_location_id}, ${subUnits}, ${0}, ${ctx.tx.json(payload as never)}, ${ctx.actor.id}) RETURNING id`;
+        VALUES (${ctx.orgId}, ${taskRow.warehouse_id}, 'pick', ${0}, ${ctx.actor.id}, ${taskRow.group_id}, 'order', ${order.id}, ${sub.id}, ${order.owner_id}, ${lotId},
+                ${loc.id}, ${taskRow.to_location_id}, ${subUnits}, ${0}, ${ctx.tx.json(payload as never)}, ${ctx.actor.id}) RETURNING id`;
       await ctx.tx`UPDATE wms.allocation SET pick_task_id = ${nt!.id} WHERE id = ${a!.id}`;
       const out = await doPick(ctx, { taskId: nt!.id, locationCode: loc.code, sku: sub.sku, qty: subUnits, lotCode: i.lotCode, containerCode: i.containerCode, confirmOverPick: false });
       await refreshOrderStatus(ctx, order.id);
-      await maybeCompleteWave(ctx, t.group_id);
+      await maybeCompleteWave(ctx, taskRow.group_id);
       await ctx.audit('pick.substitute', 'order_line', lineId, null, { ...i, covers, substituteLineNo: ln!.n });
       await ctx.emit('pick.substituted', { orderId: order.id, orderNumber: order.order_number, lineId, substituteSku: sub.sku, qty: subUnits, covers });
       return { substituteLineNo: ln!.n, picked: subUnits, covers, taskId: nt!.id, putTo: out.putTo };
@@ -198,22 +199,22 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'pick.undo',
-    description: 'Deshace un surtido (por error del surtidor): regresa la cantidad de preparación a su ubicación con un movimiento de reversa auditado y la tarea vuelve a quedar pendiente.',
+    description: m('Deshace un surtido (por error del surtidor): regresa la cantidad de preparación a su ubicación con un movimiento de reversa auditado y la tarea vuelve a quedar pendiente.'),
     input: z.object({ taskId: z.string().uuid(), qty: z.coerce.number().positive(), reason }),
     scope: taskScope,
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.kind !== 'pick') throw invalid('Esa tarea no es de surtido.');
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.kind !== 'pick') throw invalid(t('Esa tarea no es de surtido.'));
       const isSupervisor = ctx.actor.permissions.includes('*') || ctx.actor.permissions.includes('task.*');
-      if (t.assigned_to && t.assigned_to !== ctx.actor.id && !isSupervisor) throw forbidden('Esa tarea la surtió otra persona: pide a un supervisor que la deshaga.');
-      if (t.done_qty < i.qty) throw invalid(`Solo se han surtido ${t.done_qty} en esta tarea.`);
+      if (taskRow.assigned_to && taskRow.assigned_to !== ctx.actor.id && !isSupervisor) throw forbidden(t('Esa tarea la surtió otra persona: pide a un supervisor que la deshaga.'));
+      if (taskRow.done_qty < i.qty) throw invalid(t('Solo se han surtido {done_qty} en esta tarea.', { done_qty: taskRow.done_qty }));
       const allocs = await ctx.tx<{ id: string; balance_id: string; picked_qty: number; shipped_qty: number; staged_location_id: string; order_line_id: string; order_id: string;
         location_id: string; lot_id: string | null; serial: string | null; lpn_id: string | null; line_picked: number; line_packed: number; order_status: string }[]>`
         SELECT a.id, a.balance_id, a.picked_qty::float, a.shipped_qty::float, a.staged_location_id, a.order_line_id, ol.order_id,
                b.location_id, b.lot_id, b.serial, b.lpn_id, ol.picked_qty::float AS line_picked, ol.packed_qty::float AS line_packed, o.status AS order_status
         FROM wms.allocation a JOIN wms.order_line ol ON ol.id = a.order_line_id JOIN wms.outbound_order o ON o.id = ol.order_id
         JOIN wms.inventory_balance b ON b.id = a.balance_id
-        WHERE a.pick_task_id = ${t.id} AND a.status IN ('open','picked') AND a.picked_qty > a.shipped_qty
+        WHERE a.pick_task_id = ${taskRow.id} AND a.status IN ('open','picked') AND a.picked_qty > a.shipped_qty
         ORDER BY a.created_at DESC FOR UPDATE OF a`;
       let left = i.qty;
       const movements: number[] = [];
@@ -221,28 +222,28 @@ export function registerPicking(r: Registry, doPick: DoPick) {
       for (const a of allocs) {
         if (left <= 0) break;
         const take = Math.min(left, a.picked_qty - a.shipped_qty);
-        if (a.order_status === 'shipped') throw conflict('El pedido ya se embarcó: registra una devolución.');
-        if (a.line_picked - a.line_packed < take) throw conflict('Esa cantidad ya está empacada: primero sácala de la caja (desempacar) y luego deshaz el surtido.');
+        if (a.order_status === 'shipped') throw conflict(t('El pedido ya se embarcó: registra una devolución.'));
+        if (a.line_picked - a.line_packed < take) throw conflict(t('Esa cantidad ya está empacada: primero sácala de la caja (desempacar) y luego deshaz el surtido.'));
         // Movimiento de reversa: de preparación a la ubicación original, marcado como error humano.
         movements.push(await applyMovement(ctx, {
-          type: 'move', category: 'human_error', itemId: t.item_id!, ownerId: t.owner_id!, lotId: a.lot_id, serial: a.serial,
+          type: 'move', category: 'human_error', itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: a.lot_id, serial: a.serial,
           from: { locationId: a.staged_location_id }, to: { locationId: a.location_id, lpnId: a.lpn_id }, qty: take,
-          reasonCode: 'PICK_UNDO', note: i.reason, reference: { kind: 'task', id: t.id },
+          reasonCode: 'PICK_UNDO', note: i.reason, reference: { kind: 'task', id: taskRow.id },
         }));
         // Lo regresado vuelve a quedar reservado para el mismo pedido.
-        if (!(await reserve(ctx.tx, a.balance_id, take))) throw conflict('No se pudo volver a reservar el inventario regresado.');
+        if (!(await reserve(ctx.tx, a.balance_id, take))) throw conflict(t('No se pudo volver a reservar el inventario regresado.'));
         await ctx.tx`UPDATE wms.allocation SET picked_qty = picked_qty - ${take}, status = 'open' WHERE id = ${a.id}`;
         await ctx.tx`UPDATE wms.order_line SET picked_qty = picked_qty - ${take} WHERE id = ${a.order_line_id}`;
         orders.add(a.order_id);
         left -= take;
       }
-      if (left > 0) throw conflict(`Solo se pueden deshacer ${i.qty - left}: lo demás ya no está en preparación.`);
+      if (left > 0) throw conflict(t('Solo se pueden deshacer {qty}: lo demás ya no está en preparación.', { qty: i.qty - left }));
       await ctx.tx`UPDATE wms.task SET done_qty = done_qty - ${i.qty}, status = CASE WHEN done_qty - ${i.qty} > 0 THEN 'in_progress' ELSE 'assigned' END,
-                   finished_at = NULL, assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${t.id}`;
-      if (t.group_id) await ctx.tx`UPDATE wms.wave SET status = 'released' WHERE id = ${t.group_id} AND status = 'completed'`;
+                   finished_at = NULL, assigned_to = coalesce(assigned_to, ${ctx.actor.id}) WHERE id = ${taskRow.id}`;
+      if (taskRow.group_id) await ctx.tx`UPDATE wms.wave SET status = 'released' WHERE id = ${taskRow.group_id} AND status = 'completed'`;
       for (const o of orders) await refreshOrderStatus(ctx, o);
-      await ctx.audit('pick.undo', 'task', t.id, null, { ...i, movements });
-      return { movements, taskId: t.id };
+      await ctx.audit('pick.undo', 'task', taskRow.id, null, { ...i, movements });
+      return { movements, taskId: taskRow.id };
     },
   });
 
@@ -250,7 +251,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'order.release',
-    description: 'Liberación continua sin ola: toma los pedidos abiertos por prioridad, asigna inventario y crea sus tareas de surtido de inmediato.',
+    description: m('Liberación continua sin ola: toma los pedidos abiertos por prioridad, asigna inventario y crea sus tareas de surtido de inmediato.'),
     input: z.object({
       warehouseCode: code, stagingLocationCode: code, orderNumbers: z.array(code).optional(), ownerCode: code.optional(),
       maxOrders: z.number().int().min(1).max(500).default(20), pickMethod: z.enum(['discrete', 'batch', 'zone']).default('discrete'),
@@ -261,7 +262,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const staging = await locationByCode(ctx.tx, w.id, i.stagingLocationCode);
-      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(`${staging.code} no es una ubicación de preparación o embarque.`);
+      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(t('{code} no es una ubicación de preparación o embarque.', { code: staging.code }));
       const ownerId = i.ownerCode ? (await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode)).id : null;
       const orders = await ctx.tx<{ id: string; order_number: string }[]>`
         SELECT id, order_number FROM wms.outbound_order
@@ -269,7 +270,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
           AND (${i.orderNumbers ?? null}::text[] IS NULL OR order_number = ANY(${i.orderNumbers ?? null}::text[]))
           AND (${ownerId}::uuid IS NULL OR owner_id = ${ownerId})
         ORDER BY priority, requested_ship_date NULLS LAST, created_at LIMIT ${i.maxOrders} FOR UPDATE`;
-      if (!orders.length) throw invalid('No hay pedidos por liberar.');
+      if (!orders.length) throw invalid(t('No hay pedidos por liberar.'));
       const short: { orderNumber: string; lines: number }[] = [];
       for (const o of orders) {
         const res = await allocateOrder(ctx, o.id);
@@ -284,8 +285,8 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'order.resolve_shortage',
-    description: 'Resuelve las líneas de un pedido que no alcanzaron inventario: intenta asignar otra vez y, a lo que siga faltando, aplica la decisión (embarcar parcial, backorder o cancelar la línea).',
-    input: z.object({ orderId: z.string().uuid(), action: z.enum(['ship_partial', 'backorder', 'cancel_line']).optional(), reason: reason.default('Faltante de inventario') }),
+    description: m('Resuelve las líneas de un pedido que no alcanzaron inventario: intenta asignar otra vez y, a lo que siga faltando, aplica la decisión (embarcar parcial, backorder o cancelar la línea).'),
+    input: z.object({ orderId: z.string().uuid(), action: z.enum(['ship_partial', 'backorder', 'cancel_line']).optional(), reason: reason.default(m('Faltante de inventario')) }),
     async scope(i, ctx) {
       const o = await loadOrder(ctx, i.orderId, false);
       return { warehouseId: o.warehouse_id, ownerId: o.owner_id };
@@ -313,7 +314,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'order.substitute_set',
-    description: 'Registra (o archiva) un sustituto permitido para un artículo, opcionalmente solo para un cliente.',
+    description: m('Registra (o archiva) un sustituto permitido para un artículo, opcionalmente solo para un cliente.'),
     input: z.object({
       sku: code, substituteSku: code, customerCode: code.optional(), ratio: z.coerce.number().positive().default(1),
       priority: z.coerce.number().int().min(1).max(99).default(1), archive: z.boolean().default(false),
@@ -321,11 +322,11 @@ export function registerPicking(r: Registry, doPick: DoPick) {
     async handler(ctx, i) {
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku);
       const sub = await itemByCode(ctx.tx, ctx.orgId, i.substituteSku);
-      if (item.id === sub.id) throw invalid('Un artículo no puede ser sustituto de sí mismo.');
+      if (item.id === sub.id) throw invalid(t('Un artículo no puede ser sustituto de sí mismo.'));
       let customerId: string | null = null;
       if (i.customerCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'customer' AND code = ${i.customerCode}`;
-        if (!c) throw notFound(`el cliente "${i.customerCode}"`);
+        if (!c) throw missing(t('No encontré el cliente "{customerCode}".', { customerCode: i.customerCode }));
         customerId = c.id;
       }
       const [row] = await ctx.tx<{ id: string }[]>`
@@ -341,14 +342,14 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'order.customer_policy_set',
-    description: 'Define lo que acepta un cliente: porcentaje de sobre-surtido, decisión ante faltante y si acepta sustitutos. Vacío = se usa el ajuste general.',
+    description: m('Define lo que acepta un cliente: porcentaje de sobre-surtido, decisión ante faltante y si acepta sustitutos. Vacío = se usa el ajuste general.'),
     input: z.object({
       customerCode: code, acceptOverShipPct: z.coerce.number().min(0).max(100).nullable().optional(),
       shortageAction: z.enum(['ship_partial', 'backorder', 'cancel_line']).nullable().optional(), allowSubstitution: z.boolean().nullable().optional(),
     }),
     async handler(ctx, i) {
       const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'customer' AND code = ${i.customerCode}`;
-      if (!c) throw notFound(`el cliente "${i.customerCode}"`);
+      if (!c) throw missing(t('No encontré el cliente "{customerCode}".', { customerCode: i.customerCode }));
       const [before] = await ctx.tx`SELECT accept_over_ship_pct, shortage_action, allow_substitution FROM wms.customer_outbound_policy WHERE customer_id = ${c.id}`;
       await ctx.tx`
         INSERT INTO wms.customer_outbound_policy (org_id, customer_id, accept_over_ship_pct, shortage_action, allow_substitution, created_by)
@@ -364,13 +365,13 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'wave.template_set',
-    description: 'Crea o actualiza una plantilla de ola: criterios guardados (dueño, cliente, transportista, prioridad, días, hora de corte), método y ubicación de preparación.',
+    description: m('Crea o actualiza una plantilla de ola: criterios guardados (dueño, cliente, transportista, prioridad, días, hora de corte), método y ubicación de preparación.'),
     input: z.object({
       warehouseCode: code, code, name: z.string().trim().min(1).max(80), pickMethod: z.enum(PICK_METHODS).default('discrete'),
       stagingLocationCode: code, ownerCode: code.optional(), customerCode: code.optional(), carrierCode: code.optional(),
       maxOrders: z.coerce.number().int().min(1).max(5000).default(100), maxPriority: z.coerce.number().int().min(1).max(99).optional(),
       shipWithinDays: z.coerce.number().int().min(0).max(365).optional(),
-      cutoffTime: z.string().regex(/^\d{2}:\d{2}$/, 'Usa la hora como HH:MM').optional(),
+      cutoffTime: z.string().regex(/^\d{2}:\d{2}$/, m('Usa la hora como HH:MM')).optional(),
       clusterSize: z.coerce.number().int().min(1).max(50).default(6), replenishFirst: z.boolean().default(false), archive: z.boolean().default(false),
     }),
     async scope(i, ctx) {
@@ -379,11 +380,11 @@ export function registerPicking(r: Registry, doPick: DoPick) {
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const staging = await locationByCode(ctx.tx, w.id, i.stagingLocationCode);
-      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(`${staging.code} no es una ubicación de preparación o embarque.`);
+      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(t('{code} no es una ubicación de preparación o embarque.', { code: staging.code }));
       const partner = async (kind: string, c?: string) => {
         if (!c) return null;
         const [p] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = ${kind} AND code = ${c}`;
-        if (!p) throw notFound(`el ${kind === 'customer' ? 'cliente' : 'transportista'} "${c}"`);
+        if (!p) throw missing(kind === 'customer' ? t('No encontré el cliente "{code}".', { code: c }) : t('No encontré el transportista "{code}".', { code: c }));
         return p.id;
       };
       const ownerId = i.ownerCode ? (await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode)).id : null;
@@ -406,7 +407,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'wave.preview',
-    description: 'Vista previa de una ola antes de liberarla: pedidos, líneas, unidades, faltantes previstos y tareas por zona. Simula la planeación y la liberación y deshace todo; no cambia nada.',
+    description: m('Vista previa de una ola antes de liberarla: pedidos, líneas, unidades, faltantes previstos y tareas por zona. Simula la planeación y la liberación y deshace todo; no cambia nada.'),
     input: z.object({
       waveId: z.string().uuid().optional(), warehouseCode: code.optional(), templateCode: code.optional(), stagingLocationCode: code.optional(),
       pickMethod: z.enum(PICK_METHODS).optional(), orderNumbers: z.array(code).optional(), ownerCode: code.optional(), customerCode: code.optional(),
@@ -416,10 +417,10 @@ export function registerPicking(r: Registry, doPick: DoPick) {
     async scope(i, ctx) {
       if (i.waveId) {
         const [w] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.wave WHERE id = ${i.waveId} AND org_id = ${ctx.orgId}`;
-        if (!w) throw notFound('la ola');
+        if (!w) throw missing(t('No encontré la ola.'));
         return { warehouseId: w.warehouse_id };
       }
-      if (!i.warehouseCode) throw invalid('Indica la ola o el almacén.');
+      if (!i.warehouseCode) throw invalid(t('Indica la ola o el almacén.'));
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
@@ -432,7 +433,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
           waveId = (await ctx.call<{ waveId: string }>('wave.plan', planInput)).waveId;
         }
         const [wave] = await ctx.tx<{ status: string; wave_number: string; pick_method: string }[]>`SELECT status, wave_number, pick_method FROM wms.wave WHERE id = ${waveId}`;
-        if (wave?.status !== 'planned') throw conflict(`La ola está ${wave?.status}: la vista previa es para olas planeadas.`);
+        if (wave?.status !== 'planned') throw conflict(t('La ola está {status}: la vista previa es para olas planeadas.', { status: wave?.status }));
         const orders = await ctx.tx<{ order_number: string; priority: number }[]>`
           SELECT order_number, priority FROM wms.outbound_order WHERE wave_id = ${waveId} AND status <> 'cancelled' ORDER BY priority, order_number`;
         const rel = await ctx.call<{ tasks: number }>('wave.release', { waveId, ignoreReplenishment: true });
@@ -450,16 +451,16 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.command({
     name: 'wave.cancel',
-    description: 'Cancela o desarma una ola: libera reservas, cancela sus tareas pendientes, regresa lo ya surtido con tareas de reacomodo y deja los pedidos libres para otra ola.',
+    description: m('Cancela o desarma una ola: libera reservas, cancela sus tareas pendientes, regresa lo ya surtido con tareas de reacomodo y deja los pedidos libres para otra ola.'),
     input: z.object({ waveId: z.string().uuid(), reason }),
     async scope(i, ctx) {
       const [w] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.wave WHERE id = ${i.waveId} AND org_id = ${ctx.orgId}`;
-      if (!w) throw notFound('la ola');
+      if (!w) throw missing(t('No encontré la ola.'));
       return { warehouseId: w.warehouse_id };
     },
     async handler(ctx, i) {
       const [wave] = await ctx.tx<{ id: string; status: string; wave_number: string }[]>`SELECT id, status, wave_number FROM wms.wave WHERE id = ${i.waveId} FOR UPDATE`;
-      if (wave!.status === 'cancelled') throw conflict('La ola ya está cancelada.');
+      if (wave!.status === 'cancelled') throw conflict(t('La ola ya está cancelada.'));
       const orders = await ctx.tx<{ id: string }[]>`
         SELECT id FROM wms.outbound_order WHERE wave_id = ${wave!.id} AND status NOT IN ('shipped','cancelled') FOR UPDATE`;
       let released = 0;
@@ -467,7 +468,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
       for (const o of orders) {
         // Una ola solo planeada no reservó nada: basta con soltar los pedidos.
         if (wave!.status !== 'planned') {
-          const out = await unwindOrder(ctx, o.id, `Ola ${wave!.wave_number} cancelada: ${i.reason}`);
+          const out = await unwindOrder(ctx, o.id, t('Ola {wave_number} cancelada: {reason}', { wave_number: wave!.wave_number, reason: i.reason }));
           released += out.releasedAllocations;
           returnTasks.push(...out.returnTasks);
         }
@@ -488,7 +489,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.query({
     name: 'view.wave_templates',
-    description: 'Plantillas de ola de un almacén.',
+    description: m('Plantillas de ola de un almacén.'),
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
       return ctx.db`
@@ -502,12 +503,12 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.query({
     name: 'view.wave_detail',
-    description: 'Detalle de una ola: pedidos, faltantes, tareas por zona y excepciones de surtido.',
+    description: m('Detalle de una ola: pedidos, faltantes, tareas por zona y excepciones de surtido.'),
     input: z.object({ waveId: z.string().uuid() }),
     async handler(ctx, i) {
       const [wave] = await ctx.db`SELECT wv.*, l.code AS staging FROM wms.wave wv JOIN wms.location l ON l.id = wv.staging_location_id
                                   WHERE wv.id = ${i.waveId} AND wv.org_id = ${ctx.orgId}`;
-      if (!wave) throw notFound('la ola');
+      if (!wave) throw missing(t('No encontré la ola.'));
       const orders = await ctx.db`SELECT o.id, o.order_number, o.status, o.priority FROM wms.outbound_order o WHERE o.wave_id = ${i.waveId} ORDER BY o.priority, o.order_number`;
       const exceptions = await ctx.db`
         SELECT t.id, it.sku, fl.code AS location, t.payload->>'shortReason' AS short_reason, (t.payload->>'short')::float AS short,
@@ -521,7 +522,7 @@ export function registerPicking(r: Registry, doPick: DoPick) {
 
   r.query({
     name: 'view.substitutes',
-    description: 'Sustitutos permitidos por artículo (y cliente).',
+    description: m('Sustitutos permitidos por artículo (y cliente).'),
     input: z.object({ sku: code.optional() }),
     async handler(ctx, i) {
       return ctx.db`

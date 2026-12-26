@@ -8,14 +8,14 @@ import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { invalid } from '../core/errors.js';
 import { compararSoloLectura, exportar, leerPaquete } from '../entorno/paquete.js';
-import { SECCIONES } from '../entorno/secciones.js';
+import { m } from '../idiomas/index.js';
 
 export function registerEnvironment(r: Registry) {
   r.query({
     name: 'view.environment_export',
+    // La lista es SECCIONES (entorno/secciones.ts); la prueba idiomas.test.ts avisa si falta una.
     description:
-      'Configuración y datos maestros de este ambiente como paquete por código (sin ids, tokens ni datos personales) ' +
-      `para llevarla a otro ambiente. Secciones: ${SECCIONES.map((s) => s.nombre).join(', ')}.`,
+      m('Configuración y datos maestros de este ambiente como paquete por código (sin ids, tokens ni datos personales) para llevarla a otro ambiente. Secciones: roles, duenos, clases, familias, tipos_ubicacion, almacenes, zonas, ubicaciones, articulos, grupos_almacenaje, grupos_asignaciones, compatibilidad, campos_personalizados, ajustes, reglas_propias, plantillas_ola, equipos, vistas_por_rol, disenos.'),
     permission: 'environment.export',
     input: z.object({ secciones: z.array(z.string()).optional() }),
     async handler(ctx, i) {
@@ -26,8 +26,7 @@ export function registerEnvironment(r: Registry) {
   r.query({
     name: 'view.environment_compare',
     description:
-      'Compara un paquete de configuración contra este ambiente: nuevo, cambiado (antes y después), solo en destino y conflictos. ' +
-      'Sin ensayo; la ruta POST /api/environment/compare y `pnpm entorno:comparar` además ensayan cada cambio.',
+      m('Compara un paquete de configuración contra este ambiente: nuevo, cambiado (antes y después), solo en destino y conflictos. Sin ensayo; la ruta POST /api/environment/compare y `pnpm entorno:comparar` además ensayan cada cambio.'),
     permission: 'environment.compare',
     input: z.object({ paquete: z.unknown(), archivarSobrantes: z.boolean().default(false) }),
     async handler(ctx, i) {

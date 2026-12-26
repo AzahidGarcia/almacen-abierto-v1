@@ -23,6 +23,7 @@ import { openAfterCommit, runAfterCommit } from '../core/after-commit.js';
 import { toAppError } from '../core/bus.js';
 import { appEnv } from '../core/ambiente.js';
 import { SECCIONES, SECCION_POR_NOMBRE, compararCampos, estable, ordenar, type Cambio, type Op, type Registro } from './secciones.js';
+import { m, t } from '../idiomas/index.js';
 
 export const FORMATO = 'almacen-abierto/paquete-configuracion';
 export const VERSION_PAQUETE = 1;
@@ -105,12 +106,12 @@ export async function exportar(sql: Sql | Tx, orgId: string, opts: { secciones?:
 
 function elegir(nombres?: string[]) {
   if (!nombres?.length) return SECCIONES;
-  for (const n of nombres) if (!SECCION_POR_NOMBRE.has(n)) throw new Error(`No conozco la sección "${n}". Las que hay: ${SECCIONES.map((s) => s.nombre).join(', ')}.`);
+  for (const n of nombres) if (!SECCION_POR_NOMBRE.has(n)) throw new Error(t('No conozco la sección "{n}". Las que hay: {list}.', { n, list: SECCIONES.map((x) => x.nombre).join(', ') }));
   return SECCIONES.filter((s) => nombres.includes(s.nombre));
 }
 
 const paqueteSchema = z.object({
-  formato: z.literal(FORMATO, { message: `No es un paquete de configuración de almacen-abierto (falta "formato": "${FORMATO}").` }),
+  formato: z.literal(FORMATO, { message: m('No es un paquete de configuración de almacen-abierto (falta "formato": "almacen-abierto/paquete-configuracion").') }),
   version: z.number().int(),
   generado: z.string().optional(),
   origen: z.object({ ambiente: z.string().nullable(), organizacion: z.string() }).partial().optional(),
@@ -121,10 +122,10 @@ const paqueteSchema = z.object({
 /** Revisa que un archivo sea un paquete que este servidor entiende. */
 export function leerPaquete(raw: unknown): Paquete {
   const p = paqueteSchema.safeParse(raw);
-  if (!p.success) throw new Error(`El archivo no es un paquete válido: ${p.error.issues[0]?.message}`);
-  if (p.data.version > VERSION_PAQUETE) throw new Error(`El paquete es de la versión ${p.data.version} y este servidor entiende hasta la ${VERSION_PAQUETE}. Actualiza el servidor destino.`);
+  if (!p.success) throw new Error(t('El archivo no es un paquete válido: {message}', { message: t(p.error.issues[0]?.message ?? '') }));
+  if (p.data.version > VERSION_PAQUETE) throw new Error(t('El paquete es de la versión {version} y este servidor entiende hasta la {max}. Actualiza el servidor destino.', { version: p.data.version, max: VERSION_PAQUETE }));
   for (const n of Object.keys(p.data.secciones)) {
-    if (!SECCION_POR_NOMBRE.has(n)) throw new Error(`El paquete trae la sección "${n}", que este servidor no conoce.`);
+    if (!SECCION_POR_NOMBRE.has(n)) throw new Error(t('El paquete trae la sección "{n}", que este servidor no conoce.', { n }));
   }
   return {
     formato: FORMATO, version: p.data.version, generado: p.data.generado ?? '',
@@ -160,7 +161,7 @@ export async function planear(sql: Sql | Tx, orgId: string, paquete: Paquete, ar
         filas.push(fila);
         if (vistas.has(clave)) {
           fila.estado = 'cambiado';
-          fila.conflictos.push(`Código repetido en el archivo: ${clave} aparece más de una vez en ${s.titulo}. Deja solo uno.`);
+          fila.conflictos.push(t('Código repetido en el archivo: {clave} aparece más de una vez en {titulo}. Deja solo uno.', { clave, titulo: s.titulo }));
           continue;
         }
         vistas.add(clave);
@@ -184,7 +185,7 @@ export async function planear(sql: Sql | Tx, orgId: string, paquete: Paquete, ar
         const fila: Fila = { seccion: s.nombre, titulo: s.titulo, clave, estado: 'solo_destino', cambios: [], ops: [], conflictos: [] };
         if (archivarSobrantes) {
           if (s.archivar) fila.ops = await s.archivar(actual, l);
-          if (!fila.ops.length) fila.conflictos.push(`No hay un comando para archivar ${s.titulo.toLowerCase()}: ${clave} se queda como está.`);
+          if (!fila.ops.length) fila.conflictos.push(t('No hay un comando para archivar {titulo}: {clave} se queda como está.', { titulo: s.titulo.toLowerCase(), clave }));
         }
         filas.push(fila);
       }
@@ -227,7 +228,7 @@ async function ejecutar(tx: Tx, services: Services, actor: Actor, filas: Fila[],
       await tx.savepoint(correr);
     } catch (err) {
       const e = toAppError(err);
-      f.conflictos.push(`Al ensayarlo falla: ${e.message}`);
+      f.conflictos.push(t('Al ensayarlo falla: {message}', { message: e.message }));
       fallidas.push(f);
     }
   }
@@ -322,7 +323,7 @@ export async function aplicar(services: Services, actor: Actor, paquete: Paquete
     if (tx0) await runAfterCommit(tx0, services.sql);
     informe.aplicado = true;
   } catch (err) {
-    informe.error = `No se aplicó nada (se deshizo todo): ${toAppError(err).message}`;
+    informe.error = t('No se aplicó nada (se deshizo todo): {message}', { message: toAppError(err).message });
   }
   informe.resumen = resumir(informe.filas);
   return informe;
@@ -332,50 +333,53 @@ export async function aplicar(services: Services, actor: Actor, paquete: Paquete
 // Reporte en español sencillo
 // ---------------------------------------------------------------------
 
-const ETIQUETA: Record<Estado, string> = { nuevo: 'Nuevo', cambiado: 'Cambia', igual: 'Igual', solo_destino: 'Solo en destino' };
+const ETIQUETA: Record<Estado, string> = { nuevo: m('Nuevo'), cambiado: m('Cambia'), igual: m('Igual'), solo_destino: m('Solo en destino') };
 
 function valor(v: unknown): string {
-  if (v == null || v === '') return '(vacío)';
+  if (v == null || v === '') return t('(vacío)');
   if (typeof v === 'string') return v;
-  const t = JSON.stringify(v);
-  return t.length > 160 ? `${t.slice(0, 157)}...` : t;
+  const text = JSON.stringify(v);
+  return text.length > 160 ? `${text.slice(0, 157)}...` : text;
 }
 
 /** Reporte en Markdown para personas: primero el resumen, luego conflictos, cambios y nuevos. */
 export function informeEnTexto(inf: Informe): string {
   const r = inf.resumen;
   const out: string[] = [];
-  out.push('# Comparación de ambientes');
+  out.push(t('# Comparación de ambientes'));
   out.push('');
-  out.push(`- Archivo de: ${inf.origen.ambiente ?? 'ambiente sin marca'} (organización ${inf.origen.organizacion || '?'})`);
-  out.push(`- Destino: ${inf.destino.ambiente ?? 'ambiente sin marca'} (organización ${inf.destino.organizacion})`);
-  out.push(`- Huella del archivo: ${inf.huella.slice(0, 12)}`);
+  out.push(t('- Archivo de: {ambiente} (organización {organizacion})', { ambiente: inf.origen.ambiente ?? t('ambiente sin marca'), organizacion: inf.origen.organizacion || '?' }));
+  out.push(t('- Destino: {ambiente} (organización {organizacion})', { ambiente: inf.destino.ambiente ?? t('ambiente sin marca'), organizacion: inf.destino.organizacion }));
+  out.push(t('- Huella del archivo: {hash}', { hash: inf.huella.slice(0, 12) }));
   out.push('');
   if (inf.error) out.push(`**${inf.error}**`, '');
-  else if (inf.aplicado) out.push('**Se aplicó.** Todo quedó en la auditoría como cambios de quien lo ejecutó.', '');
-  out.push('## En pocas palabras');
+  else if (inf.aplicado) out.push(t('**Se aplicó.** Todo quedó en la auditoría como cambios de quien lo ejecutó.'), '');
+  out.push(t('## En pocas palabras'));
   out.push('');
-  out.push(`- ${r.nuevos} cosas nuevas que se van a crear.`);
-  out.push(`- ${r.cambiados} cosas que ya existen y cambian.`);
-  out.push(`- ${r.iguales} cosas iguales (no se tocan).`);
-  out.push(`- ${r.soloDestino} cosas que solo existen en el destino (no se borran; ${inf.filas.some((f) => f.estado === 'solo_destino' && f.ops.length) ? 'se archivan porque así se pidió' : 'solo se avisan'}).`);
-  out.push(`- ${r.conflictos} con conflicto: esas partes NO se aplican. Lee abajo el motivo de cada una.`);
-  if (r.aprobaciones) out.push(`- ${r.aprobaciones} piden aprobación de otra persona: quedan en Aprobaciones.`);
-  out.push(`- ${r.comandos} comandos por ejecutar${inf.simulado ? ' (ya se ensayaron sin guardar nada)' : ''}.`);
+  out.push(t('- {nuevos} cosas nuevas que se van a crear.', { nuevos: r.nuevos }));
+  out.push(t('- {cambiados} cosas que ya existen y cambian.', { cambiados: r.cambiados }));
+  out.push(t('- {iguales} cosas iguales (no se tocan).', { iguales: r.iguales }));
+  const seArchivan = inf.filas.some((f) => f.estado === 'solo_destino' && f.ops.length);
+  out.push(seArchivan
+    ? t('- {n} cosas que solo existen en el destino (no se borran; se archivan porque así se pidió).', { n: r.soloDestino })
+    : t('- {n} cosas que solo existen en el destino (no se borran; solo se avisan).', { n: r.soloDestino }));
+  out.push(t('- {conflictos} con conflicto: esas partes NO se aplican. Lee abajo el motivo de cada una.', { conflictos: r.conflictos }));
+  if (r.aprobaciones) out.push(t('- {aprobaciones} piden aprobación de otra persona: quedan en Aprobaciones.', { aprobaciones: r.aprobaciones }));
+  out.push(inf.simulado ? t('- {n} comandos por ejecutar (ya se ensayaron sin guardar nada).', { n: r.comandos }) : t('- {n} comandos por ejecutar.', { n: r.comandos }));
   out.push('');
   const conflictos = inf.filas.filter((f) => f.conflictos.length);
   if (conflictos.length) {
-    out.push('## Conflictos (no se aplican)');
+    out.push(t('## Conflictos (no se aplican)'));
     out.push('');
-    for (const f of conflictos) for (const c of f.conflictos) out.push(`- ${f.titulo} · ${f.clave}: ${c}`);
+    for (const f of conflictos) for (const c of f.conflictos) out.push(`- ${t(f.titulo)} · ${f.clave}: ${c}`);
     out.push('');
   }
   const cambiados = inf.filas.filter((f) => f.estado === 'cambiado' && f.cambios.length);
   if (cambiados.length) {
-    out.push('## Cambios (antes → después)');
+    out.push(t('## Cambios (antes → después)'));
     out.push('');
     for (const f of cambiados) {
-      out.push(`- ${f.titulo} · ${f.clave}`);
+      out.push(`- ${t(f.titulo)} · ${f.clave}`);
       for (const c of f.cambios) out.push(`  - ${c.campo}: ${valor(c.antes)} → ${valor(c.despues)}`);
     }
     out.push('');
@@ -383,23 +387,23 @@ export function informeEnTexto(inf: Informe): string {
   for (const estado of ['nuevo', 'solo_destino'] as Estado[]) {
     const filas = inf.filas.filter((f) => f.estado === estado);
     if (!filas.length) continue;
-    out.push(`## ${estado === 'nuevo' ? 'Nuevos' : 'Solo en destino'}`);
+    out.push(estado === 'nuevo' ? t('## Nuevos') : t('## Solo en destino'));
     out.push('');
     const porSeccion = new Map<string, string[]>();
     for (const f of filas) porSeccion.set(f.titulo, [...(porSeccion.get(f.titulo) ?? []), f.clave]);
     for (const [titulo, claves] of porSeccion) {
-      const lista = claves.length > 30 ? `${claves.slice(0, 30).join(', ')} y ${claves.length - 30} más` : claves.join(', ');
-      out.push(`- ${titulo} (${claves.length}): ${lista}`);
+      const lista = claves.length > 30 ? t('{claves} y {n} más', { claves: claves.slice(0, 30).join(', '), n: claves.length - 30 }) : claves.join(', ');
+      out.push(`- ${t(titulo)} (${claves.length}): ${lista}`);
     }
     out.push('');
   }
   const aprob = inf.filas.filter((f) => f.aprobacion);
   if (aprob.length) {
-    out.push('## Piden aprobación');
+    out.push(t('## Piden aprobación'));
     out.push('');
     for (const f of aprob) out.push(`- ${f.aprobacion}`);
     out.push('');
   }
-  out.push(`Leyenda: ${Object.values(ETIQUETA).join(' · ')}. Nada se borra; lo que no se puede aplicar se explica arriba.`);
+  out.push(t('Leyenda: {list}. Nada se borra; lo que no se puede aplicar se explica arriba.', { list: Object.values(ETIQUETA).map((x) => t(x)).join(' · ') }));
   return out.join('\n');
 }

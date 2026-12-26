@@ -16,7 +16,7 @@
 //      sobrantes como discrepancias (y se avisa por evento).
 import { z } from 'zod';
 import { RECEIPT_OVER_TOLERANCE, RECEIVE_TO_QUARANTINE, REQUIRE_TEMPERATURE, defineSetting, resolveSetting } from '../core/config.js';
-import { AppError, conflict, invalid, notFound } from '../core/errors.js';
+import { AppError, conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement, type MovementCategory, type StockStatus } from '../core/inventory.js';
 import {
   PUTAWAY_RELEASE, PUTAWAY_STAGING_LOCATION, PUTAWAY_TWO_STEP, suggestInboundLocation,
@@ -24,6 +24,7 @@ import {
 import type { CommandContext } from '../core/types.js';
 import { ensureLot, itemForCommand, type ItemRef } from './lookup.js';
 import { stageOn, triggerOn } from './process-gates.js';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Ajustes de entradas (multinivel). Ver docs/procesos/entradas.md.
@@ -32,8 +33,8 @@ const itemScopes = ['org', 'warehouse', 'owner', 'item_class', 'item'] as const;
 
 export const OVER_RECEIPT_ACTION = defineSetting({
   key: 'inbound.over_receipt_action',
-  label: 'Qué hacer al recibir de más',
-  description: 'Cuando se rebasa la tolerancia de recepción de más: approve = pide aprobación de otra persona; reject = no se recibe.',
+  label: m('Qué hacer al recibir de más'),
+  description: m('Cuando se rebasa la tolerancia de recepción de más: approve = pide aprobación de otra persona; reject = no se recibe.'),
   default: 'approve' as 'approve' | 'reject',
   schema: z.enum(['approve', 'reject']),
   scopes: [...itemScopes],
@@ -41,8 +42,8 @@ export const OVER_RECEIPT_ACTION = defineSetting({
 
 export const UNEXPECTED_ITEM_ACTION = defineSetting({
   key: 'inbound.unexpected_item_action',
-  label: 'Artículo que no viene en el documento',
-  description: 'reject = no se recibe; approve = se recibe con aprobación; accept = se recibe y queda como discrepancia.',
+  label: m('Artículo que no viene en el documento'),
+  description: m('reject = no se recibe; approve = se recibe con aprobación; accept = se recibe y queda como discrepancia.'),
   default: 'reject' as 'reject' | 'approve' | 'accept',
   schema: z.enum(['reject', 'approve', 'accept']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -50,8 +51,8 @@ export const UNEXPECTED_ITEM_ACTION = defineSetting({
 
 export const MIN_RECEIPT_SHELF_LIFE = defineSetting({
   key: 'inbound.min_shelf_life_days',
-  label: 'Vida útil mínima para recibir (días)',
-  description: 'Lotes que caducan antes de estos días no se reciben como disponibles. 0 = no se revisa (lo caducado nunca se recibe).',
+  label: m('Vida útil mínima para recibir (días)'),
+  description: m('Lotes que caducan antes de estos días no se reciben como disponibles. 0 = no se revisa (lo caducado nunca se recibe).'),
   default: 0,
   schema: z.number().int().min(0),
   scopes: [...itemScopes],
@@ -59,8 +60,8 @@ export const MIN_RECEIPT_SHELF_LIFE = defineSetting({
 
 export const SHORT_SHELF_LIFE_ACTION = defineSetting({
   key: 'inbound.short_shelf_life_action',
-  label: 'Qué hacer con vida útil corta',
-  description: 'reject = no se recibe; quarantine = entra retenido para calidad; approve = se recibe con aprobación.',
+  label: m('Qué hacer con vida útil corta'),
+  description: m('reject = no se recibe; quarantine = entra retenido para calidad; approve = se recibe con aprobación.'),
   default: 'reject' as 'reject' | 'quarantine' | 'approve',
   schema: z.enum(['reject', 'quarantine', 'approve']),
   scopes: [...itemScopes],
@@ -68,17 +69,17 @@ export const SHORT_SHELF_LIFE_ACTION = defineSetting({
 
 export const TEMPERATURE_RANGE = defineSetting({
   key: 'inbound.temperature_range_c',
-  label: 'Rango de temperatura al recibir (°C)',
-  description: 'Temperatura aceptable al recibir, por ejemplo {"min":0,"max":5} para refrigerados. Vacío = no se revisa.',
+  label: m('Rango de temperatura al recibir (°C)'),
+  description: m('Temperatura aceptable al recibir, por ejemplo {"min":0,"max":5} para refrigerados. Vacío = no se revisa.'),
   default: null as { min: number; max: number } | null,
-  schema: z.object({ min: z.number(), max: z.number() }).refine((r) => r.min <= r.max, 'El mínimo debe ser menor o igual al máximo').nullable() as never,
+  schema: z.object({ min: z.number(), max: z.number() }).refine((r) => r.min <= r.max, m('El mínimo debe ser menor o igual al máximo')).nullable() as never,
   scopes: ['org', 'warehouse', 'item_class', 'item'],
 });
 
 export const TEMPERATURE_ACTION = defineSetting({
   key: 'inbound.temperature_out_of_range_action',
-  label: 'Qué hacer con temperatura fuera de rango',
-  description: 'reject = no se recibe (se rechaza en andén); quarantine = entra retenido para que calidad dictamine.',
+  label: m('Qué hacer con temperatura fuera de rango'),
+  description: m('reject = no se recibe (se rechaza en andén); quarantine = entra retenido para que calidad dictamine.'),
   default: 'reject' as 'reject' | 'quarantine',
   schema: z.enum(['reject', 'quarantine']),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -86,8 +87,8 @@ export const TEMPERATURE_ACTION = defineSetting({
 
 export const ALLOW_KEYED_ENTRY = defineSetting({
   key: 'inbound.allow_keyed_entry',
-  label: 'Permitir teclear el código si no lee',
-  description: 'Si el código de barras no lee, se puede teclear el SKU. Queda registrado para reetiquetar o reclamar al proveedor.',
+  label: m('Permitir teclear el código si no lee'),
+  description: m('Si el código de barras no lee, se puede teclear el SKU. Queda registrado para reetiquetar o reclamar al proveedor.'),
   default: true,
   schema: z.boolean(),
   scopes: [...itemScopes],
@@ -95,8 +96,8 @@ export const ALLOW_KEYED_ENTRY = defineSetting({
 
 export const APPOINTMENT_POLICY = defineSetting({
   key: 'inbound.appointment_policy',
-  label: 'Llegadas sin cita',
-  description: 'none = no se revisa; warn = se recibe y queda registrado; approve = recibir sin cita necesita aprobación.',
+  label: m('Llegadas sin cita'),
+  description: m('none = no se revisa; warn = se recibe y queda registrado; approve = recibir sin cita necesita aprobación.'),
   default: 'warn' as 'none' | 'warn' | 'approve',
   schema: z.enum(['none', 'warn', 'approve']),
   scopes: ['org', 'warehouse', 'owner'],
@@ -104,8 +105,8 @@ export const APPOINTMENT_POLICY = defineSetting({
 
 export const ARRIVAL_TOLERANCE = defineSetting({
   key: 'inbound.arrival_tolerance_minutes',
-  label: 'Tolerancia de llegada (minutos)',
-  description: 'Minutos antes o después de la cita en los que la llegada cuenta como a tiempo.',
+  label: m('Tolerancia de llegada (minutos)'),
+  description: m('Minutos antes o después de la cita en los que la llegada cuenta como a tiempo.'),
   default: 30,
   schema: z.number().int().min(0),
   scopes: ['org', 'warehouse'],
@@ -120,8 +121,8 @@ export type QaPolicy = z.infer<typeof qaPolicySchema>;
 
 export const QA_INSPECTION = defineSetting<QaPolicy>({
   key: 'inbound.qa_inspection',
-  label: 'Inspección de calidad al recibir',
-  description: 'Si required es true, lo recibido queda retenido (cuarentena) hasta que calidad dictamine. La muestra es un porcentaje o una cantidad fija.',
+  label: m('Inspección de calidad al recibir'),
+  description: m('Si required es true, lo recibido queda retenido (cuarentena) hasta que calidad dictamine. La muestra es un porcentaje o una cantidad fija.'),
   default: { required: false, sampleMode: 'percent', sampleValue: 10 },
   schema: qaPolicySchema as never,
   scopes: [...itemScopes],
@@ -129,8 +130,8 @@ export const QA_INSPECTION = defineSetting<QaPolicy>({
 
 export const QA_BY_SUPPLIER = defineSetting<(QaPolicy & { supplierCode: string })[]>({
   key: 'inbound.qa_inspection_by_supplier',
-  label: 'Inspección de calidad por proveedor',
-  description: 'Reglas por proveedor. Gana sobre dueño, almacén y organización; pierde contra una regla puesta en el artículo o su clase.',
+  label: m('Inspección de calidad por proveedor'),
+  description: m('Reglas por proveedor. Gana sobre dueño, almacén y organización; pierde contra una regla puesta en el artículo o su clase.'),
   default: [],
   schema: z.array(qaPolicySchema.extend({ supplierCode: z.string().min(1) })) as never,
   scopes: ['org', 'warehouse'],
@@ -138,8 +139,8 @@ export const QA_BY_SUPPLIER = defineSetting<(QaPolicy & { supplierCode: string }
 
 export const UNKNOWN_ITEM_LOCATION = defineSetting({
   key: 'inbound.unknown_item_location',
-  label: 'Ubicación de pendientes (artículo desconocido)',
-  description: 'Código de la ubicación donde se deja lo que llega sin alta en el maestro. Vacío = se queda en el andén.',
+  label: m('Ubicación de pendientes (artículo desconocido)'),
+  description: m('Código de la ubicación donde se deja lo que llega sin alta en el maestro. Vacío = se queda en el andén.'),
   default: '',
   schema: z.string().max(64),
   scopes: ['org', 'warehouse'],
@@ -147,8 +148,8 @@ export const UNKNOWN_ITEM_LOCATION = defineSetting({
 
 export const CROSSDOCK_MODE = defineSetting({
   key: 'inbound.crossdock_mode',
-  label: 'Ofrecer cross-dock al recibir',
-  description: 'suggest = al recibir algo que un pedido espera, se ofrece mandarlo directo a preparación; off = no se ofrece.',
+  label: m('Ofrecer cross-dock al recibir'),
+  description: m('suggest = al recibir algo que un pedido espera, se ofrece mandarlo directo a preparación; off = no se ofrece.'),
   default: 'suggest' as 'off' | 'suggest',
   schema: z.enum(['off', 'suggest']),
   scopes: [...itemScopes],
@@ -201,13 +202,13 @@ async function readReceipt(ctx: CommandContext, id: string, lock: boolean): Prom
            a.doc_kind, a.asn_number AS doc_number, a.supplier_id, p.code AS supplier_code
     FROM wms.receipt r LEFT JOIN wms.asn a ON a.id = r.asn_id LEFT JOIN wms.partner p ON p.id = a.supplier_id
     WHERE r.id = ${id} AND r.org_id = ${ctx.orgId}`, locked]);
-  if (!rows[0]) throw notFound('la recepción');
+  if (!rows[0]) throw missing(t('No encontré la recepción.'));
   return rows[0];
 }
 
 /** Cómo se llama el documento en los mensajes. */
 export function docLabel(kind: string | null): string {
-  return kind === 'purchase_order' ? 'la orden de compra' : kind === 'transfer' ? 'el traspaso' : 'el ASN';
+  return kind === 'purchase_order' ? t('la orden de compra') : kind === 'transfer' ? t('el traspaso') : t('el ASN');
 }
 
 /** Busca el artículo; si no existe, explica qué hacer en piso. */
@@ -216,8 +217,7 @@ export async function findItem(ctx: CommandContext, code: string, ownerId: strin
     return await itemForCommand(ctx, code, ownerId);
   } catch (err) {
     if (err instanceof AppError && err.code === 'not_found') {
-      throw notFound(`el artículo "${code}". Si no está dado de alta, recíbelo como desconocido (receipt.receive_unknown); ` +
-        'si el código de barras no leyó bien, teclea el SKU', { scannedCode: code });
+      throw missing(t('No encontré el artículo "{code}". Si no está dado de alta, recíbelo como desconocido (receipt.receive_unknown); si el código de barras no leyó bien, teclea el SKU.', { code }), { scannedCode: code });
     }
     throw err;
   }
@@ -227,7 +227,7 @@ export async function findItem(ctx: CommandContext, code: string, ownerId: strin
 export async function uomFactor(ctx: CommandContext, item: ItemRef & { factor: number }, uom?: string): Promise<number> {
   if (!uom || uom === item.base_uom) return uom ? 1 : item.factor;
   const [u] = await ctx.tx<{ factor: number }[]>`SELECT factor::float FROM wms.item_uom WHERE item_id = ${item.id} AND uom = ${uom}`;
-  if (!u) throw invalid(`${item.sku} no tiene la unidad ${uom}. Unidades válidas: ${item.base_uom} y las dadas de alta en el artículo.`);
+  if (!u) throw invalid(t('{sku} no tiene la unidad {uom}. Unidades válidas: {base_uom} y las dadas de alta en el artículo.', { sku: item.sku, uom, base_uom: item.base_uom }));
   return u.factor;
 }
 
@@ -342,7 +342,7 @@ export async function createPutawayTask(ctx: CommandContext, p: PutawayTaskInput
       WHERE t.org_id = ${ctx.orgId} AND t.kind = 'putaway' AND t.status IN ('open','assigned','in_progress')
         AND t.payload->>'lpnId' = ${p.lpnId} AND coalesce(t.payload->>'status','available') = ${p.status}
       ORDER BY t.created_at LIMIT 1`;
-    if (same) suggestion = { locationId: same.id, locationCode: same.code, strategy: 'lpn', reason: 'Misma tarima (LPN): va junto' };
+    if (same) suggestion = { locationId: same.id, locationCode: same.code, strategy: 'lpn', reason: t('Misma tarima (LPN): va junto') };
   }
   suggestion ??= await suggestInboundLocation(ctx.tx, ctx.orgId, {
     warehouseId: p.warehouseId, itemId: p.itemId, lotId: p.lotId, qty: p.qty, status: p.status, excludeLocationIds: p.excludeLocationIds,
@@ -355,9 +355,9 @@ export async function createPutawayTask(ctx: CommandContext, p: PutawayTaskInput
   if (!p.step && p.status === 'available' && (await resolveSetting<boolean>(ctx.tx, ctx.orgId, PUTAWAY_TWO_STEP.key, sctx)).value
     && (await stageOn(ctx, p.warehouseId, 'acomodo', 'dos_pasos', { itemId: p.itemId, ownerId: p.ownerId }))) {
     const code = (await resolveSetting<string>(ctx.tx, ctx.orgId, PUTAWAY_STAGING_LOCATION.key, sctx)).value;
-    if (!code) throw invalid('El acomodo en dos pasos está activo pero falta la ubicación intermedia (inbound.putaway_staging_location).');
+    if (!code) throw invalid(t('El acomodo en dos pasos está activo pero falta la ubicación intermedia (inbound.putaway_staging_location).'));
     const [stg] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.location WHERE warehouse_id = ${p.warehouseId} AND code = ${code} AND archived_at IS NULL`;
-    if (!stg) throw notFound(`la ubicación intermedia "${code}"`);
+    if (!stg) throw missing(t('No encontré la ubicación intermedia "{code}".', { code }));
     toLocationId = stg.id;
     step = 1;
   }
@@ -369,10 +369,10 @@ export async function createPutawayTask(ctx: CommandContext, p: PutawayTaskInput
     || (!p.step && !(await triggerOn(ctx, p.warehouseId, 'recepcion', 'acomodo_al_recibir')));
   const payload = {
     status: p.status, serial: p.serial, lpnId: p.lpnId, inspectionId: p.inspectionId ?? null,
-    strategy: suggestion?.strategy ?? null, reason: suggestion?.reason ?? 'Sin ubicación disponible: elige una y avisa al supervisor',
+    strategy: suggestion?.strategy ?? null, reason: suggestion?.reason ?? t('Sin ubicación disponible: elige una y avisa al supervisor'),
     step, finalLocationId: step === 1 ? (suggestion?.locationId ?? null) : null, held,
   };
-  const [t] = await ctx.tx<{ id: string }[]>`
+  const [putaway] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.task (org_id, warehouse_id, kind, priority, reference_kind, reference_id, item_id, owner_id, lot_id,
                           from_location_id, to_location_id, qty, payload, created_by)
     VALUES (${ctx.orgId}, ${p.warehouseId}, 'putaway', 50, 'receipt', ${p.receiptId}, ${p.itemId}, ${p.ownerId}, ${p.lotId},
@@ -383,11 +383,11 @@ export async function createPutawayTask(ctx: CommandContext, p: PutawayTaskInput
     // Sin lugar: se avisa para que el supervisor libere espacio o reacomode.
     await recordDiscrepancy(ctx, {
       warehouseId: p.warehouseId, kind: 'putaway_overflow', receiptId: p.receiptId, itemId: p.itemId, qty: p.qty,
-      detail: { taskId: t!.id, overflowLocation: suggestion?.locationCode ?? null, noLocation: !suggestion },
+      detail: { taskId: putaway!.id, overflowLocation: suggestion?.locationCode ?? null, noLocation: !suggestion },
     });
-    await ctx.emit(suggestion ? 'putaway.overflow' : 'putaway.no_location', { taskId: t!.id, itemId: p.itemId, qty: p.qty, location: suggestion?.locationCode ?? null });
+    await ctx.emit(suggestion ? 'putaway.overflow' : 'putaway.no_location', { taskId: putaway!.id, itemId: p.itemId, qty: p.qty, location: suggestion?.locationCode ?? null });
   }
-  return { taskId: t!.id, suggestion, step, held };
+  return { taskId: putaway!.id, suggestion, step, held };
 }
 
 // ---------------------------------------------------------------------
@@ -422,19 +422,19 @@ export async function evaluateLine(ctx: CommandContext, rec: ReceiptRow, item: I
   const setting = async <T>(key: string) => (await resolveSetting<T>(ctx.tx, ctx.orgId, key, sctx)).value;
 
   // Lote y caducidad.
-  if (item.lot_controlled && !i.lotCode) throw invalid(`${item.sku} se controla por lote: captura el lote.`);
-  if (item.expiry_controlled && !i.expiryDate) throw invalid(`${item.sku} controla caducidad: captura la fecha de caducidad.`);
+  if (item.lot_controlled && !i.lotCode) throw invalid(t('{sku} se controla por lote: captura el lote.', { sku: item.sku }));
+  if (item.expiry_controlled && !i.expiryDate) throw invalid(t('{sku} controla caducidad: captura la fecha de caducidad.', { sku: item.sku }));
   if (i.expiryDate) {
     const [d] = await ctx.tx<{ days: number }[]>`SELECT (${i.expiryDate}::date - current_date)::int AS days`;
     const days = d!.days;
     if (days < 0) {
-      throw invalid(`El lote ${i.lotCode ?? ''} de ${item.sku} está caducado (${i.expiryDate}). No se recibe: regístralo como rechazo en andén (receipt.refuse).`);
+      throw invalid(t('El lote {lotCode} de {sku} está caducado ({expiryDate}). No se recibe: regístralo como rechazo en andén (receipt.refuse).', { lotCode: i.lotCode ?? '', sku: item.sku, expiryDate: i.expiryDate }));
     }
     const minDays = await setting<number>(MIN_RECEIPT_SHELF_LIFE.key);
     if (minDays > 0 && days < minDays) {
-      const why = `${item.sku} lote ${i.lotCode ?? ''} caduca en ${days} días y el mínimo para recibir es ${minDays}`;
+      const why = t('{sku} lote {lotCode} caduca en {days} días y el mínimo para recibir es {minDays}', { sku: item.sku, lotCode: i.lotCode ?? '', days, minDays });
       const action = await setting<string>(SHORT_SHELF_LIFE_ACTION.key);
-      if (action === 'reject') throw invalid(`${why}. No se recibe: regístralo como rechazo en andén (receipt.refuse).`);
+      if (action === 'reject') throw invalid(t('{why}. No se recibe: regístralo como rechazo en andén (receipt.refuse).', { why }));
       if (action === 'approve') ev.approvals.push(why);
       else ev.hold.push({ kind: 'short_shelf_life', reason: why });
       ev.notes.push({ kind: 'short_shelf_life', detail: { days, minDays, action } });
@@ -443,32 +443,32 @@ export async function evaluateLine(ctx: CommandContext, rec: ReceiptRow, item: I
 
   // Temperatura (cadena de frío).
   if ((await setting<boolean>(REQUIRE_TEMPERATURE.key)) && i.temperatureC === undefined) {
-    throw invalid(`${item.sku} requiere capturar la temperatura al recibir (cadena de frío).`);
+    throw invalid(t('{sku} requiere capturar la temperatura al recibir (cadena de frío).', { sku: item.sku }));
   }
   const range = await setting<{ min: number; max: number } | null>(TEMPERATURE_RANGE.key);
-  if (range && i.temperatureC === undefined) throw invalid(`${item.sku} requiere capturar la temperatura (rango ${range.min} a ${range.max} °C).`);
+  if (range && i.temperatureC === undefined) throw invalid(t('{sku} requiere capturar la temperatura (rango {min} a {max} °C).', { sku: item.sku, min: range.min, max: range.max }));
   if (range && i.temperatureC !== undefined && (i.temperatureC < range.min || i.temperatureC > range.max)) {
-    const why = `${item.sku} llegó a ${i.temperatureC} °C, fuera del rango ${range.min} a ${range.max} °C`;
-    if ((await setting<string>(TEMPERATURE_ACTION.key)) === 'reject') throw invalid(`${why}. No se recibe: regístralo como rechazo en andén (receipt.refuse).`);
+    const why = t('{sku} llegó a {temperatureC} °C, fuera del rango {min} a {max} °C', { sku: item.sku, temperatureC: i.temperatureC, min: range.min, max: range.max });
+    if ((await setting<string>(TEMPERATURE_ACTION.key)) === 'reject') throw invalid(t('{why}. No se recibe: regístralo como rechazo en andén (receipt.refuse).', { why }));
     ev.hold.push({ kind: 'temperature', reason: why });
     ev.notes.push({ kind: 'temperature', detail: { temperatureC: i.temperatureC, range } });
   }
 
   // Código tecleado porque no leyó.
   if (i.keyed) {
-    if (!(await setting<boolean>(ALLOW_KEYED_ENTRY.key))) throw invalid(`Para ${item.sku} no se permite teclear el código: hay que escanearlo o reetiquetar.`);
+    if (!(await setting<boolean>(ALLOW_KEYED_ENTRY.key))) throw invalid(t('Para {sku} no se permite teclear el código: hay que escanearlo o reetiquetar.', { sku: item.sku }));
     ev.notes.push({ kind: 'keyed_entry', detail: { reason: i.keyedReason ?? null }, reasonCode: 'barcode_unreadable' });
   }
 
   // Serie: una por pieza y nunca repetida.
   if (i.serial) {
-    if (item.serial_controlled && units !== 1) throw invalid('Con número de serie se recibe una pieza por escaneo.');
+    if (item.serial_controlled && units !== 1) throw invalid(t('Con número de serie se recibe una pieza por escaneo.'));
     const [dup] = await ctx.tx<{ code: string }[]>`
       SELECT l.code FROM wms.inventory_balance b JOIN wms.location l ON l.id = b.location_id
       WHERE b.item_id = ${item.id} AND b.serial = ${i.serial} AND b.qty > 0 AND b.warehouse_id = ${rec.warehouse_id} LIMIT 1`;
-    if (dup) throw conflict(`La serie ${i.serial} de ${item.sku} ya existe en el almacén (ubicación ${dup.code}). Revisa la etiqueta: no se puede recibir dos veces.`);
+    if (dup) throw conflict(t('La serie {serial} de {sku} ya existe en el almacén (ubicación {code}). Revisa la etiqueta: no se puede recibir dos veces.', { serial: i.serial, sku: item.sku, code: dup.code }));
   } else if (item.serial_controlled) {
-    throw invalid(`${item.sku} se controla por número de serie: escanea la serie.`);
+    throw invalid(t('{sku} se controla por número de serie: escanea la serie.', { sku: item.sku }));
   }
 
   // Contra el documento: que venga en él y que no se pase de la tolerancia.
@@ -480,9 +480,9 @@ export async function evaluateLine(ctx: CommandContext, rec: ReceiptRow, item: I
     if (!ev.docLines.length) {
       const action = await setting<string>(UNEXPECTED_ITEM_ACTION.key);
       if (action === 'reject') {
-        throw invalid(`${item.sku} no viene en ${doc}. Recíbelo en una recepción ciega, recházalo en andén o pide que corrijan ${doc}.`);
+        throw invalid(t('{sku} no viene en {doc}. Recíbelo en una recepción ciega, recházalo en andén o pide que corrijan {doc}.', { sku: item.sku, doc }));
       }
-      if (action === 'approve') ev.approvals.push(`${item.sku} no viene en ${doc}`);
+      if (action === 'approve') ev.approvals.push(t('{sku} no viene en {doc}', { sku: item.sku, doc }));
       ev.notes.push({ kind: 'not_on_asn', detail: { action } });
     } else {
       // El documento anuncia lotes y llegó otro: se recibe, pero queda para revisar con el proveedor.
@@ -494,8 +494,8 @@ export async function evaluateLine(ctx: CommandContext, rec: ReceiptRow, item: I
       const tol = await setting<number>(RECEIPT_OVER_TOLERANCE.key);
       const after = received + units;
       if (after > expected * (1 + tol / 100)) {
-        const why = `Recibir ${after} de ${item.sku} cuando ${doc} espera ${expected} (tolerancia ${tol}%)`;
-        if ((await setting<string>(OVER_RECEIPT_ACTION.key)) === 'reject') throw invalid(`${why}. No se permite recibir de más.`);
+        const why = t('Recibir {after} de {sku} cuando {doc} espera {expected} (tolerancia {tol}%)', { after, sku: item.sku, doc, expected, tol });
+        if ((await setting<string>(OVER_RECEIPT_ACTION.key)) === 'reject') throw invalid(t('{why}. No se permite recibir de más.', { why }));
         ev.approvals.push(why);
       }
     }
@@ -521,18 +521,18 @@ export interface ReceiveOptions {
 
 export async function receiveCore(ctx: CommandContext, rec: ReceiptRow, i: ReceiveInput, opts: ReceiveOptions = {}) {
   if (rec.status !== 'open' && !(opts.allowClosed && rec.status === 'closed')) {
-    throw conflict(`La recepción ${rec.receipt_number} está ${rec.status}.`);
+    throw conflict(t('La recepción {receipt_number} está {status}.', { receipt_number: rec.receipt_number, status: rec.status }));
   }
   const item = await findItem(ctx, i.sku, rec.owner_id);
   const factor = await uomFactor(ctx, item, i.uom);
   const units = i.qty * factor;
   const damagedUnits = (i.damagedQty ?? 0) * factor;
-  if (damagedUnits > units) throw invalid('La cantidad dañada no puede ser mayor a la recibida.');
-  if (damagedUnits > 0 && !i.damageReason) throw invalid('Indica el motivo del daño (golpe, mojado, abierto, aplastado...).');
+  if (damagedUnits > units) throw invalid(t('La cantidad dañada no puede ser mayor a la recibida.'));
+  if (damagedUnits > 0 && !i.damageReason) throw invalid(t('Indica el motivo del daño (golpe, mojado, abierto, aplastado...).'));
 
   const ev = await evaluateLine(ctx, rec, item, i, units);
   if (ev.approvals.length && !ctx.approvalId && !opts.approved) {
-    throw invalid(`Esto necesita aprobación de otra persona: ${ev.approvals.join(' · ')}.`);
+    throw invalid(t('Esto necesita aprobación de otra persona: {approvals}.', { approvals: ev.approvals.join(' · ') }));
   }
   const sctx = { warehouseId: rec.warehouse_id, itemId: item.id, ownerId: rec.owner_id };
   const locationId = opts.locationId ?? rec.dock_location_id;
@@ -548,7 +548,7 @@ export async function receiveCore(ctx: CommandContext, rec: ReceiptRow, i: Recei
     const [elsewhere] = await ctx.tx<{ code: string }[]>`
       SELECT l.code FROM wms.inventory_balance b JOIN wms.location l ON l.id = b.location_id
       WHERE b.lpn_id = ${lpnId} AND b.qty > 0 AND b.location_id <> ${locationId} LIMIT 1`;
-    if (elsewhere) throw conflict(`El LPN ${i.lpnCode} ya tiene inventario en ${elsewhere.code}. Usa otra etiqueta para esta tarima.`);
+    if (elsewhere) throw conflict(t('El LPN {lpnCode} ya tiene inventario en {code}. Usa otra etiqueta para esta tarima.', { lpnCode: i.lpnCode, code: elsewhere.code }));
   }
 
   // Reparte en las líneas del documento: primero la del mismo lote con pendiente.

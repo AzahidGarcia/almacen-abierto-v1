@@ -28,6 +28,7 @@ import { RuleApprovalNeeded } from '../core/custom-rules.js';
 import type { Actor } from '../core/types.js';
 import type { Services } from './index.js';
 import { revisarComando } from './ai-seguridad.js';
+import { minuscula, t } from '../idiomas/index.js';
 
 const MAX_ESCENARIOS = 50;
 const MAX_PASOS = 30;
@@ -56,10 +57,10 @@ export interface Plan {
 /** Ambientes donde se pueden correr pruebas de escenarios. */
 export function ambientePermiteEscenarios(env: NodeJS.ProcessEnv = process.env): { ok: boolean; motivo: string } {
   const amb = appEnv(env);
-  if (amb === 'pruebas' || amb === 'desarrollo') return { ok: true, motivo: `Ambiente de ${AMBIENTES[amb].label.toLowerCase()}.` };
-  if (amb === 'produccion') return { ok: false, motivo: 'Este es el ambiente de producción: las pruebas de escenarios nunca corren aquí. Llévalas a pruebas o desarrollo.' };
-  if (amb === 'archivo') return { ok: false, motivo: 'Este es el archivo histórico: solo sirve para consultar.' };
-  return { ok: false, motivo: 'Este servidor no declara su ambiente (APP_ENV). Por seguridad las pruebas de escenarios solo corren con APP_ENV=pruebas o APP_ENV=desarrollo.' };
+  if (amb === 'pruebas' || amb === 'desarrollo') return { ok: true, motivo: t('Ambiente de {label}.', { label: minuscula(AMBIENTES[amb].label) }) };
+  if (amb === 'produccion') return { ok: false, motivo: t('Este es el ambiente de producción: las pruebas de escenarios nunca corren aquí. Llévalas a pruebas o desarrollo.') };
+  if (amb === 'archivo') return { ok: false, motivo: t('Este es el archivo histórico: solo sirve para consultar.') };
+  return { ok: false, motivo: t('Este servidor no declara su ambiente (APP_ENV). Por seguridad las pruebas de escenarios solo corren con APP_ENV=pruebas o APP_ENV=desarrollo.') };
 }
 
 /** Nombre de columna sin acentos ni espacios: "Resultado esperado" → "resultado_esperado". */
@@ -74,7 +75,7 @@ function json(texto: unknown, donde: string): Record<string, unknown> {
   } catch {
     // cae al error de abajo
   }
-  throw invalid(`${donde}: debe ser un objeto JSON, por ejemplo {"sku":"PAN"}.`);
+  throw invalid(t('{donde}: debe ser un objeto JSON, por ejemplo {"sku":"PAN"}.', { donde }));
 }
 
 /** ¿El texto parece una matriz (CSV con columna escenario, o JSON)? */
@@ -85,36 +86,36 @@ export function pareceMatriz(texto: string): boolean {
 
 /** Lee una matriz de escenarios en CSV o JSON y la normaliza. */
 export function leerMatriz(texto: string): Escenario[] {
-  const t = texto.trim();
-  if (t.startsWith('[') || t.startsWith('{')) {
+  const content = texto.trim();
+  if (content.startsWith('[') || content.startsWith('{')) {
     let data: unknown;
     try {
-      data = JSON.parse(t);
+      data = JSON.parse(content);
     } catch {
-      throw invalid('La matriz JSON no se pudo leer. Revisa comas y comillas.');
+      throw invalid(t('La matriz JSON no se pudo leer. Revisa comas y comillas.'));
     }
     const lista = Array.isArray(data) ? data : (data as { escenarios?: unknown }).escenarios;
     const r = escenariosSchema.safeParse(lista);
     if (!r.success) {
       const i = r.error.issues[0]!;
-      throw invalid(`Matriz inválida en "${i.path.join('.')}": ${i.message}`);
+      throw invalid(t('Matriz inválida en "{path}": {message}', { path: i.path.join('.'), message: i.message }));
     }
     return r.data;
   }
   // CSV: una fila por paso; las filas con el mismo "escenario" se juntan en orden de "paso".
-  const sep = (t.split('\n')[0] ?? '').includes(';') && !(t.split('\n')[0] ?? '').includes(',') ? ';' : ',';
-  const filas = parseCsv(t, { columns: (h: string[]) => h.map(col), skip_empty_lines: true, delimiter: sep, trim: true }) as Record<string, string>[];
+  const sep = (content.split('\n')[0] ?? '').includes(';') && !(content.split('\n')[0] ?? '').includes(',') ? ';' : ',';
+  const filas = parseCsv(content, { columns: (h: string[]) => h.map(col), skip_empty_lines: true, delimiter: sep, trim: true }) as Record<string, string>[];
   const grupos = new Map<string, { datos: Record<string, unknown>; resultado?: string; pasos: { n: number; p: z.infer<typeof paso> }[] }>();
   filas.forEach((f, i) => {
     const nombre = f.escenario?.trim();
-    if (!nombre) throw invalid(`Fila ${i + 2}: falta la columna "escenario".`);
+    if (!nombre) throw invalid(t('Fila {i}: falta la columna "escenario".', { i: i + 2 }));
     const g = grupos.get(nombre) ?? { datos: {}, pasos: [] };
-    if (f.datos) g.datos = { ...g.datos, ...json(f.datos, `Fila ${i + 2}, datos`) };
+    if (f.datos) g.datos = { ...g.datos, ...json(f.datos, t('Fila {i}, datos', { i: i + 2 })) };
     if (f.resultado_esperado) g.resultado = f.resultado_esperado;
     if (f.comando) {
       const esperado = (f.esperado || 'ok').toLowerCase().replace('aprobación', 'aprobacion');
-      const r = paso.safeParse({ comando: f.comando, entrada: json(f.entrada, `Fila ${i + 2}, entrada`), esperado, mensajeContiene: f.mensaje || f.mensaje_contiene || undefined });
-      if (!r.success) throw invalid(`Fila ${i + 2}: ${r.error.issues[0]!.message} (${r.error.issues[0]!.path.join('.')}).`);
+      const r = paso.safeParse({ comando: f.comando, entrada: json(f.entrada, t('Fila {i}, entrada', { i: i + 2 })), esperado, mensajeContiene: f.mensaje || f.mensaje_contiene || undefined });
+      if (!r.success) throw invalid(t('Fila {i}: {message} ({path}).', { i: i + 2, message: r.error.issues[0]!.message, path: r.error.issues[0]!.path.join('.') }));
       g.pasos.push({ n: Number(f.paso) || g.pasos.length + 1, p: r.data });
     }
     grupos.set(nombre, g);
@@ -124,7 +125,7 @@ export function leerMatriz(texto: string): Escenario[] {
     pasos: g.pasos.sort((a, b) => a.n - b.n).map((x) => x.p),
   }));
   const r = escenariosSchema.safeParse(lista);
-  if (!r.success) throw invalid(`Matriz inválida: ${r.error.issues[0]!.message} (${r.error.issues[0]!.path.join('.')}).`);
+  if (!r.success) throw invalid(t('Matriz inválida: {message} ({path}).', { message: r.error.issues[0]!.message, path: r.error.issues[0]!.path.join('.') }));
   return r.data;
 }
 
@@ -140,9 +141,9 @@ export function validarPlan(services: Services, actor: Actor, escenarios: Escena
     e.pasos.forEach((p, i) => {
       const def = services.registry.getCommand(p.comando)?.definition;
       const lista = revisarComando(services, p.comando, 'escenario');
-      if (!def) problemas.push(`${e.nombre}, paso ${i + 1}: no existe el comando "${p.comando}".`);
-      else if (!lista.ok) problemas.push(`${e.nombre}, paso ${i + 1}: ${lista.motivo}`);
-      else if (!hasPermission(actor.permissions, def.permission ?? def.name)) problemas.push(`${e.nombre}, paso ${i + 1}: no tienes permiso para "${p.comando}".`);
+      if (!def) problemas.push(t('{nombre}, paso {i}: no existe el comando "{comando}".', { nombre: e.nombre, i: i + 1, comando: p.comando }));
+      else if (!lista.ok) problemas.push(t('{nombre}, paso {i}: {motivo}', { nombre: e.nombre, i: i + 1, motivo: lista.motivo }));
+      else if (!hasPermission(actor.permissions, def.permission ?? def.name)) problemas.push(t('{nombre}, paso {i}: no tienes permiso para "{comando}".', { nombre: e.nombre, i: i + 1, comando: p.comando }));
     });
   }
   return { escenarios, problemas };
@@ -171,7 +172,7 @@ class Deshacer extends Error {}
 export async function correrPlan(services: Services, actor: Actor, plan: Plan, env: NodeJS.ProcessEnv = process.env): Promise<Reporte> {
   const amb = ambientePermiteEscenarios(env);
   if (!amb.ok) throw forbidden(amb.motivo);
-  if (plan.problemas.length) throw invalid(`El plan tiene problemas: ${plan.problemas[0]}`);
+  if (plan.problemas.length) throw invalid(t('El plan tiene problemas: {problemas}', { problemas: plan.problemas[0] }));
   const resultados: ResultadoEscenario[] = [];
   for (const e of plan.escenarios) {
     const pasos: ResultadoPaso[] = [];
@@ -187,7 +188,7 @@ export async function correrPlan(services: Services, actor: Actor, plan: Plan, e
             if (out.status === 'pending_approval') {
               obtenido = 'aprobacion';
               mensaje = out.reason;
-            } else mensaje = 'Se ejecutó.';
+            } else mensaje = t('Se ejecutó.');
           } catch (err) {
             // Una regla propia que pide aprobación cuenta como "aprobacion", no como error.
             obtenido = err instanceof RuleApprovalNeeded ? 'aprobacion' : 'error';
@@ -199,13 +200,13 @@ export async function correrPlan(services: Services, actor: Actor, plan: Plan, e
         throw new Deshacer();
       });
     } catch (err) {
-      if (!(err instanceof Deshacer)) pasos.push({ n: pasos.length + 1, comando: '(escenario)', esperado: 'ok', obtenido: 'error', mensaje: toAppError(err).message, paso: false });
+      if (!(err instanceof Deshacer)) pasos.push({ n: pasos.length + 1, comando: t('(escenario)'), esperado: 'ok', obtenido: 'error', mensaje: toAppError(err).message, paso: false });
     }
     resultados.push({ nombre: e.nombre, paso: pasos.every((x) => x.paso), pasos, resultadoEsperado: e.resultadoEsperado });
   }
   const pasaron = resultados.filter((r) => r.paso).length;
   return {
     ambiente: amb.motivo, total: resultados.length, pasaron, fallaron: resultados.length - pasaron, escenarios: resultados,
-    nota: 'Cada escenario corrió en una transacción que se deshizo al final: no quedó nada guardado.',
+    nota: t('Cada escenario corrió en una transacción que se deshizo al final: no quedó nada guardado.'),
   };
 }

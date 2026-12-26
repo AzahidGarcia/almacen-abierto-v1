@@ -34,6 +34,7 @@ import type { Db } from '../db/client.js';
 import { PUTAWAY_STRATEGY, PUTAWAY_ZONE, defineSetting, resolveSetting } from './config.js';
 import { destinationViolation, ENFORCE_TEMPERATURE, HEAVY_ITEM_KG, LOCATION_COLUMNS, STORAGE_ROLES, type ItemFull, type LocationFull } from './location-rules.js';
 import { itemStorageGroups } from './storage-groups.js';
+import { m, t } from '../idiomas/index.js';
 
 export interface PutawaySuggestion {
   locationId: string;
@@ -44,10 +45,9 @@ export interface PutawaySuggestion {
 
 export const PUTAWAY_FILL_PREFERENCE = defineSetting({
   key: 'inbound.putaway_fill_preference',
-  label: 'Llenado al acomodar',
+  label: m('Llenado al acomodar'),
   description:
-    'Con la estrategia "cualquiera con capacidad": sequence = en orden de recorrido; partial_first = primero las que ya tienen algo ' +
-    '(cierra huecos y libera posiciones completas); empty_first = primero las vacías.',
+    m('Con la estrategia "cualquiera con capacidad": sequence = en orden de recorrido; partial_first = primero las que ya tienen algo (cierra huecos y libera posiciones completas); empty_first = primero las vacías.'),
   default: 'sequence' as 'sequence' | 'partial_first' | 'empty_first',
   schema: z.enum(['sequence', 'partial_first', 'empty_first']),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -55,8 +55,8 @@ export const PUTAWAY_FILL_PREFERENCE = defineSetting({
 
 export const PUTAWAY_ERGONOMICS = defineSetting({
   key: 'inbound.putaway_ergonomics',
-  label: 'Acomodo ergonómico',
-  description: 'Voluminosos a piso, pesados en niveles bajos y los de clase A en la zona de oro (requiere la altura desde el piso de las ubicaciones).',
+  label: m('Acomodo ergonómico'),
+  description: m('Voluminosos a piso, pesados en niveles bajos y los de clase A en la zona de oro (requiere la altura desde el piso de las ubicaciones).'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -64,17 +64,17 @@ export const PUTAWAY_ERGONOMICS = defineSetting({
 
 export const GOLDEN_ZONE_CM = defineSetting({
   key: 'inbound.putaway_golden_zone_cm',
-  label: 'Zona de oro (cm desde el piso)',
-  description: 'Alturas de la base de la ubicación que quedan entre cintura y hombros. Ahí se acomoda primero lo que más se surte (clase A).',
+  label: m('Zona de oro (cm desde el piso)'),
+  description: m('Alturas de la base de la ubicación que quedan entre cintura y hombros. Ahí se acomoda primero lo que más se surte (clase A).'),
   default: { min: 70, max: 140 } as { min: number; max: number },
-  schema: z.object({ min: z.number().min(0), max: z.number().positive() }).refine((v) => v.max > v.min, 'max debe ser mayor a min') as never,
+  schema: z.object({ min: z.number().min(0), max: z.number().positive() }).refine((v) => v.max > v.min, m('max debe ser mayor a min')) as never,
   scopes: ['org', 'warehouse', 'zone'],
 });
 
 export const BULKY_ITEM_M3 = defineSetting({
   key: 'inbound.putaway_bulky_m3',
-  label: 'Volumen desde el que una pieza es voluminosa (m³)',
-  description: 'Una pieza con este volumen o más se acomoda primero en ubicaciones de piso (bulk).',
+  label: m('Volumen desde el que una pieza es voluminosa (m³)'),
+  description: m('Una pieza con este volumen o más se acomoda primero en ubicaciones de piso (bulk).'),
   default: 0.5,
   schema: z.number().positive(),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -180,10 +180,10 @@ export async function putawayPreferences(db: Db, orgId: string, warehouseId: str
 function preferenceReason(prefs: PutawayPreferences, loc: LocationFull & { zone_code?: string; kind?: string }): string {
   const parts: string[] = [];
   const h = loc.floor_height_cm != null ? Number(loc.floor_height_cm) : null;
-  if (prefs.groupZones.length && loc.zone_code && prefs.groupZones.includes(loc.zone_code)) parts.push(`zona preferida de su grupo (${loc.zone_code})`);
-  if (prefs.bulky && loc.kind === 'floor') parts.push('voluminoso a piso');
-  if (prefs.heavy && h != null) parts.push(`pesado en nivel bajo (${h} cm)`);
-  if (prefs.golden && h != null && h >= prefs.golden.min && h <= prefs.golden.max) parts.push('clase A en zona de oro');
+  if (prefs.groupZones.length && loc.zone_code && prefs.groupZones.includes(loc.zone_code)) parts.push(t('zona preferida de su grupo ({zone_code})', { zone_code: loc.zone_code }));
+  if (prefs.bulky && loc.kind === 'floor') parts.push(t('voluminoso a piso'));
+  if (prefs.heavy && h != null) parts.push(t('pesado en nivel bajo ({h} cm)', { h }));
+  if (prefs.golden && h != null && h >= prefs.golden.min && h <= prefs.golden.max) parts.push(t('clase A en zona de oro'));
   return parts.length ? `: ${parts.join(', ')}` : '';
 }
 
@@ -264,7 +264,7 @@ export async function suggestPutaway(db: Db, orgId: string, p: {
         ? await db<LocationFull[]>`SELECT ${cols} FROM wms.location l WHERE l.warehouse_id = ${p.warehouseId} AND l.code = ${code} AND ${usable}`
         : [];
       const hit = await firstAllowed([...slots, ...byAttr], strategy);
-      if (hit) return { locationId: hit.id, locationCode: hit.code, strategy, reason: 'Ubicación fija del artículo' };
+      if (hit) return { locationId: hit.id, locationCode: hit.code, strategy, reason: t('Ubicación fija del artículo') };
     }
     if (strategy === 'consolidate' || strategy === 'consolidate_lot') {
       const sameLot = strategy === 'consolidate_lot';
@@ -277,7 +277,7 @@ export async function suggestPutaway(db: Db, orgId: string, p: {
                       AND ((${!sameLot} AND l.allow_mixed_lots) OR b.lot_id IS NOT DISTINCT FROM ${p.lotId}))
         ORDER BY l.putaway_sequence, l.pick_sequence, l.code LIMIT 50`;
       const hit = await firstAllowed(rows, strategy);
-      if (hit) return { locationId: hit.id, locationCode: hit.code, strategy, reason: sameLot ? 'Consolida con el mismo lote' : 'Consolida con el mismo artículo' };
+      if (hit) return { locationId: hit.id, locationCode: hit.code, strategy, reason: sameLot ? t('Consolida con el mismo lote') : t('Consolida con el mismo artículo') };
     }
     if (strategy === 'empty_location' || strategy === 'any_location') {
       const onlyEmpty = strategy === 'empty_location';
@@ -303,7 +303,7 @@ export async function suggestPutaway(db: Db, orgId: string, p: {
           l.putaway_sequence, l.pick_sequence, l.code LIMIT 200`;
       const hit = await firstAllowed(rows, strategy);
       if (hit) {
-        const base = onlyEmpty ? 'Primera ubicación vacía' : fill === 'partial_first' ? 'Ubicación parcialmente llena con capacidad' : 'Ubicación con capacidad';
+        const base = onlyEmpty ? t('Primera ubicación vacía') : fill === 'partial_first' ? t('Ubicación parcialmente llena con capacidad') : t('Ubicación con capacidad');
         return { locationId: hit.id, locationCode: hit.code, strategy, reason: base + preferenceReason(prefs, hit) };
       }
     }

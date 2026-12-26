@@ -18,6 +18,7 @@
 // datos personales (contactos y direcciones de clientes) ni operación
 // (inventario, pedidos, recepciones). Eso es propio de cada ambiente.
 import type { Tx } from '../db/client.js';
+import { m, t } from '../idiomas/index.js';
 
 /** Un registro del paquete: solo códigos y valores, sin ids. */
 export type Registro = Record<string, unknown>;
@@ -109,8 +110,8 @@ function sinVacios(r: Registro, quitar: string[] = []): Record<string, unknown> 
   return out;
 }
 
-const motivoArchivo = 'Archivado al aplicar un paquete de configuración: solo existía en este ambiente.';
-const sinComando = (que: string) => `No hay un comando para cambiar ${que}: si de verdad debe cambiar, hazlo a mano en este ambiente.`;
+const motivoArchivo = m('Archivado al aplicar un paquete de configuración: solo existía en este ambiente.');
+const sinComando = (que: string) => t('No hay un comando para cambiar {que}: si de verdad debe cambiar, hazlo a mano en este ambiente.', { que });
 
 /** Cuántas unidades hay en una ubicación (para no cambiar a ciegas una ubicación con inventario). */
 async function unidadesEnUbicacion(l: Lectura, warehouseCode: string, code: string): Promise<number> {
@@ -138,7 +139,7 @@ async function usoDeArticulo(l: Lectura, ownerCode: string, sku: string) {
 
 const roles: Seccion = {
   nombre: 'roles',
-  titulo: 'Roles y permisos',
+  titulo: m('Roles y permisos'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     const rows = await db<{ code: string; name: string; description: string | null; permissions: string[] }[]>`
@@ -146,38 +147,38 @@ const roles: Seccion = {
     return rows.map((r) => ({ code: r.code, name: r.name, description: r.description, permissions: [...r.permissions].sort() }));
   },
   async crear(r) {
-    return { ops: [{ command: 'role.upsert', input: sinVacios(r), que: `Crear el rol ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'role.upsert', input: sinVacios(r), que: t('Crear el rol {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [{ command: 'role.upsert', input: sinVacios(r), que: `Actualizar el rol ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'role.upsert', input: sinVacios(r), que: t('Actualizar el rol {code}', { code: r.code }) }], bloqueado: [] };
   },
   async archivar(a) {
-    return [{ command: 'role.archive', input: { code: a.code, reason: motivoArchivo }, que: `Archivar el rol ${a.code}` }];
+    return [{ command: 'role.archive', input: { code: a.code, reason: motivoArchivo }, que: t('Archivar el rol {code}', { code: a.code }) }];
   },
   ignorarVacios: true,
 };
 
 const duenos: Seccion = {
   nombre: 'duenos',
-  titulo: 'Dueños de inventario',
+  titulo: m('Dueños de inventario'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     return db`SELECT code, name FROM wms.owner WHERE org_id = ${orgId} AND archived_at IS NULL ORDER BY code`;
   },
   async crear(r) {
-    return { ops: [{ command: 'owner.create', input: { code: r.code, name: r.name }, que: `Crear el dueño ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'owner.create', input: { code: r.code, name: r.name }, que: t('Crear el dueño {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [], bloqueado: [sinComando(`el nombre del dueño ${r.code}`)] };
+    return { ops: [], bloqueado: [sinComando(t('el nombre del dueño {code}', { code: r.code }))] };
   },
   async archivar(a) {
-    return [{ command: 'owner.archive', input: { code: a.code, reason: motivoArchivo }, que: `Archivar el dueño ${a.code} (pide aprobación)` }];
+    return [{ command: 'owner.archive', input: { code: a.code, reason: motivoArchivo }, que: t('Archivar el dueño {code} (pide aprobación)', { code: a.code }) }];
   },
 };
 
 const clases: Seccion = {
   nombre: 'clases',
-  titulo: 'Clases de artículo',
+  titulo: m('Clases de artículo'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     // Primero las de arriba de la jerarquía, para que al crear exista el padre.
@@ -190,10 +191,10 @@ const clases: Seccion = {
       SELECT code, name, "parentCode" FROM t ORDER BY depth, code`;
   },
   async crear(r) {
-    return { ops: [{ command: 'item_class.create', input: sinVacios(r), que: `Crear la clase ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'item_class.create', input: sinVacios(r), que: t('Crear la clase {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [], bloqueado: [sinComando(`la clase ${r.code}`)] };
+    return { ops: [], bloqueado: [sinComando(t('la clase {code}', { code: r.code }))] };
   },
 };
 
@@ -201,7 +202,7 @@ const NIVEL_FAMILIA: Record<string, number> = { department: 0, family: 1, subfam
 
 const familias: Seccion = {
   nombre: 'familias',
-  titulo: 'Familias de artículos',
+  titulo: m('Familias de artículos'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     const rows = await db<{ code: string; level: string; name: string; description: string | null; parentCode: string | null }[]>`
@@ -211,57 +212,57 @@ const familias: Seccion = {
     return rows.sort((a, b) => (NIVEL_FAMILIA[a.level]! - NIVEL_FAMILIA[b.level]!) || a.code.localeCompare(b.code));
   },
   async crear(r) {
-    return { ops: [{ command: 'item_family.create', input: sinVacios(r), que: `Crear la familia ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'item_family.create', input: sinVacios(r), que: t('Crear la familia {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r, a, cambios) {
     if (cambios.some((c) => c.campo === 'level')) {
-      return { ops: [], bloqueado: [`La familia ${r.code} cambia de nivel (${a.level} a ${r.level}): crea una familia nueva y reasigna sus artículos.`] };
+      return { ops: [], bloqueado: [t('La familia {code} cambia de nivel ({level} a {level2}): crea una familia nueva y reasigna sus artículos.', { code: r.code, level: a.level, level2: r.level })] };
     }
-    return { ops: [{ command: 'item_family.update', input: sinVacios(r, ['level']), que: `Actualizar la familia ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'item_family.update', input: sinVacios(r, ['level']), que: t('Actualizar la familia {code}', { code: r.code }) }], bloqueado: [] };
   },
   async archivar(a) {
-    return [{ command: 'item_family.archive', input: { code: a.code, reason: motivoArchivo }, que: `Archivar la familia ${a.code}` }];
+    return [{ command: 'item_family.archive', input: { code: a.code, reason: motivoArchivo }, que: t('Archivar la familia {code}', { code: a.code }) }];
   },
   ignorarVacios: true,
 };
 
 const tiposUbicacion: Seccion = {
   nombre: 'tipos_ubicacion',
-  titulo: 'Tipos de ubicación',
+  titulo: m('Tipos de ubicación'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     return db`SELECT code, name FROM wms.location_type WHERE org_id = ${orgId} ORDER BY code`;
   },
   async crear(r) {
-    return { ops: [{ command: 'location_type.create', input: { code: r.code, name: r.name }, que: `Crear el tipo de ubicación ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'location_type.create', input: { code: r.code, name: r.name }, que: t('Crear el tipo de ubicación {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [], bloqueado: [sinComando(`el nombre del tipo de ubicación ${r.code}`)] };
+    return { ops: [], bloqueado: [sinComando(t('el nombre del tipo de ubicación {code}', { code: r.code }))] };
   },
 };
 
 const almacenes: Seccion = {
   nombre: 'almacenes',
-  titulo: 'Almacenes',
+  titulo: m('Almacenes'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     return db`SELECT code, name, timezone, address FROM wms.warehouse WHERE org_id = ${orgId} AND archived_at IS NULL ORDER BY code`;
   },
   async crear(r) {
-    return { ops: [{ command: 'warehouse.create', input: sinVacios(r), que: `Crear el almacén ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'warehouse.create', input: sinVacios(r), que: t('Crear el almacén {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [{ command: 'warehouse.update', input: sinVacios(r), que: `Actualizar el almacén ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'warehouse.update', input: sinVacios(r), que: t('Actualizar el almacén {code}', { code: r.code }) }], bloqueado: [] };
   },
   async archivar(a) {
-    return [{ command: 'warehouse.archive', input: { code: a.code, reason: motivoArchivo }, que: `Archivar el almacén ${a.code} (pide aprobación)` }];
+    return [{ command: 'warehouse.archive', input: { code: a.code, reason: motivoArchivo }, que: t('Archivar el almacén {code} (pide aprobación)', { code: a.code }) }];
   },
   ignorarVacios: true,
 };
 
 const zonas: Seccion = {
   nombre: 'zonas',
-  titulo: 'Zonas',
+  titulo: m('Zonas'),
   clave: (r) => `${r.warehouseCode}/${r.code}`,
   async leer({ db, orgId }) {
     return db`
@@ -269,10 +270,10 @@ const zonas: Seccion = {
       WHERE z.org_id = ${orgId} AND z.archived_at IS NULL AND w.archived_at IS NULL ORDER BY w.code, z.code`;
   },
   async crear(r) {
-    return { ops: [{ command: 'zone.create', input: r, que: `Crear la zona ${r.warehouseCode}/${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'zone.create', input: r, que: t('Crear la zona {warehouseCode}/{code}', { warehouseCode: r.warehouseCode, code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [], bloqueado: [sinComando(`el nombre o tipo de la zona ${r.warehouseCode}/${r.code}`)] };
+    return { ops: [], bloqueado: [sinComando(t('el nombre o tipo de la zona {warehouseCode}/{code}', { warehouseCode: r.warehouseCode, code: r.code }))] };
   },
 };
 
@@ -281,7 +282,7 @@ const CAMPOS_SEGUROS_CON_INVENTARIO = ['pickSequence', 'putawaySequence'];
 
 const ubicaciones: Seccion = {
   nombre: 'ubicaciones',
-  titulo: 'Ubicaciones',
+  titulo: m('Ubicaciones'),
   clave: (r) => `${r.warehouseCode}/${r.code}`,
   async leer({ db, orgId }) {
     // Los compartimentos (ubicaciones hijas) se crean con location.subdivide y no viajan aquí.
@@ -304,13 +305,13 @@ const ubicaciones: Seccion = {
     return rows;
   },
   async crear(r) {
-    return { ops: [{ command: 'location.create', input: sinVacios(r), que: `Crear la ubicación ${r.warehouseCode}/${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'location.create', input: sinVacios(r), que: t('Crear la ubicación {warehouseCode}/{code}', { warehouseCode: r.warehouseCode, code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r, a, cambios, l) {
     const bloqueado: string[] = [];
     let campos = cambios.map((c) => c.campo);
     for (const c of ['zoneCode', 'locationTypeCode']) {
-      if (campos.includes(c)) bloqueado.push(sinComando(`la ${c === 'zoneCode' ? 'zona' : 'clase de tipo'} de la ubicación ${r.warehouseCode}/${r.code}`));
+      if (campos.includes(c)) bloqueado.push(sinComando(c === 'zoneCode' ? t('la zona de la ubicación {warehouseCode}/{code}', { warehouseCode: r.warehouseCode, code: r.code }) : t('la clase de tipo de la ubicación {warehouseCode}/{code}', { warehouseCode: r.warehouseCode, code: r.code })));
     }
     campos = campos.filter((c) => c !== 'zoneCode' && c !== 'locationTypeCode');
     // Con inventario solo se cambian las secuencias; lo demás podría dejar mercancía donde ya no cabe.
@@ -318,17 +319,17 @@ const ubicaciones: Seccion = {
     if (riesgosos.length) {
       const unidades = await unidadesEnUbicacion(l, String(r.warehouseCode), String(r.code));
       if (unidades > 0) {
-        bloqueado.push(`La ubicación ${r.warehouseCode}/${r.code} tiene ${unidades} unidades en este ambiente: no se cambian ${riesgosos.join(', ')}. Vacíala o cámbiala a mano.`);
+        bloqueado.push(t('La ubicación {warehouseCode}/{code} tiene {unidades} unidades en este ambiente: no se cambian {riesgosos}. Vacíala o cámbiala a mano.', { warehouseCode: r.warehouseCode, code: r.code, unidades, riesgosos: riesgosos.join(', ') }));
         campos = campos.filter((c) => CAMPOS_SEGUROS_CON_INVENTARIO.includes(c));
       }
     }
     if (!campos.length) return { ops: [], bloqueado };
     const input: Record<string, unknown> = { warehouseCode: r.warehouseCode, code: r.code };
     for (const c of campos) input[c] = r[c] ?? null;
-    return { ops: [{ command: 'location.update', input, que: `Actualizar la ubicación ${r.warehouseCode}/${r.code} (${campos.join(', ')})` }], bloqueado };
+    return { ops: [{ command: 'location.update', input, que: t('Actualizar la ubicación {warehouseCode}/{code} ({campos})', { warehouseCode: r.warehouseCode, code: r.code, campos: campos.join(', ') }) }], bloqueado };
   },
   async archivar(a) {
-    return [{ command: 'location.archive', input: { warehouseCode: a.warehouseCode, codes: [a.code], reason: motivoArchivo }, que: `Archivar la ubicación ${a.warehouseCode}/${a.code}` }];
+    return [{ command: 'location.archive', input: { warehouseCode: a.warehouseCode, codes: [a.code], reason: motivoArchivo }, que: t('Archivar la ubicación {warehouseCode}/{code}', { warehouseCode: a.warehouseCode, code: a.code }) }];
   },
 };
 
@@ -349,7 +350,7 @@ async function codigoDeOtro(l: Lectura, barcode: string, ownerCode: string, sku:
 
 const articulos: Seccion = {
   nombre: 'articulos',
-  titulo: 'Artículos y sus unidades',
+  titulo: m('Artículos y sus unidades'),
   clave: (r) => `${r.ownerCode}/${r.sku}`,
   async leer({ db, orgId }) {
     const rows = await db`
@@ -392,15 +393,15 @@ const articulos: Seccion = {
     // item.create crea el artículo con sus unidades; lo demás va con sus propios comandos.
     const input = sinVacios(r, ['familyCode', 'fragile', 'shipAlone', 'barcodes', 'uoms']);
     input.uoms = (r.uoms as Empaque[]).map((u) => sinVacios(u as unknown as Registro, ['ti', 'hi', 'stackLimit', 'thisSideUp']));
-    const ops: Op[] = [{ command: 'item.create', input, que: `Crear el artículo ${nombre}` }];
-    if (r.familyCode) ops.push({ command: 'item.family_assign', input: { familyCode: r.familyCode, skus: [r.sku], ownerCode: r.ownerCode }, que: `Poner la familia ${r.familyCode} a ${nombre}` });
-    if (r.fragile || r.shipAlone) ops.push({ command: 'item.handling_set', input: { ...ref, fragile: r.fragile, shipAlone: r.shipAlone }, que: `Manejo físico de ${nombre}` });
+    const ops: Op[] = [{ command: 'item.create', input, que: t('Crear el artículo {nombre}', { nombre }) }];
+    if (r.familyCode) ops.push({ command: 'item.family_assign', input: { familyCode: r.familyCode, skus: [r.sku], ownerCode: r.ownerCode }, que: t('Poner la familia {familyCode} a {nombre}', { familyCode: r.familyCode, nombre }) });
+    if (r.fragile || r.shipAlone) ops.push({ command: 'item.handling_set', input: { ...ref, fragile: r.fragile, shipAlone: r.shipAlone }, que: t('Manejo físico de {nombre}', { nombre }) });
     // El patrón de tarima (TI×HI) y la estiba se fijan después, cuando ya existen todas las unidades.
     for (const u of r.uoms as Empaque[]) if (u.ti != null || u.stackLimit != null || u.thisSideUp) ops.push(opEmpaque(r, u));
     for (const b of r.barcodes as CodigoBarras[]) {
       const otro = await codigoDeOtro(l, b.barcode, String(r.ownerCode), String(r.sku));
-      if (otro) bloqueado.push(`Código repetido: ${b.barcode} ya es del artículo ${otro} en este ambiente; no se agrega a ${nombre}.`);
-      else ops.push({ command: 'item.barcode_add', input: { ...ref, barcode: b.barcode, uom: b.uom }, que: `Agregar el código ${b.barcode} a ${nombre}` });
+      if (otro) bloqueado.push(t('Código repetido: {barcode} ya es del artículo {otro} en este ambiente; no se agrega a {nombre}.', { barcode: b.barcode, otro, nombre }));
+      else ops.push({ command: 'item.barcode_add', input: { ...ref, barcode: b.barcode, uom: b.uom }, que: t('Agregar el código {barcode} a {nombre}', { barcode: b.barcode, nombre }) });
     }
     return { ops, bloqueado };
   },
@@ -413,11 +414,13 @@ const articulos: Seccion = {
     const uso = await usoDeArticulo(l, String(r.ownerCode), String(r.sku));
     if (campos.includes('baseUom')) {
       bloqueado.push(uso.movimientos
-        ? `El artículo ${nombre} cambia de unidad base (${a.baseUom} a ${r.baseUom}) y en este ambiente ya tiene movimientos${uso.unidades ? ` y ${uso.unidades} unidades` : ''}: cambiarla haría que las cantidades guardadas signifiquen otra cosa. Crea un artículo nuevo.`
-        : sinComando(`la unidad base del artículo ${nombre}`));
+        ? uso.unidades
+              ? t('El artículo {nombre} cambia de unidad base ({from} a {to}) y en este ambiente ya tiene movimientos y {units} unidades: cambiarla haría que las cantidades guardadas signifiquen otra cosa. Crea un artículo nuevo.', { nombre, from: a.baseUom, to: r.baseUom, units: uso.unidades })
+              : t('El artículo {nombre} cambia de unidad base ({from} a {to}) y en este ambiente ya tiene movimientos: cambiarla haría que las cantidades guardadas signifiquen otra cosa. Crea un artículo nuevo.', { nombre, from: a.baseUom, to: r.baseUom })
+        : sinComando(t('la unidad base del artículo {nombre}', { nombre })));
     }
     for (const c of ['lotControlled', 'serialControlled', 'expiryControlled']) {
-      if (campos.includes(c)) bloqueado.push(sinComando(`el control de lote, serie o caducidad del artículo ${nombre}`));
+      if (campos.includes(c)) bloqueado.push(sinComando(t('el control de lote, serie o caducidad del artículo {nombre}', { nombre })));
     }
     const upd = campos.filter((c) => CAMPOS_ITEM_UPDATE.includes(c));
     if (upd.length) {
@@ -425,14 +428,14 @@ const articulos: Seccion = {
       for (const c of upd) input[c] = r[c] ?? null;
       // description y temperatureClass no aceptan vacío: si vienen vacíos no se mandan.
       for (const c of ['description', 'temperatureClass', 'controlled', 'catchWeight', 'attributes']) if (input[c] === null) delete input[c];
-      ops.push({ command: 'item.update', input, que: `Actualizar el artículo ${nombre} (${upd.join(', ')})` });
+      ops.push({ command: 'item.update', input, que: t('Actualizar el artículo {nombre} ({upd})', { nombre, upd: upd.join(', ') }) });
     }
     if (campos.includes('familyCode')) {
-      if (r.familyCode) ops.push({ command: 'item.family_assign', input: { familyCode: r.familyCode, skus: [r.sku], ownerCode: r.ownerCode }, que: `Poner la familia ${r.familyCode} a ${nombre}` });
-      else if (a.familyCode) bloqueado.push(sinComando(`quitar la familia del artículo ${nombre}`));
+      if (r.familyCode) ops.push({ command: 'item.family_assign', input: { familyCode: r.familyCode, skus: [r.sku], ownerCode: r.ownerCode }, que: t('Poner la familia {familyCode} a {nombre}', { familyCode: r.familyCode, nombre }) });
+      else if (a.familyCode) bloqueado.push(sinComando(t('quitar la familia del artículo {nombre}', { nombre })));
     }
     if ((campos.includes('fragile') || campos.includes('shipAlone')) && (r.fragile !== a.fragile || r.shipAlone !== a.shipAlone)) {
-      ops.push({ command: 'item.handling_set', input: { ...ref, fragile: r.fragile, shipAlone: r.shipAlone }, que: `Manejo físico de ${nombre}` });
+      ops.push({ command: 'item.handling_set', input: { ...ref, fragile: r.fragile, shipAlone: r.shipAlone }, que: t('Manejo físico de {nombre}', { nombre }) });
     }
     if (campos.includes('uoms')) {
       const actuales = new Map((a.uoms as Empaque[]).map((u) => [u.uom, u]));
@@ -441,7 +444,7 @@ const articulos: Seccion = {
         if (cur && !empaqueDistinto(u, cur)) continue;
         // Cambiar cuántas piezas trae una caja con inventario cambiaría lo que ya está contado.
         if (cur && cur.factor !== u.factor && (uso.unidades > 0 || uso.movimientos > 0)) {
-          bloqueado.push(`La unidad ${u.uom} de ${nombre} cambia de ${cur.factor} a ${u.factor} piezas y en este ambiente ya tiene ${uso.unidades ? `${uso.unidades} unidades` : 'movimientos'}: se rechaza ese cambio. Crea otra unidad (por ejemplo ${u.uom}2).`);
+          bloqueado.push(t('La unidad {uom} de {nombre} cambia de {from} a {to} piezas y en este ambiente ya tiene {use}: se rechaza ese cambio. Crea otra unidad (por ejemplo {uom}2).', { uom: u.uom, nombre, from: cur.factor, to: u.factor, use: uso.unidades ? t('{n} unidades', { n: uso.unidades }) : t('movimientos') }));
           continue;
         }
         ops.push(opEmpaque(r, u));
@@ -453,16 +456,16 @@ const articulos: Seccion = {
         if (tiene.has(b.barcode)) continue;
         const otro = await codigoDeOtro(l, b.barcode, String(r.ownerCode), String(r.sku));
         if (otro) {
-          bloqueado.push(`Código repetido: ${b.barcode} ya es del artículo ${otro} en este ambiente; no se agrega a ${nombre}.`);
+          bloqueado.push(t('Código repetido: {barcode} ya es del artículo {otro} en este ambiente; no se agrega a {nombre}.', { barcode: b.barcode, otro, nombre }));
           continue;
         }
-        ops.push({ command: 'item.barcode_add', input: { ...ref, barcode: b.barcode, uom: b.uom }, que: `Agregar el código ${b.barcode} a ${nombre}` });
+        ops.push({ command: 'item.barcode_add', input: { ...ref, barcode: b.barcode, uom: b.uom }, que: t('Agregar el código {barcode} a {nombre}', { barcode: b.barcode, nombre }) });
       }
     }
     return { ops, bloqueado };
   },
   async archivar(a) {
-    return [{ command: 'item.archive', input: { skus: [a.sku], ownerCode: a.ownerCode, reason: motivoArchivo }, que: `Archivar el artículo ${a.ownerCode}/${a.sku}` }];
+    return [{ command: 'item.archive', input: { skus: [a.sku], ownerCode: a.ownerCode, reason: motivoArchivo }, que: t('Archivar el artículo {ownerCode}/{sku}', { ownerCode: a.ownerCode, sku: a.sku }) }];
   },
 };
 
@@ -472,32 +475,32 @@ function empaqueDistinto(u: Empaque, cur: Empaque): boolean {
 }
 
 function opEmpaque(r: Registro, u: Empaque): Op {
-  return { command: 'item.uom_set', input: { sku: r.sku, ownerCode: r.ownerCode, ...sinVacios(u as unknown as Registro) }, que: `Unidad ${u.uom} de ${r.ownerCode}/${r.sku}` };
+  return { command: 'item.uom_set', input: { sku: r.sku, ownerCode: r.ownerCode, ...sinVacios(u as unknown as Registro) }, que: t('Unidad {uom} de {ownerCode}/{sku}', { uom: u.uom, ownerCode: r.ownerCode, sku: r.sku }) };
 }
 
 const gruposAlmacenaje: Seccion = {
   nombre: 'grupos_almacenaje',
-  titulo: 'Grupos de almacenamiento',
+  titulo: m('Grupos de almacenamiento'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     return db`SELECT code, name, category, description, preferred_zone_codes AS "preferredZoneCodes"
               FROM wms.storage_group WHERE org_id = ${orgId} AND archived_at IS NULL ORDER BY code`;
   },
   async crear(r) {
-    return { ops: [{ command: 'storage_group.create', input: sinVacios(r), que: `Crear el grupo ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'storage_group.create', input: sinVacios(r), que: t('Crear el grupo {code}', { code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [{ command: 'storage_group.update', input: sinVacios(r), que: `Actualizar el grupo ${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'storage_group.update', input: sinVacios(r), que: t('Actualizar el grupo {code}', { code: r.code }) }], bloqueado: [] };
   },
   async archivar(a) {
-    return [{ command: 'storage_group.archive', input: { code: a.code, reason: motivoArchivo }, que: `Archivar el grupo ${a.code}` }];
+    return [{ command: 'storage_group.archive', input: { code: a.code, reason: motivoArchivo }, que: t('Archivar el grupo {code}', { code: a.code }) }];
   },
   ignorarVacios: true,
 };
 
 const miembrosGrupo: Seccion = {
   nombre: 'grupos_asignaciones',
-  titulo: 'Grupos asignados a artículos, clases y familias',
+  titulo: m('Grupos asignados a artículos, clases y familias'),
   clave: (r) => `${r.groupCode}/${r.targetKind}/${r.ownerCode ?? ''}/${r.targetCode}`,
   async leer({ db, orgId }) {
     return db`
@@ -511,20 +514,20 @@ const miembrosGrupo: Seccion = {
       ORDER BY g.code, m.target_kind, 3`;
   },
   async crear(r) {
-    return { ops: [{ command: 'storage_group.assign', input: sinVacios(r), que: `Asignar el grupo ${r.groupCode} a ${r.targetCode}` }], bloqueado: [] };
+    return { ops: [{ command: 'storage_group.assign', input: sinVacios(r), que: t('Asignar el grupo {groupCode} a {targetCode}', { groupCode: r.groupCode, targetCode: r.targetCode }) }], bloqueado: [] };
   },
   async cambiar(r) {
-    return { ops: [{ command: 'storage_group.assign', input: sinVacios(r), que: `Cambiar la asignación del grupo ${r.groupCode} en ${r.targetCode}` }], bloqueado: [] };
+    return { ops: [{ command: 'storage_group.assign', input: sinVacios(r), que: t('Cambiar la asignación del grupo {groupCode} en {targetCode}', { groupCode: r.groupCode, targetCode: r.targetCode }) }], bloqueado: [] };
   },
   async archivar(a) {
     const { mode: _mode, ...input } = a;
-    return [{ command: 'storage_group.unassign', input: sinVacios(input), que: `Quitar el grupo ${a.groupCode} de ${a.targetCode}` }];
+    return [{ command: 'storage_group.unassign', input: sinVacios(input), que: t('Quitar el grupo {groupCode} de {targetCode}', { groupCode: a.groupCode, targetCode: a.targetCode }) }];
   },
 };
 
 const compatibilidad: Seccion = {
   nombre: 'compatibilidad',
-  titulo: 'Matriz de compatibilidad de grupos',
+  titulo: m('Matriz de compatibilidad de grupos'),
   // La regla A-B es la misma que B-A (salvo "abajo de", que guarda el orden en el registro).
   clave: (r) => `${[r.groupA, r.groupB].sort().join('|')}/${r.warehouseCode ?? ''}/${r.zoneCode ?? ''}`,
   async leer({ db, orgId }) {
@@ -535,19 +538,19 @@ const compatibilidad: Seccion = {
       WHERE r.org_id = ${orgId} AND r.archived_at IS NULL ORDER BY a.code, b.code, w.code NULLS FIRST, z.code NULLS FIRST`;
   },
   async crear(r) {
-    return { ops: [{ command: 'storage_group.rule_set', input: sinVacios(r), que: `Compatibilidad ${r.groupA} con ${r.groupB}: ${r.separation}` }], bloqueado: [] };
+    return { ops: [{ command: 'storage_group.rule_set', input: sinVacios(r), que: t('Compatibilidad {groupA} con {groupB}: {separation}', { groupA: r.groupA, groupB: r.groupB, separation: r.separation }) }], bloqueado: [] };
   },
   async cambiar(r, _a, _c, l) {
     return compatibilidad.crear(r, l);
   },
   async archivar(a) {
-    return [{ command: 'storage_group.rule_clear', input: sinVacios({ groupA: a.groupA, groupB: a.groupB, warehouseCode: a.warehouseCode, zoneCode: a.zoneCode, reason: motivoArchivo }), que: `Quitar la compatibilidad ${a.groupA} con ${a.groupB}` }];
+    return [{ command: 'storage_group.rule_clear', input: sinVacios({ groupA: a.groupA, groupB: a.groupB, warehouseCode: a.warehouseCode, zoneCode: a.zoneCode, reason: motivoArchivo }), que: t('Quitar la compatibilidad {groupA} con {groupB}', { groupA: a.groupA, groupB: a.groupB }) }];
   },
 };
 
 const camposPersonalizados: Seccion = {
   nombre: 'campos_personalizados',
-  titulo: 'Campos personalizados',
+  titulo: m('Campos personalizados'),
   clave: (r) => `${r.entity}/${r.code}`,
   async leer({ db, orgId }) {
     const rows = await db`
@@ -561,19 +564,19 @@ const camposPersonalizados: Seccion = {
     return rows;
   },
   async crear(r) {
-    return { ops: [{ command: 'custom_field.define', input: sinVacios(r), que: `Campo ${r.code} de ${r.entity}` }], bloqueado: [] };
+    return { ops: [{ command: 'custom_field.define', input: sinVacios(r), que: t('Campo {code} de {entity}', { code: r.code, entity: r.entity }) }], bloqueado: [] };
   },
   async cambiar(r, _a, _c, l) {
     return camposPersonalizados.crear(r, l);
   },
   async archivar(a) {
-    return [{ command: 'custom_field.archive', input: { entity: a.entity, code: a.code, reason: motivoArchivo }, que: `Archivar el campo ${a.code} de ${a.entity}` }];
+    return [{ command: 'custom_field.archive', input: { entity: a.entity, code: a.code, reason: motivoArchivo }, que: t('Archivar el campo {code} de {entity}', { code: a.code, entity: a.entity }) }];
   },
 };
 
 const ajustes: Seccion = {
   nombre: 'ajustes',
-  titulo: 'Ajustes multinivel',
+  titulo: m('Ajustes multinivel'),
   clave: (r) => `${r.key}@${r.scopeKind}:${r.warehouseCode ?? ''}/${r.scopeCode ?? ''}`,
   async leer({ db, orgId }) {
     // El nivel se guarda por id; aquí se traduce a códigos.
@@ -600,15 +603,15 @@ const ajustes: Seccion = {
       ORDER BY s.key, s.scope_kind, 3 NULLS FIRST, 4 NULLS FIRST`;
   },
   async crear(r) {
-    const nivel = r.scopeKind === 'org' ? 'organización' : `${r.scopeKind} ${r.warehouseCode ? `${r.warehouseCode}/` : ''}${r.scopeCode ?? ''}`;
-    return { ops: [{ command: 'setting.set', input: { ...sinVacios(r, ['value']), value: r.value }, que: `Ajuste ${r.key} en ${nivel}` }], bloqueado: [] };
+    const nivel = r.scopeKind === 'org' ? t('organización') : `${r.scopeKind} ${r.warehouseCode ? `${r.warehouseCode}/` : ''}${r.scopeCode ?? ''}`;
+    return { ops: [{ command: 'setting.set', input: { ...sinVacios(r, ['value']), value: r.value }, que: t('Ajuste {key} en {nivel}', { key: r.key, nivel }) }], bloqueado: [] };
   },
   async cambiar(r, _a, _c, l) {
     return ajustes.crear(r, l);
   },
   async archivar(a) {
     const { value: _value, ...input } = a;
-    return [{ command: 'setting.clear', input: sinVacios(input), que: `Quitar el ajuste ${a.key} (vuelve a heredar)` }];
+    return [{ command: 'setting.clear', input: sinVacios(input), que: t('Quitar el ajuste {key} (vuelve a heredar)', { key: a.key }) }];
   },
 };
 
@@ -621,7 +624,7 @@ function pasosDeEstado(desde: string, hasta: string): string[] {
 
 const reglasPropias: Seccion = {
   nombre: 'reglas_propias',
-  titulo: 'Reglas propias',
+  titulo: m('Reglas propias'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     const rows = await db<{ code: string; name: string; description: string; hook: string; priority: number; onError: string; scopeKind: string; scopeCode: string | null; definition: unknown; status: string }[]>`
@@ -636,31 +639,31 @@ const reglasPropias: Seccion = {
   },
   async crear(r) {
     const { status, ...input } = r;
-    const ops: Op[] = [{ command: 'rule.create', input, que: `Crear la regla ${r.code} (como borrador)` }];
-    for (const s of pasosDeEstado('draft', String(status))) ops.push({ command: 'rule.set_status', input: { code: r.code, status: s }, que: `Pasar la regla ${r.code} a ${s}` });
+    const ops: Op[] = [{ command: 'rule.create', input, que: t('Crear la regla {code} (como borrador)', { code: r.code }) }];
+    for (const s of pasosDeEstado('draft', String(status))) ops.push({ command: 'rule.set_status', input: { code: r.code, status: s }, que: t('Pasar la regla {code} a {s}', { code: r.code, s }) });
     return { ops, bloqueado: [] };
   },
   async cambiar(r, a, cambios) {
     const campos = cambios.map((c) => c.campo);
-    if (campos.includes('hook')) return { ops: [], bloqueado: [`La regla ${r.code} cambia de punto de enganche: crea una regla nueva con otro código.`] };
+    if (campos.includes('hook')) return { ops: [], bloqueado: [t('La regla {code} cambia de punto de enganche: crea una regla nueva con otro código.', { code: r.code })] };
     const ops: Op[] = [];
     const upd = campos.filter((c) => c !== 'status');
     if (upd.length) {
       const input: Record<string, unknown> = { code: r.code };
       for (const c of upd) input[c] = r[c];
-      ops.push({ command: 'rule.update', input, que: `Actualizar la regla ${r.code} (${upd.join(', ')})` });
+      ops.push({ command: 'rule.update', input, que: t('Actualizar la regla {code} ({upd})', { code: r.code, upd: upd.join(', ') }) });
     }
-    for (const s of pasosDeEstado(String(a.status), String(r.status))) ops.push({ command: 'rule.set_status', input: { code: r.code, status: s }, que: `Pasar la regla ${r.code} a ${s}` });
+    for (const s of pasosDeEstado(String(a.status), String(r.status))) ops.push({ command: 'rule.set_status', input: { code: r.code, status: s }, que: t('Pasar la regla {code} a {s}', { code: r.code, s }) });
     return { ops, bloqueado: [] };
   },
   async archivar(a) {
-    return [{ command: 'rule.set_status', input: { code: a.code, status: 'archived', note: motivoArchivo }, que: `Archivar la regla ${a.code}` }];
+    return [{ command: 'rule.set_status', input: { code: a.code, status: 'archived', note: motivoArchivo }, que: t('Archivar la regla {code}', { code: a.code }) }];
   },
 };
 
 const plantillasOla: Seccion = {
   nombre: 'plantillas_ola',
-  titulo: 'Plantillas de ola',
+  titulo: m('Plantillas de ola'),
   clave: (r) => `${r.warehouseCode}/${r.code}`,
   async leer({ db, orgId }) {
     const rows = await db`
@@ -674,19 +677,19 @@ const plantillasOla: Seccion = {
     return rows;
   },
   async crear(r) {
-    return { ops: [{ command: 'wave.template_set', input: sinVacios(r), que: `Plantilla de ola ${r.warehouseCode}/${r.code}` }], bloqueado: [] };
+    return { ops: [{ command: 'wave.template_set', input: sinVacios(r), que: t('Plantilla de ola {warehouseCode}/{code}', { warehouseCode: r.warehouseCode, code: r.code }) }], bloqueado: [] };
   },
   async cambiar(r, _a, _c, l) {
     return plantillasOla.crear(r, l);
   },
   async archivar(a) {
-    return [{ command: 'wave.template_set', input: { ...sinVacios(a), archive: true }, que: `Archivar la plantilla de ola ${a.warehouseCode}/${a.code}` }];
+    return [{ command: 'wave.template_set', input: { ...sinVacios(a), archive: true }, que: t('Archivar la plantilla de ola {warehouseCode}/{code}', { warehouseCode: a.warehouseCode, code: a.code }) }];
   },
 };
 
 const equipos: Seccion = {
   nombre: 'equipos',
-  titulo: 'Equipos externos (sin tokens)',
+  titulo: m('Equipos externos (sin tokens)'),
   clave: (r) => String(r.code),
   async leer({ db, orgId }) {
     // El token NUNCA viaja: en el destino se genera uno nuevo. Tampoco el operador asignado (es una persona).
@@ -701,22 +704,22 @@ const equipos: Seccion = {
   },
   async crear(r) {
     const { status, ...input } = r;
-    const ops: Op[] = [{ command: 'device.register', input: sinVacios(input), que: `Registrar el equipo ${r.code} (se genera un token nuevo en este ambiente)` }];
-    if (status !== 'active') ops.push({ command: 'device.update', input: { code: r.code, status }, que: `Dejar el equipo ${r.code} ${status}` });
+    const ops: Op[] = [{ command: 'device.register', input: sinVacios(input), que: t('Registrar el equipo {code} (se genera un token nuevo en este ambiente)', { code: r.code }) }];
+    if (status !== 'active') ops.push({ command: 'device.update', input: { code: r.code, status }, que: t('Dejar el equipo {code} {status}', { code: r.code, status }) });
     return { ops, bloqueado: [] };
   },
   async cambiar(r, _a, cambios) {
     const campos = cambios.map((c) => c.campo);
     const fijos = campos.filter((c) => ['warehouseCode', 'kind', 'protocol'].includes(c));
-    const bloqueado = fijos.length ? [`El equipo ${r.code} cambia de ${fijos.join(', ')}: archívalo y registra uno nuevo.`] : [];
+    const bloqueado = fijos.length ? [t('El equipo {code} cambia de {fijos}: archívalo y registra uno nuevo.', { code: r.code, fijos: fijos.join(', ') })] : [];
     const upd = campos.filter((c) => !fijos.includes(c));
     if (!upd.length) return { ops: [], bloqueado };
     const input: Record<string, unknown> = { code: r.code };
     for (const c of upd) input[c] = r[c] ?? null;
-    return { ops: [{ command: 'device.update', input, que: `Actualizar el equipo ${r.code} (${upd.join(', ')})` }], bloqueado };
+    return { ops: [{ command: 'device.update', input, que: t('Actualizar el equipo {code} ({upd})', { code: r.code, upd: upd.join(', ') }) }], bloqueado };
   },
   async archivar(a) {
-    return [{ command: 'device.archive', input: { code: a.code, reason: motivoArchivo }, que: `Archivar el equipo ${a.code}` }];
+    return [{ command: 'device.archive', input: { code: a.code, reason: motivoArchivo }, que: t('Archivar el equipo {code}', { code: a.code }) }];
   },
 };
 
@@ -731,7 +734,7 @@ async function idDeVista(l: Lectura, r: Registro): Promise<string | null> {
 
 const vistasPorRol: Seccion = {
   nombre: 'vistas_por_rol',
-  titulo: 'Vistas guardadas por rol',
+  titulo: m('Vistas guardadas por rol'),
   clave: (r) => `${r.roleCode}/${r.viewKey}/${String(r.name).toLowerCase()}`,
   async leer({ db, orgId }) {
     // Solo las de un rol: las personales son de cada persona y no viajan.
@@ -741,15 +744,15 @@ const vistasPorRol: Seccion = {
       WHERE v.org_id = ${orgId} AND v.archived_at IS NULL AND v.role_id IS NOT NULL ORDER BY ro.code, v.view_key, lower(v.name)`;
   },
   async crear(r) {
-    return { ops: [{ command: 'view_pref.save', input: r, que: `Vista "${r.name}" del rol ${r.roleCode}` }], bloqueado: [] };
+    return { ops: [{ command: 'view_pref.save', input: r, que: t('Vista "{name}" del rol {roleCode}', { name: r.name, roleCode: r.roleCode }) }], bloqueado: [] };
   },
   async cambiar(r, _a, _c, l) {
     const id = await idDeVista(l, r);
-    return { ops: [{ command: 'view_pref.save', input: id ? { ...r, id } : r, que: `Actualizar la vista "${r.name}" del rol ${r.roleCode}` }], bloqueado: [] };
+    return { ops: [{ command: 'view_pref.save', input: id ? { ...r, id } : r, que: t('Actualizar la vista "{name}" del rol {roleCode}', { name: r.name, roleCode: r.roleCode }) }], bloqueado: [] };
   },
   async archivar(a, l) {
     const id = await idDeVista(l, a);
-    return id ? [{ command: 'view_pref.archive', input: { id }, que: `Archivar la vista "${a.name}" del rol ${a.roleCode}` }] : [];
+    return id ? [{ command: 'view_pref.archive', input: { id }, que: t('Archivar la vista "{name}" del rol {roleCode}', { name: a.name, roleCode: a.roleCode }) }] : [];
   },
 };
 
@@ -763,7 +766,7 @@ const vistasPorRol: Seccion = {
  */
 const disenos: Seccion = {
   nombre: 'disenos',
-  titulo: 'Diseños publicados (flujos de la pistola, macros, textos de comandos y procesos del sistema)',
+  titulo: m('Diseños publicados (flujos de la pistola, macros, textos de comandos y procesos del sistema)'),
   clave: (r) => `${r.kind}/${r.warehouseCode ?? '*'}/${r.key}`,
   async leer({ db, orgId }) {
     return db<Registro[]>`
@@ -773,36 +776,36 @@ const disenos: Seccion = {
   },
   async crear(r) {
     const wh = r.warehouseCode ? { warehouseCode: r.warehouseCode } : {};
-    const donde = r.warehouseCode ? `en ${r.warehouseCode}` : 'en toda la organización';
+    const donde = r.warehouseCode ? t('en {warehouseCode}', { warehouseCode: r.warehouseCode }) : t('en toda la organización');
     if (r.kind === 'flow') {
       return { ops: [
-        { command: 'flow.save_draft', input: { flowId: r.key, definicion: r.definition, ...wh, nota: 'Traído de otro ambiente' }, que: `Guardar el flujo ${r.key} ${donde}` },
-        { command: 'flow.publish', input: { flowId: r.key, version: 'ultima', ...wh, aceptoAvisos: true }, que: `Publicar el flujo ${r.key} ${donde}` },
+        { command: 'flow.save_draft', input: { flowId: r.key, definicion: r.definition, ...wh, nota: t('Traído de otro ambiente') }, que: t('Guardar el flujo {key} {donde}', { key: r.key, donde }) },
+        { command: 'flow.publish', input: { flowId: r.key, version: 'ultima', ...wh, aceptoAvisos: true }, que: t('Publicar el flujo {key} {donde}', { key: r.key, donde }) },
       ], bloqueado: [] };
     }
     if (r.kind === 'macro') {
       return { ops: [
-        { command: 'macro.save_draft', input: { code: r.key, definicion: r.definition, ...wh, nota: 'Traída de otro ambiente' }, que: `Guardar la macro ${r.key}` },
-        { command: 'macro.publish', input: { code: r.key, version: 'ultima', ...wh, aceptoAvisos: true }, que: `Publicar la macro ${r.key}` },
+        { command: 'macro.save_draft', input: { code: r.key, definicion: r.definition, ...wh, nota: t('Traída de otro ambiente') }, que: t('Guardar la macro {key}', { key: r.key }) },
+        { command: 'macro.publish', input: { code: r.key, version: 'ultima', ...wh, aceptoAvisos: true }, que: t('Publicar la macro {key}', { key: r.key }) },
       ], bloqueado: [] };
     }
     if (r.kind === 'process') {
       return { ops: [
-        { command: 'process.save_draft', input: { processId: r.key, definicion: r.definition, ...wh, nota: 'Traído de otro ambiente' }, que: `Guardar el proceso ${r.key} ${donde}` },
-        { command: 'process.publish', input: { processId: r.key, version: 'ultima', ...wh, aceptoAvisos: true }, que: `Publicar el proceso ${r.key} ${donde}` },
+        { command: 'process.save_draft', input: { processId: r.key, definicion: r.definition, ...wh, nota: t('Traído de otro ambiente') }, que: t('Guardar el proceso {key} {donde}', { key: r.key, donde }) },
+        { command: 'process.publish', input: { processId: r.key, version: 'ultima', ...wh, aceptoAvisos: true }, que: t('Publicar el proceso {key} {donde}', { key: r.key, donde }) },
       ], bloqueado: [] };
     }
-    return { ops: [{ command: 'command_text.publish', input: { command: r.key, texto: r.definition }, que: `Textos del comando ${r.key}` }], bloqueado: [] };
+    return { ops: [{ command: 'command_text.publish', input: { command: r.key, texto: r.definition }, que: t('Textos del comando {key}', { key: r.key }) }], bloqueado: [] };
   },
   async cambiar(r, _a, _c, l) {
     return disenos.crear(r, l);
   },
   async archivar(a) {
     const wh = a.warehouseCode ? { warehouseCode: a.warehouseCode } : {};
-    if (a.kind === 'flow') return [{ command: 'flow.rollback', input: { flowId: a.key, ...wh, motivo: motivoArchivo }, que: `Regresar el flujo ${a.key} a lo de fábrica` }];
-    if (a.kind === 'macro') return [{ command: 'macro.rollback', input: { code: a.key, ...wh, motivo: motivoArchivo }, que: `Retirar la macro ${a.key}` }];
-    if (a.kind === 'process') return [{ command: 'process.rollback', input: { processId: a.key, ...wh, motivo: motivoArchivo }, que: `Regresar el proceso ${a.key} a lo de fábrica` }];
-    return [{ command: 'command_text.rollback', input: { command: a.key, motivo: motivoArchivo }, que: `Textos de fábrica para ${a.key}` }];
+    if (a.kind === 'flow') return [{ command: 'flow.rollback', input: { flowId: a.key, ...wh, motivo: motivoArchivo }, que: t('Regresar el flujo {key} a lo de fábrica', { key: a.key }) }];
+    if (a.kind === 'macro') return [{ command: 'macro.rollback', input: { code: a.key, ...wh, motivo: motivoArchivo }, que: t('Retirar la macro {key}', { key: a.key }) }];
+    if (a.kind === 'process') return [{ command: 'process.rollback', input: { processId: a.key, ...wh, motivo: motivoArchivo }, que: t('Regresar el proceso {key} a lo de fábrica', { key: a.key }) }];
+    return [{ command: 'command_text.rollback', input: { command: a.key, motivo: motivoArchivo }, que: t('Textos de fábrica para {key}', { key: a.key }) }];
   },
 };
 

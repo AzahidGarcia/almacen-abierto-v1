@@ -23,14 +23,13 @@ import { defineSetting, resolveSetting } from './config.js';
 import { loadRules } from './custom-rules.js';
 import { destinationRuleCount } from './location-rules.js';
 import type { CommandContext } from './types.js';
+import { m, t } from '../idiomas/index.js';
 
 export const MOVE_FAST_PATH = defineSetting({
   key: 'inventory.move_fast_path',
-  label: 'Camino rápido al mover',
+  label: m('Camino rápido al mover'),
   description:
-    'Si está activo, un movimiento común (sin lote, serie, bloqueos ni reglas especiales) se registra en una sola llamada a la base, ' +
-    'mucho más rápido en la pistola. Los casos especiales siguen por el camino normal con las mismas validaciones. ' +
-    'Apágalo en un almacén solo si soporte lo pide para revisar un problema.',
+    m('Si está activo, un movimiento común (sin lote, serie, bloqueos ni reglas especiales) se registra en una sola llamada a la base, mucho más rápido en la pistola. Los casos especiales siguen por el camino normal con las mismas validaciones. Apágalo en un almacén solo si soporte lo pide para revisar un problema.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse'],

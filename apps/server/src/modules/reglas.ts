@@ -17,7 +17,7 @@
 // artículo, distribución física, ocupación, conflictos y fuera de rotación.
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { release, reserve } from '../core/inventory.js';
 import { LOCATION_COLUMNS, STORAGE_ROLES, type LocationFull, type ItemFull } from '../core/location-rules.js';
 import { SEPARATION_LABEL, itemStorageGroups, storageGroupViolation } from '../core/storage-groups.js';
@@ -27,14 +27,15 @@ import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import { customerRotation, loadOrder, refreshOrderStatus } from './outbound-core.js';
 import { itemByCode, locationByCode, ownerByCode, warehouseByCode, zoneByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
-const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, 'Usa letras, números, punto, guion o diagonal');
+const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, m('Usa letras, números, punto, guion o diagonal'));
 const name = z.string().trim().min(1).max(120);
 const reason = z.string().trim().min(5).max(300);
 const posNum = z.coerce.number().positive();
 
 export const FAMILY_LEVELS = ['department', 'family', 'subfamily'] as const;
-const FAMILY_LABEL: Record<string, string> = { department: 'departamento', family: 'familia', subfamily: 'subfamilia' };
+const FAMILY_LABEL: Record<string, string> = { department: m('departamento'), family: m('familia'), subfamily: m('subfamilia') };
 /** Nivel que debe tener el padre de cada nivel. */
 const PARENT_LEVEL: Record<string, string | null> = { department: null, family: 'department', subfamily: 'family' };
 
@@ -62,21 +63,21 @@ export const AISLE_REFERENCE_M: Record<string, number> = {
 async function familyByCode(db: Db, orgId: string, c: string) {
   const [f] = await db<{ id: string; level: string; parent_id: string | null; archived_at: Date | null; name: string }[]>`
     SELECT id, level, parent_id, archived_at, name FROM wms.item_family WHERE org_id = ${orgId} AND code = ${c}`;
-  if (!f) throw notFound(`la familia "${c}"`);
+  if (!f) throw missing(t('No encontré la familia "{c}".', { c }));
   return f;
 }
 
 async function groupByCode(db: Db, orgId: string, c: string) {
   const [g] = await db<{ id: string; name: string; archived_at: Date | null }[]>`
     SELECT id, name, archived_at FROM wms.storage_group WHERE org_id = ${orgId} AND code = ${c}`;
-  if (!g) throw notFound(`el grupo de almacenamiento "${c}"`);
-  if (g.archived_at) throw invalid(`El grupo "${c}" está archivado.`);
+  if (!g) throw missing(t('No encontré el grupo de almacenamiento "{c}".', { c }));
+  if (g.archived_at) throw invalid(t('El grupo "{c}" está archivado.', { c }));
   return g;
 }
 
 async function classByCode(db: Db, orgId: string, c: string) {
   const [x] = await db<{ id: string }[]>`SELECT id FROM wms.item_class WHERE org_id = ${orgId} AND code = ${c}`;
-  if (!x) throw notFound(`la clase "${c}"`);
+  if (!x) throw missing(t('No encontré la clase "{c}".', { c }));
   return x;
 }
 
@@ -88,7 +89,7 @@ async function targetId(ctx: Pick<CommandContext, 'tx' | 'orgId'>, kind: 'item' 
   }
   if (kind === 'item_class') return (await classByCode(ctx.tx, ctx.orgId, c)).id;
   const f = await familyByCode(ctx.tx, ctx.orgId, c);
-  if (f.archived_at) throw invalid(`La familia "${c}" está archivada.`);
+  if (f.archived_at) throw invalid(t('La familia "{c}" está archivada.', { c }));
   return f.id;
 }
 
@@ -132,23 +133,23 @@ export function registerReglas(r: Registry) {
   // =====================================================================
   r.command({
     name: 'item_family.create',
-    description: 'Crea un departamento, familia o subfamilia de artículos. Una familia cuelga de un departamento y una subfamilia de una familia.',
+    description: m('Crea un departamento, familia o subfamilia de artículos. Una familia cuelga de un departamento y una subfamilia de una familia.'),
     input: z.object({ code, name, level: z.enum(FAMILY_LEVELS), parentCode: code.optional(), description: z.string().trim().max(500).optional() }),
-    importable: { entity: 'item_family', order: 16, label: 'Familias de artículos' },
+    importable: { entity: 'item_family', order: 16, label: m('Familias de artículos') },
     async handler(ctx, i) {
       const parentLevel = PARENT_LEVEL[i.level];
       let parentId: string | null = null;
       if (parentLevel) {
-        if (!i.parentCode) throw invalid(`Una ${FAMILY_LABEL[i.level]} necesita su ${FAMILY_LABEL[parentLevel]} (parentCode).`);
+        if (!i.parentCode) throw invalid(t('Una {level} necesita su {parentLevel} (parentCode).', { level: FAMILY_LABEL[i.level], parentLevel: FAMILY_LABEL[parentLevel] }));
         const p = await familyByCode(ctx.tx, ctx.orgId, i.parentCode);
-        if (p.archived_at) throw invalid(`"${i.parentCode}" está archivada.`);
-        if (p.level !== parentLevel) throw invalid(`Una ${FAMILY_LABEL[i.level]} cuelga de un ${FAMILY_LABEL[parentLevel]}, y "${i.parentCode}" es ${FAMILY_LABEL[p.level]}.`);
+        if (p.archived_at) throw invalid(t('"{parentCode}" está archivada.', { parentCode: i.parentCode }));
+        if (p.level !== parentLevel) throw invalid(t('Una {level} cuelga de un {parentLevel}, y "{parentCode}" es {level2}.', { level: FAMILY_LABEL[i.level], parentLevel: FAMILY_LABEL[parentLevel], parentCode: i.parentCode, level2: FAMILY_LABEL[p.level] }));
         parentId = p.id;
       } else if (i.parentCode) {
-        throw invalid('Un departamento es el nivel más alto: no lleva padre.');
+        throw invalid(t('Un departamento es el nivel más alto: no lleva padre.'));
       }
       const [dup] = await ctx.tx`SELECT 1 FROM wms.item_family WHERE org_id = ${ctx.orgId} AND code = ${i.code}`;
-      if (dup) throw conflict(`Ya existe la familia "${i.code}".`);
+      if (dup) throw conflict(t('Ya existe la familia "{code}".', { code: i.code }));
       const [f] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.item_family (org_id, parent_id, level, code, name, description, created_by, updated_by)
         VALUES (${ctx.orgId}, ${parentId}, ${i.level}, ${i.code}, ${i.name}, ${i.description ?? null}, ${ctx.actor.id}, ${ctx.actor.id}) RETURNING id`;
@@ -159,17 +160,17 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'item_family.update',
-    description: 'Cambia nombre, descripción o padre de una familia (el padre debe ser del nivel inmediato superior).',
+    description: m('Cambia nombre, descripción o padre de una familia (el padre debe ser del nivel inmediato superior).'),
     permission: 'item_family.create',
     input: z.object({ code, name: name.optional(), parentCode: code.optional(), description: z.string().trim().max(500).optional() }),
     async handler(ctx, i) {
       const f = await familyByCode(ctx.tx, ctx.orgId, i.code);
-      if (f.archived_at) throw invalid(`La familia "${i.code}" está archivada.`);
+      if (f.archived_at) throw invalid(t('La familia "{code}" está archivada.', { code: i.code }));
       let parentId = f.parent_id;
       if (i.parentCode) {
         const p = await familyByCode(ctx.tx, ctx.orgId, i.parentCode);
-        if (p.archived_at) throw invalid(`"${i.parentCode}" está archivada.`);
-        if (p.level !== PARENT_LEVEL[f.level]) throw invalid(`El padre de una ${FAMILY_LABEL[f.level]} debe ser ${PARENT_LEVEL[f.level] ? FAMILY_LABEL[PARENT_LEVEL[f.level]!] : 'ninguno'}.`);
+        if (p.archived_at) throw invalid(t('"{parentCode}" está archivada.', { parentCode: i.parentCode }));
+        if (p.level !== PARENT_LEVEL[f.level]) throw invalid(PARENT_LEVEL[f.level] ? t('El padre de una {level} debe ser {parent}.', { level: t(FAMILY_LABEL[f.level]!), parent: t(FAMILY_LABEL[PARENT_LEVEL[f.level]!]!) }) : t('Una {level} no lleva padre.', { level: t(FAMILY_LABEL[f.level]!) }));
         parentId = p.id;
       }
       const [before] = await ctx.tx`SELECT name, description, parent_id FROM wms.item_family WHERE id = ${f.id}`;
@@ -183,16 +184,16 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'item_family.archive',
-    description: 'Archiva una familia. No se puede si tiene subfamilias activas o artículos asignados: reasígnalos primero.',
+    description: m('Archiva una familia. No se puede si tiene subfamilias activas o artículos asignados: reasígnalos primero.'),
     permission: 'item_family.create',
     input: z.object({ code, reason }),
     async handler(ctx, i) {
       const f = await familyByCode(ctx.tx, ctx.orgId, i.code);
       if (f.archived_at) return { archived: 0 };
       const [kids] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.item_family WHERE parent_id = ${f.id} AND archived_at IS NULL`;
-      if (kids!.n) throw conflict(`La familia "${i.code}" tiene ${kids!.n} familias o subfamilias activas debajo: archívalas o muévelas primero.`);
+      if (kids!.n) throw conflict(t('La familia "{code}" tiene {n} familias o subfamilias activas debajo: archívalas o muévelas primero.', { code: i.code, n: kids!.n }));
       const [items] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.item WHERE item_family_id = ${f.id} AND archived_at IS NULL`;
-      if (items!.n) throw conflict(`La familia "${i.code}" tiene ${items!.n} artículos: asígnalos a otra familia antes de archivarla.`);
+      if (items!.n) throw conflict(t('La familia "{code}" tiene {n} artículos: asígnalos a otra familia antes de archivarla.', { code: i.code, n: items!.n }));
       await ctx.tx`UPDATE wms.item_family SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${f.id}`;
       await ctx.audit('item_family.archive', 'item_family', f.id, null, i);
       return { archived: 1 };
@@ -201,12 +202,12 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'item.family_assign',
-    description: 'Asigna una familia (departamento, familia o subfamilia) a uno o varios artículos. Sus reglas y grupos se heredan.',
+    description: m('Asigna una familia (departamento, familia o subfamilia) a uno o varios artículos. Sus reglas y grupos se heredan.'),
     input: z.object({ familyCode: code, skus: z.array(code).min(1).max(5000), ownerCode: code.optional() }),
-    importable: { entity: 'item_family_assign', order: 42, label: 'Familia de artículos (asignación)' },
+    importable: { entity: 'item_family_assign', order: 42, label: m('Familia de artículos (asignación)') },
     async handler(ctx, i) {
       const f = await familyByCode(ctx.tx, ctx.orgId, i.familyCode);
-      if (f.archived_at) throw invalid(`La familia "${i.familyCode}" está archivada.`);
+      if (f.archived_at) throw invalid(t('La familia "{familyCode}" está archivada.', { familyCode: i.familyCode }));
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
       const ids: string[] = [];
       for (const sku of i.skus) ids.push((await itemByCode(ctx.tx, ctx.orgId, sku, owner?.id)).id);
@@ -223,15 +224,15 @@ export function registerReglas(r: Registry) {
   // =====================================================================
   r.command({
     name: 'storage_group.create',
-    description: 'Crea un grupo de almacenamiento (seco, húmedo, alérgeno, químico...) con sus zonas preferidas de acomodo.',
+    description: m('Crea un grupo de almacenamiento (seco, húmedo, alérgeno, químico...) con sus zonas preferidas de acomodo.'),
     input: z.object({
       code, name, category: z.enum(GROUP_CATEGORIES).default('other'), description: z.string().trim().max(500).optional(),
       preferredZoneCodes: z.array(code).max(20).default([]),
     }),
-    importable: { entity: 'storage_group', order: 18, label: 'Grupos de almacenamiento' },
+    importable: { entity: 'storage_group', order: 18, label: m('Grupos de almacenamiento') },
     async handler(ctx, i) {
       const [dup] = await ctx.tx`SELECT 1 FROM wms.storage_group WHERE org_id = ${ctx.orgId} AND code = ${i.code}`;
-      if (dup) throw conflict(`Ya existe el grupo "${i.code}".`);
+      if (dup) throw conflict(t('Ya existe el grupo "{code}".', { code: i.code }));
       const [g] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.storage_group (org_id, code, name, category, description, preferred_zone_codes, created_by, updated_by)
         VALUES (${ctx.orgId}, ${i.code}, ${i.name}, ${i.category}, ${i.description ?? null}, ${i.preferredZoneCodes}, ${ctx.actor.id}, ${ctx.actor.id})
@@ -243,7 +244,7 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'storage_group.update',
-    description: 'Cambia nombre, categoría, descripción o zonas preferidas de un grupo.',
+    description: m('Cambia nombre, categoría, descripción o zonas preferidas de un grupo.'),
     permission: 'storage_group.create',
     input: z.object({
       code, name: name.optional(), category: z.enum(GROUP_CATEGORIES).optional(), description: z.string().trim().max(500).optional(),
@@ -264,7 +265,7 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'storage_group.archive',
-    description: 'Archiva un grupo: deja de aplicar en reglas, restricciones y herencias (quedan en el historial).',
+    description: m('Archiva un grupo: deja de aplicar en reglas, restricciones y herencias (quedan en el historial).'),
     permission: 'storage_group.create',
     input: z.object({ code, reason }),
     async handler(ctx, i) {
@@ -276,7 +277,7 @@ export function registerReglas(r: Registry) {
       await ctx.tx`UPDATE wms.storage_group SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${g.id}`;
       await ctx.audit('storage_group.archive', 'storage_group', g.id, null, { ...i, ...uses });
       const warnings = uses!.rules + uses!.restrictions
-        ? [`El grupo tenía ${uses!.rules} reglas de compatibilidad y ${uses!.restrictions} restricciones que dejan de aplicar.`] : [];
+        ? [t('El grupo tenía {rules} reglas de compatibilidad y {restrictions} restricciones que dejan de aplicar.', { rules: uses!.rules, restrictions: uses!.restrictions })] : [];
       return { archived: 1, ...uses, warnings };
     },
   });
@@ -285,9 +286,9 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'storage_group.assign',
-    description: 'Pone un grupo a un artículo, clase o familia (lo heredan los de abajo), o con mode=exclude se lo quita a un nivel que lo heredaría.',
+    description: m('Pone un grupo a un artículo, clase o familia (lo heredan los de abajo), o con mode=exclude se lo quita a un nivel que lo heredaría.'),
     input: z.object({ groupCode: code, targetKind, targetCode: code, ownerCode: code.optional(), mode: z.enum(['include', 'exclude']).default('include') }),
-    importable: { entity: 'storage_group_member', order: 43, label: 'Grupos de almacenamiento (asignación)' },
+    importable: { entity: 'storage_group_member', order: 43, label: m('Grupos de almacenamiento (asignación)') },
     async handler(ctx, i) {
       const g = await groupByCode(ctx.tx, ctx.orgId, i.groupCode);
       const tid = await targetId(ctx, i.targetKind, i.targetCode, i.ownerCode);
@@ -310,7 +311,7 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'storage_group.unassign',
-    description: 'Quita la asignación (o la exclusión) de un grupo en un artículo, clase o familia; vuelve a heredar del nivel de arriba.',
+    description: m('Quita la asignación (o la exclusión) de un grupo en un artículo, clase o familia; vuelve a heredar del nivel de arriba.'),
     permission: 'storage_group.assign',
     input: z.object({ groupCode: code, targetKind, targetCode: code, ownerCode: code.optional() }),
     async handler(ctx, i) {
@@ -319,7 +320,7 @@ export function registerReglas(r: Registry) {
       const res = await ctx.tx<{ id: string }[]>`
         UPDATE wms.storage_group_member SET archived_at = now()
         WHERE group_id = ${g.id} AND target_kind = ${i.targetKind} AND target_id = ${tid} AND archived_at IS NULL RETURNING id`;
-      if (!res.length) throw notFound(`una asignación del grupo ${i.groupCode} en ${i.targetCode}`);
+      if (!res.length) throw missing(t('No encontré una asignación del grupo {groupCode} en {targetCode}.', { groupCode: i.groupCode, targetCode: i.targetCode }));
       await ctx.audit('storage_group.unassign', 'storage_group_member', res[0]!.id, null, i);
       return { cleared: res.length };
     },
@@ -327,7 +328,7 @@ export function registerReglas(r: Registry) {
 
   /** Almacén y zona (opcionales) de una regla o restricción. */
   async function ruleScope(ctx: Pick<CommandContext, 'tx' | 'orgId'>, warehouseCode?: string, zoneCode?: string) {
-    if (zoneCode && !warehouseCode) throw invalid('Para una regla de zona indica también el almacén.');
+    if (zoneCode && !warehouseCode) throw invalid(t('Para una regla de zona indica también el almacén.'));
     const w = warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, warehouseCode) : null;
     const zone = zoneCode && w ? await zoneByCode(ctx.tx, w.id, zoneCode) : null;
     return { warehouseId: w?.id ?? null, zoneId: zone?.id ?? null };
@@ -336,16 +337,14 @@ export function registerReglas(r: Registry) {
   r.command({
     name: 'storage_group.rule_set',
     description:
-      'Fija la compatibilidad entre dos grupos: none (permitido), location (no en la misma ubicación), adjacent (ni contiguas), ' +
-      'aisle (no en el mismo pasillo), zone (no en la misma zona) o below (el grupo A siempre abajo del B). ' +
-      'Puede ser de toda la organización, de un almacén o de una zona; gana la más específica.',
+      m('Fija la compatibilidad entre dos grupos: none (permitido), location (no en la misma ubicación), adjacent (ni contiguas), aisle (no en el mismo pasillo), zone (no en la misma zona) o below (el grupo A siempre abajo del B). Puede ser de toda la organización, de un almacén o de una zona; gana la más específica.'),
     input: z.object({
       groupA: code, groupB: code, separation: z.enum(SEPARATIONS),
       warehouseCode: code.optional(), zoneCode: code.optional(), note: z.string().trim().max(300).optional(),
     }),
-    importable: { entity: 'storage_group_rule', order: 44, label: 'Matriz de compatibilidad de grupos' },
+    importable: { entity: 'storage_group_rule', order: 44, label: m('Matriz de compatibilidad de grupos') },
     async handler(ctx, i) {
-      if (i.groupA === i.groupB) throw invalid('Una regla de compatibilidad es entre dos grupos distintos.');
+      if (i.groupA === i.groupB) throw invalid(t('Una regla de compatibilidad es entre dos grupos distintos.'));
       const a = await groupByCode(ctx.tx, ctx.orgId, i.groupA);
       const b = await groupByCode(ctx.tx, ctx.orgId, i.groupB);
       const s = await ruleScope(ctx, i.warehouseCode, i.zoneCode);
@@ -371,13 +370,13 @@ export function registerReglas(r: Registry) {
       // Lo que YA está guardado y ahora viola la regla: se avisa para que lo separen.
       const currentConflicts = [];
       for (const w of await warehousesFor(ctx.tx, ctx.orgId, s.warehouseId)) currentConflicts.push(...(await scanStorageConflicts(ctx.tx, ctx.orgId, w, 1000)));
-      return { id, separation: i.separation, label: SEPARATION_LABEL[i.separation], currentConflicts };
+      return { id, separation: i.separation, label: t(SEPARATION_LABEL[i.separation]!), currentConflicts };
     },
   });
 
   r.command({
     name: 'storage_group.rule_clear',
-    description: 'Quita una regla de compatibilidad entre dos grupos en un ámbito; vuelve a aplicar la del ámbito más general, si hay.',
+    description: m('Quita una regla de compatibilidad entre dos grupos en un ámbito; vuelve a aplicar la del ámbito más general, si hay.'),
     permission: 'storage_group.rule_set',
     input: z.object({ groupA: code, groupB: code, warehouseCode: code.optional(), zoneCode: code.optional(), reason }),
     async handler(ctx, i) {
@@ -390,7 +389,7 @@ export function registerReglas(r: Registry) {
           AND least(group_a, group_b) = least(${a.id}::uuid, ${b.id}::uuid) AND greatest(group_a, group_b) = greatest(${a.id}::uuid, ${b.id}::uuid)
           AND warehouse_id IS NOT DISTINCT FROM ${s.warehouseId} AND zone_id IS NOT DISTINCT FROM ${s.zoneId}
         RETURNING id`;
-      if (!res.length) throw notFound(`una regla entre ${i.groupA} y ${i.groupB} en ese ámbito`);
+      if (!res.length) throw missing(t('No encontré una regla entre {groupA} y {groupB} en ese ámbito.', { groupA: i.groupA, groupB: i.groupB }));
       await ctx.audit('storage_group.rule_clear', 'storage_group_rule', res[0]!.id, null, i);
       return { cleared: res.length };
     },
@@ -398,7 +397,7 @@ export function registerReglas(r: Registry) {
 
   const restrictTarget = z.object({ warehouseCode: code, zoneCode: code.optional(), locationCode: code.optional(), groupCode: code });
   async function restrictionTarget(ctx: Pick<CommandContext, 'tx' | 'orgId'>, i: z.infer<typeof restrictTarget>) {
-    if (!!i.zoneCode === !!i.locationCode) throw invalid('Indica una zona o una ubicación (solo una).');
+    if (!!i.zoneCode === !!i.locationCode) throw invalid(t('Indica una zona o una ubicación (solo una).'));
     const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
     if (i.zoneCode) return { warehouseId: w.id, kind: 'zone' as const, id: (await zoneByCode(ctx.tx, w.id, i.zoneCode)).id };
     return { warehouseId: w.id, kind: 'location' as const, id: (await locationByCode(ctx.tx, w.id, i.locationCode!)).id };
@@ -407,10 +406,9 @@ export function registerReglas(r: Registry) {
   r.command({
     name: 'storage_group.restrict',
     description:
-      'Restringe una zona o ubicación por grupo: only = solo acepta artículos de estos grupos (por ejemplo el lado seco de una repisa), ' +
-      'deny = no acepta artículos de este grupo. Aplica a todo movimiento y al acomodo sugerido.',
+      m('Restringe una zona o ubicación por grupo: only = solo acepta artículos de estos grupos (por ejemplo el lado seco de una repisa), deny = no acepta artículos de este grupo. Aplica a todo movimiento y al acomodo sugerido.'),
     input: restrictTarget.extend({ mode: z.enum(['only', 'deny']) }),
-    importable: { entity: 'storage_group_restriction', order: 45, label: 'Restricciones de grupos por zona o ubicación' },
+    importable: { entity: 'storage_group_restriction', order: 45, label: m('Restricciones de grupos por zona o ubicación') },
     async scope(i, ctx) { return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id }; },
     async handler(ctx, i) {
       const g = await groupByCode(ctx.tx, ctx.orgId, i.groupCode);
@@ -434,17 +432,17 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'storage_group.unrestrict',
-    description: 'Quita la restricción de un grupo en una zona o ubicación.',
+    description: m('Quita la restricción de un grupo en una zona o ubicación.'),
     permission: 'storage_group.restrict',
     input: restrictTarget.extend({ reason }),
     async scope(i, ctx) { return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id }; },
     async handler(ctx, i) {
       const g = await groupByCode(ctx.tx, ctx.orgId, i.groupCode);
-      const t = await restrictionTarget(ctx, i);
+      const entry = await restrictionTarget(ctx, i);
       const res = await ctx.tx<{ id: string }[]>`
         UPDATE wms.storage_group_restriction SET archived_at = now()
-        WHERE target_kind = ${t.kind} AND target_id = ${t.id} AND group_id = ${g.id} AND archived_at IS NULL RETURNING id`;
-      if (!res.length) throw notFound(`una restricción del grupo ${i.groupCode} ahí`);
+        WHERE target_kind = ${entry.kind} AND target_id = ${entry.id} AND group_id = ${g.id} AND archived_at IS NULL RETURNING id`;
+      if (!res.length) throw missing(t('No encontré una restricción del grupo {groupCode} ahí.', { groupCode: i.groupCode }));
       await ctx.audit('storage_group.unrestrict', 'storage_group_restriction', res[0]!.id, null, i);
       return { cleared: res.length };
     },
@@ -454,7 +452,7 @@ export function registerReglas(r: Registry) {
   // Compartimentos (subdivisión de ubicaciones)
   // =====================================================================
   const compartment = z.object({
-    suffix: z.string().trim().min(1).max(12).regex(/^[A-Za-z0-9]+$/, 'Sufijo con letras o números'),
+    suffix: z.string().trim().min(1).max(12).regex(/^[A-Za-z0-9]+$/, m('Sufijo con letras o números')),
     widthCm: posNum.optional(), heightCm: posNum.optional(), depthCm: posNum.optional(),
     maxWeightKg: posNum.optional(), maxUnits: posNum.optional(),
     onlyGroups: z.array(code).max(20).default([]), denyGroups: z.array(code).max(20).default([]),
@@ -463,8 +461,7 @@ export function registerReglas(r: Registry) {
   r.command({
     name: 'location.subdivide',
     description:
-      'Divide una ubicación en compartimentos (por ejemplo una repisa con lado seco y lado húmedo, o un hueco de piso con dos posiciones). ' +
-      'Cada compartimento es una ubicación hija con sus medidas y los grupos que acepta. La ubicación debe estar vacía.',
+      m('Divide una ubicación en compartimentos (por ejemplo una repisa con lado seco y lado húmedo, o un hueco de piso con dos posiciones). Cada compartimento es una ubicación hija con sus medidas y los grupos que acepta. La ubicación debe estar vacía.'),
     permission: 'location.update',
     input: z.object({ warehouseCode: code, locationCode: code, compartments: z.array(compartment).min(2).max(20) }),
     async scope(i, ctx) { return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id }; },
@@ -472,17 +469,17 @@ export function registerReglas(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const ref = await locationByCode(ctx.tx, w.id, i.locationCode);
       const parent = await loadLocation(ctx.tx, ref.id);
-      if (parent.parent_location_id) throw invalid(`${parent.code} ya es un compartimento: no se vuelve a dividir.`);
+      if (parent.parent_location_id) throw invalid(t('{code} ya es un compartimento: no se vuelve a dividir.', { code: parent.code }));
       const [kids] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.location WHERE parent_location_id = ${parent.id} AND archived_at IS NULL`;
-      if (kids!.n) throw conflict(`${parent.code} ya está dividida: une sus compartimentos antes de volver a dividirla.`);
+      if (kids!.n) throw conflict(t('{code} ya está dividida: une sus compartimentos antes de volver a dividirla.', { code: parent.code }));
       const [stock] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.inventory_balance WHERE location_id = ${parent.id} AND qty > 0`;
-      if (stock!.n) throw conflict(`${parent.code} tiene inventario: muévelo antes de dividirla (el inventario debe quedar en un compartimento).`);
+      if (stock!.n) throw conflict(t('{code} tiene inventario: muévelo antes de dividirla (el inventario debe quedar en un compartimento).', { code: parent.code }));
       const suffixes = i.compartments.map((c) => c.suffix.toUpperCase());
-      if (new Set(suffixes).size !== suffixes.length) throw invalid('Los sufijos de los compartimentos se repiten.');
+      if (new Set(suffixes).size !== suffixes.length) throw invalid(t('Los sufijos de los compartimentos se repiten.'));
       // Las medidas de los compartimentos no pueden sumar más que la ubicación.
       if (parent.width_cm != null && i.compartments.every((c) => c.widthCm != null)) {
         const sum = i.compartments.reduce((s, c) => s + c.widthCm!, 0);
-        if (sum > Number(parent.width_cm) + 1e-9) throw invalid(`Los compartimentos suman ${sum} cm de ancho y ${parent.code} mide ${Number(parent.width_cm)} cm.`);
+        if (sum > Number(parent.width_cm) + 1e-9) throw invalid(t('Los compartimentos suman {sum} cm de ancho y {code} mide {width_cm} cm.', { sum, code: parent.code, width_cm: Number(parent.width_cm) }));
       }
       const [extra] = await ctx.tx<{ kind: string; pick_sequence: number; putaway_sequence: number; location_type_id: string | null; position: string | null }[]>`
         SELECT kind, pick_sequence, putaway_sequence, location_type_id, position FROM wms.location WHERE id = ${parent.id}`;
@@ -490,7 +487,7 @@ export function registerReglas(r: Registry) {
       for (const c of i.compartments) {
         const childCode = `${parent.code}-${c.suffix.toUpperCase()}`;
         const [dup] = await ctx.tx`SELECT 1 FROM wms.location WHERE warehouse_id = ${w.id} AND code = ${childCode}`;
-        if (dup) throw conflict(`Ya existe una ubicación ${childCode}.`);
+        if (dup) throw conflict(t('Ya existe una ubicación {childCode}.', { childCode }));
         // El compartimento hereda zona, uso, jerarquía, temperatura y banderas de la ubicación.
         const [row] = await ctx.tx<{ id: string }[]>`
           INSERT INTO wms.location (org_id, warehouse_id, zone_id, location_type_id, code, role, pick_sequence, putaway_sequence,
@@ -517,14 +514,14 @@ export function registerReglas(r: Registry) {
       // Tareas abiertas que apuntan a la ubicación dividida: se avisan (el acomodo nuevo irá al compartimento).
       const [open] = await ctx.tx<{ n: number }[]>`
         SELECT count(*)::int AS n FROM wms.task WHERE to_location_id = ${parent.id} AND status IN ('open','assigned','in_progress')`;
-      const warnings = open!.n ? [`Hay ${open!.n} tareas abiertas con destino ${parent.code}: reasígnalas a un compartimento.`] : [];
+      const warnings = open!.n ? [t('Hay {n} tareas abiertas con destino {code}: reasígnalas a un compartimento.', { n: open!.n, code: parent.code })] : [];
       return { parent: parent.code, compartments: created, warnings };
     },
   });
 
   r.command({
     name: 'location.merge_compartments',
-    description: 'Deshace la división de una ubicación: archiva sus compartimentos (deben estar vacíos).',
+    description: m('Deshace la división de una ubicación: archiva sus compartimentos (deben estar vacíos).'),
     permission: 'location.update',
     input: z.object({ warehouseCode: code, locationCode: code, reason }),
     async scope(i, ctx) { return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id }; },
@@ -534,9 +531,9 @@ export function registerReglas(r: Registry) {
       const kids = await ctx.tx<{ id: string; code: string; units: number }[]>`
         SELECT l.id, l.code, coalesce((SELECT sum(qty) FROM wms.inventory_balance b WHERE b.location_id = l.id), 0)::float AS units
         FROM wms.location l WHERE l.parent_location_id = ${parent.id} AND l.archived_at IS NULL`;
-      if (!kids.length) throw invalid(`${parent.code} no está dividida.`);
+      if (!kids.length) throw invalid(t('{code} no está dividida.', { code: parent.code }));
       const full = kids.filter((k) => k.units > 0);
-      if (full.length) throw conflict(`Los compartimentos ${full.map((k) => k.code).join(', ')} tienen inventario: muévelo antes de unirlos.`);
+      if (full.length) throw conflict(t('Los compartimentos {full} tienen inventario: muévelo antes de unirlos.', { full: full.map((k) => k.code).join(', ') }));
       const ids = kids.map((k) => k.id);
       await ctx.tx`UPDATE wms.location SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ANY(${ids}::uuid[])`;
       await ctx.tx`UPDATE wms.storage_group_restriction SET archived_at = now() WHERE target_kind = 'location' AND target_id = ANY(${ids}::uuid[]) AND archived_at IS NULL`;
@@ -550,7 +547,7 @@ export function registerReglas(r: Registry) {
   // =====================================================================
   r.command({
     name: 'warehouse.dimensions_set',
-    description: 'Registra las medidas de la nave: largo, ancho, altura libre, superficie útil y resistencia del piso.',
+    description: m('Registra las medidas de la nave: largo, ancho, altura libre, superficie útil y resistencia del piso.'),
     permission: 'warehouse.update',
     input: z.object({
       warehouseCode: code, lengthM: posNum.optional(), widthM: posNum.optional(), clearHeightM: posNum.optional(),
@@ -566,14 +563,14 @@ export function registerReglas(r: Registry) {
         usable_area_m2: i.usableAreaM2 ?? before!.usable_area_m2, floor_load_kg_m2: i.floorLoadKgM2 ?? before!.floor_load_kg_m2,
       };
       if (next.usable_area_m2 != null && next.length_m != null && next.width_m != null && next.usable_area_m2 > next.length_m * next.width_m + 1e-9) {
-        throw invalid(`La superficie útil (${next.usable_area_m2} m²) no puede ser mayor que largo por ancho (${next.length_m * next.width_m} m²).`);
+        throw invalid(t('La superficie útil ({usable_area_m2} m²) no puede ser mayor que largo por ancho ({length_m} m²).', { usable_area_m2: next.usable_area_m2, length_m: next.length_m * next.width_m }));
       }
       // Racks más altos que la nave: se rechaza bajar la altura libre por debajo de ellos.
       if (next.clear_height_m != null) {
         const [tall] = await ctx.tx<{ aisle_code: string; code: string; height_cm: number }[]>`
           SELECT aisle_code, code, height_cm::float FROM wms.rack WHERE warehouse_id = ${w.id} AND archived_at IS NULL AND height_cm > ${next.clear_height_m * 100}
           ORDER BY height_cm DESC LIMIT 1`;
-        if (tall) throw conflict(`El rack ${tall.aisle_code}-${tall.code} mide ${tall.height_cm} cm y la altura libre quedaría en ${next.clear_height_m * 100} cm.`);
+        if (tall) throw conflict(t('El rack {aisle_code}-{code} mide {height_cm} cm y la altura libre quedaría en {clear_height_m} cm.', { aisle_code: tall.aisle_code, code: tall.code, height_cm: tall.height_cm, clear_height_m: next.clear_height_m * 100 }));
       }
       await ctx.tx`UPDATE wms.warehouse SET length_m = ${next.length_m}, width_m = ${next.width_m}, clear_height_m = ${next.clear_height_m},
                    usable_area_m2 = ${next.usable_area_m2}, floor_load_kg_m2 = ${next.floor_load_kg_m2}, updated_by = ${ctx.actor.id} WHERE id = ${w.id}`;
@@ -584,7 +581,7 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'aisle.set',
-    description: 'Crea o cambia un pasillo: ancho libre, largo y el equipo más grande que circula. Avisa si el ancho es menor al de referencia del equipo.',
+    description: m('Crea o cambia un pasillo: ancho libre, largo y el equipo más grande que circula. Avisa si el ancho es menor al de referencia del equipo.'),
     permission: 'location.update',
     input: z.object({
       warehouseCode: code, code, zoneCode: code.optional(), widthM: posNum.optional(), lengthM: posNum.optional(),
@@ -597,11 +594,11 @@ export function registerReglas(r: Registry) {
       const warnings: string[] = [];
       const ref = AISLE_REFERENCE_M[i.equipment] ?? 0;
       if (i.widthM != null && ref > 0 && i.widthM < ref) {
-        warnings.push(`El pasillo ${i.code} mide ${i.widthM} m y un equipo tipo ${i.equipment} suele necesitar ${ref} m o más: revisa la ficha técnica del equipo.`);
+        warnings.push(t('El pasillo {code} mide {widthM} m y un equipo tipo {equipment} suele necesitar {ref} m o más: revisa la ficha técnica del equipo.', { code: i.code, widthM: i.widthM, equipment: i.equipment, ref }));
       }
       const [dims] = await ctx.tx<{ length_m: number | null; width_m: number | null }[]>`SELECT length_m::float, width_m::float FROM wms.warehouse WHERE id = ${w.id}`;
       const longest = Math.max(dims?.length_m ?? 0, dims?.width_m ?? 0);
-      if (i.lengthM != null && longest > 0 && i.lengthM > longest) warnings.push(`El pasillo mide ${i.lengthM} m y la nave ${longest} m en su lado más largo.`);
+      if (i.lengthM != null && longest > 0 && i.lengthM > longest) warnings.push(t('El pasillo mide {lengthM} m y la nave {longest} m en su lado más largo.', { lengthM: i.lengthM, longest }));
       const [row] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.aisle (org_id, warehouse_id, zone_id, code, width_m, length_m, equipment, one_way, note, created_by, updated_by)
         VALUES (${ctx.orgId}, ${w.id}, ${zoneId}, ${i.code}, ${i.widthM ?? null}, ${i.lengthM ?? null}, ${i.equipment}, ${i.oneWay}, ${i.note ?? null},
@@ -617,8 +614,7 @@ export function registerReglas(r: Registry) {
   r.command({
     name: 'rack.create',
     description:
-      'Da de alta un rack (bahía) con sus medidas, niveles y carga por nivel, y opcionalmente genera sus ubicaciones ' +
-      '(pasillo-bahía-nivel-posición) con medidas, altura desde el piso y peso máximo calculados. Si una ubicación ya existe, la liga al rack.',
+      m('Da de alta un rack (bahía) con sus medidas, niveles y carga por nivel, y opcionalmente genera sus ubicaciones (pasillo-bahía-nivel-posición) con medidas, altura desde el piso y peso máximo calculados. Si una ubicación ya existe, la liga al rack.'),
     permission: 'location.generate',
     input: z.object({
       warehouseCode: code, zoneCode: code, aisleCode: code, code,
@@ -645,27 +641,27 @@ export function registerReglas(r: Registry) {
       const warnings: string[] = [];
       const [wh] = await ctx.tx<{ clear_height_m: number | null }[]>`SELECT clear_height_m::float FROM wms.warehouse WHERE id = ${w.id}`;
       if (wh?.clear_height_m != null && i.heightCm > wh.clear_height_m * 100) {
-        throw invalid(`El rack mide ${i.heightCm} cm y la altura libre de la nave es ${wh.clear_height_m * 100} cm.`);
+        throw invalid(t('El rack mide {heightCm} cm y la altura libre de la nave es {clear_height_m} cm.', { heightCm: i.heightCm, clear_height_m: wh.clear_height_m * 100 }));
       }
       const heights = i.levelHeightsCm ?? Array.from({ length: i.levels }, (_, k) => Math.round((k * i.heightCm) / i.levels));
-      if (heights.length !== i.levels) throw invalid(`Diste ${heights.length} alturas para ${i.levels} niveles.`);
+      if (heights.length !== i.levels) throw invalid(t('Diste {n} alturas para {levels} niveles.', { n: heights.length, levels: i.levels }));
       for (let k = 1; k < heights.length; k++) {
-        if (heights[k]! <= heights[k - 1]!) throw invalid('Las alturas de los niveles deben ir de abajo hacia arriba sin repetirse.');
+        if (heights[k]! <= heights[k - 1]!) throw invalid(t('Las alturas de los niveles deben ir de abajo hacia arriba sin repetirse.'));
       }
-      if (heights[heights.length - 1]! >= i.heightCm) throw invalid(`El último nivel (${heights[heights.length - 1]} cm) queda a la altura del marco (${i.heightCm} cm) o más arriba.`);
-      if (i.levelLoadsKg && i.levelLoadsKg.length > i.levels) throw invalid(`Diste la carga de ${i.levelLoadsKg.length} niveles y el rack tiene ${i.levels}.`);
+      if (heights[heights.length - 1]! >= i.heightCm) throw invalid(t('El último nivel ({heights} cm) queda a la altura del marco ({heightCm} cm) o más arriba.', { heights: heights[heights.length - 1], heightCm: i.heightCm }));
+      if (i.levelLoadsKg && i.levelLoadsKg.length > i.levels) throw invalid(t('Diste la carga de {n} niveles y el rack tiene {levels}.', { n: i.levelLoadsKg.length, levels: i.levels }));
       // Carga de cada nivel: la de la placa por nivel o la general.
       const levelKg = (lv: number) => i.levelLoadsKg?.[lv] ?? i.levelLoadKg ?? null;
       if (i.levelLoadKg != null && i.bayLoadKg != null && !i.levelLoadsKg && i.levelLoadKg * i.levels > i.bayLoadKg) {
-        warnings.push(`Con ${i.levels} niveles de ${i.levelLoadKg} kg la bahía cargaría ${i.levelLoadKg * i.levels} kg y sus marcos aguantan ${i.bayLoadKg} kg: no se podrán llenar todos los niveles al máximo.`);
+        warnings.push(t('Con {levels} niveles de {levelLoadKg} kg la bahía cargaría {totalKg} kg y sus marcos aguantan {bayLoadKg} kg: no se podrán llenar todos los niveles al máximo.', { levels: i.levels, levelLoadKg: i.levelLoadKg, totalKg: i.levelLoadKg * i.levels, bayLoadKg: i.bayLoadKg }));
       }
       if (levelKg(0) == null && i.bayLoadKg == null && i.frameLoadKg == null) {
-        warnings.push('El rack no tiene la carga de la placa del fabricante: captúrala con rack.set_load_data para que el sistema revise la carga por nivel y por bahía.');
+        warnings.push(t('El rack no tiene la carga de la placa del fabricante: captúrala con rack.set_load_data para que el sistema revise la carga por nivel y por bahía.'));
       }
       const [aisle] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.aisle WHERE warehouse_id = ${w.id} AND code = ${i.aisleCode} AND archived_at IS NULL`;
-      if (!aisle) warnings.push(`El pasillo ${i.aisleCode} no está dado de alta con sus medidas (aisle.set).`);
+      if (!aisle) warnings.push(t('El pasillo {aisleCode} no está dado de alta con sus medidas (aisle.set).', { aisleCode: i.aisleCode }));
       const [dup] = await ctx.tx`SELECT 1 FROM wms.rack WHERE warehouse_id = ${w.id} AND aisle_code = ${i.aisleCode} AND code = ${i.code} AND archived_at IS NULL`;
-      if (dup) throw conflict(`Ya existe el rack ${i.aisleCode}-${i.code}.`);
+      if (dup) throw conflict(t('Ya existe el rack {aisleCode}-{code}.', { aisleCode: i.aisleCode, code: i.code }));
       const [rack] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.rack (org_id, warehouse_id, zone_id, aisle_code, code, rack_type, height_cm, width_cm, depth_cm, levels, positions_per_level,
                               level_load_kg, bay_load_kg, level_heights_cm, level_loads_kg, frame_load_kg, manufacturer, plate_reference,
@@ -692,7 +688,7 @@ export function registerReglas(r: Registry) {
             const maxKg = lvKg != null ? Math.round((lvKg / i.positionsPerLevel) * 10) / 10 : null;
             const [existing] = await ctx.tx<{ id: string; rack_id: string | null }[]>`SELECT id, rack_id FROM wms.location WHERE warehouse_id = ${w.id} AND code = ${locCode}`;
             if (existing) {
-              if (existing.rack_id && existing.rack_id !== rack!.id) throw conflict(`La ubicación ${locCode} ya pertenece a otro rack.`);
+              if (existing.rack_id && existing.rack_id !== rack!.id) throw conflict(t('La ubicación {locCode} ya pertenece a otro rack.', { locCode }));
               await ctx.tx`UPDATE wms.location SET rack_id = ${rack!.id}, aisle = coalesce(aisle, ${i.aisleCode}), bay = coalesce(bay, ${i.code}),
                            level = coalesce(level, ${pad(lv + 1)}), position = coalesce(position, ${pad(pos)}),
                            floor_height_cm = coalesce(floor_height_cm, ${heights[lv]!}), height_cm = coalesce(height_cm, ${usableH}),
@@ -720,18 +716,18 @@ export function registerReglas(r: Registry) {
 
   r.command({
     name: 'rack.archive',
-    description: 'Archiva un rack y sus ubicaciones (deben estar vacías). Por ejemplo, al desmontar una bahía.',
+    description: m('Archiva un rack y sus ubicaciones (deben estar vacías). Por ejemplo, al desmontar una bahía.'),
     permission: 'location.archive',
     input: z.object({ warehouseCode: code, aisleCode: code, code, reason }),
     async scope(i, ctx) { return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id }; },
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const [rack] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.rack WHERE warehouse_id = ${w.id} AND aisle_code = ${i.aisleCode} AND code = ${i.code} AND archived_at IS NULL`;
-      if (!rack) throw notFound(`el rack ${i.aisleCode}-${i.code}`);
+      if (!rack) throw missing(t('No encontré el rack {aisleCode}-{code}.', { aisleCode: i.aisleCode, code: i.code }));
       const full = await ctx.tx<{ code: string }[]>`
         SELECT DISTINCT l.code FROM wms.location l JOIN wms.inventory_balance b ON b.location_id = l.id AND b.qty > 0
         WHERE l.rack_id = ${rack.id} ORDER BY l.code LIMIT 10`;
-      if (full.length) throw conflict(`El rack tiene inventario en ${full.map((f) => f.code).join(', ')}: vacíalo antes de archivarlo.`);
+      if (full.length) throw conflict(t('El rack tiene inventario en {full}: vacíalo antes de archivarlo.', { full: full.map((f) => f.code).join(', ') }));
       const res = await ctx.tx`UPDATE wms.location SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE rack_id = ${rack.id} AND archived_at IS NULL RETURNING id`;
       await ctx.tx`UPDATE wms.rack SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${rack.id}`;
       await ctx.audit('rack.archive', 'rack', rack.id, null, { ...i, locations: res.length });
@@ -745,8 +741,7 @@ export function registerReglas(r: Registry) {
   r.command({
     name: 'customer.rotation_set',
     description:
-      'Rotación y vida útil mínima que exige un cliente: estrategia propia (FIFO, FEFO, LIFO, FMFO, LOT), días mínimos de vida ' +
-      'y porcentaje mínimo de vida restante (por ejemplo 75 = el producto debe llegar con 3/4 de su vida). Vacío = usa el ajuste.',
+      m('Rotación y vida útil mínima que exige un cliente: estrategia propia (FIFO, FEFO, LIFO, FMFO, LOT), días mínimos de vida y porcentaje mínimo de vida restante (por ejemplo 75 = el producto debe llegar con 3/4 de su vida). Vacío = usa el ajuste.'),
     permission: 'order.create',
     input: z.object({
       customerCode: code, allocationStrategy: z.enum(ROTATIONS).nullable().optional(),
@@ -755,7 +750,7 @@ export function registerReglas(r: Registry) {
     }),
     async handler(ctx, i) {
       const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'customer' AND code = ${i.customerCode}`;
-      if (!c) throw notFound(`el cliente "${i.customerCode}"`);
+      if (!c) throw missing(t('No encontré el cliente "{customerCode}".', { customerCode: i.customerCode }));
       const before = await customerRotation(ctx.tx, c.id);
       const val = <T>(v: T | null | undefined, old: T | null | undefined) => (v === undefined ? (old ?? null) : v);
       const next = {
@@ -776,8 +771,7 @@ export function registerReglas(r: Registry) {
   r.command({
     name: 'allocation.force_lot',
     description:
-      'Asigna a una línea de pedido un lote fuera de la rotación (por ejemplo, el cliente acepta un lote más corto o hay que sacar un lote ' +
-      'con daño de empaque). Pide motivo y el permiso pick.rotation_override; queda en bitácora. No salta retenciones ni la vida útil mínima.',
+      m('Asigna a una línea de pedido un lote fuera de la rotación (por ejemplo, el cliente acepta un lote más corto o hay que sacar un lote con daño de empaque). Pide motivo y el permiso pick.rotation_override; queda en bitácora. No salta retenciones ni la vida útil mínima.'),
     permission: 'pick.rotation_override',
     input: z.object({ orderId: z.string().uuid(), lineNo: z.coerce.number().int().positive(), lotCode: code, reason }),
     async scope(i, ctx) {
@@ -786,29 +780,29 @@ export function registerReglas(r: Registry) {
     },
     async handler(ctx, i) {
       const order = await loadOrder(ctx, i.orderId);
-      if (['cancelled', 'shipped'].includes(order.status)) throw conflict(`El pedido está ${order.status}.`);
+      if (['cancelled', 'shipped'].includes(order.status)) throw conflict(t('El pedido está {status}.', { status: order.status }));
       const [line] = await ctx.tx<{ id: string; item_id: string; lot_code: string | null; qty: number; picked_qty: number; short_qty: number }[]>`
         SELECT id, item_id, lot_code, qty::float, picked_qty::float, short_qty::float FROM wms.order_line
         WHERE order_id = ${order.id} AND line_no = ${i.lineNo} FOR UPDATE`;
-      if (!line) throw notFound(`la línea ${i.lineNo} del pedido`);
-      if (line.lot_code && line.lot_code !== i.lotCode) throw invalid(`El cliente pidió el lote ${line.lot_code}: no se puede asignar otro.`);
+      if (!line) throw missing(t('No encontré la línea {lineNo} del pedido.', { lineNo: i.lineNo }));
+      if (line.lot_code && line.lot_code !== i.lotCode) throw invalid(t('El cliente pidió el lote {lot_code}: no se puede asignar otro.', { lot_code: line.lot_code }));
       const [lot] = await ctx.tx<{ id: string; on_hold: boolean; expiry: string | null }[]>`
         SELECT id, on_hold, expiry_date::text AS expiry FROM wms.lot WHERE item_id = ${line.item_id} AND lot_code = ${i.lotCode}`;
-      if (!lot) throw notFound(`el lote ${i.lotCode} del artículo`);
-      if (lot.on_hold) throw conflict(`El lote ${i.lotCode} está retenido: no se puede asignar.`);
+      if (!lot) throw missing(t('No encontré el lote {lotCode} del artículo.', { lotCode: i.lotCode }));
+      if (lot.on_hold) throw conflict(t('El lote {lotCode} está retenido: no se puede asignar.', { lotCode: i.lotCode }));
       const sctx = { warehouseId: order.warehouse_id, itemId: line.item_id, ownerId: order.owner_id };
       const cust = await customerRotation(ctx.tx, order.customer_id);
       const minLife = Math.max((await resolveSetting<number>(ctx.tx, ctx.orgId, MIN_SHELF_LIFE_DAYS.key, sctx)).value, cust?.min_shelf_life_days ?? 0);
       if (minLife > 0 && lot.expiry) {
         const [ok] = await ctx.tx<{ ok: boolean }[]>`SELECT ${lot.expiry}::date >= current_date + ${minLife}::int AS ok`;
-        if (!ok?.ok) throw invalid(`El lote ${i.lotCode} no cumple la vida útil mínima de ${minLife} días: eso no se puede saltar.`);
+        if (!ok?.ok) throw invalid(t('El lote {lotCode} no cumple la vida útil mínima de {minLife} días: eso no se puede saltar.', { lotCode: i.lotCode, minLife }));
       }
       // Lo asignado y no surtido de la línea se libera; lo que ya tiene tarea de surtido no se toca.
       const open = await ctx.tx<{ id: string; balance_id: string; qty: number; lot_id: string | null; pick_task_id: string | null }[]>`
         SELECT id, balance_id, (qty - picked_qty)::float AS qty, lot_id, pick_task_id FROM wms.allocation
         WHERE order_line_id = ${line.id} AND status = 'open' FOR UPDATE`;
       if (open.some((a) => a.pick_task_id)) {
-        throw conflict('La línea ya tiene tarea de surtido: el cambio de lote se hace al surtir, escaneando el lote con un motivo de fuera de rotación.');
+        throw conflict(t('La línea ya tiene tarea de surtido: el cambio de lote se hace al surtir, escaneando el lote con un motivo de fuera de rotación.'));
       }
       const expectedLot = open.find((a) => a.lot_id && a.lot_id !== lot.id)?.lot_id ?? null;
       let freed = 0;
@@ -828,7 +822,7 @@ export function registerReglas(r: Registry) {
           AND NOT wms.stock_on_hold(b.item_id, b.owner_id, b.lot_id, b.location_id)
         ORDER BY (l.role = 'pick') DESC, l.pick_sequence, l.code`;
       const available = balances.reduce((s, b) => s + b.free, 0);
-      if (available < need - 1e-9) throw conflict(`Del lote ${i.lotCode} hay ${available} disponibles y la línea necesita ${need}.`);
+      if (available < need - 1e-9) throw conflict(t('Del lote {lotCode} hay {available} disponibles y la línea necesita {need}.', { lotCode: i.lotCode, available, need }));
       for (const b of balances) {
         if (need <= 0) break;
         const take = Math.min(need, b.free);
@@ -853,7 +847,7 @@ export function registerReglas(r: Registry) {
   // =====================================================================
   r.query({
     name: 'view.item_families',
-    description: 'Departamentos, familias y subfamilias con su padre y cuántos artículos tienen.',
+    description: m('Departamentos, familias y subfamilias con su padre y cuántos artículos tienen.'),
     input: z.object({ includeArchived: z.boolean().default(false) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -869,7 +863,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.storage_groups',
-    description: 'Grupos de almacenamiento con su categoría, zonas preferidas y a cuántos artículos, clases y familias se asignan.',
+    description: m('Grupos de almacenamiento con su categoría, zonas preferidas y a cuántos artículos, clases y familias se asignan.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`
@@ -886,7 +880,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.storage_group_members',
-    description: 'A qué artículos, clases y familias está asignado (o excluido) un grupo.',
+    description: m('A qué artículos, clases y familias está asignado (o excluido) un grupo.'),
     permission: 'view.storage_groups',
     input: z.object({ groupCode: code }),
     async handler(ctx, i) {
@@ -904,7 +898,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.storage_group_matrix',
-    description: 'Matriz de compatibilidad entre grupos: la regla efectiva de cada par para un almacén o zona, y de qué ámbito sale.',
+    description: m('Matriz de compatibilidad entre grupos: la regla efectiva de cada par para un almacén o zona, y de qué ámbito sale.'),
     permission: 'view.storage_groups',
     input: z.object({ warehouseCode: code.optional(), zoneCode: code.optional() }),
     async handler(ctx, i) {
@@ -923,13 +917,13 @@ export function registerReglas(r: Registry) {
           AND (r.warehouse_id IS NULL OR r.warehouse_id = ${w?.id ?? null})
           AND (r.zone_id IS NULL OR r.zone_id = ${zone?.id ?? null})
         ORDER BY least(r.group_a, r.group_b), greatest(r.group_a, r.group_b), (r.zone_id IS NOT NULL) DESC, (r.warehouse_id IS NOT NULL) DESC`;
-      return { groups, rules, labels: SEPARATION_LABEL };
+      return { groups, rules, labels: Object.fromEntries(Object.entries(SEPARATION_LABEL).map(([k, v]) => [k, t(v)])) };
     },
   });
 
   r.query({
     name: 'view.storage_group_restrictions',
-    description: 'Qué grupos acepta (solo) o rechaza cada zona, ubicación y compartimento del almacén.',
+    description: m('Qué grupos acepta (solo) o rechaza cada zona, ubicación y compartimento del almacén.'),
     permission: 'view.storage_groups',
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
@@ -947,7 +941,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.item_storage_profile',
-    description: 'Por qué un artículo se guarda donde se guarda: familia, clase, grupos efectivos (y de dónde los hereda), preferencias de acomodo y rotación.',
+    description: m('Por qué un artículo se guarda donde se guarda: familia, clase, grupos efectivos (y de dónde los hereda), preferencias de acomodo y rotación.'),
     permission: 'view.items',
     input: z.object({ sku: code, ownerCode: code.optional(), warehouseCode: code }),
     async handler(ctx, i) {
@@ -990,7 +984,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.warehouse_layout',
-    description: 'Medidas de la nave, pasillos y racks del almacén, con cuántas ubicaciones tiene cada rack.',
+    description: m('Medidas de la nave, pasillos y racks del almacén, con cuántas ubicaciones tiene cada rack.'),
     permission: 'view.locations',
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
@@ -1015,8 +1009,7 @@ export function registerReglas(r: Registry) {
   r.query({
     name: 'view.warehouse_occupancy',
     description:
-      'Ocupación de las ubicaciones de almacenaje por posición (ocupadas contra totales) y por volumen (m³ usados contra capacidad), ' +
-      'agrupada por zona, pasillo o rack. Las ubicaciones divididas cuentan por sus compartimentos.',
+      m('Ocupación de las ubicaciones de almacenaje por posición (ocupadas contra totales) y por volumen (m³ usados contra capacidad), agrupada por zona, pasillo o rack. Las ubicaciones divididas cuentan por sus compartimentos.'),
     permission: 'view.locations',
     input: z.object({ warehouseCode: code, by: z.enum(['zone', 'aisle', 'rack']).default('zone') }),
     async handler(ctx, i) {
@@ -1057,7 +1050,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.storage_conflicts',
-    description: 'Inventario que hoy no cumple las restricciones de grupos o la matriz de compatibilidad (por ejemplo después de cambiar una regla).',
+    description: m('Inventario que hoy no cumple las restricciones de grupos o la matriz de compatibilidad (por ejemplo después de cambiar una regla).'),
     permission: 'view.storage_groups',
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
@@ -1068,7 +1061,7 @@ export function registerReglas(r: Registry) {
 
   r.query({
     name: 'view.rotation_overrides',
-    description: 'Bitácora de lotes surtidos o asignados fuera de la rotación configurada, con motivo y quién lo autorizó.',
+    description: m('Bitácora de lotes surtidos o asignados fuera de la rotación configurada, con motivo y quién lo autorizó.'),
     input: z.object({ warehouseCode: code, limit: z.coerce.number().int().min(1).max(500).default(100) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);

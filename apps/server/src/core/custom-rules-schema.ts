@@ -19,6 +19,7 @@
 // Este archivo es puro (no toca la base): lo usan el motor, la pantalla
 // (vía la consulta view.rule_catalog) y las pruebas.
 import { z } from 'zod';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Puntos de enganche
@@ -42,28 +43,28 @@ export const PROCESS_COMMANDS: Record<string, string[]> = {
 
 export const HOOKS: Record<HookName, { label: string; description: string; kind: 'validate' | 'putaway' | 'allocation' | 'task' }> = {
   'location.validate': {
-    label: 'Movimiento hacia una ubicación',
-    description: 'Se revisa en cada movimiento que entra a una ubicación (recibir, acomodar, mover, reabastecer, surtir a preparación). Puede permitir, bloquear con mensaje, pedir aprobación, pedir un dato o solo advertir. Los conteos y las correcciones de errores nunca se bloquean.',
+    label: m('Movimiento hacia una ubicación'),
+    description: m('Se revisa en cada movimiento que entra a una ubicación (recibir, acomodar, mover, reabastecer, surtir a preparación). Puede permitir, bloquear con mensaje, pedir aprobación, pedir un dato o solo advertir. Los conteos y las correcciones de errores nunca se bloquean.'),
     kind: 'validate',
   },
   'putaway.suggest': {
-    label: 'Sugerencia de acomodo',
-    description: 'Cambia a dónde sugiere el sistema llevar lo recibido: preferir o excluir zonas, niveles, tipos o ubicaciones. También evita sugerir ubicaciones que una regla de movimiento bloquearía.',
+    label: m('Sugerencia de acomodo'),
+    description: m('Cambia a dónde sugiere el sistema llevar lo recibido: preferir o excluir zonas, niveles, tipos o ubicaciones. También evita sugerir ubicaciones que una regla de movimiento bloquearía.'),
     kind: 'putaway',
   },
   'allocation.order': {
-    label: 'Orden de asignación al surtir',
-    description: 'Cambia qué inventario se toma primero para un pedido: rotación (FIFO, FEFO, LIFO), días mínimos de vida y preferir o excluir ubicaciones.',
+    label: m('Orden de asignación al surtir'),
+    description: m('Cambia qué inventario se toma primero para un pedido: rotación (FIFO, FEFO, LIFO), días mínimos de vida y preferir o excluir ubicaciones.'),
     kind: 'allocation',
   },
-  'receive.validate': { label: 'Al recibir', description: 'Validaciones extra al recibir (recepción, devoluciones, traspasos).', kind: 'validate' },
-  'pick.validate': { label: 'Al surtir', description: 'Validaciones extra al confirmar un surtido.', kind: 'validate' },
-  'pack.validate': { label: 'Al empacar', description: 'Validaciones extra al meter, cerrar o terminar cajas.', kind: 'validate' },
-  'ship.validate': { label: 'Al embarcar', description: 'Validaciones extra al cerrar o embarcar cargas y pedidos.', kind: 'validate' },
-  'adjust.validate': { label: 'Al ajustar', description: 'Validaciones extra al ajustar inventario, cambiar su estado o su dueño.', kind: 'validate' },
+  'receive.validate': { label: m('Al recibir'), description: m('Validaciones extra al recibir (recepción, devoluciones, traspasos).'), kind: 'validate' },
+  'pick.validate': { label: m('Al surtir'), description: m('Validaciones extra al confirmar un surtido.'), kind: 'validate' },
+  'pack.validate': { label: m('Al empacar'), description: m('Validaciones extra al meter, cerrar o terminar cajas.'), kind: 'validate' },
+  'ship.validate': { label: m('Al embarcar'), description: m('Validaciones extra al cerrar o embarcar cargas y pedidos.'), kind: 'validate' },
+  'adjust.validate': { label: m('Al ajustar'), description: m('Validaciones extra al ajustar inventario, cambiar su estado o su dueño.'), kind: 'validate' },
   'task.assign': {
-    label: 'Asignación de tareas',
-    description: 'Al crear una tarea (acomodo, surtido, conteo, reabasto, movimiento) cambia su prioridad o la reserva para un rol o una zona de trabajo.',
+    label: m('Asignación de tareas'),
+    description: m('Al crear una tarea (acomodo, surtido, conteo, reabasto, movimiento) cambia su prioridad o la reserva para un rol o una zona de trabajo.'),
     kind: 'task',
   },
 };
@@ -85,79 +86,79 @@ export interface FieldDef { key: string; label: string; type: FieldType; hooks: 
 
 export const FIELDS: FieldDef[] = [
   // Artículo
-  { key: 'item.sku', label: 'Artículo: SKU', type: 'string', hooks: ALL },
-  { key: 'item.description', label: 'Artículo: descripción', type: 'string', hooks: ALL },
-  { key: 'item.class', label: 'Artículo: clase', type: 'string', hooks: ALL },
-  { key: 'item.classes', label: 'Artículo: clase y sus clases padre', type: 'list', hooks: ALL },
-  { key: 'item.family', label: 'Artículo: familia', type: 'string', hooks: ALL },
-  { key: 'item.groups', label: 'Artículo: grupos', type: 'list', hooks: ALL },
-  { key: 'item.temperature_class', label: 'Artículo: temperatura (ambient, refrigerated, frozen)', type: 'string', hooks: ALL },
-  { key: 'item.hazard_class', label: 'Artículo: clase de riesgo (peligroso)', type: 'string', hooks: ALL },
-  { key: 'item.controlled', label: 'Artículo: es controlado', type: 'boolean', hooks: ALL },
-  { key: 'item.lot_controlled', label: 'Artículo: se controla por lote', type: 'boolean', hooks: ALL },
-  { key: 'item.serial_controlled', label: 'Artículo: se controla por serie', type: 'boolean', hooks: ALL },
-  { key: 'item.weight_kg', label: 'Artículo: peso por unidad (kg)', type: 'number', hooks: ALL },
-  { key: 'item.volume_m3', label: 'Artículo: volumen por unidad (m³)', type: 'number', hooks: ALL },
-  { key: 'item.base_uom', label: 'Artículo: unidad base', type: 'string', hooks: ALL },
-  { key: 'item.barcodes', label: 'Artículo: códigos de barras', type: 'list', hooks: ALL },
-  { key: 'item.codes', label: 'Artículo: SKU y códigos de barras (para un segundo escaneo)', type: 'list', hooks: ALL },
-  { key: 'owner.code', label: 'Dueño del inventario', type: 'string', hooks: ALL },
-  { key: 'warehouse.code', label: 'Almacén', type: 'string', hooks: ALL },
-  { key: 'qty', label: 'Cantidad', type: 'number', hooks: ALL },
+  { key: 'item.sku', label: m('Artículo: SKU'), type: 'string', hooks: ALL },
+  { key: 'item.description', label: m('Artículo: descripción'), type: 'string', hooks: ALL },
+  { key: 'item.class', label: m('Artículo: clase'), type: 'string', hooks: ALL },
+  { key: 'item.classes', label: m('Artículo: clase y sus clases padre'), type: 'list', hooks: ALL },
+  { key: 'item.family', label: m('Artículo: familia'), type: 'string', hooks: ALL },
+  { key: 'item.groups', label: m('Artículo: grupos'), type: 'list', hooks: ALL },
+  { key: 'item.temperature_class', label: m('Artículo: temperatura (ambient, refrigerated, frozen)'), type: 'string', hooks: ALL },
+  { key: 'item.hazard_class', label: m('Artículo: clase de riesgo (peligroso)'), type: 'string', hooks: ALL },
+  { key: 'item.controlled', label: m('Artículo: es controlado'), type: 'boolean', hooks: ALL },
+  { key: 'item.lot_controlled', label: m('Artículo: se controla por lote'), type: 'boolean', hooks: ALL },
+  { key: 'item.serial_controlled', label: m('Artículo: se controla por serie'), type: 'boolean', hooks: ALL },
+  { key: 'item.weight_kg', label: m('Artículo: peso por unidad (kg)'), type: 'number', hooks: ALL },
+  { key: 'item.volume_m3', label: m('Artículo: volumen por unidad (m³)'), type: 'number', hooks: ALL },
+  { key: 'item.base_uom', label: m('Artículo: unidad base'), type: 'string', hooks: ALL },
+  { key: 'item.barcodes', label: m('Artículo: códigos de barras'), type: 'list', hooks: ALL },
+  { key: 'item.codes', label: m('Artículo: SKU y códigos de barras (para un segundo escaneo)'), type: 'list', hooks: ALL },
+  { key: 'owner.code', label: m('Dueño del inventario'), type: 'string', hooks: ALL },
+  { key: 'warehouse.code', label: m('Almacén'), type: 'string', hooks: ALL },
+  { key: 'qty', label: m('Cantidad'), type: 'number', hooks: ALL },
   // Lote
-  { key: 'lot.code', label: 'Lote', type: 'string', hooks: WITH_LOT },
-  { key: 'lot.expiry_date', label: 'Lote: caducidad', type: 'date', hooks: WITH_LOT },
-  { key: 'lot.days_left', label: 'Lote: días de vida restantes', type: 'number', hooks: WITH_LOT },
-  { key: 'lot.on_hold', label: 'Lote: retenido', type: 'boolean', hooks: WITH_LOT },
+  { key: 'lot.code', label: m('Lote'), type: 'string', hooks: WITH_LOT },
+  { key: 'lot.expiry_date', label: m('Lote: caducidad'), type: 'date', hooks: WITH_LOT },
+  { key: 'lot.days_left', label: m('Lote: días de vida restantes'), type: 'number', hooks: WITH_LOT },
+  { key: 'lot.on_hold', label: m('Lote: retenido'), type: 'boolean', hooks: WITH_LOT },
   // Ubicación (destino del movimiento, o la del comando o la tarea)
-  { key: 'location.code', label: 'Ubicación: código', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.zone', label: 'Ubicación: zona', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.zone_kind', label: 'Ubicación: tipo de zona', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.role', label: 'Ubicación: uso (storage, pick, receiving...)', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.kind', label: 'Ubicación: tipo físico (floor, shelf, pallet_single...)', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.aisle', label: 'Ubicación: pasillo', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.level', label: 'Ubicación: nivel (texto)', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.level_num', label: 'Ubicación: nivel (número)', type: 'number', hooks: WITH_LOCATION },
-  { key: 'location.temperature_class', label: 'Ubicación: temperatura', type: 'string', hooks: WITH_LOCATION },
-  { key: 'location.controlled', label: 'Ubicación: es controlada', type: 'boolean', hooks: WITH_LOCATION },
-  { key: 'location.hazmat_approved', label: 'Ubicación: apta para peligrosos', type: 'boolean', hooks: WITH_LOCATION },
-  { key: 'location.units', label: 'Ubicación: unidades que ya tiene', type: 'number', hooks: WITH_CONTENTS },
-  { key: 'location.contents.skus', label: 'Ubicación: artículos que ya tiene', type: 'list', hooks: WITH_CONTENTS },
-  { key: 'location.contents.classes', label: 'Ubicación: clases que ya tiene', type: 'list', hooks: WITH_CONTENTS },
-  { key: 'location.contents.owners', label: 'Ubicación: dueños que ya tiene', type: 'list', hooks: WITH_CONTENTS },
-  { key: 'location.contents.hazard_classes', label: 'Ubicación: clases de riesgo que ya tiene', type: 'list', hooks: WITH_CONTENTS },
-  { key: 'location.below.classes', label: 'Niveles de abajo (mismo pasillo y rack): clases que tienen', type: 'list', hooks: WITH_CONTENTS },
-  { key: 'location.above.classes', label: 'Niveles de arriba (mismo pasillo y rack): clases que tienen', type: 'list', hooks: WITH_CONTENTS },
-  { key: 'from_location.code', label: 'Origen: código', type: 'string', hooks: ['location.validate'] },
-  { key: 'from_location.zone', label: 'Origen: zona', type: 'string', hooks: ['location.validate'] },
-  { key: 'from_location.role', label: 'Origen: uso', type: 'string', hooks: ['location.validate'] },
-  { key: 'movement.type', label: 'Movimiento: tipo (receive, putaway, move, pick, replenish...)', type: 'string', hooks: ['location.validate'] },
-  { key: 'movement.status', label: 'Movimiento: estado del inventario (available, quarantine...)', type: 'string', hooks: ['location.validate'] },
+  { key: 'location.code', label: m('Ubicación: código'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.zone', label: m('Ubicación: zona'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.zone_kind', label: m('Ubicación: tipo de zona'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.role', label: m('Ubicación: uso (storage, pick, receiving...)'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.kind', label: m('Ubicación: tipo físico (floor, shelf, pallet_single...)'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.aisle', label: m('Ubicación: pasillo'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.level', label: m('Ubicación: nivel (texto)'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.level_num', label: m('Ubicación: nivel (número)'), type: 'number', hooks: WITH_LOCATION },
+  { key: 'location.temperature_class', label: m('Ubicación: temperatura'), type: 'string', hooks: WITH_LOCATION },
+  { key: 'location.controlled', label: m('Ubicación: es controlada'), type: 'boolean', hooks: WITH_LOCATION },
+  { key: 'location.hazmat_approved', label: m('Ubicación: apta para peligrosos'), type: 'boolean', hooks: WITH_LOCATION },
+  { key: 'location.units', label: m('Ubicación: unidades que ya tiene'), type: 'number', hooks: WITH_CONTENTS },
+  { key: 'location.contents.skus', label: m('Ubicación: artículos que ya tiene'), type: 'list', hooks: WITH_CONTENTS },
+  { key: 'location.contents.classes', label: m('Ubicación: clases que ya tiene'), type: 'list', hooks: WITH_CONTENTS },
+  { key: 'location.contents.owners', label: m('Ubicación: dueños que ya tiene'), type: 'list', hooks: WITH_CONTENTS },
+  { key: 'location.contents.hazard_classes', label: m('Ubicación: clases de riesgo que ya tiene'), type: 'list', hooks: WITH_CONTENTS },
+  { key: 'location.below.classes', label: m('Niveles de abajo (mismo pasillo y rack): clases que tienen'), type: 'list', hooks: WITH_CONTENTS },
+  { key: 'location.above.classes', label: m('Niveles de arriba (mismo pasillo y rack): clases que tienen'), type: 'list', hooks: WITH_CONTENTS },
+  { key: 'from_location.code', label: m('Origen: código'), type: 'string', hooks: ['location.validate'] },
+  { key: 'from_location.zone', label: m('Origen: zona'), type: 'string', hooks: ['location.validate'] },
+  { key: 'from_location.role', label: m('Origen: uso'), type: 'string', hooks: ['location.validate'] },
+  { key: 'movement.type', label: m('Movimiento: tipo (receive, putaway, move, pick, replenish...)'), type: 'string', hooks: ['location.validate'] },
+  { key: 'movement.status', label: m('Movimiento: estado del inventario (available, quarantine...)'), type: 'string', hooks: ['location.validate'] },
   // Pedido y cliente
-  { key: 'order.number', label: 'Pedido: número', type: 'string', hooks: WITH_ORDER },
-  { key: 'order.priority', label: 'Pedido: prioridad', type: 'number', hooks: WITH_ORDER },
-  { key: 'order.customer', label: 'Pedido: cliente', type: 'string', hooks: WITH_ORDER },
-  { key: 'order.carrier', label: 'Pedido: transportista', type: 'string', hooks: WITH_ORDER },
-  { key: 'order.ship_date', label: 'Pedido: fecha de embarque pedida', type: 'date', hooks: WITH_ORDER },
+  { key: 'order.number', label: m('Pedido: número'), type: 'string', hooks: WITH_ORDER },
+  { key: 'order.priority', label: m('Pedido: prioridad'), type: 'number', hooks: WITH_ORDER },
+  { key: 'order.customer', label: m('Pedido: cliente'), type: 'string', hooks: WITH_ORDER },
+  { key: 'order.carrier', label: m('Pedido: transportista'), type: 'string', hooks: WITH_ORDER },
+  { key: 'order.ship_date', label: m('Pedido: fecha de embarque pedida'), type: 'date', hooks: WITH_ORDER },
   // Tarea
-  { key: 'task.kind', label: 'Tarea: tipo (putaway, pick, count, replenish, move)', type: 'string', hooks: ['task.assign', 'pick.validate'] },
-  { key: 'task.priority', label: 'Tarea: prioridad actual', type: 'number', hooks: ['task.assign', 'pick.validate'] },
+  { key: 'task.kind', label: m('Tarea: tipo (putaway, pick, count, replenish, move)'), type: 'string', hooks: ['task.assign', 'pick.validate'] },
+  { key: 'task.priority', label: m('Tarea: prioridad actual'), type: 'number', hooks: ['task.assign', 'pick.validate'] },
   // Comando
-  { key: 'command.name', label: 'Comando', type: 'string', hooks: VALIDATE_CMD },
+  { key: 'command.name', label: m('Comando'), type: 'string', hooks: VALIDATE_CMD },
   // Hora y persona
-  { key: 'time.hour', label: 'Hora del día (0 a 23, hora del almacén)', type: 'number', hooks: ALL },
-  { key: 'time.weekday', label: 'Día de la semana (1 lunes ... 7 domingo)', type: 'number', hooks: ALL },
-  { key: 'time.date', label: 'Fecha', type: 'date', hooks: ALL },
-  { key: 'actor.roles', label: 'Persona: roles', type: 'list', hooks: [...VALIDATE_CMD, 'location.validate'] },
-  { key: 'actor.kind', label: 'Quién ejecuta (user, api_key, system, ai)', type: 'string', hooks: [...VALIDATE_CMD, 'location.validate'] },
+  { key: 'time.hour', label: m('Hora del día (0 a 23, hora del almacén)'), type: 'number', hooks: ALL },
+  { key: 'time.weekday', label: m('Día de la semana (1 lunes ... 7 domingo)'), type: 'number', hooks: ALL },
+  { key: 'time.date', label: m('Fecha'), type: 'date', hooks: ALL },
+  { key: 'actor.roles', label: m('Persona: roles'), type: 'list', hooks: [...VALIDATE_CMD, 'location.validate'] },
+  { key: 'actor.kind', label: m('Quién ejecuta (user, api_key, system, ai)'), type: 'string', hooks: [...VALIDATE_CMD, 'location.validate'] },
 ];
 
 /** Campos con nombre libre después del prefijo (atributos y datos del comando). */
 export const DYNAMIC_PREFIXES: { prefix: string; label: string; hooks: HookName[] }[] = [
-  { prefix: 'item.attr.', label: 'Artículo: atributo propio', hooks: ALL },
-  { prefix: 'location.attr.', label: 'Ubicación: atributo propio', hooks: WITH_LOCATION },
-  { prefix: 'input.', label: 'Dato que trae el comando', hooks: VALIDATE_CMD },
-  { prefix: 'data.', label: 'Dato extra pedido por una regla', hooks: [...VALIDATE_CMD, 'location.validate'] },
+  { prefix: 'item.attr.', label: m('Artículo: atributo propio'), hooks: ALL },
+  { prefix: 'location.attr.', label: m('Ubicación: atributo propio'), hooks: WITH_LOCATION },
+  { prefix: 'input.', label: m('Dato que trae el comando'), hooks: VALIDATE_CMD },
+  { prefix: 'data.', label: m('Dato extra pedido por una regla'), hooks: [...VALIDATE_CMD, 'location.validate'] },
 ];
 
 // Nombre de un atributo o dato: letras, números y guion bajo. Es la única
@@ -190,11 +191,11 @@ export const OPS = [
 export type Op = (typeof OPS)[number];
 
 export const OP_LABELS: Record<Op, string> = {
-  eq: 'es igual a', neq: 'es distinto de', in: 'es alguno de', not_in: 'no es ninguno de',
-  gt: 'es mayor que', gte: 'es mayor o igual que', lt: 'es menor que', lte: 'es menor o igual que', between: 'está entre',
-  contains: 'contiene', not_contains: 'no contiene', starts_with: 'empieza con', ends_with: 'termina con',
-  intersects: 'tiene alguno de', not_intersects: 'no tiene ninguno de',
-  exists: 'tiene valor', not_exists: 'no tiene valor', empty: 'está vacía', not_empty: 'no está vacía',
+  eq: m('es igual a'), neq: m('es distinto de'), in: m('es alguno de'), not_in: m('no es ninguno de'),
+  gt: m('es mayor que'), gte: m('es mayor o igual que'), lt: m('es menor que'), lte: m('es menor o igual que'), between: m('está entre'),
+  contains: m('contiene'), not_contains: m('no contiene'), starts_with: m('empieza con'), ends_with: m('termina con'),
+  intersects: m('tiene alguno de'), not_intersects: m('no tiene ninguno de'),
+  exists: m('tiene valor'), not_exists: m('no tiene valor'), empty: m('está vacía'), not_empty: m('no está vacía'),
 };
 
 export const OPS_BY_TYPE: Record<FieldType, Op[]> = {
@@ -243,7 +244,7 @@ export type LocationSelector = z.infer<typeof selector>;
 const dataField = z.string().max(60).refine((s) => {
   const d = fieldDef(s);
   return !!d && (s.startsWith('data.') || s.startsWith('input.'));
-}, 'Debe ser data.<nombre> o input.<nombre>');
+}, m('Debe ser data.<nombre> o input.<nombre>'));
 
 export const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('block'), message: text }).strict(),
@@ -263,11 +264,11 @@ export type RuleAction = z.infer<typeof actionSchema>;
 export type ActionName = RuleAction['action'];
 
 export const ACTION_LABELS: Record<ActionName, string> = {
-  block: 'Bloquear con mensaje', require_approval: 'Pedir aprobación de otra persona', warn: 'Solo advertir',
-  require_field: 'Pedir un dato extra (o un segundo escaneo)', allow: 'Permitir y no revisar las reglas siguientes',
-  exclude_locations: 'Excluir ubicaciones', prefer_locations: 'Preferir ubicaciones',
-  rotation: 'Rotación (FIFO, FEFO, LIFO)', min_days_left: 'Días mínimos de vida del lote',
-  set_priority: 'Cambiar prioridad (1 urgente ... 99)', assign_role: 'Reservar para un rol', assign_zone: 'Mandar a una zona de trabajo',
+  block: m('Bloquear con mensaje'), require_approval: m('Pedir aprobación de otra persona'), warn: m('Solo advertir'),
+  require_field: m('Pedir un dato extra (o un segundo escaneo)'), allow: m('Permitir y no revisar las reglas siguientes'),
+  exclude_locations: m('Excluir ubicaciones'), prefer_locations: m('Preferir ubicaciones'),
+  rotation: m('Rotación (FIFO, FEFO, LIFO)'), min_days_left: m('Días mínimos de vida del lote'),
+  set_priority: m('Cambiar prioridad (1 urgente ... 99)'), assign_role: m('Reservar para un rol'), assign_zone: m('Mandar a una zona de trabajo'),
 };
 
 /** Acciones que tiene sentido usar en cada punto de enganche. */
@@ -310,10 +311,10 @@ export function validateDefinition(hook: HookName, raw: unknown): { ok: true; de
   try {
     size = Buffer.byteLength(JSON.stringify(raw ?? null), 'utf8');
   } catch {
-    return { ok: false, problems: [{ path: '', message: 'La regla no es un JSON válido.' }] };
+    return { ok: false, problems: [{ path: '', message: t('La regla no es un JSON válido.') }] };
   }
   if (size > LIMITS.maxJsonBytes) {
-    return { ok: false, problems: [{ path: '', message: `La regla pesa ${size} bytes; el máximo es ${LIMITS.maxJsonBytes}. Pártela en varias reglas.` }] };
+    return { ok: false, problems: [{ path: '', message: t('La regla pesa {size} bytes; el máximo es {maxJsonBytes}. Pártela en varias reglas.', { size, maxJsonBytes: LIMITS.maxJsonBytes }) }] };
   }
   const parsed = definitionSchema.safeParse(raw);
   if (!parsed.success) {
@@ -324,72 +325,72 @@ export function validateDefinition(hook: HookName, raw: unknown): { ok: true; de
   let count = 0;
 
   const walk = (node: Condition, path: string, depth: number) => {
-    if (depth > LIMITS.maxDepth) { problems.push({ path, message: `Demasiados grupos anidados (máximo ${LIMITS.maxDepth}).` }); return; }
+    if (depth > LIMITS.maxDepth) { problems.push({ path, message: t('Demasiados grupos anidados (máximo {maxDepth}).', { maxDepth: LIMITS.maxDepth }) }); return; }
     if ('all' in node) { node.all.forEach((n, i) => walk(n, `${path}.all.${i}`, depth + 1)); return; }
     if ('any' in node) { node.any.forEach((n, i) => walk(n, `${path}.any.${i}`, depth + 1)); return; }
     if ('not' in node) { walk(node.not, `${path}.not`, depth + 1); return; }
     count++;
     const f = fieldDef(node.field);
-    if (!f) { problems.push({ path, message: `No existe el campo "${node.field}".` }); return; }
-    if (!f.hooks.includes(hook)) { problems.push({ path, message: `El campo "${node.field}" no está disponible en "${HOOKS[hook].label}".` }); return; }
+    if (!f) { problems.push({ path, message: t('No existe el campo "{field}".', { field: node.field }) }); return; }
+    if (!f.hooks.includes(hook)) { problems.push({ path, message: t('El campo "{field}" no está disponible en "{label}".', { field: node.field, label: t(HOOKS[hook].label) }) }); return; }
     if (!OPS_BY_TYPE[f.type].includes(node.op)) {
-      problems.push({ path, message: `El operador "${OP_LABELS[node.op]}" no sirve para "${f.label}".` }); return;
+      problems.push({ path, message: t('El operador "{op}" no sirve para "{label}".', { op: t(OP_LABELS[node.op]), label: t(f.label) }) }); return;
     }
     const v = node.value;
     if (NO_VALUE.includes(node.op)) {
-      if (v !== undefined) problems.push({ path, message: `"${OP_LABELS[node.op]}" no lleva valor.` });
+      if (v !== undefined) problems.push({ path, message: t('"{op}" no lleva valor.', { op: t(OP_LABELS[node.op]) }) });
       return;
     }
-    if (v === undefined) { problems.push({ path, message: `Falta el valor para "${f.label}".` }); return; }
+    if (v === undefined) { problems.push({ path, message: t('Falta el valor para "{label}".', { label: t(f.label) }) }); return; }
     if (ARRAY_VALUE.includes(node.op)) {
-      if (!Array.isArray(v) || v.length === 0) problems.push({ path, message: `"${OP_LABELS[node.op]}" lleva una lista de valores.` });
+      if (!Array.isArray(v) || v.length === 0) problems.push({ path, message: t('"{op}" lleva una lista de valores.', { op: t(OP_LABELS[node.op]) }) });
       return;
     }
     if (node.op === 'between') {
-      if (!Array.isArray(v) || v.length !== 2) { problems.push({ path, message: '"está entre" lleva dos valores: desde y hasta.' }); return; }
-      if (f.type === 'number' && !v.every((x) => typeof x === 'number')) problems.push({ path, message: 'Los dos valores deben ser números.' });
-      if (f.type === 'date' && !v.every((x) => typeof x === 'string' && DATE.test(x))) problems.push({ path, message: 'Las fechas van como AAAA-MM-DD.' });
+      if (!Array.isArray(v) || v.length !== 2) { problems.push({ path, message: t('"está entre" lleva dos valores: desde y hasta.') }); return; }
+      if (f.type === 'number' && !v.every((x) => typeof x === 'number')) problems.push({ path, message: t('Los dos valores deben ser números.') });
+      if (f.type === 'date' && !v.every((x) => typeof x === 'string' && DATE.test(x))) problems.push({ path, message: t('Las fechas van como AAAA-MM-DD.') });
       return;
     }
-    if (Array.isArray(v)) { problems.push({ path, message: `"${OP_LABELS[node.op]}" lleva un solo valor.` }); return; }
-    if (f.type === 'number' && typeof v !== 'number') problems.push({ path, message: `"${f.label}" se compara con un número.` });
-    if (f.type === 'boolean' && typeof v !== 'boolean') problems.push({ path, message: `"${f.label}" se compara con sí o no (true/false).` });
-    if (f.type === 'date' && (typeof v !== 'string' || !DATE.test(v))) problems.push({ path, message: 'Las fechas van como AAAA-MM-DD.' });
-    if (f.type === 'list' && typeof v !== 'string') problems.push({ path, message: `"${OP_LABELS[node.op]}" lleva un texto.` });
+    if (Array.isArray(v)) { problems.push({ path, message: t('"{op}" lleva un solo valor.', { op: t(OP_LABELS[node.op]) }) }); return; }
+    if (f.type === 'number' && typeof v !== 'number') problems.push({ path, message: t('"{label}" se compara con un número.', { label: t(f.label) }) });
+    if (f.type === 'boolean' && typeof v !== 'boolean') problems.push({ path, message: t('"{label}" se compara con sí o no (true/false).', { label: t(f.label) }) });
+    if (f.type === 'date' && (typeof v !== 'string' || !DATE.test(v))) problems.push({ path, message: t('Las fechas van como AAAA-MM-DD.') });
+    if (f.type === 'list' && typeof v !== 'string') problems.push({ path, message: t('"{op}" lleva un texto.', { op: t(OP_LABELS[node.op]) }) });
     if ((node.op === 'gt' || node.op === 'gte' || node.op === 'lt' || node.op === 'lte') && f.type === 'any' && typeof v !== 'number') {
-      problems.push({ path, message: 'Para comparar mayor o menor usa un número.' });
+      problems.push({ path, message: t('Para comparar mayor o menor usa un número.') });
     }
   };
   if (def.when) walk(def.when, 'when', 1);
-  if (count > LIMITS.maxConditions) problems.push({ path: 'when', message: `Demasiadas condiciones (${count}); el máximo es ${LIMITS.maxConditions}.` });
+  if (count > LIMITS.maxConditions) problems.push({ path: 'when', message: t('Demasiadas condiciones ({count}); el máximo es {maxConditions}.', { count, maxConditions: LIMITS.maxConditions }) });
 
   def.then.forEach((a, i) => {
     const path = `then.${i}`;
     if (!ACTIONS_BY_KIND[kind].includes(a.action)) {
-      problems.push({ path, message: `La acción "${ACTION_LABELS[a.action]}" no aplica en "${HOOKS[hook].label}".` });
+      problems.push({ path, message: t('La acción "{action}" no aplica en "{label}".', { action: t(ACTION_LABELS[a.action]), label: t(HOOKS[hook].label) }) });
       return;
     }
     if ('message' in a) {
       for (const key of placeholders(a.message)) {
         const f = fieldDef(key);
-        if (!f || !f.hooks.includes(hook)) problems.push({ path, message: `El mensaje usa {${key}} y ese campo no está disponible aquí.` });
+        if (!f || !f.hooks.includes(hook)) problems.push({ path, message: t('El mensaje usa {{key}} y ese campo no está disponible aquí.', { key }) });
       }
     }
     if (a.action === 'require_field') {
       const f = fieldDef(a.field);
-      if (!f || !f.hooks.includes(hook)) problems.push({ path, message: `El dato "${a.field}" no está disponible en "${HOOKS[hook].label}".` });
+      if (!f || !f.hooks.includes(hook)) problems.push({ path, message: t('El dato "{field}" no está disponible en "{label}".', { field: a.field, label: t(HOOKS[hook].label) }) });
       if (a.mustMatch) {
         const m = fieldDef(a.mustMatch);
-        if (!m || !m.hooks.includes(hook)) problems.push({ path, message: `"Debe coincidir con" usa "${a.mustMatch}" y ese campo no está disponible aquí.` });
+        if (!m || !m.hooks.includes(hook)) problems.push({ path, message: t('"Debe coincidir con" usa "{mustMatch}" y ese campo no está disponible aquí.', { mustMatch: a.mustMatch }) });
       }
     }
     if ((a.action === 'exclude_locations' || a.action === 'prefer_locations') && !Object.values(a.where).some((x) => x && x.length)) {
-      problems.push({ path, message: 'Indica al menos una zona, nivel, tipo, uso, pasillo o código.' });
+      problems.push({ path, message: t('Indica al menos una zona, nivel, tipo, uso, pasillo o código.') });
     }
   });
   if (def.then.filter((a) => a.action === 'allow').length && def.then.length > 1 && kind === 'validate'
       && def.then.some((a) => a.action === 'block' || a.action === 'require_approval')) {
-    problems.push({ path: 'then', message: 'Una regla no puede permitir y bloquear a la vez.' });
+    problems.push({ path: 'then', message: t('Una regla no puede permitir y bloquear a la vez.') });
   }
   return problems.length ? { ok: false, problems } : { ok: true, definition: def };
 }

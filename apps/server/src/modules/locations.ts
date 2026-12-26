@@ -12,17 +12,18 @@
 // Las reglas que se aplican al mover están en core/location-rules.ts.
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { LOCK_REASON_LABEL, TEMPERATURE_LABEL, locationVolumeM3 } from '../core/location-rules.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import { itemByCode, locationByCode, ownerByCode, warehouseByCode, zoneByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
-const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, 'Usa letras, números, punto, guion o diagonal');
+const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, m('Usa letras, números, punto, guion o diagonal'));
 
 /** Sí/no que también acepta texto (para la importación por CSV). */
-export const boolish = z.union([z.boolean(), z.enum(['true', 'false', 'si', 'sí', 'no', '1', '0'])]).transform((v) =>
-  typeof v === 'boolean' ? v : ['true', 'si', 'sí', '1'].includes(v),
+export const boolish = z.union([z.boolean(), z.enum(['true', 'false', 'si', m('sí'), 'no', '1', '0'])]).transform((v) =>
+  typeof v === 'boolean' ? v : ['true', 'si', t('sí'), '1'].includes(v),
 );
 
 export const locationRole = z.enum(['storage', 'pick', 'receiving', 'staging', 'shipping', 'returns', 'quarantine', 'virtual']);
@@ -30,7 +31,7 @@ export const locationKind = z.enum([
   'pallet_single', 'pallet_double', 'case', 'shelf', 'floor', 'flow_rack', 'staging', 'dock', 'quarantine', 'returns', 'virtual',
 ]);
 export const temperatureClass = z.enum(['ambient', 'refrigerated', 'frozen']);
-export const hazardClass = z.string().trim().regex(/^[0-9A-Za-z.]{1,10}$/, 'Clase de riesgo como "3" o "5.1"');
+export const hazardClass = z.string().trim().regex(/^[0-9A-Za-z.]{1,10}$/, m('Clase de riesgo como "3" o "5.1"'));
 const lockDirection = z.enum(['inbound', 'outbound', 'both', 'frozen']);
 const lockReason = z.enum(['damaged', 'count', 'maintenance', 'quality', 'security', 'other']);
 
@@ -98,7 +99,7 @@ export function attrsToColumns(i: Record<string, unknown>, keys: string[]): Reco
 /** La capacidad por unidad de medida va en pareja: unidad y cantidad. */
 export function checkCapacityPair(i: { capacityUom?: string | null; capacityUomQty?: number | null }) {
   if ((i.capacityUom == null) !== (i.capacityUomQty == null)) {
-    throw invalid('La capacidad por unidad de medida necesita la unidad (por ejemplo TAR) y la cantidad (por ejemplo 2).');
+    throw invalid(t('La capacidad por unidad de medida necesita la unidad (por ejemplo TAR) y la cantidad (por ejemplo 2).'));
   }
 }
 
@@ -158,13 +159,13 @@ function formatPart(n: number, fmt: string | undefined): string {
 export function buildLocationPlan(i: GenerateInput): PlannedLocation[] {
   const mask = i.mask ?? `{aisle}${i.separator}{bay:2}${i.separator}{level:2}${i.separator}{position:2}`;
   for (const m of mask.matchAll(/\{(\w+)(?::(\w+))?\}/g)) {
-    if (!['aisle', 'bay', 'level', 'position'].includes(m[1]!)) throw invalid(`La máscara tiene una marca desconocida: {${m[1]}}.`);
-    if (m[2] && m[2] !== 'L' && !/^\d$/.test(m[2])) throw invalid(`Formato desconocido en la máscara: ${m[0]} (usa :2 o :L).`);
+    if (!['aisle', 'bay', 'level', 'position'].includes(m[1]!)) throw invalid(t('La máscara tiene una marca desconocida: {{m}}.', { m: m[1] }));
+    if (m[2] && m[2] !== 'L' && !/^\d$/.test(m[2])) throw invalid(t('Formato desconocido en la máscara: {m} (usa :2 o :L).', { m: m[0] }));
   }
-  if (!mask.includes('{aisle}') && i.aisles.length > 1) throw invalid('La máscara debe incluir {aisle} si hay varios pasillos.');
+  if (!mask.includes('{aisle}') && i.aisles.length > 1) throw invalid(t('La máscara debe incluir {aisle} si hay varios pasillos.'));
   for (const part of ['bay', 'level', 'position'] as const) {
     const count = part === 'bay' ? i.racks : part === 'level' ? i.levels : i.positions;
-    if (count > 1 && !new RegExp(`\\{${part}(:\\w+)?\\}`).test(mask)) throw invalid(`La máscara debe incluir {${part}} porque hay más de uno.`);
+    if (count > 1 && !new RegExp(`\\{${part}(:\\w+)?\\}`).test(mask)) throw invalid(t('La máscara debe incluir {{part}} porque hay más de uno.', { part }));
   }
   const out: PlannedLocation[] = [];
   let seq = i.sequenceStart;
@@ -188,9 +189,9 @@ export function buildLocationPlan(i: GenerateInput): PlannedLocation[] {
     }
   });
   const dup = out.find((p, idx) => out.findIndex((q) => q.code === p.code) !== idx);
-  if (dup) throw invalid(`La máscara genera códigos repetidos (por ejemplo ${dup.code}); agrega las marcas que faltan.`);
+  if (dup) throw invalid(t('La máscara genera códigos repetidos (por ejemplo {code}); agrega las marcas que faltan.', { code: dup.code }));
   for (const p of out) {
-    if (!/^[A-Za-z0-9._/-]+$/.test(p.code) || p.code.length > 64) throw invalid(`El código ${p.code} no es válido: usa letras, números, punto, guion o diagonal.`);
+    if (!/^[A-Za-z0-9._/-]+$/.test(p.code) || p.code.length > 64) throw invalid(t('El código {code} no es válido: usa letras, números, punto, guion o diagonal.', { code: p.code }));
   }
   return out;
 }
@@ -202,8 +203,8 @@ export function buildLocationPlan(i: GenerateInput): PlannedLocation[] {
 async function codesToLocations(db: Db, warehouseId: string, codes: string[]) {
   const rows = await db<{ id: string; code: string }[]>`
     SELECT id, code FROM wms.location WHERE warehouse_id = ${warehouseId} AND code = ANY(${codes}) AND archived_at IS NULL`;
-  const missing = codes.filter((c) => !rows.some((r) => r.code === c));
-  if (missing.length) throw notFound(`las ubicaciones ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? '…' : ''}`);
+  const notFoundCodes = codes.filter((c) => !rows.some((r) => r.code === c));
+  if (notFoundCodes.length) throw missing(t('No encontré las ubicaciones {codes}.', { codes: notFoundCodes.slice(0, 10).join(', ') + (notFoundCodes.length > 10 ? '…' : '') }));
   return rows;
 }
 
@@ -220,16 +221,16 @@ export function checkPackHierarchy(uoms: { uom: string; factor: number; level: s
   const ranked = uoms.filter((u) => u.level && u.level in LEVEL_RANK).sort((a, b) => LEVEL_RANK[a.level!]! - LEVEL_RANK[b.level!]!);
   for (let k = 0; k < ranked.length; k++) {
     const cur = ranked[k]!;
-    if (k > 0 && ranked[k - 1]!.level === cur.level) throw invalid(`Hay dos unidades con nivel ${LEVEL_LABEL[cur.level!]}: ${ranked[k - 1]!.uom} y ${cur.uom}.`);
-    if (cur.level === 'piece' && cur.factor !== 1) throw invalid(`La unidad ${cur.uom} es de nivel pieza: su factor debe ser 1.`);
+    if (k > 0 && ranked[k - 1]!.level === cur.level) throw invalid(t('Hay dos unidades con nivel {level}: {uom} y {uom2}.', { level: LEVEL_LABEL[cur.level!], uom: ranked[k - 1]!.uom, uom2: cur.uom }));
+    if (cur.level === 'piece' && cur.factor !== 1) throw invalid(t('La unidad {uom} es de nivel pieza: su factor debe ser 1.', { uom: cur.uom }));
     if (k === 0) continue;
     const prev = ranked[k - 1]!;
     if (cur.factor <= prev.factor) {
-      throw invalid(`La ${LEVEL_LABEL[cur.level!]} (${cur.uom}, ${cur.factor}) debe contener más unidades que la ${LEVEL_LABEL[prev.level!]} (${prev.uom}, ${prev.factor}).`);
+      throw invalid(t('La {level} ({uom}, {factor}) debe contener más unidades que la {level2} ({uom2}, {factor2}).', { level: LEVEL_LABEL[cur.level!], uom: cur.uom, factor: cur.factor, level2: LEVEL_LABEL[prev.level!], uom2: prev.uom, factor2: prev.factor }));
     }
     const ratio = cur.factor / prev.factor;
     if (Math.abs(ratio - Math.round(ratio)) > 1e-9) {
-      throw invalid(`La ${LEVEL_LABEL[cur.level!]} (${cur.uom}, ${cur.factor}) no es múltiplo exacto de la ${LEVEL_LABEL[prev.level!]} (${prev.uom}, ${prev.factor}).`);
+      throw invalid(t('La {level} ({uom}, {factor}) no es múltiplo exacto de la {level2} ({uom2}, {factor2}).', { level: LEVEL_LABEL[cur.level!], uom: cur.uom, factor: cur.factor, level2: LEVEL_LABEL[prev.level!], uom2: prev.uom, factor2: prev.factor }));
     }
   }
 }
@@ -244,12 +245,12 @@ async function locationWarnings(db: Db, locationId: string): Promise<string[]> {
     WHERE b.location_id = ${locationId} AND b.qty > 0 GROUP BY i.sku, i.temperature_class, i.controlled`;
   const out: string[] = [];
   const units = content.reduce((s, c) => s + c.qty, 0);
-  if (loc!.max_units != null && units > loc!.max_units) out.push(`${loc!.code} ya tiene ${units} unidades, más que la nueva capacidad de ${loc!.max_units}.`);
+  if (loc!.max_units != null && units > loc!.max_units) out.push(t('{code} ya tiene {units} unidades, más que la nueva capacidad de {max_units}.', { code: loc!.code, units, max_units: loc!.max_units }));
   for (const c of content) {
     if (c.temperature_class !== loc!.temperature_class) {
-      out.push(`${c.sku} es ${TEMPERATURE_LABEL[c.temperature_class]} y quedó en una ubicación ${TEMPERATURE_LABEL[loc!.temperature_class]}.`);
+      out.push(t('{sku} es {temperature_class} y quedó en una ubicación {temperature_class2}.', { sku: c.sku, temperature_class: t(TEMPERATURE_LABEL[c.temperature_class]!), temperature_class2: t(TEMPERATURE_LABEL[loc!.temperature_class]!) }));
     }
-    if (c.controlled && !loc!.controlled) out.push(`${c.sku} es controlado y la ubicación dejó de ser controlada.`);
+    if (c.controlled && !loc!.controlled) out.push(t('{sku} es controlado y la ubicación dejó de ser controlada.', { sku: c.sku }));
   }
   return out;
 }
@@ -277,7 +278,7 @@ export function registerLocations(r: Registry) {
   // ---------------- Edición masiva ----------------
   r.command({
     name: 'location.update_many',
-    description: 'Cambia los mismos atributos a varias ubicaciones: por lista de códigos, por zona o por pasillo.',
+    description: m('Cambia los mismos atributos a varias ubicaciones: por lista de códigos, por zona o por pasillo.'),
     input: z.object({
       warehouseCode: code,
       codes: z.array(code).max(20000).optional(),
@@ -289,18 +290,18 @@ export function registerLocations(r: Registry) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
-      if (!i.codes?.length && !i.zoneCode && !i.aisle) throw invalid('Indica las ubicaciones: lista de códigos, zona o pasillo.');
+      if (!i.codes?.length && !i.zoneCode && !i.aisle) throw invalid(t('Indica las ubicaciones: lista de códigos, zona o pasillo.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const zoneId = i.zoneCode ? (await zoneByCode(ctx.tx, w.id, i.zoneCode)).id : null;
       const patch = attrsToColumns(i.patch, patchKeys);
-      if (!Object.keys(patch).length) throw invalid('No indicaste ningún atributo para cambiar.');
+      if (!Object.keys(patch).length) throw invalid(t('No indicaste ningún atributo para cambiar.'));
       const targets = await ctx.tx<{ id: string }[]>`
         SELECT id FROM wms.location
         WHERE warehouse_id = ${w.id} AND archived_at IS NULL
           AND (${i.codes ?? null}::text[] IS NULL OR code = ANY(${i.codes ?? null}::text[]))
           AND (${zoneId}::uuid IS NULL OR zone_id = ${zoneId})
           AND (${i.aisle ?? null}::text IS NULL OR aisle = ${i.aisle ?? null})`;
-      if (!targets.length) throw notFound('ubicaciones con ese filtro');
+      if (!targets.length) throw missing(t('No encontré ubicaciones con ese filtro.'));
       const warnings: string[] = [];
       for (const t of targets) warnings.push(...(await patchLocation(ctx, t.id, patch)));
       return { updated: targets.length, warnings: warnings.slice(0, 50) };
@@ -310,7 +311,7 @@ export function registerLocations(r: Registry) {
   // ---------------- Bloqueos ----------------
   r.command({
     name: 'location.lock',
-    description: 'Bloquea ubicaciones para entradas, salidas, ambas, o las congela, con un motivo (dañada, conteo, mantenimiento...).',
+    description: m('Bloquea ubicaciones para entradas, salidas, ambas, o las congela, con un motivo (dañada, conteo, mantenimiento...).'),
     // Lo puede hacer supervisión (inventory.*), no solo administración.
     permission: 'inventory.location_lock',
     input: z.object({
@@ -346,7 +347,7 @@ export function registerLocations(r: Registry) {
 
   r.command({
     name: 'location.unlock',
-    description: 'Libera los bloqueos de ubicaciones dejando nota de por qué. Si indicas el motivo, solo libera los de ese motivo.',
+    description: m('Libera los bloqueos de ubicaciones dejando nota de por qué. Si indicas el motivo, solo libera los de ese motivo.'),
     permission: 'inventory.location_unlock',
     input: z.object({
       warehouseCode: code, codes: z.array(code).min(1).max(5000),
@@ -363,7 +364,7 @@ export function registerLocations(r: Registry) {
         WHERE location_id = ANY(${locs.map((l) => l.id)}::uuid[]) AND released_at IS NULL
           AND (${i.reason ?? null}::text IS NULL OR reason_code = ${i.reason ?? null})
         RETURNING id, location_id, direction, reason_code`;
-      if (!released.length) throw conflict('Esas ubicaciones no tienen bloqueos activos' + (i.reason ? ` por ${LOCK_REASON_LABEL[i.reason]}.` : '.'));
+      if (!released.length) throw conflict(i.reason ? t('Esas ubicaciones no tienen bloqueos activos por {reason}.', { reason: t(LOCK_REASON_LABEL[i.reason]!) }) : t('Esas ubicaciones no tienen bloqueos activos.'));
       for (const r1 of released) {
         await ctx.audit('location.unlock', 'location', r1.location_id, { lockId: r1.id, direction: r1.direction, reason: r1.reason_code }, { note: i.note });
       }
@@ -375,18 +376,18 @@ export function registerLocations(r: Registry) {
   // ---------------- Slot fijo ----------------
   r.command({
     name: 'location.slot_set',
-    description: 'Dedica una ubicación a un artículo (slot fijo) con mínimo y máximo; si das los dos, también crea la regla de reabasto.',
+    description: m('Dedica una ubicación a un artículo (slot fijo) con mínimo y máximo; si das los dos, también crea la regla de reabasto.'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, ownerCode: code.optional(),
       minQty: z.coerce.number().min(0).optional(), maxQty: z.coerce.number().positive().optional(),
       exclusive: boolish.default(true),
     }),
-    importable: { entity: 'location_slot', order: 46, label: 'Slots fijos' },
+    importable: { entity: 'location_slot', order: 46, label: m('Slots fijos') },
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
     },
     async handler(ctx, i) {
-      if (i.minQty != null && i.maxQty != null && i.maxQty <= i.minQty) throw invalid('El máximo debe ser mayor que el mínimo.');
+      if (i.minQty != null && i.maxQty != null && i.maxQty <= i.minQty) throw invalid(t('El máximo debe ser mayor que el mínimo.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
@@ -395,11 +396,11 @@ export function registerLocations(r: Registry) {
         const others = await ctx.tx<{ sku: string }[]>`
           SELECT DISTINCT it.sku FROM wms.inventory_balance b JOIN wms.item it ON it.id = b.item_id
           WHERE b.location_id = ${loc.id} AND b.qty > 0 AND b.item_id <> ${item.id}`;
-        if (others.length) throw conflict(`La ubicación ${loc.code} tiene otros artículos (${others.map((o) => o.sku).join(', ')}). Muévelos antes de dedicarla.`);
+        if (others.length) throw conflict(t('La ubicación {code} tiene otros artículos ({others}). Muévelos antes de dedicarla.', { code: loc.code, others: others.map((o) => o.sku).join(', ') }));
         const [taken] = await ctx.tx<{ sku: string }[]>`
           SELECT it.sku FROM wms.location_slot s JOIN wms.item it ON it.id = s.item_id
           WHERE s.location_id = ${loc.id} AND s.archived_at IS NULL AND s.item_id <> ${item.id} LIMIT 1`;
-        if (taken) throw conflict(`La ubicación ${loc.code} ya es slot de ${taken.sku}. Quita ese slot primero.`);
+        if (taken) throw conflict(t('La ubicación {code} ya es slot de {sku}. Quita ese slot primero.', { code: loc.code, sku: taken.sku }));
       }
       const [existing] = await ctx.tx<{ id: string }[]>`
         SELECT id FROM wms.location_slot WHERE location_id = ${loc.id} AND item_id = ${item.id} AND archived_at IS NULL`;
@@ -430,7 +431,7 @@ export function registerLocations(r: Registry) {
 
   r.command({
     name: 'location.slot_clear',
-    description: 'Quita el slot fijo de un artículo en una ubicación (y su regla de reabasto, si la tiene).',
+    description: m('Quita el slot fijo de un artículo en una ubicación (y su regla de reabasto, si la tiene).'),
     permission: 'location.slot_set',
     input: z.object({ warehouseCode: code, locationCode: code, sku: code, ownerCode: code.optional(), keepReplenishRule: z.boolean().default(false) }),
     async scope(i, ctx) {
@@ -444,7 +445,7 @@ export function registerLocations(r: Registry) {
       const res = await ctx.tx<{ id: string }[]>`
         UPDATE wms.location_slot SET archived_at = now(), updated_by = ${ctx.actor.id}
         WHERE location_id = ${loc.id} AND item_id = ${item.id} AND archived_at IS NULL RETURNING id`;
-      if (!res.length) throw notFound(`un slot de ${item.sku} en ${loc.code}`);
+      if (!res.length) throw missing(t('No encontré un slot de {sku} en {code}.', { sku: item.sku, code: loc.code }));
       if (!i.keepReplenishRule) {
         await ctx.tx`UPDATE wms.replenish_rule SET archived_at = now() WHERE location_id = ${loc.id} AND item_id = ${item.id} AND archived_at IS NULL`;
       }
@@ -456,7 +457,7 @@ export function registerLocations(r: Registry) {
   // ---------------- Peligrosos ----------------
   r.command({
     name: 'hazard.incompatibility_set',
-    description: 'Declara dos clases de riesgo incompatibles: no pueden quedar en la misma ubicación (o en la misma zona).',
+    description: m('Declara dos clases de riesgo incompatibles: no pueden quedar en la misma ubicación (o en la misma zona).'),
     input: z.object({ classA: hazardClass, classB: hazardClass, separation: z.enum(['location', 'zone']).default('location'), note: z.string().trim().max(300).optional() }),
     async handler(ctx, i) {
       const [a, b] = [i.classA, i.classB].sort() as [string, string];
@@ -489,7 +490,7 @@ export function registerLocations(r: Registry) {
 
   r.command({
     name: 'hazard.incompatibility_clear',
-    description: 'Quita una incompatibilidad entre dos clases de riesgo.',
+    description: m('Quita una incompatibilidad entre dos clases de riesgo.'),
     permission: 'hazard.incompatibility_set',
     input: z.object({ classA: hazardClass, classB: hazardClass, reason: z.string().trim().min(5) }),
     async handler(ctx, i) {
@@ -497,7 +498,7 @@ export function registerLocations(r: Registry) {
       const res = await ctx.tx<{ id: string }[]>`
         UPDATE wms.hazard_incompatibility SET archived_at = now()
         WHERE org_id = ${ctx.orgId} AND class_a = ${a} AND class_b = ${b} AND archived_at IS NULL RETURNING id`;
-      if (!res.length) throw notFound(`una incompatibilidad entre ${a} y ${b}`);
+      if (!res.length) throw missing(t('No encontré una incompatibilidad entre {a} y {b}.', { a, b }));
       await ctx.audit('hazard.incompatibility_clear', 'hazard_incompatibility', res[0]!.id, null, i);
       return { cleared: res.length };
     },
@@ -507,8 +508,7 @@ export function registerLocations(r: Registry) {
   r.command({
     name: 'item.uom_set',
     description:
-      'Crea o cambia una unidad de empaque del artículo (inner, caja, tarima) con su factor, medidas, peso y código de barras. ' +
-      'En la caja: cuántas cajas aguanta encima (0 = no estibar) y "este lado arriba". En la tarima: cajas por cama (TI) y camas (HI).',
+      m('Crea o cambia una unidad de empaque del artículo (inner, caja, tarima) con su factor, medidas, peso y código de barras. En la caja: cuántas cajas aguanta encima (0 = no estibar) y "este lado arriba". En la tarima: cajas por cama (TI) y camas (HI).'),
     input: z.object({
       sku: code, ownerCode: code.optional(), uom: z.string().trim().min(1).max(10), factor: posNum,
       level: z.enum(['piece', 'inner', 'case', 'pallet', 'other']).optional(),
@@ -518,7 +518,7 @@ export function registerLocations(r: Registry) {
       ti: z.coerce.number().int().positive().optional(), hi: z.coerce.number().int().positive().optional(),
       stackLimit: z.coerce.number().int().min(0).optional(), thisSideUp: z.boolean().optional(),
     }),
-    importable: { entity: 'item_uom', order: 41, label: 'Empaques de artículo' },
+    importable: { entity: 'item_uom', order: 41, label: m('Empaques de artículo') },
     async scope(i, ctx) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
       return { ownerId: (await itemByCode(ctx.tx, ctx.orgId, i.sku, owner?.id)).owner_id };
@@ -526,7 +526,7 @@ export function registerLocations(r: Registry) {
     async handler(ctx, i) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, owner?.id);
-      if (i.uom === item.base_uom && i.factor !== 1) throw invalid(`${i.uom} es la unidad base de ${item.sku}: su factor es 1.`);
+      if (i.uom === item.base_uom && i.factor !== 1) throw invalid(t('{uom} es la unidad base de {sku}: su factor es 1.', { uom: i.uom, sku: item.sku }));
       const current = await ctx.tx<{ uom: string; factor: number; level: string | null }[]>`
         SELECT uom, factor, level FROM wms.item_uom WHERE item_id = ${item.id}`;
       const [before] = await ctx.tx`SELECT * FROM wms.item_uom WHERE item_id = ${item.id} AND uom = ${i.uom}`;
@@ -534,13 +534,13 @@ export function registerLocations(r: Registry) {
       checkPackHierarchy(next);
       // TI × HI debe cuadrar con el factor de la tarima: cajas por cama × camas × piezas por caja.
       const level = i.level ?? (before?.level as string | null) ?? null;
-      if ((i.ti != null) !== (i.hi != null)) throw invalid('El patrón de tarima lleva las dos cosas: cajas por cama (TI) y camas (HI).');
+      if ((i.ti != null) !== (i.hi != null)) throw invalid(t('El patrón de tarima lleva las dos cosas: cajas por cama (TI) y camas (HI).'));
       if (i.ti != null && i.hi != null) {
-        if (level !== 'pallet') throw invalid('TI y HI se capturan en la unidad de nivel tarima.');
+        if (level !== 'pallet') throw invalid(t('TI y HI se capturan en la unidad de nivel tarima.'));
         const box = next.find((u) => u.level === 'case');
-        if (!box) throw invalid(`${item.sku} no tiene unidad de nivel caja: captúrala antes del patrón de tarima.`);
+        if (!box) throw invalid(t('{sku} no tiene unidad de nivel caja: captúrala antes del patrón de tarima.', { sku: item.sku }));
         if (Math.abs(box.factor * i.ti * i.hi - i.factor) > 1e-9) {
-          throw invalid(`La tarima ${i.uom} no cuadra con TI×HI: ${i.ti} cajas por cama × ${i.hi} camas × ${box.factor} piezas = ${box.factor * i.ti * i.hi}, no ${i.factor}.`);
+          throw invalid(t('La tarima {uom} no cuadra con TI×HI: {ti} cajas por cama × {hi} camas × {factor} piezas = {total}, no {factor2}.', { uom: i.uom, ti: i.ti, hi: i.hi, factor: box.factor, total: box.factor * i.ti * i.hi, factor2: i.factor }));
         }
       }
       await ctx.tx`
@@ -565,7 +565,7 @@ export function registerLocations(r: Registry) {
 
   r.command({
     name: 'item.barcode_add',
-    description: 'Agrega un código de barras a un artículo, ligado a una unidad (pieza, caja, tarima).',
+    description: m('Agrega un código de barras a un artículo, ligado a una unidad (pieza, caja, tarima).'),
     input: z.object({ sku: code, ownerCode: code.optional(), barcode: z.string().trim().min(1).max(64), uom: z.string().trim().min(1).max(10).optional() }),
     async scope(i, ctx) {
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : null;
@@ -577,7 +577,7 @@ export function registerLocations(r: Registry) {
       const uom = i.uom ?? item.base_uom;
       if (uom !== item.base_uom) {
         const [u] = await ctx.tx`SELECT 1 FROM wms.item_uom WHERE item_id = ${item.id} AND uom = ${uom}`;
-        if (!u) throw invalid(`${item.sku} no tiene la unidad ${uom}; créala con item.uom_set primero.`);
+        if (!u) throw invalid(t('{sku} no tiene la unidad {uom}; créala con item.uom_set primero.', { sku: item.sku, uom }));
       }
       await addBarcode(ctx, item.id, item.sku, i.barcode, uom);
       await ctx.audit('item.barcode_add', 'item', item.id, null, { barcode: i.barcode, uom });
@@ -588,14 +588,14 @@ export function registerLocations(r: Registry) {
   // ---------------- Consultas para la pantalla de Ubicaciones ----------------
   r.query({
     name: 'view.location_generate_preview',
-    description: 'Vista previa de una generación por rangos: cuántas ubicaciones, ejemplos de código y cuáles ya existen.',
+    description: m('Vista previa de una generación por rangos: cuántas ubicaciones, ejemplos de código y cuáles ya existen.'),
     permission: 'location.generate',
     input: generateInput,
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
       await zoneByCode(ctx.db, w.id, i.zoneCode);
       const total = i.aisles.length * i.racks * i.levels * i.positions;
-      if (total > 20000) throw invalid(`Serían ${total} ubicaciones; el máximo por operación es 20,000.`);
+      if (total > 20000) throw invalid(t('Serían {total} ubicaciones; el máximo por operación es 20,000.', { total }));
       const plan = buildLocationPlan(i);
       const existing = await ctx.db<{ code: string }[]>`
         SELECT code FROM wms.location WHERE warehouse_id = ${w.id} AND code = ANY(${plan.map((p) => p.code)})`;
@@ -606,7 +606,7 @@ export function registerLocations(r: Registry) {
 
   r.query({
     name: 'view.location_tree',
-    description: 'Jerarquía de un almacén: zonas y pasillos con cuántas ubicaciones tienen, cuántas ocupadas y cuántas bloqueadas.',
+    description: m('Jerarquía de un almacén: zonas y pasillos con cuántas ubicaciones tienen, cuántas ocupadas y cuántas bloqueadas.'),
     permission: 'view.locations',
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
@@ -624,7 +624,7 @@ export function registerLocations(r: Registry) {
 
   r.query({
     name: 'view.location_detail',
-    description: 'Todo de una ubicación: atributos, ocupación por unidades, peso, volumen y tarimas, contenido, bloqueos y slots.',
+    description: m('Todo de una ubicación: atributos, ocupación por unidades, peso, volumen y tarimas, contenido, bloqueos y slots.'),
     permission: 'view.locations',
     input: z.object({ warehouseCode: code, code }),
     async handler(ctx, i) {
@@ -632,7 +632,7 @@ export function registerLocations(r: Registry) {
       const [loc] = await ctx.db`
         SELECT l.*, z.code AS zone_code, t.code AS location_type_code FROM wms.location l JOIN wms.zone z ON z.id = l.zone_id
         LEFT JOIN wms.location_type t ON t.id = l.location_type_id WHERE l.warehouse_id = ${w.id} AND l.code = ${i.code}`;
-      if (!loc) throw notFound(`la ubicación "${i.code}"`);
+      if (!loc) throw missing(t('No encontré la ubicación "{code}".', { code: i.code }));
       const content = await ctx.db<{ sku: string; qty: number; weight: number | null; volume: number | null }[]>`
         SELECT i.sku, i.description, o.code AS owner_code, lt.lot_code, lt.expiry_date, b.status, b.qty::float, b.allocated_qty::float,
                (b.qty * i.weight_kg)::float AS weight,
@@ -663,7 +663,7 @@ export function registerLocations(r: Registry) {
 
   r.query({
     name: 'view.location_locks',
-    description: 'Bloqueos activos de un almacén con motivo, quién y cuándo.',
+    description: m('Bloqueos activos de un almacén con motivo, quién y cuándo.'),
     permission: 'view.locations',
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
@@ -677,7 +677,7 @@ export function registerLocations(r: Registry) {
 
   r.query({
     name: 'view.hazard_incompatibilities',
-    description: 'Tabla de segregación de materiales peligrosos.',
+    description: m('Tabla de segregación de materiales peligrosos.'),
     permission: 'view.items',
     input: z.object({}),
     async handler(ctx) {
@@ -688,7 +688,7 @@ export function registerLocations(r: Registry) {
 
   r.query({
     name: 'view.item_packaging',
-    description: 'Jerarquía de empaque de un artículo: unidades, factores, medidas, peso y códigos de barras por nivel.',
+    description: m('Jerarquía de empaque de un artículo: unidades, factores, medidas, peso y códigos de barras por nivel.'),
     permission: 'view.items',
     input: z.object({ sku: code, ownerCode: code.optional() }),
     async handler(ctx, i) {
@@ -713,7 +713,7 @@ async function addBarcode(ctx: CommandContext, itemId: string, sku: string, barc
   const [taken] = await ctx.tx<{ sku: string; item_id: string; uom: string | null }[]>`
     SELECT i.sku, b.item_id, b.uom FROM wms.item_barcode b JOIN wms.item i ON i.id = b.item_id
     WHERE b.org_id = ${ctx.orgId} AND b.barcode = ${barcode}`;
-  if (taken && taken.item_id !== itemId) throw conflict(`El código de barras ${barcode} ya está asignado a ${taken.sku}.`);
-  if (taken && taken.uom !== uom) throw conflict(`El código de barras ${barcode} ya está asignado a ${sku} en la unidad ${taken.uom ?? 'base'}.`);
+  if (taken && taken.item_id !== itemId) throw conflict(t('El código de barras {barcode} ya está asignado a {sku}.', { barcode, sku: taken.sku }));
+  if (taken && taken.uom !== uom) throw conflict(t('El código de barras {barcode} ya está asignado a {sku} en la unidad {uom}.', { barcode, sku, uom: taken.uom ?? t('base') }));
   if (!taken) await ctx.tx`INSERT INTO wms.item_barcode (org_id, item_id, barcode, uom) VALUES (${ctx.orgId}, ${itemId}, ${barcode}, ${uom})`;
 }

@@ -4,6 +4,7 @@
 // toda la API; http/chatbot.ts, http/devices.ts y obs/http.ts reusan
 // rateLimit y clientIp.
 import type { MiddlewareHandler } from 'hono';
+import { t } from '../idiomas/index.js';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -52,7 +53,7 @@ export function rateLimit(opts: { windowMs: number; max: number; key: (c: Parame
     const now = Date.now();
     const list = (hits.get(k) ?? []).filter((t) => t > now - opts.windowMs);
     if (list.length >= opts.max) {
-      return c.json({ error: { code: 'rate_limited', message: 'Demasiadas solicitudes. Espera un momento.' } }, 429);
+      return c.json({ error: { code: 'rate_limited', message: t('Demasiadas solicitudes. Espera un momento.') } }, 429);
     }
     list.push(now);
     hits.set(k, list);

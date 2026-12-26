@@ -6,6 +6,7 @@
 import type { Db } from '../db/client.js';
 import type { Actor, Scope } from '../core/types.js';
 import { sha256 } from './crypto.js';
+import { t } from '../idiomas/index.js';
 
 export async function loadUserActor(db: Db, userId: string, mfaVerified = false): Promise<Actor | null> {
   const [user] = await db<{ id: string; org_id: string; display_name: string; archived_at: Date | null }[]>`
@@ -57,7 +58,7 @@ async function apiKeyActor(db: Db, hash: string | null, id: string | null): Prom
     kind: 'api_key',
     id: key.id,
     orgId: key.org_id,
-    displayName: `Llave ${key.name}`,
+    displayName: t('Llave {name}', { name: key.name }),
     permissions: key.permissions,
     scope: {
       allWarehouses: key.warehouse_id === null,
@@ -103,7 +104,7 @@ export function deviceActorOf(d: { id: string; org_id: string; warehouse_id: str
     kind: 'device',
     id: d.id,
     orgId: d.org_id,
-    displayName: `Equipo ${d.code}`,
+    displayName: t('Equipo {code}', { code: d.code }),
     permissions: DEVICE_PERMISSIONS[d.kind] ?? ['device.io'],
     scope: { allWarehouses: false, warehouseIds: [d.warehouse_id], allOwners: true, ownerIds: [] },
   };

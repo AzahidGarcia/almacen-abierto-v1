@@ -30,6 +30,7 @@ import type { Db } from '../db/client.js';
 import { defineSetting, resolveSetting } from './config.js';
 import { memoized } from './lookup-memo.js';
 import type { ItemFull, LocationFull, Violation } from './location-rules.js';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Ajustes multinivel
@@ -37,10 +38,9 @@ import type { ItemFull, LocationFull, Violation } from './location-rules.js';
 
 export const FIT_CHECK = defineSetting({
   key: 'location.fit_check',
-  label: 'Revisar que la unidad quepa',
+  label: m('Revisar que la unidad quepa'),
   description:
-    'Si está activo, la unidad que entra (pieza, caja o tarima) debe caber en el alto libre, ancho y fondo de la ubicación. ' +
-    'Solo se revisa cuando la ubicación tiene alguna medida y el artículo o su empaque tienen las suyas.',
+    m('Si está activo, la unidad que entra (pieza, caja o tarima) debe caber en el alto libre, ancho y fondo de la ubicación. Solo se revisa cuando la ubicación tiene alguna medida y el artículo o su empaque tienen las suyas.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'location', 'item_class', 'item'],
@@ -48,10 +48,9 @@ export const FIT_CHECK = defineSetting({
 
 export const FIT_CLEARANCE_CM = defineSetting({
   key: 'location.fit_clearance_cm',
-  label: 'Holgura arriba de la carga (cm)',
+  label: m('Holgura arriba de la carga (cm)'),
   description:
-    'Espacio libre que debe quedar entre lo alto de la carga y el larguero de arriba. 0 = las medidas de la ubicación ya son libres ' +
-    '(las que genera rack.create ya descuentan larguero y holgura).',
+    m('Espacio libre que debe quedar entre lo alto de la carga y el larguero de arriba. 0 = las medidas de la ubicación ya son libres (las que genera rack.create ya descuentan larguero y holgura).'),
   default: 0,
   schema: z.number().min(0).max(100),
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'location'],
@@ -59,10 +58,9 @@ export const FIT_CLEARANCE_CM = defineSetting({
 
 export const PALLET_BASE_HEIGHT_CM = defineSetting({
   key: 'location.pallet_base_height_cm',
-  label: 'Alto de la tarima vacía (cm)',
+  label: m('Alto de la tarima vacía (cm)'),
   description:
-    'Se suma al alto de la carga cuando lo que entra va sobre tarima (posiciones de tarima o tarima armada sin alto en el maestro). ' +
-    'Si el alto de la tarima en el maestro del artículo ya la incluye, no se suma otra vez.',
+    m('Se suma al alto de la carga cuando lo que entra va sobre tarima (posiciones de tarima o tarima armada sin alto en el maestro). Si el alto de la tarima en el maestro del artículo ya la incluye, no se suma otra vez.'),
   default: 15,
   schema: z.number().min(0).max(50),
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'location'],
@@ -70,8 +68,8 @@ export const PALLET_BASE_HEIGHT_CM = defineSetting({
 
 export const PIECE_THIS_SIDE_UP = defineSetting({
   key: 'item.this_side_up',
-  label: 'La pieza no se acuesta',
-  description: 'Si está activo, la pieza solo se gira sobre su base (este lado arriba). Las cajas usan su propia marca en el empaque y las tarimas nunca se acuestan.',
+  label: m('La pieza no se acuesta'),
+  description: m('Si está activo, la pieza solo se gira sobre su base (este lado arriba). Las cajas usan su propia marca en el empaque y las tarimas nunca se acuestan.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -79,10 +77,9 @@ export const PIECE_THIS_SIDE_UP = defineSetting({
 
 export const MAX_LOAD_HEIGHT_CM = defineSetting({
   key: 'location.max_load_height_cm',
-  label: 'Alto máximo de estiba (cm)',
+  label: m('Alto máximo de estiba (cm)'),
   description:
-    'Una tarima (con la tarima vacía incluida) no puede medir más que esto, aunque la ubicación tenga espacio. ' +
-    'Es una norma de estabilidad: un supervisor puede autorizar una excepción. 0 = sin límite.',
+    m('Una tarima (con la tarima vacía incluida) no puede medir más que esto, aunque la ubicación tenga espacio. Es una norma de estabilidad: un supervisor puede autorizar una excepción. 0 = sin límite.'),
   default: 0,
   schema: z.number().min(0).max(1000),
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'location', 'item_class', 'item'],
@@ -90,10 +87,9 @@ export const MAX_LOAD_HEIGHT_CM = defineSetting({
 
 export const HEAVY_MAX_LEVEL = defineSetting({
   key: 'location.heavy_max_level',
-  label: 'Nivel máximo para pesados',
+  label: m('Nivel máximo para pesados'),
   description:
-    'Un artículo pesado (ver "Peso desde el que un artículo es pesado") no se guarda arriba de este nivel del rack ' +
-    '(1 = el de abajo). Complementa la altura máxima en cm. 0 = sin límite.',
+    m('Un artículo pesado (ver "Peso desde el que un artículo es pesado") no se guarda arriba de este nivel del rack (1 = el de abajo). Complementa la altura máxima en cm. 0 = sin límite.'),
   default: 0,
   schema: z.number().int().min(0).max(30),
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'item_class', 'item'],
@@ -101,10 +97,9 @@ export const HEAVY_MAX_LEVEL = defineSetting({
 
 export const MAX_UNIT_KG_BY_HEIGHT = defineSetting({
   key: 'location.max_unit_kg_by_height',
-  label: 'Peso máximo por altura (equipo)',
+  label: m('Peso máximo por altura (equipo)'),
   description:
-    'Lo que aguanta el montacargas a cada altura (su placa de capacidad residual). Lista de tramos: hasta qué altura de la base ' +
-    'de la ubicación (upToCm) y cuánto puede subir de una vez (maxKg). Arriba del último tramo vale el último. Vacía = sin revisar.',
+    m('Lo que aguanta el montacargas a cada altura (su placa de capacidad residual). Lista de tramos: hasta qué altura de la base de la ubicación (upToCm) y cuánto puede subir de una vez (maxKg). Arriba del último tramo vale el último. Vacía = sin revisar.'),
   default: [] as { upToCm: number; maxKg: number }[],
   schema: z.array(z.object({ upToCm: z.number().min(0).max(5000), maxKg: z.number().positive().max(50000) })).max(20) as never,
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'location'],
@@ -112,11 +107,9 @@ export const MAX_UNIT_KG_BY_HEIGHT = defineSetting({
 
 export const SAFETY_MISSING_DATA = defineSetting({
   key: 'location.safety_missing_data',
-  label: 'Si faltan datos para revisar la seguridad',
+  label: m('Si faltan datos para revisar la seguridad'),
   description:
-    'Qué hacer cuando la ubicación o el artículo no tienen los datos para revisar las normas (peso del artículo, medidas, ' +
-    'datos de placa del rack, nivel): ignore = nada, warn = avisa en la respuesta y deja pasar, block = no deja pasar ' +
-    '(un supervisor puede autorizar una excepción).',
+    m('Qué hacer cuando la ubicación o el artículo no tienen los datos para revisar las normas (peso del artículo, medidas, datos de placa del rack, nivel): ignore = nada, warn = avisa en la respuesta y deja pasar, block = no deja pasar (un supervisor puede autorizar una excepción).'),
   default: 'warn' as 'ignore' | 'warn' | 'block',
   schema: z.enum(['ignore', 'warn', 'block']),
   scopes: ['org', 'warehouse', 'zone', 'location_type', 'location', 'item_class', 'item'],
@@ -168,12 +161,12 @@ export const isOverridable = (rule: string): rule is OverridableRule => (OVERRID
 
 /** Texto corto de cada norma (pantallas, auditoría y mensajes). */
 export const SAFETY_RULE_LABEL: Record<string, string> = {
-  heavy_height: 'pesados por altura',
-  heavy_level: 'pesados por nivel',
-  load_height: 'alto máximo de estiba',
-  safety_data_missing: 'datos faltantes para revisar',
-  fit_dimensions: 'que la unidad quepa',
-  unit_weight_height: 'peso por altura del equipo',
+  heavy_height: m('pesados por altura'),
+  heavy_level: m('pesados por nivel'),
+  load_height: m('alto máximo de estiba'),
+  safety_data_missing: m('datos faltantes para revisar'),
+  fit_dimensions: m('que la unidad quepa'),
+  unit_weight_height: m('peso por altura del equipo'),
 };
 
 /** Movimientos que registran lo que ya está ahí: estas normas solo avisan. */
@@ -334,7 +327,7 @@ export function handlingUnit(
     unit.heightCm = h + opts.palletBaseCm;
     unit.isPallet = true;
     unit.upright = true;
-    unit.label = `${unit.label} sobre tarima`;
+    unit.label = t('{unit} sobre tarima', { unit: unit.label });
   }
   return unit;
 }
@@ -377,9 +370,9 @@ const fmtDims = (u: HandlingUnit) =>
   [u.lengthCm, u.widthCm, u.heightCm].map((d) => (d == null ? '?' : String(r1(d)))).join(' × ') + ' cm';
 const fmtSpace = (loc: Pick<LocationFull, 'height_cm' | 'width_cm' | 'depth_cm'>, clearance: number) => {
   const parts: string[] = [];
-  if (loc.height_cm != null) parts.push(`alto libre ${r1(Number(loc.height_cm) - clearance)} cm`);
-  if (loc.width_cm != null) parts.push(`ancho ${r1(Number(loc.width_cm))} cm`);
-  if (loc.depth_cm != null) parts.push(`fondo ${r1(Number(loc.depth_cm))} cm`);
+  if (loc.height_cm != null) parts.push(t('alto libre {n} cm', { n: r1(Number(loc.height_cm) - clearance) }));
+  if (loc.width_cm != null) parts.push(t('ancho {n} cm', { n: r1(Number(loc.width_cm)) }));
+  if (loc.depth_cm != null) parts.push(t('fondo {n} cm', { n: r1(Number(loc.depth_cm)) }));
   return parts.join(', ');
 };
 
@@ -443,7 +436,7 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
   // 1) Que quepa (límite físico).
   if (fitR.value && hasDims && !skip.has('fit_dimensions')) {
     if (!unit) {
-      gaps.push(`${item.sku} no tiene medidas en el maestro (ni de pieza ni de empaque) y ${loc.code} tiene medidas: no se puede revisar que quepa.`);
+      gaps.push(t('{sku} no tiene medidas en el maestro (ni de pieza ni de empaque) y {code} tiene medidas: no se puede revisar que quepa.', { sku: item.sku, code: loc.code }));
     } else {
       const space: Space = {
         l: loc.depth_cm != null ? Number(loc.depth_cm) : Infinity,
@@ -452,12 +445,13 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
       };
       const fits = fitsInSpace(unit, space);
       if (fits === null) {
-        gaps.push(`A ${item.sku} le faltan medidas de su ${unit.label}: no se puede revisar que quepa en ${loc.code}.`);
+        gaps.push(t('A {sku} le faltan medidas de su {label}: no se puede revisar que quepa en {code}.', { sku: item.sku, label: unit.label, code: loc.code }));
       } else if (!fits) {
         found.push({
           rule: 'fit_dimensions',
-          message: `La ${unit.label} de ${item.sku} (${fmtDims(unit)}) no cabe en ${loc.code} (${fmtSpace(loc, clearance)}), ni girándola` +
-            `${unit.upright ? ' sobre su base' : ''}. Si una medida está mal, corrígela en el maestro del artículo o de la ubicación.`,
+          message: unit.upright
+            ? t('La {unit} de {sku} ({dims}) no cabe en {code} ({space}), ni girándola sobre su base. Si una medida está mal, corrígela en el maestro del artículo o de la ubicación.', { unit: unit.label, sku: item.sku, dims: fmtDims(unit), code: loc.code, space: fmtSpace(loc, clearance) })
+            : t('La {unit} de {sku} ({dims}) no cabe en {code} ({space}), ni girándola. Si una medida está mal, corrígela en el maestro del artículo o de la ubicación.', { unit: unit.label, sku: item.sku, dims: fmtDims(unit), code: loc.code, space: fmtSpace(loc, clearance) }),
         });
       }
     }
@@ -466,8 +460,8 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
   // 2) Peso por altura del equipo (límite físico).
   const tiers = tiersR.value ?? [];
   if (tiers.length && !skip.has('unit_weight_height')) {
-    if (base == null) gaps.push(`${loc.code} no tiene altura desde el piso ni nivel con altura en su rack: no se puede revisar el peso por altura del equipo.`);
-    else if (p.pieceKg == null) gaps.push(`${item.sku} no tiene peso en el maestro: no se puede revisar el peso por altura del equipo.`);
+    if (base == null) gaps.push(t('{code} no tiene altura desde el piso ni nivel con altura en su rack: no se puede revisar el peso por altura del equipo.', { code: loc.code }));
+    else if (p.pieceKg == null) gaps.push(t('{sku} no tiene peso en el maestro: no se puede revisar el peso por altura del equipo.', { sku: item.sku }));
     else {
       // Lo que se sube de una vez: una tarima completa a lo más (si el artículo tiene tarima).
       const pallet = p.packs.find((x) => x.level === 'pallet');
@@ -477,8 +471,7 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
       if (kg > tier.maxKg + 1e-9) {
         found.push({
           rule: 'unit_weight_height',
-          message: `Subir ${r1(kg)} kg de ${item.sku} a ${loc.code} (base a ${r1(base)} cm) pasa lo que aguanta el equipo a esa altura: ` +
-            `${tier.maxKg} kg hasta ${tier.upToCm} cm. Usa un nivel más bajo o divide la carga.`,
+          message: t('Subir {kg} kg de {sku} a {code} (base a {base} cm) pasa lo que aguanta el equipo a esa altura: {maxKg} kg hasta {upToCm} cm. Usa un nivel más bajo o divide la carga.', { kg: r1(kg), sku: item.sku, code: loc.code, base: r1(base), maxKg: tier.maxKg, upToCm: tier.upToCm }),
         });
       }
     }
@@ -488,12 +481,12 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
   //    base está más arriba del límite (o no se sabe a qué altura está).
   const maxH = heavyHR.value;
   if (maxH > 0 && !skip.has('heavy_height') && (base == null || base > maxH)) {
-    if (p.pieceKg == null) gaps.push(`${item.sku} no tiene peso en el maestro: no se puede revisar si es pesado para ${loc.code}.`);
-    else if (heavy && base == null) gaps.push(`${loc.code} no tiene altura desde el piso: no se puede revisar la norma de pesados.`);
+    if (p.pieceKg == null) gaps.push(t('{sku} no tiene peso en el maestro: no se puede revisar si es pesado para {code}.', { sku: item.sku, code: loc.code }));
+    else if (heavy && base == null) gaps.push(t('{code} no tiene altura desde el piso: no se puede revisar la norma de pesados.', { code: loc.code }));
     else if (heavy) {
       found.push({
         rule: 'heavy_height',
-        message: `${item.sku} es pesado (${r2(p.pieceKg)} kg por pieza) y ${loc.code} está a ${base} cm del piso; los pesados van a ${maxH} cm o menos.`,
+        message: t('{sku} es pesado ({pieceKg} kg por pieza) y {code} está a {base} cm del piso; los pesados van a {maxH} cm o menos.', { sku: item.sku, pieceKg: r2(p.pieceKg), code: loc.code, base, maxH }),
       });
     }
   }
@@ -501,12 +494,12 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
   // 4) Pesados por nivel (norma de política), igual pero contando niveles.
   const maxLv = heavyLvR.value;
   if (maxLv > 0 && !skip.has('heavy_level') && (levelN == null || levelN > maxLv)) {
-    if (p.pieceKg == null) gaps.push(`${item.sku} no tiene peso en el maestro: no se puede revisar si es pesado para ${loc.code}.`);
-    else if (heavy && levelN == null) gaps.push(`${loc.code} no tiene un nivel que se entienda como número o letra: no se puede revisar la norma de pesados por nivel.`);
+    if (p.pieceKg == null) gaps.push(t('{sku} no tiene peso en el maestro: no se puede revisar si es pesado para {code}.', { sku: item.sku, code: loc.code }));
+    else if (heavy && levelN == null) gaps.push(t('{code} no tiene un nivel que se entienda como número o letra: no se puede revisar la norma de pesados por nivel.', { code: loc.code }));
     else if (heavy) {
       found.push({
         rule: 'heavy_level',
-        message: `${item.sku} es pesado (${r2(p.pieceKg)} kg por pieza) y ${loc.code} es nivel ${levelN}; los pesados van del nivel ${maxLv} hacia abajo.`,
+        message: t('{sku} es pesado ({pieceKg} kg por pieza) y {code} es nivel {levelN}; los pesados van del nivel {maxLv} hacia abajo.', { sku: item.sku, pieceKg: r2(p.pieceKg), code: loc.code, levelN, maxLv }),
       });
     }
   }
@@ -516,24 +509,23 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
     if (unit.heightCm > maxStackR.value + 1e-9) {
       found.push({
         rule: 'load_height',
-        message: `La ${unit.label} de ${item.sku} mediría ${r1(unit.heightCm)} cm con la tarima y el alto máximo de estiba es ${maxStackR.value} cm: ` +
-          'arma la tarima más baja.',
+        message: t('La {label} de {sku} mediría {heightCm} cm con la tarima y el alto máximo de estiba es {value} cm: arma la tarima más baja.', { label: unit.label, sku: item.sku, heightCm: r1(unit.heightCm), value: maxStackR.value }),
       });
     }
   }
 
   // 6) Datos de placa del rack y peso del artículo donde hay límites de peso.
   if (rack && rack.level_load_kg == null && !rack.level_loads_kg?.length && rack.bay_load_kg == null && rack.frame_load_kg == null) {
-    gaps.push(`El rack ${rack.aisle_code}-${rack.code} no tiene la carga de la placa del fabricante (por nivel, bahía o marco): no se puede revisar su carga.`);
+    gaps.push(t('El rack {aisle_code}-{code} no tiene la carga de la placa del fabricante (por nivel, bahía o marco): no se puede revisar su carga.', { aisle_code: rack.aisle_code, code: rack.code }));
   }
   const weightLimited = loc.max_weight_kg != null || (rack && (rack.level_load_kg != null || rack.level_loads_kg?.length || rack.bay_load_kg != null || rack.frame_load_kg != null));
   if (weightLimited && p.pieceKg == null) {
-    gaps.push(`${item.sku} no tiene peso en el maestro y ${loc.code} tiene límite de peso: su peso no se está contando.`);
+    gaps.push(t('{sku} no tiene peso en el maestro y {code} tiene límite de peso: su peso no se está contando.', { sku: item.sku, code: loc.code }));
   }
 
   // Conteos y correcciones registran lo que ya está ahí: solo avisan.
   if (recordOnly) {
-    for (const v of found) p.onWarning?.(`Quedó registrado, pero rompe la norma "${SAFETY_RULE_LABEL[v.rule]}": ${v.message}`);
+    for (const v of found) p.onWarning?.(t('Quedó registrado, pero rompe la norma "{rule}": {message}', { rule: t(SAFETY_RULE_LABEL[v.rule] ?? v.rule), message: v.message }));
     return null;
   }
   if (found.length) {
@@ -543,9 +535,9 @@ export async function safetyViolation(db: Db, orgId: string, p: SafetyInput): Pr
   const uniqueGaps = [...new Set(gaps)];
   if (uniqueGaps.length && missingR.value !== 'ignore' && !skip.has('safety_data_missing')) {
     if (missingR.value === 'block') {
-      return { rule: 'safety_data_missing', message: `Faltan datos para revisar la seguridad: ${uniqueGaps.join(' ')} Captúralos o pide a un supervisor una excepción.` };
+      return { rule: 'safety_data_missing', message: t('Faltan datos para revisar la seguridad: {uniqueGaps} Captúralos o pide a un supervisor una excepción.', { uniqueGaps: uniqueGaps.join(' ') }) };
     }
-    for (const g of uniqueGaps) p.onWarning?.(`Aviso de seguridad: ${g}`);
+    for (const g of uniqueGaps) p.onWarning?.(t('Aviso de seguridad: {g}', { g }));
   }
   return null;
 }

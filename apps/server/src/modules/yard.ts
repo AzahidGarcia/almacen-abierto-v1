@@ -4,18 +4,19 @@
 //    pasa directo a preparación para embarcar, sin guardarse ni surtirse.
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement } from '../core/inventory.js';
 import { locationByCode, warehouseByCode } from './lookup.js';
 import { loadTask } from './tasks.js';
 import { refreshOrderStatus } from './outbound.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 
 export function registerYard(r: Registry) {
   r.command({
     name: 'dock.schedule',
-    description: 'Agenda una cita de andén. Rechaza choques de horario en el mismo andén.',
+    description: m('Agenda una cita de andén. Rechaza choques de horario en el mismo andén.'),
     input: z.object({
       warehouseCode: code, dockLocationCode: code, kind: z.enum(['inbound', 'outbound']),
       startsAt: z.string().datetime({ offset: true }), minutes: z.number().int().min(10).max(24 * 60).default(60),
@@ -29,7 +30,7 @@ export function registerYard(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const dock = await locationByCode(ctx.tx, w.id, i.dockLocationCode);
-      if (!['receiving', 'shipping', 'staging'].includes(dock.role)) throw invalid(`${dock.code} no es un andén.`);
+      if (!['receiving', 'shipping', 'staging'].includes(dock.role)) throw invalid(t('{code} no es un andén.', { code: dock.code }));
       // Bloquea el andén para que dos citas simultáneas no se agenden a la vez.
       await ctx.tx`SELECT id FROM wms.location WHERE id = ${dock.id} FOR UPDATE`;
       const starts = new Date(i.startsAt);
@@ -37,11 +38,11 @@ export function registerYard(r: Registry) {
       const [clash] = await ctx.tx<{ reference: string | null; starts_at: Date }[]>`
         SELECT reference, starts_at FROM wms.dock_appointment
         WHERE dock_location_id = ${dock.id} AND status IN ('scheduled','arrived') AND starts_at < ${ends} AND ends_at > ${starts}`;
-      if (clash) throw conflict(`El andén ${dock.code} ya tiene una cita a esa hora (${clash.reference ?? 'sin referencia'}, ${clash.starts_at.toISOString()}).`);
+      if (clash) throw conflict(t('El andén {code} ya tiene una cita a esa hora ({reference}, {starts_at}).', { code: dock.code, reference: clash.reference ?? t('sin referencia'), starts_at: clash.starts_at.toISOString() }));
       let carrierId: string | null = null;
       if (i.carrierCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'carrier' AND code = ${i.carrierCode}`;
-        if (!c) throw notFound(`el transportista "${i.carrierCode}"`);
+        if (!c) throw missing(t('No encontré el transportista "{carrierCode}".', { carrierCode: i.carrierCode }));
         carrierId = c.id;
       }
       const [a] = await ctx.tx<{ id: string }[]>`
@@ -57,16 +58,16 @@ export function registerYard(r: Registry) {
 
   r.command({
     name: 'dock.update',
-    description: 'Marca una cita como llegó, terminada, cancelada o no se presentó.',
+    description: m('Marca una cita como llegó, terminada, cancelada o no se presentó.'),
     input: z.object({ appointmentId: z.string().uuid(), status: z.enum(['arrived', 'done', 'cancelled', 'no_show']), note: z.string().max(500).optional() }),
     async scope(i, ctx) {
       const [a] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.dock_appointment WHERE id = ${i.appointmentId} AND org_id = ${ctx.orgId}`;
-      if (!a) throw notFound('la cita');
+      if (!a) throw missing(t('No encontré la cita.'));
       return { warehouseId: a.warehouse_id };
     },
     async handler(ctx, i) {
       const [a] = await ctx.tx<{ status: string }[]>`SELECT status FROM wms.dock_appointment WHERE id = ${i.appointmentId} FOR UPDATE`;
-      if (['done', 'cancelled', 'no_show'].includes(a!.status)) throw conflict(`La cita ya está ${a!.status}.`);
+      if (['done', 'cancelled', 'no_show'].includes(a!.status)) throw conflict(t('La cita ya está {status}.', { status: a!.status }));
       await ctx.tx`UPDATE wms.dock_appointment SET status = ${i.status}, note = coalesce(${i.note ?? null}, note),
                    arrived_at = CASE WHEN ${i.status} = 'arrived' THEN now() ELSE arrived_at END WHERE id = ${i.appointmentId}`;
       await ctx.audit('dock.update', 'dock_appointment', i.appointmentId, a, i);
@@ -76,7 +77,7 @@ export function registerYard(r: Registry) {
 
   r.query({
     name: 'view.dock_schedule',
-    description: 'Agenda de andenes de un día.',
+    description: m('Agenda de andenes de un día.'),
     input: z.object({ warehouseCode: code, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -89,7 +90,7 @@ export function registerYard(r: Registry) {
 
   r.query({
     name: 'view.crossdock_opportunities',
-    description: 'Mercancía recién recibida (en acomodo pendiente) que ya tiene un pedido esperando.',
+    description: m('Mercancía recién recibida (en acomodo pendiente) que ya tiene un pedido esperando.'),
     permission: 'crossdock.direct',
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
@@ -109,46 +110,46 @@ export function registerYard(r: Registry) {
 
   r.command({
     name: 'crossdock.direct',
-    description: 'Pasa lo recibido directo a preparación para un pedido: queda asignado y surtido, listo para empacar o embarcar.',
+    description: m('Pasa lo recibido directo a preparación para un pedido: queda asignado y surtido, listo para empacar o embarcar.'),
     input: z.object({ taskId: z.string().uuid(), orderId: z.string().uuid(), stagingLocationCode: code, qty: z.coerce.number().positive().optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadTask(ctx, i.taskId, false)).warehouse_id };
     },
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.kind !== 'putaway' || !['open', 'assigned'].includes(t.status)) throw conflict('Esa tarea no es un acomodo pendiente.');
-      if ((t.payload as { status?: string }).status && (t.payload as { status?: string }).status !== 'available') throw conflict('Esa mercancía va a cuarentena o retención: no se puede mandar directo.');
-      const staging = await locationByCode(ctx.tx, t.warehouse_id, i.stagingLocationCode);
-      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(`${staging.code} no es preparación ni embarque.`);
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.kind !== 'putaway' || !['open', 'assigned'].includes(taskRow.status)) throw conflict(t('Esa tarea no es un acomodo pendiente.'));
+      if ((taskRow.payload as { status?: string }).status && (taskRow.payload as { status?: string }).status !== 'available') throw conflict(t('Esa mercancía va a cuarentena o retención: no se puede mandar directo.'));
+      const staging = await locationByCode(ctx.tx, taskRow.warehouse_id, i.stagingLocationCode);
+      if (!['staging', 'shipping'].includes(staging.role)) throw invalid(t('{code} no es preparación ni embarque.', { code: staging.code }));
       const [line] = await ctx.tx<{ id: string; order_id: string; need: number }[]>`
         SELECT ol.id, ol.order_id, (ol.qty - ol.allocated_qty - ol.short_qty)::float AS need FROM wms.order_line ol
         JOIN wms.outbound_order o ON o.id = ol.order_id
-        WHERE ol.order_id = ${i.orderId} AND o.org_id = ${ctx.orgId} AND ol.item_id = ${t.item_id} AND o.owner_id = ${t.owner_id}
+        WHERE ol.order_id = ${i.orderId} AND o.org_id = ${ctx.orgId} AND ol.item_id = ${taskRow.item_id} AND o.owner_id = ${taskRow.owner_id}
           AND o.status IN ('open','partially_allocated') AND ol.qty - ol.allocated_qty - ol.short_qty > 0
         ORDER BY ol.line_no LIMIT 1 FOR UPDATE OF ol`;
-      if (!line) throw conflict('Ese pedido ya no necesita este artículo.');
-      const pending = (t.qty ?? 0) - t.done_qty;
+      if (!line) throw conflict(t('Ese pedido ya no necesita este artículo.'));
+      const pending = (taskRow.qty ?? 0) - taskRow.done_qty;
       const qty = Math.min(i.qty ?? pending, pending, line.need);
-      if (qty <= 0) throw invalid('No queda cantidad por mandar.');
-      const serial = (t.payload as { serial?: string | null }).serial ?? null;
+      if (qty <= 0) throw invalid(t('No queda cantidad por mandar.'));
+      const serial = (taskRow.payload as { serial?: string | null }).serial ?? null;
       const movementId = await applyMovement(ctx, {
-        type: 'move', itemId: t.item_id!, ownerId: t.owner_id!, lotId: t.lot_id, serial,
-        from: { locationId: t.from_location_id! }, to: { locationId: staging.id }, qty, reference: { kind: 'order', id: line.order_id }, note: 'Cross-dock',
+        type: 'move', itemId: taskRow.item_id!, ownerId: taskRow.owner_id!, lotId: taskRow.lot_id, serial,
+        from: { locationId: taskRow.from_location_id! }, to: { locationId: staging.id }, qty, reference: { kind: 'order', id: line.order_id }, note: t('Cross-dock'),
       });
       const [bal] = await ctx.tx<{ id: string }[]>`
-        SELECT id FROM wms.inventory_balance WHERE location_id = ${staging.id} AND item_id = ${t.item_id} AND owner_id = ${t.owner_id}
-          AND lot_id IS NOT DISTINCT FROM ${t.lot_id} AND serial IS NOT DISTINCT FROM ${serial} AND lpn_id IS NULL AND status = 'available'`;
-      if (!bal) throw conflict('No se encontró lo movido en preparación.');
+        SELECT id FROM wms.inventory_balance WHERE location_id = ${staging.id} AND item_id = ${taskRow.item_id} AND owner_id = ${taskRow.owner_id}
+          AND lot_id IS NOT DISTINCT FROM ${taskRow.lot_id} AND serial IS NOT DISTINCT FROM ${serial} AND lpn_id IS NULL AND status = 'available'`;
+      if (!bal) throw conflict(t('No se encontró lo movido en preparación.'));
       // Igual que en el surtido normal: lo que está en preparación ya cuenta como surtido y no se vuelve a reservar.
       await ctx.tx`INSERT INTO wms.allocation (org_id, order_line_id, balance_id, location_id, lot_id, qty, picked_qty, staged_location_id, status)
-                   VALUES (${ctx.orgId}, ${line.id}, ${bal.id}, ${staging.id}, ${t.lot_id}, ${qty}, ${qty}, ${staging.id}, 'picked')`;
+                   VALUES (${ctx.orgId}, ${line.id}, ${bal.id}, ${staging.id}, ${taskRow.lot_id}, ${qty}, ${qty}, ${staging.id}, 'picked')`;
       await ctx.tx`UPDATE wms.order_line SET allocated_qty = allocated_qty + ${qty}, picked_qty = picked_qty + ${qty} WHERE id = ${line.id}`;
-      const done = t.done_qty + qty >= (t.qty ?? 0);
-      await ctx.tx`UPDATE wms.task SET done_qty = done_qty + ${qty}, status = ${done ? 'done' : t.status}, finished_at = ${done ? ctx.tx`now()` : null},
-                   payload = payload || ${ctx.tx.json({ crossdock: true })} WHERE id = ${t.id}`;
+      const done = taskRow.done_qty + qty >= (taskRow.qty ?? 0);
+      await ctx.tx`UPDATE wms.task SET done_qty = done_qty + ${qty}, status = ${done ? 'done' : taskRow.status}, finished_at = ${done ? ctx.tx`now()` : null},
+                   payload = payload || ${ctx.tx.json({ crossdock: true })} WHERE id = ${taskRow.id}`;
       await refreshOrderStatus(ctx, line.order_id);
-      await ctx.audit('crossdock.direct', 'task', t.id, null, { ...i, qty });
-      await ctx.emit('crossdock.done', { taskId: t.id, orderId: line.order_id, qty });
+      await ctx.audit('crossdock.direct', 'task', taskRow.id, null, { ...i, qty });
+      await ctx.emit('crossdock.done', { taskId: taskRow.id, orderId: line.order_id, qty });
       return { movementId, qty, taskDone: done };
     },
   });

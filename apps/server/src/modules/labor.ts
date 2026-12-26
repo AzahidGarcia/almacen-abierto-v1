@@ -20,21 +20,22 @@
 // tarea ni indirecto (ocio, traslados largos o tareas fuera del sistema).
 import { z } from 'zod';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import type { Registry } from '../core/registry.js';
 import type { CommandContext, QueryContext } from '../core/types.js';
 import { warehouseByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa el formato AAAA-MM-DD');
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Usa la hora como HH:MM');
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, m('Usa el formato AAAA-MM-DD'));
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, m('Usa la hora como HH:MM'));
 
 export interface Shift { code: string; start: string; end: string }
 
 export const LABOR_SHIFTS = defineSetting<Shift[]>({
   key: 'labor.shifts',
-  label: 'Turnos',
-  description: 'Turnos del almacén con hora de inicio y fin (hora local). Un turno puede cruzar la medianoche (22:00 a 06:00).',
+  label: m('Turnos'),
+  description: m('Turnos del almacén con hora de inicio y fin (hora local). Un turno puede cruzar la medianoche (22:00 a 06:00).'),
   default: [{ code: 'T1', start: '06:00', end: '14:00' }, { code: 'T2', start: '14:00', end: '22:00' }, { code: 'T3', start: '22:00', end: '06:00' }],
   schema: z.array(z.object({ code: z.string().trim().min(1).max(20), start: hhmm, end: hhmm })).min(1).max(10),
   scopes: ['org', 'warehouse'],
@@ -42,8 +43,8 @@ export const LABOR_SHIFTS = defineSetting<Shift[]>({
 
 export const INDIRECT_REASONS = defineSetting<string[]>({
   key: 'labor.indirect_reasons',
-  label: 'Motivos de tiempo indirecto',
-  description: 'Motivos válidos para registrar tiempo que no es de tareas.',
+  label: m('Motivos de tiempo indirecto'),
+  description: m('Motivos válidos para registrar tiempo que no es de tareas.'),
   default: ['junta', 'limpieza', 'espera', 'capacitacion', 'mantenimiento', 'descanso', 'otro'],
   schema: z.array(z.string().trim().min(1).max(40)).min(1).max(40),
   scopes: ['org', 'warehouse'],
@@ -51,8 +52,8 @@ export const INDIRECT_REASONS = defineSetting<string[]>({
 
 export const MAX_GAP_MINUTES = defineSetting({
   key: 'labor.max_gap_minutes',
-  label: 'Tope para estimar tiempo de tareas sin inicio (minutos)',
-  description: 'Si una tarea se confirmó sin tomarla antes, su tiempo se estima desde la actividad anterior, hasta este tope.',
+  label: m('Tope para estimar tiempo de tareas sin inicio (minutos)'),
+  description: m('Si una tarea se confirmó sin tomarla antes, su tiempo se estima desde la actividad anterior, hasta este tope.'),
   default: 30,
   schema: z.number().min(1).max(240),
   scopes: ['org', 'warehouse'],
@@ -93,7 +94,7 @@ export function shiftOf(d: Date, timeZone: string, shifts: Shift[]): { shiftDate
       if (minute < b) return { shiftDate: previousDay(date), shift: s.code };
     }
   }
-  return { shiftDate: date, shift: 'sin turno' };
+  return { shiftDate: date, shift: t('sin turno') };
 }
 
 /** Tiempo estándar en segundos. */
@@ -107,11 +108,11 @@ export function standardSeconds(s: { fixed: number; perUnit: number; perLocation
 
 export function registerLabor(r: Registry) {
   const whScope = async (i: { warehouseCode: string }, ctx: CommandContext) => ({ warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id });
-  const taskKind = z.string().trim().regex(/^[a-z_]{2,40}$/, 'Tipo de tarea en minúsculas, por ejemplo pick, putaway, yard_move');
+  const taskKind = z.string().trim().regex(/^[a-z_]{2,40}$/, m('Tipo de tarea en minúsculas, por ejemplo pick, putaway, yard_move'));
 
   r.command({
     name: 'labor.standard_set',
-    description: 'Fija el estándar de un tipo de tarea en un almacén: segundos fijos por tarea, por unidad y por ubicación visitada. El anterior se conserva para la historia.',
+    description: m('Fija el estándar de un tipo de tarea en un almacén: segundos fijos por tarea, por unidad y por ubicación visitada. El anterior se conserva para la historia.'),
     input: z.object({
       warehouseCode: code, taskKind,
       fixedSeconds: z.number().min(0).max(36_000), perUnitSeconds: z.number().min(0).max(3_600).default(0),
@@ -135,13 +136,13 @@ export function registerLabor(r: Registry) {
 
   r.command({
     name: 'labor.standard_archive',
-    description: 'Quita el estándar vigente de un tipo de tarea (sus tareas quedan como "sin estándar").',
+    description: m('Quita el estándar vigente de un tipo de tarea (sus tareas quedan como "sin estándar").'),
     input: z.object({ warehouseCode: code, taskKind, reason: z.string().trim().min(3).max(300) }),
     scope: whScope,
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const rows = await ctx.tx`UPDATE wms.labor_standard SET archived_at = now() WHERE warehouse_id = ${w.id} AND task_kind = ${i.taskKind} AND archived_at IS NULL RETURNING id`;
-      if (!rows.length) throw notFound(`un estándar vigente para "${i.taskKind}"`);
+      if (!rows.length) throw missing(t('No encontré un estándar vigente para "{taskKind}".', { taskKind: i.taskKind }));
       await ctx.audit('labor.standard_archive', 'labor_standard', rows[0]!.id as string, null, i);
       return { archived: rows.length };
     },
@@ -149,21 +150,21 @@ export function registerLabor(r: Registry) {
 
   async function assertReason(ctx: CommandContext, warehouseId: string, reason: string) {
     const reasons = (await resolveSetting<string[]>(ctx.tx, ctx.orgId, INDIRECT_REASONS.key, { warehouseId })).value;
-    if (!reasons.includes(reason)) throw invalid(`El motivo "${reason}" no existe. Usa uno de: ${reasons.join(', ')}.`);
+    if (!reasons.includes(reason)) throw invalid(t('El motivo "{reason}" no existe. Usa uno de: {reasons}.', { reason, reasons: reasons.join(', ') }));
   }
 
   r.command({
     name: 'labor.indirect_start',
-    description: 'Empiezas tiempo indirecto (junta, limpieza, espera...) con su motivo. Queda abierto hasta que lo terminas.',
+    description: m('Empiezas tiempo indirecto (junta, limpieza, espera...) con su motivo. Queda abierto hasta que lo terminas.'),
     input: z.object({ warehouseCode: code, reason: z.string().trim().min(1).max(40), note: z.string().max(300).optional() }),
     scope: whScope,
     async handler(ctx, i) {
-      if (!ctx.actor.id || ctx.actor.kind !== 'user') throw invalid('El tiempo indirecto lo registra una persona.');
+      if (!ctx.actor.id || ctx.actor.kind !== 'user') throw invalid(t('El tiempo indirecto lo registra una persona.'));
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       await assertReason(ctx, w.id, i.reason);
       const [open] = await ctx.tx<{ reason: string; started_at: Date }[]>`
         SELECT reason, started_at FROM wms.labor_indirect WHERE user_id = ${ctx.actor.id} AND ended_at IS NULL AND voided_at IS NULL`;
-      if (open) throw conflict(`Ya tienes tiempo indirecto abierto (${open.reason} desde ${open.started_at.toISOString()}): termínalo primero.`);
+      if (open) throw conflict(t('Ya tienes tiempo indirecto abierto ({reason} desde {started_at}): termínalo primero.', { reason: open.reason, started_at: open.started_at.toISOString() }));
       const [row] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.labor_indirect (org_id, warehouse_id, user_id, reason, started_at, note, created_by)
         VALUES (${ctx.orgId}, ${w.id}, ${ctx.actor.id}, ${i.reason}, now(), ${i.note ?? null}, ${ctx.actor.id}) RETURNING id`;
@@ -173,21 +174,21 @@ export function registerLabor(r: Registry) {
 
   r.command({
     name: 'labor.indirect_stop',
-    description: 'Terminas tu tiempo indirecto abierto.',
+    description: m('Terminas tu tiempo indirecto abierto.'),
     input: z.object({}),
     async handler(ctx) {
       const [row] = await ctx.tx<{ id: string; reason: string; minutes: number }[]>`
         UPDATE wms.labor_indirect SET ended_at = greatest(now(), started_at + interval '1 second')
         WHERE user_id = ${ctx.actor.id} AND ended_at IS NULL AND voided_at IS NULL
         RETURNING id, reason, round(extract(epoch FROM ended_at - started_at) / 60)::int AS minutes`;
-      if (!row) throw conflict('No tienes tiempo indirecto abierto.');
+      if (!row) throw conflict(t('No tienes tiempo indirecto abierto.'));
       return { id: row.id, reason: row.reason, minutes: row.minutes };
     },
   });
 
   r.command({
     name: 'labor.indirect_log',
-    description: 'El supervisor registra tiempo indirecto de una persona con inicio y fin (por ejemplo, una junta de turno que nadie marcó). No puede encimarse con otro registro de la misma persona.',
+    description: m('El supervisor registra tiempo indirecto de una persona con inicio y fin (por ejemplo, una junta de turno que nadie marcó). No puede encimarse con otro registro de la misma persona.'),
     input: z.object({
       warehouseCode: code, username: z.string().trim().min(1), reason: z.string().trim().min(1).max(40),
       startedAt: z.string().datetime({ offset: true }), endedAt: z.string().datetime({ offset: true }), note: z.string().max(300).optional(),
@@ -198,14 +199,14 @@ export function registerLabor(r: Registry) {
       await assertReason(ctx, w.id, i.reason);
       const start = new Date(i.startedAt);
       const end = new Date(i.endedAt);
-      if (end <= start) throw invalid('El fin debe ser después del inicio.');
-      if (end.getTime() > Date.now() + 60_000) throw invalid('No se registra tiempo en el futuro.');
+      if (end <= start) throw invalid(t('El fin debe ser después del inicio.'));
+      if (end.getTime() > Date.now() + 60_000) throw invalid(t('No se registra tiempo en el futuro.'));
       const [u] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.app_user WHERE org_id = ${ctx.orgId} AND username = ${i.username.toLowerCase()} AND archived_at IS NULL`;
-      if (!u) throw notFound(`el usuario "${i.username}"`);
+      if (!u) throw missing(t('No encontré el usuario "{username}".', { username: i.username }));
       const [overlap] = await ctx.tx<{ reason: string }[]>`
         SELECT reason FROM wms.labor_indirect WHERE user_id = ${u.id} AND voided_at IS NULL
           AND started_at < ${end} AND coalesce(ended_at, now()) > ${start}`;
-      if (overlap) throw conflict(`Se encima con otro tiempo indirecto de ${i.username} (${overlap.reason}).`);
+      if (overlap) throw conflict(t('Se encima con otro tiempo indirecto de {username} ({reason}).', { username: i.username, reason: overlap.reason }));
       const [row] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.labor_indirect (org_id, warehouse_id, user_id, reason, started_at, ended_at, note, created_by)
         VALUES (${ctx.orgId}, ${w.id}, ${u.id}, ${i.reason}, ${start}, ${end}, ${i.note ?? null}, ${ctx.actor.id}) RETURNING id`;
@@ -216,16 +217,16 @@ export function registerLabor(r: Registry) {
 
   r.command({
     name: 'labor.indirect_void',
-    description: 'Anula un registro de tiempo indirecto capturado por error (no se borra: queda anulado con motivo).',
+    description: m('Anula un registro de tiempo indirecto capturado por error (no se borra: queda anulado con motivo).'),
     input: z.object({ id: z.string().uuid(), reason: z.string().trim().min(3).max(300) }),
     async scope(i, ctx) {
       const [row] = await ctx.tx<{ warehouse_id: string }[]>`SELECT warehouse_id FROM wms.labor_indirect WHERE id = ${i.id} AND org_id = ${ctx.orgId}`;
-      if (!row) throw notFound('el registro de tiempo indirecto');
+      if (!row) throw missing(t('No encontré el registro de tiempo indirecto.'));
       return { warehouseId: row.warehouse_id };
     },
     async handler(ctx, i) {
       const [row] = await ctx.tx<{ voided_at: Date | null }[]>`SELECT voided_at FROM wms.labor_indirect WHERE id = ${i.id} FOR UPDATE`;
-      if (row!.voided_at) throw conflict('Ese registro ya está anulado.');
+      if (row!.voided_at) throw conflict(t('Ese registro ya está anulado.'));
       await ctx.tx`UPDATE wms.labor_indirect SET voided_at = now(), void_reason = ${i.reason}, ended_at = coalesce(ended_at, greatest(now(), started_at + interval '1 second')) WHERE id = ${i.id}`;
       await ctx.audit('labor.indirect_void', 'labor_indirect', i.id, null, i);
       return { id: i.id, voided: true };
@@ -234,7 +235,7 @@ export function registerLabor(r: Registry) {
 
   r.query({
     name: 'view.labor_standards',
-    description: 'Estándares de labor vigentes (o también los anteriores) de un almacén.',
+    description: m('Estándares de labor vigentes (o también los anteriores) de un almacén.'),
     input: z.object({ warehouseCode: code, includeHistory: z.boolean().default(false) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -249,7 +250,7 @@ export function registerLabor(r: Registry) {
 
   r.query({
     name: 'view.labor_indirect',
-    description: 'Registros de tiempo indirecto de un periodo, con motivo y minutos.',
+    description: m('Registros de tiempo indirecto de un periodo, con motivo y minutos.'),
     input: z.object({ warehouseCode: code, from: day, to: day, includeVoided: z.boolean().default(false) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -267,7 +268,7 @@ export function registerLabor(r: Registry) {
 
   r.query({
     name: 'view.labor_performance',
-    description: 'Rendimiento por persona y turno: tiempo estándar ganado contra tiempo real trabajado (%), tiempo indirecto por motivo y tiempo sin registrar.',
+    description: m('Rendimiento por persona y turno: tiempo estándar ganado contra tiempo real trabajado (%), tiempo indirecto por motivo y tiempo sin registrar.'),
     permission: 'report.labor',
     input: perfInput,
     handler: (ctx, i) => performance(ctx, i),
@@ -275,12 +276,12 @@ export function registerLabor(r: Registry) {
 
   r.query({
     name: 'view.my_labor',
-    description: 'Tu propio rendimiento por turno (cada quien ve solo lo suyo).',
+    description: m('Tu propio rendimiento por turno (cada quien ve solo lo suyo).'),
     permission: 'me.labor',
     input: perfInput.omit({ username: true }),
     async handler(ctx, i) {
       const [u] = await ctx.db<{ username: string }[]>`SELECT username FROM wms.app_user WHERE id = ${ctx.actor.id}`;
-      if (!u) throw invalid('Esta consulta es para personas, no para llaves de API.');
+      if (!u) throw invalid(t('Esta consulta es para personas, no para llaves de API.'));
       return performance(ctx, { ...i, username: u.username });
     },
   });
@@ -288,7 +289,7 @@ export function registerLabor(r: Registry) {
 
 /** Cálculo de rendimiento (ver la explicación al inicio del archivo). */
 async function performance(ctx: QueryContext, i: { warehouseCode: string; from: string; to: string; username?: string }) {
-  if (i.to < i.from) throw invalid('La fecha final debe ser igual o posterior a la inicial.');
+  if (i.to < i.from) throw invalid(t('La fecha final debe ser igual o posterior a la inicial.'));
   const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
   const shifts = (await resolveSetting<Shift[]>(ctx.db, ctx.orgId, LABOR_SHIFTS.key, { warehouseId: w.id })).value;
   const maxGap = (await resolveSetting<number>(ctx.db, ctx.orgId, MAX_GAP_MINUTES.key, { warehouseId: w.id })).value * 60;

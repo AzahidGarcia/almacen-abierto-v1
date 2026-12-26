@@ -12,6 +12,7 @@
 // handler. Nunca puede saltarse las validaciones del núcleo: el esquema de
 // entrada, los permisos y las reglas de inventario se aplican igual.
 import { z, type ZodType } from 'zod';
+import { traducirCampos } from '../idiomas/index.js';
 import type { ApprovalNeed, CommandContext, Layer, QueryContext, ScopeTarget } from './types.js';
 
 const LAYER_ORDER: Record<Layer, number> = { core: 0, plugin: 1, local: 2 };
@@ -153,7 +154,7 @@ export class Registry {
     return result;
   }
 
-  /** Descripción pública de comandos y consultas, con su JSON Schema. */
+  /** Descripción pública de comandos y consultas, con su JSON Schema, en el idioma de la petición. */
   describe() {
     const commands = [...this.commands.values()].map(({ definition: d, extensions }) => ({
       name: d.name,
@@ -172,7 +173,7 @@ export class Registry {
       permission: q.permission ?? q.name,
       input: toJsonSchema(q.input),
     }));
-    return { commands: commands.sort((a, b) => a.name.localeCompare(b.name)), queries };
+    return traducirCampos({ commands: commands.sort((a, b) => a.name.localeCompare(b.name)), queries }, ['description', 'title', 'label']);
   }
 
   commandNames(): string[] {

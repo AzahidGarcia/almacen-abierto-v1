@@ -7,6 +7,7 @@
 //   Tarima completa = TI × HI cajas.
 // La altura de una tarima cargada es la altura de la tarima vacía más la
 // altura de cada cama. El peso es el de la tarima vacía más el de las cajas.
+import { t } from '../idiomas/index.js';
 
 export interface PalletSpec {
   code: string;
@@ -79,24 +80,24 @@ export function palletPattern(c: CaseSpec, p: PalletSpec, limits: Limits = { max
     let hi = c.hi ?? Number.POSITIVE_INFINITY;
     if (maxH != null) {
       const byHeight = Math.floor((maxH - p.deckHeightCm) / o.heightCm);
-      if (byHeight < hi) { if (c.hi) notes.push(`Con la altura máxima de ${maxH} cm caben ${byHeight} camas, no ${c.hi}.`); hi = byHeight; }
+      if (byHeight < hi) { if (c.hi) notes.push(t('Con la altura máxima de {maxH} cm caben {byHeight} camas, no {hi}.', { maxH, byHeight, hi: c.hi })); hi = byHeight; }
     }
     if (maxW != null) {
       const byWeight = Math.floor((maxW - p.tareKg) / (c.weightKg * o.ti));
-      if (byWeight < hi) { notes.push(`Con el peso máximo de ${maxW} kg caben ${byWeight} camas.`); hi = byWeight; }
+      if (byWeight < hi) { notes.push(t('Con el peso máximo de {maxW} kg caben {byWeight} camas.', { maxW, byWeight })); hi = byWeight; }
     }
     if (c.stackLimit != null && c.stackLimit + 1 < hi) {
       // stack_limit cajas encima ⇒ a lo más stack_limit + 1 camas.
       hi = c.stackLimit + 1;
-      notes.push(c.stackLimit === 0 ? `${c.sku} no se estiba: una sola cama.` : `${c.sku} aguanta ${c.stackLimit} cajas encima: ${hi} camas.`);
+      notes.push(c.stackLimit === 0 ? t('{sku} no se estiba: una sola cama.', { sku: c.sku }) : t('{sku} aguanta {n} cajas encima: {hi} camas.', { sku: c.sku, n: c.stackLimit, hi }));
     }
-    if (!Number.isFinite(hi)) { hi = 1; notes.push('Sin altura ni peso máximo ni HI en el maestro: se propone una cama.'); }
+    if (!Number.isFinite(hi)) { hi = 1; notes.push(t('Sin altura ni peso máximo ni HI en el maestro: se propone una cama.')); }
     hi = Math.max(0, hi);
     if (!best || o.ti * hi > best.ti * best.hi) best = { ti: o.ti, hi, layerHeight: o.heightCm, upright: o.upright, notes };
   }
-  if (!best) return { ti: 0, hi: 0, cases: 0, heightCm: p.deckHeightCm, weightKg: p.tareKg, source, notes: [`La caja de ${c.sku} no cabe sobre la tarima ${p.code}.`] };
-  if (c.ti && upright.ti && c.ti > upright.ti) best.notes.push(`El maestro dice ${c.ti} cajas por cama, pero por medidas caben ${upright.ti} sin sobresalir.`);
-  if (!best.upright) best.notes.push('La caja va acostada: así caben más (no dice "este lado arriba").');
+  if (!best) return { ti: 0, hi: 0, cases: 0, heightCm: p.deckHeightCm, weightKg: p.tareKg, source, notes: [t('La caja de {sku} no cabe sobre la tarima {code}.', { sku: c.sku, code: p.code })] };
+  if (c.ti && upright.ti && c.ti > upright.ti) best.notes.push(t('El maestro dice {ti} cajas por cama, pero por medidas caben {ti2} sin sobresalir.', { ti: c.ti, ti2: upright.ti }));
+  if (!best.upright) best.notes.push(t('La caja va acostada: así caben más (no dice "este lado arriba").'));
   const cases = best.ti * best.hi;
   return {
     ti: best.ti, hi: best.hi, cases, source,
@@ -183,7 +184,7 @@ export function planPallets(
   const order = [...rest].sort((a, b) => topRank(a) - topRank(b) || b.weightKg - a.weightKg);
   for (const l of order) for (let k = 0; k < l.cases; k++) units.push(l);
   if (units.length && opts.allowMixed === false) {
-    warnings.push('El cliente no acepta tarimas mixtas: lo que no completa tarima va en tarimas de un solo artículo.');
+    warnings.push(t('El cliente no acepta tarimas mixtas: lo que no completa tarima va en tarimas de un solo artículo.'));
   }
 
   // Lo que aguanta encima cada artículo (en cajas, en columna).
@@ -208,7 +209,7 @@ export function planPallets(
 
   for (const u of units) {
     const foot = u.lengthCm * u.widthCm;
-    if (foot > area) { warnings.push(`La caja de ${u.sku} es más grande que la tarima ${p.code}.`); continue; }
+    if (foot > area) { warnings.push(t('La caja de {sku} es más grande que la tarima {code}.', { sku: u.sku, code: p.code })); continue; }
     if (!pl) pl = openPallet();
     // Monoproducto obligatorio: otro artículo va en otra tarima.
     if (opts.allowMixed === false && pl.cases > 0 && !skus(pl).has(u.sku)) pl = openPallet();
@@ -232,7 +233,7 @@ export function planPallets(
     pl.mixed = skus(pl).size > 1;
   }
   for (const pl of pallets) {
-    if (maxH != null && pl.heightCm > maxH) warnings.push(`${pl.pallet} queda de ${pl.heightCm} cm, más que el máximo de ${maxH} cm.`);
+    if (maxH != null && pl.heightCm > maxH) warnings.push(t('{pallet} queda de {heightCm} cm, más que el máximo de {maxH} cm.', { pallet: pl.pallet, heightCm: pl.heightCm, maxH }));
   }
   return { pallets, warnings: [...new Set(warnings)] };
 }
@@ -251,10 +252,10 @@ function topRank(c: CaseSpec) {
 export function checkPallet(p: { code: string; heightCm: number | null; weightKg: number | null; heightSource: string; weightSource: string }, limits: Limits): string[] {
   const out: string[] = [];
   if (limits.maxHeightCm != null && p.heightCm != null && p.heightCm > limits.maxHeightCm + 1e-9) {
-    out.push(`La tarima ${p.code} mide ${round(p.heightCm)} cm (${p.heightSource}) y el máximo es ${limits.maxHeightCm} cm (${limits.sources.join(', ') || 'límite'}).`);
+    out.push(t('La tarima {code} mide {heightCm} cm ({heightSource}) y el máximo es {maxHeightCm} cm ({sources}).', { code: p.code, heightCm: round(p.heightCm), heightSource: p.heightSource, maxHeightCm: limits.maxHeightCm, sources: limits.sources.join(', ') || t('límite') }));
   }
   if (limits.maxWeightKg != null && p.weightKg != null && p.weightKg > limits.maxWeightKg + 1e-9) {
-    out.push(`La tarima ${p.code} pesa ${round(p.weightKg, 2)} kg (${p.weightSource}) y el máximo es ${limits.maxWeightKg} kg (${limits.sources.join(', ') || 'límite'}).`);
+    out.push(t('La tarima {code} pesa {weightKg} kg ({weightSource}) y el máximo es {maxWeightKg} kg ({sources}).', { code: p.code, weightKg: round(p.weightKg, 2), weightSource: p.weightSource, maxWeightKg: limits.maxWeightKg, sources: limits.sources.join(', ') || t('límite') }));
   }
   return out;
 }

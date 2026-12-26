@@ -15,12 +15,13 @@
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, invalid, notFound } from '../core/errors.js';
+import { conflict, invalid, missing } from '../core/errors.js';
 import { applyMovement, type StockStatus } from '../core/inventory.js';
 import type { CommandContext } from '../core/types.js';
 import { defaultOwner, ensureLot, itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';
 import { createVasTask } from './vas.js';
 import { stageOn } from './process-gates.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -34,8 +35,8 @@ const stockStatus = z.enum(['available', 'quarantine', 'damaged', 'hold']);
 
 export const RETURNS_ALLOW_WITHOUT_RMA = defineSetting({
   key: 'returns.allow_without_rma',
-  label: 'Recibir devoluciones sin RMA',
-  description: 'Si está activo, una devolución que llega sin autorización se recibe creando una RMA "ciega" que se revisa después. Si no, se rechaza.',
+  label: m('Recibir devoluciones sin RMA'),
+  description: m('Si está activo, una devolución que llega sin autorización se recibe creando una RMA "ciega" que se revisa después. Si no, se rechaza.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -43,8 +44,8 @@ export const RETURNS_ALLOW_WITHOUT_RMA = defineSetting({
 
 export const RETURNS_REQUIRE_ORDER = defineSetting({
   key: 'returns.require_original_order',
-  label: 'La RMA exige el pedido original',
-  description: 'Si está activo, toda RMA debe decir de qué pedido embarcado viene y no puede autorizar más de lo que se embarcó.',
+  label: m('La RMA exige el pedido original'),
+  description: m('Si está activo, toda RMA debe decir de qué pedido embarcado viene y no puede autorizar más de lo que se embarcó.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner'],
@@ -52,8 +53,8 @@ export const RETURNS_REQUIRE_ORDER = defineSetting({
 
 export const RETURNS_WINDOW_DAYS = defineSetting({
   key: 'returns.window_days',
-  label: 'Plazo para devolver (días)',
-  description: 'Días desde el embarque en que el cliente puede devolver. Fuera de plazo, la RMA necesita aprobación de otra persona. 0 = sin límite.',
+  label: m('Plazo para devolver (días)'),
+  description: m('Días desde el embarque en que el cliente puede devolver. Fuera de plazo, la RMA necesita aprobación de otra persona. 0 = sin límite.'),
   default: 30,
   schema: z.number().int().min(0),
   scopes: ['org', 'warehouse', 'owner'],
@@ -61,8 +62,8 @@ export const RETURNS_WINDOW_DAYS = defineSetting({
 
 export const RETURNS_RMA_VALID_DAYS = defineSetting({
   key: 'returns.rma_valid_days',
-  label: 'Vigencia de la RMA (días)',
-  description: 'Días que tiene el cliente para que la devolución llegue al almacén después de autorizarla.',
+  label: m('Vigencia de la RMA (días)'),
+  description: m('Días que tiene el cliente para que la devolución llegue al almacén después de autorizarla.'),
   default: 30,
   schema: z.number().int().min(1),
   scopes: ['org', 'warehouse', 'owner'],
@@ -70,8 +71,8 @@ export const RETURNS_RMA_VALID_DAYS = defineSetting({
 
 export const RETURNS_UNKNOWN_SERIAL = defineSetting({
   key: 'returns.unknown_serial_action',
-  label: 'Serie que no salió de este almacén',
-  description: 'Qué hacer si llega una serie que no embarcamos (o que salió en otro pedido): rechazarla, o recibirla en cuarentena marcada para investigar.',
+  label: m('Serie que no salió de este almacén'),
+  description: m('Qué hacer si llega una serie que no embarcamos (o que salió en otro pedido): rechazarla, o recibirla en cuarentena marcada para investigar.'),
   default: 'reject' as 'reject' | 'quarantine',
   schema: z.enum(['reject', 'quarantine']),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -79,8 +80,8 @@ export const RETURNS_UNKNOWN_SERIAL = defineSetting({
 
 export const RETURNS_INSPECTION_REQUIRED = defineSetting({
   key: 'returns.inspection_required',
-  label: 'Inspeccionar devoluciones',
-  description: 'Si está activo, lo devuelto entra en cuarentena hasta inspeccionarlo. Si no, lo que llega en buen estado regresa directo a disponible (por ejemplo, una tienda que no inspecciona).',
+  label: m('Inspeccionar devoluciones'),
+  description: m('Si está activo, lo devuelto entra en cuarentena hasta inspeccionarlo. Si no, lo que llega en buen estado regresa directo a disponible (por ejemplo, una tienda que no inspecciona).'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -88,8 +89,8 @@ export const RETURNS_INSPECTION_REQUIRED = defineSetting({
 
 export const RETURNS_RESTOCK_OPENED = defineSetting({
   key: 'returns.restock_opened',
-  label: 'Reacomodar piezas abiertas',
-  description: 'Si está activo, una pieza devuelta con empaque abierto puede volver a disponible. Desactívalo para farmacia o alimentos.',
+  label: m('Reacomodar piezas abiertas'),
+  description: m('Si está activo, una pieza devuelta con empaque abierto puede volver a disponible. Desactívalo para farmacia o alimentos.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -117,7 +118,7 @@ async function loadRma(ctx: CommandContext, id: string, lock = true): Promise<Rm
                              FROM wms.rma WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<RmaRow[]>`SELECT id, warehouse_id, owner_id, rma_number, order_id, kind, status, reason, valid_until::text
                              FROM wms.rma WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('la RMA');
+  if (!rows[0]) throw missing(t('No encontré la RMA.'));
   return rows[0];
 }
 
@@ -125,19 +126,19 @@ async function rmaByNumber(ctx: CommandContext, warehouseId: string, rmaNumber: 
   const rows = await ctx.tx<RmaRow[]>`
     SELECT id, warehouse_id, owner_id, rma_number, order_id, kind, status, reason, valid_until::text
     FROM wms.rma WHERE org_id = ${ctx.orgId} AND warehouse_id = ${warehouseId} AND rma_number = ${rmaNumber}`;
-  if (rows.length > 1) throw invalid(`La RMA "${rmaNumber}" existe para varios dueños: usa su id.`);
-  if (!rows[0]) throw notFound(`la RMA "${rmaNumber}"`);
+  if (rows.length > 1) throw invalid(t('La RMA "{rmaNumber}" existe para varios dueños: usa su id.', { rmaNumber }));
+  if (!rows[0]) throw missing(t('No encontré la RMA "{rmaNumber}".', { rmaNumber }));
   return rows[0];
 }
 
 /** Una RMA cerrada, cancelada o vencida ya no recibe nada. */
 function assertRmaReceivable(rma: RmaRow) {
   if (rma.status === 'closed' || rma.status === 'cancelled') {
-    throw conflict(`La RMA ${rma.rma_number} está ${rma.status === 'closed' ? 'cerrada' : 'cancelada'}: ya no se puede recibir contra ella.`);
+    throw conflict(rma.status === 'closed' ? t('La RMA {number} está cerrada: ya no se puede recibir contra ella.', { number: rma.rma_number }) : t('La RMA {number} está cancelada: ya no se puede recibir contra ella.', { number: rma.rma_number }));
   }
   const today = new Date().toISOString().slice(0, 10);
   if (rma.valid_until && rma.valid_until < today) {
-    throw conflict(`La RMA ${rma.rma_number} venció el ${rma.valid_until}. Si se va a aceptar, un supervisor puede extenderla (rma.extend).`);
+    throw conflict(t('La RMA {rma_number} venció el {valid_until}. Si se va a aceptar, un supervisor puede extenderla (rma.extend).', { rma_number: rma.rma_number, valid_until: rma.valid_until }));
   }
 }
 
@@ -147,7 +148,7 @@ async function loadReturnReceipt(ctx: CommandContext, id: string, lock = true): 
   const rows = lock
     ? await ctx.tx<ReturnReceiptRow[]>`SELECT id, warehouse_id, rma_id, location_id, status FROM wms.return_receipt WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<ReturnReceiptRow[]>`SELECT id, warehouse_id, rma_id, location_id, status FROM wms.return_receipt WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('la recepción de devolución');
+  if (!rows[0]) throw missing(t('No encontré la recepción de devolución.'));
   return rows[0];
 }
 
@@ -163,7 +164,7 @@ async function loadReceiptLine(ctx: CommandContext, id: string): Promise<Receipt
            rl.qty::float, rl.inspected_qty::float, r.warehouse_id, r.owner_id
     FROM wms.return_receipt_line rl JOIN wms.rma r ON r.id = rl.rma_id
     WHERE rl.id = ${id} AND rl.org_id = ${ctx.orgId} FOR UPDATE OF rl`;
-  if (!l) throw notFound('la línea de devolución');
+  if (!l) throw missing(t('No encontré la línea de devolución.'));
   return l;
 }
 
@@ -186,7 +187,7 @@ export async function disposeStock(ctx: CommandContext, p: {
   status: StockStatus; qty: number; evidence: z.infer<typeof evidenceSchema>; reason: string; reference?: { kind: string; id: string } | null;
 }) {
   if (p.status === 'available') {
-    throw invalid('No se destruye inventario disponible: primero cámbialo a dañado o cuarentena para que quede claro por qué sale.');
+    throw invalid(t('No se destruye inventario disponible: primero cámbialo a dañado o cuarentena para que quede claro por qué sale.'));
   }
   const movementId = await applyMovement(ctx, {
     type: 'dispose', category: 'damage', itemId: p.itemId, ownerId: p.ownerId, lotId: p.lotId, serial: p.serial,
@@ -236,7 +237,7 @@ async function maybeAutoClose(ctx: CommandContext, rmaId: string) {
     SELECT (SELECT coalesce(sum(greatest(authorized_qty - received_qty, 0)), 0)::float FROM wms.rma_line WHERE rma_id = ${rmaId}) AS missing,
            (SELECT coalesce(sum(qty - inspected_qty), 0)::float FROM wms.return_receipt_line WHERE rma_id = ${rmaId}) AS pending`;
   if (s!.missing > 0 || s!.pending > 0) return false;
-  await closeRma(ctx, rma, 'Completa: todo recibido e inspeccionado');
+  await closeRma(ctx, rma, t('Completa: todo recibido e inspeccionado'));
   return true;
 }
 
@@ -268,7 +269,7 @@ export function registerReturns(r: Registry) {
     const [o] = await ctx.tx<{ id: string; status: string; shipped_at: Date | null; customer_id: string | null }[]>`
       SELECT id, status, shipped_at, customer_id FROM wms.outbound_order
       WHERE org_id = ${ctx.orgId} AND owner_id = ${ownerId} AND warehouse_id = ${warehouseId} AND order_number = ${i.orderNumber}`;
-    if (!o) throw notFound(`el pedido "${i.orderNumber}" en este almacén`);
+    if (!o) throw missing(t('No encontré el pedido "{orderNumber}" en este almacén.', { orderNumber: i.orderNumber }));
     return o;
   }
 
@@ -278,7 +279,7 @@ export function registerReturns(r: Registry) {
 
   r.command({
     name: 'rma.create',
-    description: 'Autoriza una devolución de cliente (RMA) contra su pedido original: artículos, cantidades y motivo. Fuera del plazo de devolución pide aprobación.',
+    description: m('Autoriza una devolución de cliente (RMA) contra su pedido original: artículos, cantidades y motivo. Fuera del plazo de devolución pide aprobación.'),
     input: rmaCreateInput,
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id, ownerId: (await ownerFor(ctx, i.ownerCode)).id };
@@ -292,21 +293,21 @@ export function registerReturns(r: Registry) {
       if (days === 0) return null;
       const age = Math.floor((Date.now() - new Date(o.shipped_at).getTime()) / 86_400_000);
       if (age <= days) return null;
-      return { reason: `Devolución fuera de plazo: el pedido ${i.orderNumber} se embarcó hace ${age} días (plazo ${days})`, impact: { ageDays: age, windowDays: days }, warehouseId: w.id };
+      return { reason: t('Devolución fuera de plazo: el pedido {orderNumber} se embarcó hace {age} días (plazo {days})', { orderNumber: i.orderNumber, age, days }), impact: { ageDays: age, windowDays: days }, warehouseId: w.id };
     },
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const owner = await ownerFor(ctx, i.ownerCode);
       const sctx = { warehouseId: w.id, ownerId: owner.id };
       const requireOrder = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, RETURNS_REQUIRE_ORDER.key, sctx)).value;
-      if (requireOrder && !i.orderNumber) throw invalid('Indica el pedido original: este almacén solo autoriza devoluciones de pedidos embarcados.');
+      if (requireOrder && !i.orderNumber) throw invalid(t('Indica el pedido original: este almacén solo autoriza devoluciones de pedidos embarcados.'));
       const order = await originalOrder(ctx, i, w.id, owner.id);
-      if (order && order.status !== 'shipped') throw conflict(`El pedido ${i.orderNumber} está ${order.status}: solo se devuelve lo que ya se embarcó.`);
+      if (order && order.status !== 'shipped') throw conflict(t('El pedido {orderNumber} está {status}: solo se devuelve lo que ya se embarcó.', { orderNumber: i.orderNumber, status: order.status }));
 
       let customerId = order?.customer_id ?? null;
       if (i.customerCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'customer' AND code = ${i.customerCode}`;
-        if (!c) throw notFound(`el cliente "${i.customerCode}"`);
+        if (!c) throw missing(t('No encontré el cliente "{customerCode}".', { customerCode: i.customerCode }));
         customerId = c.id;
       }
       let number = i.rmaNumber;
@@ -326,7 +327,7 @@ export function registerReturns(r: Registry) {
         n += 1;
         const item = await itemByCode(ctx.tx, ctx.orgId, line.sku, owner.id);
         const units = line.qty * item.factor;
-        if (item.serial_controlled && line.serial && units !== 1) throw invalid(`${item.sku}: con serie, cada línea autoriza una pieza.`);
+        if (item.serial_controlled && line.serial && units !== 1) throw invalid(t('{sku}: con serie, cada línea autoriza una pieza.', { sku: item.sku }));
         let orderLineId: string | null = null;
         if (order) {
           // No se autoriza más de lo embarcado menos lo ya autorizado en otras RMA abiertas o cerradas.
@@ -335,14 +336,14 @@ export function registerReturns(r: Registry) {
                    (SELECT coalesce(sum(rl.authorized_qty), 0)::float FROM wms.rma_line rl JOIN wms.rma r2 ON r2.id = rl.rma_id
                     WHERE rl.order_line_id = ol.id AND r2.status <> 'cancelled') AS authorized
             FROM wms.order_line ol WHERE ol.order_id = ${order.id} AND ol.item_id = ${item.id} ORDER BY ol.line_no LIMIT 1`;
-          if (!ol) throw invalid(`${item.sku} no viene en el pedido ${i.orderNumber}.`);
+          if (!ol) throw invalid(t('{sku} no viene en el pedido {orderNumber}.', { sku: item.sku, orderNumber: i.orderNumber }));
           const left = ol.shipped - ol.authorized;
-          if (units > left) throw invalid(`Del pedido ${i.orderNumber} solo se pueden autorizar ${left} de ${item.sku} (se embarcaron ${ol.shipped}).`);
+          if (units > left) throw invalid(t('Del pedido {orderNumber} solo se pueden autorizar {left} de {sku} (se embarcaron {shipped}).', { orderNumber: i.orderNumber, left, sku: item.sku, shipped: ol.shipped }));
           orderLineId = ol.id;
           if (line.serial) {
             const [s] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.inventory_movement
               WHERE movement_type = 'ship' AND item_id = ${item.id} AND serial = ${line.serial} AND reference_kind = 'order' AND reference_id = ${order.id}`;
-            if (!s?.n) throw invalid(`La serie ${line.serial} no salió en el pedido ${i.orderNumber}.`);
+            if (!s?.n) throw invalid(t('La serie {serial} no salió en el pedido {orderNumber}.', { serial: line.serial, orderNumber: i.orderNumber }));
           }
         }
         await ctx.tx`INSERT INTO wms.rma_line (org_id, rma_id, line_no, item_id, order_line_id, authorized_qty, reason_code, serial)
@@ -356,7 +357,7 @@ export function registerReturns(r: Registry) {
 
   r.command({
     name: 'rma.extend',
-    description: 'Extiende la vigencia de una RMA vencida o por vencer (queda en auditoría quién y por qué).',
+    description: m('Extiende la vigencia de una RMA vencida o por vencer (queda en auditoría quién y por qué).'),
     input: z.object({ rmaId: z.string().uuid(), validUntil: isoDate, reason: reasonText }),
     async scope(i, ctx) {
       const rma = await loadRma(ctx, i.rmaId, false);
@@ -364,7 +365,7 @@ export function registerReturns(r: Registry) {
     },
     async handler(ctx, i) {
       const rma = await loadRma(ctx, i.rmaId);
-      if (rma.status === 'closed' || rma.status === 'cancelled') throw conflict(`La RMA ${rma.rma_number} ya está ${rma.status}.`);
+      if (rma.status === 'closed' || rma.status === 'cancelled') throw conflict(t('La RMA {rma_number} ya está {status}.', { rma_number: rma.rma_number, status: rma.status }));
       await ctx.tx`UPDATE wms.rma SET valid_until = ${i.validUntil}, updated_by = ${ctx.actor.id} WHERE id = ${rma.id}`;
       await ctx.audit('rma.extend', 'rma', rma.id, { validUntil: rma.valid_until }, i);
       return { rmaId: rma.id, validUntil: i.validUntil };
@@ -373,7 +374,7 @@ export function registerReturns(r: Registry) {
 
   r.command({
     name: 'rma.cancel',
-    description: 'Cancela una RMA de la que todavía no se ha recibido nada.',
+    description: m('Cancela una RMA de la que todavía no se ha recibido nada.'),
     input: z.object({ rmaId: z.string().uuid(), reason: reasonText }),
     async scope(i, ctx) {
       const rma = await loadRma(ctx, i.rmaId, false);
@@ -381,9 +382,9 @@ export function registerReturns(r: Registry) {
     },
     async handler(ctx, i) {
       const rma = await loadRma(ctx, i.rmaId);
-      if (rma.status === 'closed' || rma.status === 'cancelled') throw conflict(`La RMA ${rma.rma_number} ya está ${rma.status}.`);
+      if (rma.status === 'closed' || rma.status === 'cancelled') throw conflict(t('La RMA {rma_number} ya está {status}.', { rma_number: rma.rma_number, status: rma.status }));
       const [rec] = await ctx.tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wms.return_receipt_line WHERE rma_id = ${rma.id}`;
-      if (rec!.n > 0) throw conflict('Ya se recibió mercancía de esta RMA: ciérrala en lugar de cancelarla.');
+      if (rec!.n > 0) throw conflict(t('Ya se recibió mercancía de esta RMA: ciérrala en lugar de cancelarla.'));
       await ctx.tx`UPDATE wms.rma SET status = 'cancelled', closed_at = now(), close_reason = ${i.reason}, updated_by = ${ctx.actor.id} WHERE id = ${rma.id}`;
       await ctx.audit('rma.cancel', 'rma', rma.id, null, i);
       await ctx.emit('rma.cancelled', { rmaId: rma.id, rmaNumber: rma.rma_number, reason: i.reason });
@@ -393,7 +394,7 @@ export function registerReturns(r: Registry) {
 
   r.command({
     name: 'rma.close',
-    description: 'Cierra una RMA aunque falte mercancía por llegar. No se puede cerrar con piezas sin inspeccionar. Emite el resultado para reembolso.',
+    description: m('Cierra una RMA aunque falte mercancía por llegar. No se puede cerrar con piezas sin inspeccionar. Emite el resultado para reembolso.'),
     input: z.object({ rmaId: z.string().uuid(), reason: reasonText }),
     async scope(i, ctx) {
       const rma = await loadRma(ctx, i.rmaId, false);
@@ -401,9 +402,9 @@ export function registerReturns(r: Registry) {
     },
     async handler(ctx, i) {
       const rma = await loadRma(ctx, i.rmaId);
-      if (rma.status === 'closed' || rma.status === 'cancelled') throw conflict(`La RMA ${rma.rma_number} ya está ${rma.status}.`);
+      if (rma.status === 'closed' || rma.status === 'cancelled') throw conflict(t('La RMA {rma_number} ya está {status}.', { rma_number: rma.rma_number, status: rma.status }));
       const [p] = await ctx.tx<{ pending: number }[]>`SELECT coalesce(sum(qty - inspected_qty), 0)::float AS pending FROM wms.return_receipt_line WHERE rma_id = ${rma.id}`;
-      if (p!.pending > 0) throw conflict(`Quedan ${p!.pending} piezas sin inspeccionar en la RMA ${rma.rma_number}: inspecciónalas antes de cerrar.`);
+      if (p!.pending > 0) throw conflict(t('Quedan {pending} piezas sin inspeccionar en la RMA {rma_number}: inspecciónalas antes de cerrar.', { pending: p!.pending, rma_number: rma.rma_number }));
       const lines = await closeRma(ctx, rma, i.reason);
       return { rmaId: rma.id, lines };
     },
@@ -412,7 +413,7 @@ export function registerReturns(r: Registry) {
   // ---------------- Recepción ----------------
   r.command({
     name: 'rma.receive_open',
-    description: 'Abre la recepción de una devolución en la mesa o andén de devoluciones, escaneando la RMA. Sin RMA, solo si el almacén lo permite.',
+    description: m('Abre la recepción de una devolución en la mesa o andén de devoluciones, escaneando la RMA. Sin RMA, solo si el almacén lo permite.'),
     input: z.object({
       warehouseCode: code, locationCode: code, rmaNumber: code.optional(),
       // Solo para devolución sin RMA:
@@ -425,7 +426,7 @@ export function registerReturns(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
       if (!['returns', 'receiving', 'quarantine'].includes(loc.role)) {
-        throw invalid(`${loc.code} no es una ubicación de devoluciones, recepción o cuarentena.`);
+        throw invalid(t('{code} no es una ubicación de devoluciones, recepción o cuarentena.', { code: loc.code }));
       }
       let rma: RmaRow;
       if (i.rmaNumber) {
@@ -435,7 +436,7 @@ export function registerReturns(r: Registry) {
         // Devolución sin RMA: se acepta solo si el ajuste lo permite, creando una RMA "ciega".
         const owner = await ownerFor(ctx, i.ownerCode);
         const allowed = (await resolveSetting<boolean>(ctx.tx, ctx.orgId, RETURNS_ALLOW_WITHOUT_RMA.key, { warehouseId: w.id, ownerId: owner.id })).value;
-        if (!allowed) throw conflict('Esta devolución no tiene RMA y el almacén no recibe devoluciones sin autorización. Pide que se cree la RMA o rechaza la entrega.');
+        if (!allowed) throw conflict(t('Esta devolución no tiene RMA y el almacén no recibe devoluciones sin autorización. Pide que se cree la RMA o rechaza la entrega.'));
         let orderId: string | null = null;
         if (i.orderNumber) {
           const [o] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.outbound_order WHERE org_id = ${ctx.orgId} AND owner_id = ${owner.id} AND order_number = ${i.orderNumber}`;
@@ -460,7 +461,7 @@ export function registerReturns(r: Registry) {
 
   r.command({
     name: 'rma.receive_line',
-    description: 'Recibe una pieza o cantidad devuelta contra la RMA. Valida artículo, cantidad, serie y caducidad; queda en cuarentena hasta inspeccionarla.',
+    description: m('Recibe una pieza o cantidad devuelta contra la RMA. Valida artículo, cantidad, serie y caducidad; queda en cuarentena hasta inspeccionarla.'),
     input: z.object({
       returnReceiptId: z.string().uuid(), sku: code, qty: qtySchema, lotCode: code.optional(), expiryDate: isoDate.optional(),
       serial: code.optional(), condition: z.enum(['good', 'opened', 'damaged']).default('good'), note: z.string().trim().max(300).optional(),
@@ -470,15 +471,15 @@ export function registerReturns(r: Registry) {
     },
     async handler(ctx, i) {
       const rec = await loadReturnReceipt(ctx, i.returnReceiptId);
-      if (rec.status !== 'open') throw conflict('Esa recepción de devolución ya está cerrada.');
+      if (rec.status !== 'open') throw conflict(t('Esa recepción de devolución ya está cerrada.'));
       const rma = await loadRma(ctx, rec.rma_id);
       assertRmaReceivable(rma);
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, rma.owner_id);
       const units = i.qty * item.factor;
       const sctx = { warehouseId: rma.warehouse_id, ownerId: rma.owner_id, itemId: item.id, locationId: rec.location_id };
-      if (item.lot_controlled && !i.lotCode) throw invalid(`${item.sku} se controla por lote: captura el lote de la pieza devuelta.`);
-      if (item.serial_controlled && !i.serial) throw invalid(`${item.sku} se controla por serie: escanea la serie de la pieza devuelta.`);
-      if (item.serial_controlled && units !== 1) throw invalid('Con número de serie, se recibe una pieza a la vez.');
+      if (item.lot_controlled && !i.lotCode) throw invalid(t('{sku} se controla por lote: captura el lote de la pieza devuelta.', { sku: item.sku }));
+      if (item.serial_controlled && !i.serial) throw invalid(t('{sku} se controla por serie: escanea la serie de la pieza devuelta.', { sku: item.sku }));
+      if (item.serial_controlled && units !== 1) throw invalid(t('Con número de serie, se recibe una pieza a la vez.'));
 
       // 1) El artículo y la cantidad deben corresponder a la RMA.
       const lines = await ctx.tx<{ id: string; authorized_qty: number; received_qty: number; serial: string | null }[]>`
@@ -498,14 +499,14 @@ export function registerReturns(r: Registry) {
           lineId = nl!.id;
         }
       } else {
-        if (!lines.length) throw invalid(`${item.sku} no está autorizado en la RMA ${rma.rma_number}. Sepáralo y pide que corrijan la RMA.`);
+        if (!lines.length) throw invalid(t('{sku} no está autorizado en la RMA {rma_number}. Sepáralo y pide que corrijan la RMA.', { sku: item.sku, rma_number: rma.rma_number }));
         const remaining = lines.reduce((s, l) => s + l.authorized_qty - l.received_qty, 0);
         if (units > remaining) {
-          throw invalid(`La RMA ${rma.rma_number} autoriza ${remaining} más de ${item.sku} y se intentan recibir ${units}. Recibe solo lo autorizado y separa el resto.`, { remaining });
+          throw invalid(t('La RMA {rma_number} autoriza {remaining} más de {sku} y se intentan recibir {units}. Recibe solo lo autorizado y separa el resto.', { rma_number: rma.rma_number, remaining, sku: item.sku, units }), { remaining });
         }
         // Si la RMA autorizó una serie concreta, debe ser esa.
         const bySerial = i.serial ? lines.find((l) => l.serial === i.serial) : undefined;
-        if (i.serial && lines.every((l) => l.serial) && !bySerial) throw invalid(`La serie ${i.serial} no es la autorizada en la RMA ${rma.rma_number}.`);
+        if (i.serial && lines.every((l) => l.serial) && !bySerial) throw invalid(t('La serie {serial} no es la autorizada en la RMA {rma_number}.', { serial: i.serial, rma_number: rma.rma_number }));
         lineId = (bySerial ?? lines.find((l) => l.authorized_qty > l.received_qty && !l.serial) ?? lines.find((l) => l.authorized_qty > l.received_qty))!.id;
       }
 
@@ -521,10 +522,10 @@ export function registerReturns(r: Registry) {
         const known = s!.shipped > s!.back && (!rma.order_id || s!.on_order > 0);
         if (!known) {
           const action = (await resolveSetting<string>(ctx.tx, ctx.orgId, RETURNS_UNKNOWN_SERIAL.key, sctx)).value;
-          const why = s!.shipped === 0 ? `La serie ${i.serial} no salió de este almacén`
-            : s!.shipped <= s!.back ? `La serie ${i.serial} ya se había recibido de regreso`
-            : `La serie ${i.serial} salió en otro pedido`;
-          if (action === 'reject') throw conflict(`${why}. No se recibe: sepárala y repórtala.`);
+          const why = s!.shipped === 0 ? t('La serie {serial} no salió de este almacén', { serial: i.serial })
+            : s!.shipped <= s!.back ? t('La serie {serial} ya se había recibido de regreso', { serial: i.serial })
+            : t('La serie {serial} salió en otro pedido', { serial: i.serial });
+          if (action === 'reject') throw conflict(t('{why}. No se recibe: sepárala y repórtala.', { why }));
           flags.push('unknown_serial');
         }
       }
@@ -571,14 +572,14 @@ export function registerReturns(r: Registry) {
 
   r.command({
     name: 'rma.receive_close',
-    description: 'Termina la recepción de una devolución (la RMA sigue abierta si falta mercancía o inspección).',
+    description: m('Termina la recepción de una devolución (la RMA sigue abierta si falta mercancía o inspección).'),
     input: z.object({ returnReceiptId: z.string().uuid() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadReturnReceipt(ctx, i.returnReceiptId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const rec = await loadReturnReceipt(ctx, i.returnReceiptId);
-      if (rec.status !== 'open') throw conflict('Esa recepción de devolución ya está cerrada.');
+      if (rec.status !== 'open') throw conflict(t('Esa recepción de devolución ya está cerrada.'));
       await ctx.tx`UPDATE wms.return_receipt SET status = 'closed', closed_at = now() WHERE id = ${rec.id}`;
       const lines = await ctx.tx`
         SELECT it.sku, rl.qty::float, rl.condition, rl.flags, rl.stock_status FROM wms.return_receipt_line rl JOIN wms.item it ON it.id = rl.item_id
@@ -591,8 +592,7 @@ export function registerReturns(r: Registry) {
   r.command({
     name: 'rma.inspect',
     description:
-      'Decide el destino de piezas devueltas: reacomodar a disponible, reacondicionar (crea trabajo de VAS), devolver al proveedor, ' +
-      'destruir (con evidencia y aprobación de otra persona) o dejar en cuarentena.',
+      m('Decide el destino de piezas devueltas: reacomodar a disponible, reacondicionar (crea trabajo de VAS), devolver al proveedor, destruir (con evidencia y aprobación de otra persona) o dejar en cuarentena.'),
     input: z.object({
       receiptLineId: z.string().uuid().optional(),
       // Para la terminal de mano: en vez del id, la RMA y lo escaneado.
@@ -612,15 +612,15 @@ export function registerReturns(r: Registry) {
       if (i.disposition !== 'destroy') return null;
       const line = await findLineToInspect(ctx, i, false);
       const [it] = await ctx.tx<{ sku: string }[]>`SELECT sku FROM wms.item WHERE id = ${line.item_id}`;
-      return { reason: `Destruir ${i.qty} de ${it!.sku} devueltos (${i.reason ?? 'sin motivo'})`, impact: { qty: i.qty, evidence: i.evidence ?? null }, warehouseId: line.warehouse_id };
+      return { reason: t('Destruir {qty} de {sku} devueltos ({reason})', { qty: i.qty, sku: it!.sku, reason: i.reason ?? t('sin motivo') }), impact: { qty: i.qty, evidence: i.evidence ?? null }, warehouseId: line.warehouse_id };
     },
     async handler(ctx, i) {
       const found = await findLineToInspect(ctx, i, true);
       const line = await loadReceiptLine(ctx, found.id);
       const pending = line.qty - line.inspected_qty;
-      if (i.qty > pending) throw invalid(`Solo quedan ${pending} piezas por inspeccionar en esa línea.`);
+      if (i.qty > pending) throw invalid(t('Solo quedan {pending} piezas por inspeccionar en esa línea.', { pending }));
       const rma = await loadRma(ctx, line.rma_id);
-      if (rma.status === 'cancelled') throw conflict(`La RMA ${rma.rma_number} está cancelada.`);
+      if (rma.status === 'cancelled') throw conflict(t('La RMA {rma_number} está cancelada.', { rma_number: rma.rma_number }));
       const sctx = { warehouseId: line.warehouse_id, ownerId: line.owner_id, itemId: line.item_id };
       const here = { locationId: line.location_id, status: line.stock_status };
       const base = { itemId: line.item_id, ownerId: line.owner_id, lotId: line.lot_id, serial: line.serial, qty: i.qty, reference: { kind: 'rma', id: rma.id } };
@@ -633,22 +633,22 @@ export function registerReturns(r: Registry) {
       switch (i.disposition) {
         case 'restock': {
           // Lo que no puede volver a venderse se bloquea aquí, con el motivo.
-          if (line.condition === 'damaged') throw conflict('La pieza llegó dañada: no puede volver a disponible. Reacondiciónala, devuélvela al proveedor o destrúyela.');
-          if (line.flags.includes('expired')) throw conflict('El lote está vencido: no puede volver a disponible. Devuélvelo al proveedor o destrúyelo.');
-          if (line.flags.includes('unknown_serial')) throw conflict('Es una serie que no salió de este almacén: queda en cuarentena hasta investigarla.');
+          if (line.condition === 'damaged') throw conflict(t('La pieza llegó dañada: no puede volver a disponible. Reacondiciónala, devuélvela al proveedor o destrúyela.'));
+          if (line.flags.includes('expired')) throw conflict(t('El lote está vencido: no puede volver a disponible. Devuélvelo al proveedor o destrúyelo.'));
+          if (line.flags.includes('unknown_serial')) throw conflict(t('Es una serie que no salió de este almacén: queda en cuarentena hasta investigarla.'));
           if (line.lot_id) {
             const [lot] = await ctx.tx<{ on_hold: boolean }[]>`SELECT on_hold FROM wms.lot WHERE id = ${line.lot_id}`;
-            if (lot?.on_hold) throw conflict('El lote está retenido: no puede volver a disponible hasta que lo liberen.');
+            if (lot?.on_hold) throw conflict(t('El lote está retenido: no puede volver a disponible hasta que lo liberen.'));
           }
           if (line.condition === 'opened' && !(await resolveSetting<boolean>(ctx.tx, ctx.orgId, RETURNS_RESTOCK_OPENED.key, sctx)).value) {
-            throw conflict('Este artículo no se reacomoda con el empaque abierto (ajuste del almacén). Reacondiciónalo o destrúyelo.');
+            throw conflict(t('Este artículo no se reacomoda con el empaque abierto (ajuste del almacén). Reacondiciónalo o destrúyelo.'));
           }
           if (i.toLocationCode) {
             const to = await locationByCode(ctx.tx, line.warehouse_id, i.toLocationCode);
             toLocationId = to.id;
-            movementId = await applyMovement(ctx, { ...base, type: 'move', from: here, to: { locationId: to.id, status: 'available' }, note: i.reason ?? 'Devolución reacomodada' });
+            movementId = await applyMovement(ctx, { ...base, type: 'move', from: here, to: { locationId: to.id, status: 'available' }, note: i.reason ?? t('Devolución reacomodada') });
           } else {
-            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'available' }, note: i.reason ?? 'Devolución apta' });
+            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'available' }, note: i.reason ?? t('Devolución apta') });
             putawayTaskId = await createReturnPutaway(ctx, { warehouseId: line.warehouse_id, itemId: line.item_id, ownerId: line.owner_id, lotId: line.lot_id, serial: line.serial, fromLocationId: line.location_id, qty: i.qty, rmaId: rma.id });
           }
           break;
@@ -656,11 +656,11 @@ export function registerReturns(r: Registry) {
         case 'recondition': {
           // Se retiene en su lugar y se crea la tarea de reacondicionado (VAS).
           if (line.stock_status !== 'hold') {
-            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'hold' }, note: 'Por reacondicionar' });
+            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'hold' }, note: t('Por reacondicionar') });
           }
           vasTaskId = await createVasTask(ctx, {
             warehouseId: line.warehouse_id, ownerId: line.owner_id, kind: 'recondition',
-            instructions: i.instructions ?? i.reason ?? 'Reacondicionar pieza devuelta', qty: i.qty, itemId: line.item_id, lotId: line.lot_id,
+            instructions: i.instructions ?? i.reason ?? t('Reacondicionar pieza devuelta'), qty: i.qty, itemId: line.item_id, lotId: line.lot_id,
             serial: line.serial, locationId: line.location_id, referenceKind: 'return_line', referenceId: line.id,
           });
           break;
@@ -668,23 +668,23 @@ export function registerReturns(r: Registry) {
         case 'rtv': {
           // Queda retenida, lista para una orden de devolución al proveedor.
           if (line.stock_status !== 'hold') {
-            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'hold' }, note: i.reason ?? 'Para devolver al proveedor' });
+            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'hold' }, note: i.reason ?? t('Para devolver al proveedor') });
           }
           break;
         }
         case 'quarantine': {
           if (line.stock_status !== 'quarantine') {
-            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'quarantine' }, note: i.reason ?? 'En cuarentena' });
+            movementId = await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'quarantine' }, note: i.reason ?? t('En cuarentena') });
           }
           break;
         }
         case 'destroy': {
-          if (!i.evidence) throw invalid('Para destruir hay que dejar evidencia: método, testigo y folio de acta o foto.');
-          if (!i.reason) throw invalid('Indica el motivo de la destrucción.');
+          if (!i.evidence) throw invalid(t('Para destruir hay que dejar evidencia: método, testigo y folio de acta o foto.'));
+          if (!i.reason) throw invalid(t('Indica el motivo de la destrucción.'));
           // Si llegó en buen estado se marca primero como dañada, para que el libro explique la salida.
           let status = line.stock_status;
           if (status === 'available') {
-            await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'damaged' }, note: 'Para destrucción' });
+            await applyMovement(ctx, { ...base, type: 'status', from: here, to: { locationId: line.location_id, status: 'damaged' }, note: t('Para destrucción') });
             status = 'damaged';
           }
           const d = await disposeStock(ctx, {
@@ -716,10 +716,10 @@ export function registerReturns(r: Registry) {
       const [l] = await ctx.tx<{ id: string; warehouse_id: string; owner_id: string; item_id: string }[]>`
         SELECT rl.id, r.warehouse_id, r.owner_id, rl.item_id FROM wms.return_receipt_line rl JOIN wms.rma r ON r.id = rl.rma_id
         WHERE rl.id = ${i.receiptLineId} AND rl.org_id = ${ctx.orgId}`;
-      if (!l) throw notFound('la línea de devolución');
+      if (!l) throw missing(t('No encontré la línea de devolución.'));
       return l;
     }
-    if (!i.warehouseCode || !i.rmaNumber || !i.sku) throw invalid('Indica la línea de devolución, o el almacén, la RMA y el artículo.');
+    if (!i.warehouseCode || !i.rmaNumber || !i.sku) throw invalid(t('Indica la línea de devolución, o el almacén, la RMA y el artículo.'));
     const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
     const rma = await rmaByNumber(ctx, w.id, i.rmaNumber);
     const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, rma.owner_id);
@@ -730,14 +730,14 @@ export function registerReturns(r: Registry) {
         AND (${i.serial ?? null}::text IS NULL OR rl.serial = ${i.serial ?? null})
         AND (${i.lotCode ?? null}::text IS NULL OR lot.lot_code = ${i.lotCode ?? null})
       ORDER BY rl.created_at ${lock ? ctx.tx`FOR UPDATE OF rl` : ctx.tx``}`;
-    if (!rows[0]) throw notFound(`piezas de ${item.sku} pendientes de inspeccionar en la RMA ${rma.rma_number}`);
+    if (!rows[0]) throw missing(t('No encontré piezas de {sku} pendientes de inspeccionar en la RMA {rma_number}.', { sku: item.sku, rma_number: rma.rma_number }));
     return rows[0];
   }
 
   // ---------------- Destrucción de inventario ----------------
   r.command({
     name: 'disposal.create',
-    description: 'Destruye inventario dañado, en cuarentena o retenido. Siempre pide aprobación de otra persona y deja evidencia (método, testigo y folio).',
+    description: m('Destruye inventario dañado, en cuarentena o retenido. Siempre pide aprobación de otra persona y deja evidencia (método, testigo y folio).'),
     input: z.object({
       warehouseCode: code, locationCode: code, sku: code, ownerCode: code.optional(), qty: qtySchema, status: stockStatus,
       lotCode: code.optional(), serial: code.optional(), reason: reasonText, evidence: evidenceSchema,
@@ -747,7 +747,7 @@ export function registerReturns(r: Registry) {
     },
     async needsApproval(i, ctx) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
-      return { reason: `Destruir ${i.qty} de ${i.sku} en ${i.locationCode}: ${i.reason}`, impact: { qty: i.qty, evidence: i.evidence }, warehouseId: w.id };
+      return { reason: t('Destruir {qty} de {sku} en {locationCode}: {reason}', { qty: i.qty, sku: i.sku, locationCode: i.locationCode, reason: i.reason }), impact: { qty: i.qty, evidence: i.evidence }, warehouseId: w.id };
     },
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
@@ -776,7 +776,7 @@ async function loadRtv(ctx: CommandContext, id: string, lock = true): Promise<Rt
   const rows = lock
     ? await ctx.tx<RtvRow[]>`SELECT id, warehouse_id, owner_id, rtv_number, status, supplier_id FROM wms.rtv_order WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<RtvRow[]>`SELECT id, warehouse_id, owner_id, rtv_number, status, supplier_id FROM wms.rtv_order WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('la orden de devolución a proveedor');
+  if (!rows[0]) throw missing(t('No encontré la orden de devolución a proveedor.'));
   return rows[0];
 }
 
@@ -792,7 +792,7 @@ async function refreshRtvStatus(ctx: CommandContext, rtvId: string) {
 function registerRtv(r: Registry) {
   r.command({
     name: 'rtv.create',
-    description: 'Crea una orden de devolución a proveedor con lo que se le regresa (por defecto se toma de cuarentena, dañado o retenido).',
+    description: m('Crea una orden de devolución a proveedor con lo que se le regresa (por defecto se toma de cuarentena, dañado o retenido).'),
     input: z.object({
       warehouseCode: code, supplierCode: code, ownerCode: code.optional(), rtvNumber: code.optional(), vendorAuth: z.string().trim().max(64).optional(),
       reason: reasonText,
@@ -808,7 +808,7 @@ function registerRtv(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const owner = i.ownerCode ? await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode) : await defaultOwner(ctx.tx, ctx.orgId);
       const [sup] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'supplier' AND code = ${i.supplierCode}`;
-      if (!sup) throw notFound(`el proveedor "${i.supplierCode}"`);
+      if (!sup) throw missing(t('No encontré el proveedor "{supplierCode}".', { supplierCode: i.supplierCode }));
       let number = i.rtvNumber;
       if (!number) {
         const [seq] = await ctx.tx<{ n: number }[]>`SELECT nextval('wms.rtv_number_seq')::int AS n`;
@@ -831,7 +831,7 @@ function registerRtv(r: Registry) {
           SELECT coalesce(sum(qty - allocated_qty), 0)::float AS q FROM wms.inventory_balance
           WHERE warehouse_id = ${w.id} AND item_id = ${item.id} AND owner_id = ${owner.id} AND status = ANY(${statuses})
             AND (${lot?.id ?? null}::uuid IS NULL OR lot_id = ${lot?.id ?? null}) AND (${l.serial ?? null}::text IS NULL OR serial = ${l.serial ?? null})`;
-        if (have!.q < units) warnings.push(`${item.sku}: hay ${have!.q} en ${statuses.join('/')} y se devolverán ${units}.`);
+        if (have!.q < units) warnings.push(t('{sku}: hay {q} en {statuses} y se devolverán {units}.', { sku: item.sku, q: have!.q, statuses: statuses.join('/'), units }));
         await ctx.tx`INSERT INTO wms.rtv_line (org_id, rtv_id, line_no, item_id, lot_id, serial, qty, from_statuses)
                      VALUES (${ctx.orgId}, ${rtv!.id}, ${n}, ${item.id}, ${lot?.id ?? null}, ${l.serial ?? null}, ${units}, ${statuses})`;
       }
@@ -843,7 +843,7 @@ function registerRtv(r: Registry) {
 
   r.command({
     name: 'rtv.pick',
-    description: 'Surte lo que se devuelve al proveedor desde su ubicación (cuarentena, dañado o retenido) a la mesa de embarque. Conserva su estado: nunca se mezcla con disponible.',
+    description: m('Surte lo que se devuelve al proveedor desde su ubicación (cuarentena, dañado o retenido) a la mesa de embarque. Conserva su estado: nunca se mezcla con disponible.'),
     input: z.object({
       rtvId: z.string().uuid(), locationCode: code, sku: code, qty: qtySchema, lotCode: code.optional(), serial: code.optional(),
       stagingLocationCode: code,
@@ -853,20 +853,20 @@ function registerRtv(r: Registry) {
     },
     async handler(ctx, i) {
       const rtv = await loadRtv(ctx, i.rtvId);
-      if (!['open', 'picking'].includes(rtv.status)) throw conflict(`La devolución ${rtv.rtv_number} está ${rtv.status}.`);
+      if (!['open', 'picking'].includes(rtv.status)) throw conflict(t('La devolución {rtv_number} está {status}.', { rtv_number: rtv.rtv_number, status: rtv.status }));
       const from = await locationByCode(ctx.tx, rtv.warehouse_id, i.locationCode);
       const to = await locationByCode(ctx.tx, rtv.warehouse_id, i.stagingLocationCode);
-      if (!['staging', 'shipping'].includes(to.role)) throw invalid(`${to.code} no es una ubicación de preparación o embarque.`);
+      if (!['staging', 'shipping'].includes(to.role)) throw invalid(t('{code} no es una ubicación de preparación o embarque.', { code: to.code }));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, rtv.owner_id);
       const units = i.qty * item.factor;
       const lines = await ctx.tx<{ id: string; lot_id: string | null; serial: string | null; qty: number; picked_qty: number; from_statuses: string[] }[]>`
         SELECT id, lot_id, serial, qty::float, picked_qty::float, from_statuses FROM wms.rtv_line
         WHERE rtv_id = ${rtv.id} AND item_id = ${item.id} AND picked_qty < qty ORDER BY line_no FOR UPDATE`;
-      if (!lines.length) throw invalid(`${item.sku} no está pendiente en la devolución ${rtv.rtv_number}.`);
+      if (!lines.length) throw invalid(t('{sku} no está pendiente en la devolución {rtv_number}.', { sku: item.sku, rtv_number: rtv.rtv_number }));
       const lot = i.lotCode ? await ensureLot(ctx.tx, ctx.orgId, item.id, i.lotCode) : null;
       const line = lines.find((l) => (!l.lot_id || l.lot_id === lot?.id) && (!l.serial || l.serial === i.serial));
-      if (!line) throw invalid(`El lote o la serie escaneados no son los de la devolución ${rtv.rtv_number}.`);
-      if (units > line.qty - line.picked_qty) throw invalid(`Solo faltan ${line.qty - line.picked_qty} de ${item.sku} en esta devolución.`);
+      if (!line) throw invalid(t('El lote o la serie escaneados no son los de la devolución {rtv_number}.', { rtv_number: rtv.rtv_number }));
+      if (units > line.qty - line.picked_qty) throw invalid(t('Solo faltan {qty} de {sku} en esta devolución.', { qty: line.qty - line.picked_qty, sku: item.sku }));
       // Toma el saldo de la ubicación en alguno de los estados permitidos para esa línea.
       const [bal] = await ctx.tx<{ status: StockStatus }[]>`
         SELECT status FROM wms.inventory_balance
@@ -874,11 +874,11 @@ function registerRtv(r: Registry) {
           AND lot_id IS NOT DISTINCT FROM ${lot?.id ?? line.lot_id} AND serial IS NOT DISTINCT FROM ${i.serial ?? line.serial}
           AND qty - allocated_qty >= ${units}
         ORDER BY array_position(${line.from_statuses}::text[], status) LIMIT 1`;
-      if (!bal) throw conflict(`En ${from.code} no hay ${units} de ${item.sku} en ${line.from_statuses.join('/')} para devolver.`);
+      if (!bal) throw conflict(t('En {code} no hay {units} de {sku} en {from_statuses} para devolver.', { code: from.code, units, sku: item.sku, from_statuses: line.from_statuses.join('/') }));
       const movementId = await applyMovement(ctx, {
         type: 'move', itemId: item.id, ownerId: rtv.owner_id, lotId: lot?.id ?? line.lot_id, serial: i.serial ?? line.serial,
         from: { locationId: from.id, status: bal.status }, to: { locationId: to.id, status: bal.status }, qty: units,
-        reference: { kind: 'rtv', id: rtv.id }, note: `Surtido para devolución ${rtv.rtv_number}`,
+        reference: { kind: 'rtv', id: rtv.id }, note: t('Surtido para devolución {rtv_number}', { rtv_number: rtv.rtv_number }),
       });
       await ctx.tx`UPDATE wms.rtv_line SET picked_qty = picked_qty + ${units} WHERE id = ${line.id}`;
       await ctx.tx`INSERT INTO wms.rtv_pick (org_id, rtv_line_id, item_id, lot_id, serial, from_location_id, to_location_id, stock_status, qty, movement_id, created_by)
@@ -890,14 +890,14 @@ function registerRtv(r: Registry) {
 
   r.command({
     name: 'rtv.unpick',
-    description: 'Corrige un surtido de RTV equivocado: regresa lo que está en la mesa de embarque a una ubicación, con el mismo estado.',
+    description: m('Corrige un surtido de RTV equivocado: regresa lo que está en la mesa de embarque a una ubicación, con el mismo estado.'),
     input: z.object({ rtvId: z.string().uuid(), sku: code, qty: qtySchema, toLocationCode: code, reason: reasonText }),
     async scope(i, ctx) {
       return { warehouseId: (await loadRtv(ctx, i.rtvId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const rtv = await loadRtv(ctx, i.rtvId);
-      if (rtv.status === 'shipped' || rtv.status === 'cancelled') throw conflict(`La devolución ${rtv.rtv_number} ya está ${rtv.status}.`);
+      if (rtv.status === 'shipped' || rtv.status === 'cancelled') throw conflict(t('La devolución {rtv_number} ya está {status}.', { rtv_number: rtv.rtv_number, status: rtv.status }));
       const item = await itemByCode(ctx.tx, ctx.orgId, i.sku, rtv.owner_id);
       const to = await locationByCode(ctx.tx, rtv.warehouse_id, i.toLocationCode);
       const units = await returnPicks(ctx, rtv, to.id, i.reason, item.id, i.qty * item.factor);
@@ -914,7 +914,7 @@ function registerRtv(r: Registry) {
       WHERE l.rtv_id = ${rtv.id} AND p.status = 'staged' AND (${itemId}::uuid IS NULL OR p.item_id = ${itemId})
       ORDER BY p.created_at DESC FOR UPDATE OF p`;
     const total = picks.reduce((s, p) => s + p.qty, 0);
-    if (maxQty !== null && maxQty > total) throw invalid(`Solo hay ${total} surtidas de ese artículo en la mesa de embarque.`);
+    if (maxQty !== null && maxQty > total) throw invalid(t('Solo hay {total} surtidas de ese artículo en la mesa de embarque.', { total }));
     let left = maxQty ?? total;
     for (const p of picks) {
       if (left <= 0) break;
@@ -922,7 +922,7 @@ function registerRtv(r: Registry) {
       await applyMovement(ctx, {
         type: 'move', itemId: p.item_id, ownerId: rtv.owner_id, lotId: p.lot_id, serial: p.serial,
         from: { locationId: p.to_location_id, status: p.stock_status }, to: { locationId: toLocationId, status: p.stock_status },
-        qty: take, reference: { kind: 'rtv', id: rtv.id }, note: `Regreso de surtido de ${rtv.rtv_number}: ${reason}`,
+        qty: take, reference: { kind: 'rtv', id: rtv.id }, note: t('Regreso de surtido de {rtv_number}: {reason}', { rtv_number: rtv.rtv_number, reason }),
       });
       if (take === p.qty) {
         await ctx.tx`UPDATE wms.rtv_pick SET status = 'returned' WHERE id = ${p.id}`;
@@ -937,20 +937,20 @@ function registerRtv(r: Registry) {
 
   r.command({
     name: 'rtv.ship',
-    description: 'Embarca la devolución al proveedor: saca del almacén lo surtido y emite "rtv.shipped" para que compras reclame la nota de crédito.',
+    description: m('Embarca la devolución al proveedor: saca del almacén lo surtido y emite "rtv.shipped" para que compras reclame la nota de crédito.'),
     input: z.object({ rtvId: z.string().uuid(), carrierCode: code.optional(), trackingNumber: z.string().trim().max(100).optional(), allowPartial: z.boolean().default(false) }),
     async scope(i, ctx) {
       return { warehouseId: (await loadRtv(ctx, i.rtvId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const rtv = await loadRtv(ctx, i.rtvId);
-      if (rtv.status === 'shipped' || rtv.status === 'cancelled') throw conflict(`La devolución ${rtv.rtv_number} ya está ${rtv.status}.`);
-      if (rtv.status === 'open') throw conflict(`No hay nada surtido en la devolución ${rtv.rtv_number}.`);
-      if (rtv.status === 'picking' && !i.allowPartial) throw conflict(`La devolución ${rtv.rtv_number} no está completa. Usa "embarque parcial" si el proveedor lo aceptó.`);
+      if (rtv.status === 'shipped' || rtv.status === 'cancelled') throw conflict(t('La devolución {rtv_number} ya está {status}.', { rtv_number: rtv.rtv_number, status: rtv.status }));
+      if (rtv.status === 'open') throw conflict(t('No hay nada surtido en la devolución {rtv_number}.', { rtv_number: rtv.rtv_number }));
+      if (rtv.status === 'picking' && !i.allowPartial) throw conflict(t('La devolución {rtv_number} no está completa. Usa "embarque parcial" si el proveedor lo aceptó.', { rtv_number: rtv.rtv_number }));
       let carrierId: string | null = null;
       if (i.carrierCode) {
         const [c] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.partner WHERE org_id = ${ctx.orgId} AND kind = 'carrier' AND code = ${i.carrierCode}`;
-        if (!c) throw notFound(`el transportista "${i.carrierCode}"`);
+        if (!c) throw missing(t('No encontré el transportista "{carrierCode}".', { carrierCode: i.carrierCode }));
         carrierId = c.id;
       }
       const picks = await ctx.tx<{ id: string; rtv_line_id: string; item_id: string; lot_id: string | null; serial: string | null; to_location_id: string; stock_status: StockStatus; qty: number }[]>`
@@ -978,17 +978,17 @@ function registerRtv(r: Registry) {
 
   r.command({
     name: 'rtv.cancel',
-    description: 'Cancela una devolución a proveedor; si ya se surtió algo, lo regresa a la ubicación indicada con su mismo estado.',
+    description: m('Cancela una devolución a proveedor; si ya se surtió algo, lo regresa a la ubicación indicada con su mismo estado.'),
     input: z.object({ rtvId: z.string().uuid(), reason: reasonText, returnToLocationCode: code.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await loadRtv(ctx, i.rtvId, false)).warehouse_id };
     },
     async handler(ctx, i) {
       const rtv = await loadRtv(ctx, i.rtvId);
-      if (rtv.status === 'shipped' || rtv.status === 'cancelled') throw conflict(`La devolución ${rtv.rtv_number} ya está ${rtv.status}.`);
+      if (rtv.status === 'shipped' || rtv.status === 'cancelled') throw conflict(t('La devolución {rtv_number} ya está {status}.', { rtv_number: rtv.rtv_number, status: rtv.status }));
       let returned = 0;
       if (rtv.status !== 'open') {
-        if (!i.returnToLocationCode) throw invalid('Ya se surtió parte de esta devolución: indica a qué ubicación regresarla.');
+        if (!i.returnToLocationCode) throw invalid(t('Ya se surtió parte de esta devolución: indica a qué ubicación regresarla.'));
         const to = await locationByCode(ctx.tx, rtv.warehouse_id, i.returnToLocationCode);
         returned = await returnPicks(ctx, rtv, to.id, i.reason, null, null);
       }
@@ -1007,7 +1007,7 @@ function registerRtv(r: Registry) {
 function registerReturnQueries(r: Registry) {
   r.query({
     name: 'view.rmas',
-    description: 'Devoluciones de cliente (RMA) con su avance de recepción e inspección.',
+    description: m('Devoluciones de cliente (RMA) con su avance de recepción e inspección.'),
     input: z.object({ warehouseCode: code, status: z.string().optional(), limit: z.number().int().max(2000).default(300) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -1027,12 +1027,12 @@ function registerReturnQueries(r: Registry) {
 
   r.query({
     name: 'view.rma',
-    description: 'Detalle de una RMA: líneas autorizadas, lo recibido, inspecciones y resultado.',
+    description: m('Detalle de una RMA: líneas autorizadas, lo recibido, inspecciones y resultado.'),
     input: z.object({ rmaId: z.string().uuid() }),
     async handler(ctx, i) {
       const [rma] = await ctx.db`SELECT r.*, w.code AS warehouse_code, o.order_number FROM wms.rma r JOIN wms.warehouse w ON w.id = r.warehouse_id
                                  LEFT JOIN wms.outbound_order o ON o.id = r.order_id WHERE r.id = ${i.rmaId} AND r.org_id = ${ctx.orgId}`;
-      if (!rma) throw notFound('la RMA');
+      if (!rma) throw missing(t('No encontré la RMA.'));
       const received = await ctx.db`
         SELECT rl.id, it.sku, lot.lot_code, lot.expiry_date, rl.serial, rl.qty::float, rl.inspected_qty::float, rl.condition, rl.flags,
                rl.stock_status, loc.code AS location, rl.created_at
@@ -1051,7 +1051,7 @@ function registerReturnQueries(r: Registry) {
 
   r.query({
     name: 'view.return_pending',
-    description: 'Piezas devueltas que esperan inspección, con sus banderas (vencido, dañado, serie desconocida).',
+    description: m('Piezas devueltas que esperan inspección, con sus banderas (vencido, dañado, serie desconocida).'),
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
       return ctx.db`
@@ -1067,7 +1067,7 @@ function registerReturnQueries(r: Registry) {
 
   r.query({
     name: 'view.rtvs',
-    description: 'Órdenes de devolución a proveedor con su avance.',
+    description: m('Órdenes de devolución a proveedor con su avance.'),
     input: z.object({ warehouseCode: code, status: z.string().optional() }),
     async handler(ctx, i) {
       return ctx.db`
@@ -1085,7 +1085,7 @@ function registerReturnQueries(r: Registry) {
 
   r.query({
     name: 'view.disposals',
-    description: 'Destrucciones de inventario con su evidencia y aprobación.',
+    description: m('Destrucciones de inventario con su evidencia y aprobación.'),
     input: z.object({ warehouseCode: code }),
     async handler(ctx, i) {
       return ctx.db`

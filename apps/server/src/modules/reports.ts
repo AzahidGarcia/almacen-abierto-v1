@@ -16,15 +16,16 @@ import { z } from 'zod';
 import type { Tx } from '../db/client.js';
 import type { Registry } from '../core/registry.js';
 import { defineSetting, resolveSetting } from '../core/config.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { hasPermission } from '../core/authz.js';
 import { CUSTOM_ENTITIES, loadFieldDefs, type CustomEntity, type CustomType } from '../core/custom-fields.js';
 import type { Actor } from '../core/types.js';
+import { m, minuscula, t } from '../idiomas/index.js';
 
 export const REPORT_MAX_ROWS = defineSetting({
   key: 'report.max_rows',
-  label: 'Máximo de filas por reporte',
-  description: 'Tope de filas que devuelve o exporta un reporte armable. Protege a la base de consultas enormes.',
+  label: m('Máximo de filas por reporte'),
+  description: m('Tope de filas que devuelve o exporta un reporte armable. Protege a la base de consultas enormes.'),
   default: 50_000,
   schema: z.number().int().min(100).max(200_000),
   scopes: ['org'],
@@ -32,8 +33,8 @@ export const REPORT_MAX_ROWS = defineSetting({
 
 export const REPORT_TIMEOUT_SECONDS = defineSetting({
   key: 'report.timeout_seconds',
-  label: 'Tiempo máximo de un reporte (segundos)',
-  description: 'Si la consulta tarda más, se corta con un aviso para que se filtre más.',
+  label: m('Tiempo máximo de un reporte (segundos)'),
+  description: m('Si la consulta tarda más, se corta con un aviso para que se filtre más.'),
   default: 15,
   schema: z.number().int().min(1).max(20),
   scopes: ['org'],
@@ -57,19 +58,19 @@ interface Source {
 }
 
 // Columnas que se repiten en varias fuentes.
-const whCols = { warehouse: { label: 'Almacén', expr: 'w.code', type: 'text' } } satisfies Record<string, Column>;
+const whCols = { warehouse: { label: m('Almacén'), expr: 'w.code', type: 'text' } } satisfies Record<string, Column>;
 const itemCols = {
   sku: { label: 'SKU', expr: 'it.sku', type: 'text' },
-  description: { label: 'Descripción', expr: 'it.description', type: 'text' },
-  item_class: { label: 'Clase de artículo', expr: 'ic.code', type: 'text' },
-  base_uom: { label: 'Unidad base', expr: 'it.base_uom', type: 'text' },
+  description: { label: m('Descripción'), expr: 'it.description', type: 'text' },
+  item_class: { label: m('Clase de artículo'), expr: 'ic.code', type: 'text' },
+  base_uom: { label: m('Unidad base'), expr: 'it.base_uom', type: 'text' },
 } satisfies Record<string, Column>;
 
 /** Lista permitida de fuentes. Para agregar una, copia el patrón. */
 export const REPORT_SOURCES: Record<string, Source> = {
   inventory: {
-    label: 'Inventario (saldos)',
-    description: 'Lo que hay ahora, por ubicación, artículo, lote, LPN y estado.',
+    label: m('Inventario (saldos)'),
+    description: m('Lo que hay ahora, por ubicación, artículo, lote, LPN y estado.'),
     from: `wms.inventory_balance b
       JOIN wms.warehouse w ON w.id = b.warehouse_id JOIN wms.location l ON l.id = b.location_id JOIN wms.zone z ON z.id = l.zone_id
       JOIN wms.item it ON it.id = b.item_id LEFT JOIN wms.item_class ic ON ic.id = it.item_class_id JOIN wms.owner o ON o.id = b.owner_id
@@ -78,26 +79,26 @@ export const REPORT_SOURCES: Record<string, Source> = {
     custom: { item: 'it.id', location: 'l.id', owner: 'o.id', lpn: 'b.lpn_id' },
     columns: {
       ...whCols,
-      zone: { label: 'Zona', expr: 'z.code', type: 'text' },
-      location: { label: 'Ubicación', expr: 'l.code', type: 'text' },
-      location_role: { label: 'Uso de la ubicación', expr: 'l.role', type: 'text' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
+      zone: { label: m('Zona'), expr: 'z.code', type: 'text' },
+      location: { label: m('Ubicación'), expr: 'l.code', type: 'text' },
+      location_role: { label: m('Uso de la ubicación'), expr: 'l.role', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
       ...itemCols,
-      lot: { label: 'Lote', expr: 'lot.lot_code', type: 'text' },
-      expiry_date: { label: 'Caducidad', expr: 'lot.expiry_date', type: 'date' },
-      days_to_expiry: { label: 'Días para caducar', expr: '(lot.expiry_date - current_date)', type: 'number' },
-      serial: { label: 'Serie', expr: 'b.serial', type: 'text' },
+      lot: { label: m('Lote'), expr: 'lot.lot_code', type: 'text' },
+      expiry_date: { label: m('Caducidad'), expr: 'lot.expiry_date', type: 'date' },
+      days_to_expiry: { label: m('Días para caducar'), expr: '(lot.expiry_date - current_date)', type: 'number' },
+      serial: { label: m('Serie'), expr: 'b.serial', type: 'text' },
       lpn: { label: 'LPN', expr: 'lpn.code', type: 'text' },
-      status: { label: 'Estado', expr: 'b.status', type: 'text' },
-      qty: { label: 'Cantidad', expr: 'b.qty', type: 'number' },
-      allocated_qty: { label: 'Asignado', expr: 'b.allocated_qty', type: 'number' },
-      available_qty: { label: 'Disponible', expr: '(b.qty - b.allocated_qty)', type: 'number' },
-      updated_at: { label: 'Último cambio', expr: 'b.updated_at', type: 'datetime' },
+      status: { label: m('Estado'), expr: 'b.status', type: 'text' },
+      qty: { label: m('Cantidad'), expr: 'b.qty', type: 'number' },
+      allocated_qty: { label: m('Asignado'), expr: 'b.allocated_qty', type: 'number' },
+      available_qty: { label: m('Disponible'), expr: '(b.qty - b.allocated_qty)', type: 'number' },
+      updated_at: { label: m('Último cambio'), expr: 'b.updated_at', type: 'datetime' },
     },
   },
   movements: {
-    label: 'Movimientos de inventario',
-    description: 'El libro de movimientos: entradas, acomodos, surtidos, ajustes, correcciones. Inmutable.',
+    label: m('Movimientos de inventario'),
+    description: m('El libro de movimientos: entradas, acomodos, surtidos, ajustes, correcciones. Inmutable.'),
     from: `wms.inventory_movement m
       JOIN wms.warehouse w ON w.id = m.warehouse_id JOIN wms.item it ON it.id = m.item_id LEFT JOIN wms.item_class ic ON ic.id = it.item_class_id
       JOIN wms.owner o ON o.id = m.owner_id LEFT JOIN wms.lot lot ON lot.id = m.lot_id
@@ -106,29 +107,29 @@ export const REPORT_SOURCES: Record<string, Source> = {
     orgCol: 'm.org_id', warehouseCol: 'm.warehouse_id', ownerCol: 'm.owner_id',
     custom: { item: 'it.id', owner: 'o.id' },
     columns: {
-      id: { label: 'Folio', expr: 'm.id', type: 'number' },
-      created_at: { label: 'Fecha y hora', expr: 'm.created_at', type: 'datetime' },
-      day: { label: 'Día', expr: '(m.created_at AT TIME ZONE w.timezone)::date', type: 'date' },
+      id: { label: m('Folio'), expr: 'm.id', type: 'number' },
+      created_at: { label: m('Fecha y hora'), expr: 'm.created_at', type: 'datetime' },
+      day: { label: m('Día'), expr: '(m.created_at AT TIME ZONE w.timezone)::date', type: 'date' },
       ...whCols,
-      movement_type: { label: 'Tipo', expr: 'm.movement_type', type: 'text' },
-      category: { label: 'Categoría', expr: 'm.category', type: 'text' },
-      reason_code: { label: 'Motivo', expr: 'm.reason_code', type: 'text' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
+      movement_type: { label: m('Tipo'), expr: 'm.movement_type', type: 'text' },
+      category: { label: m('Categoría'), expr: 'm.category', type: 'text' },
+      reason_code: { label: m('Motivo'), expr: 'm.reason_code', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
       ...itemCols,
-      lot: { label: 'Lote', expr: 'lot.lot_code', type: 'text' },
-      serial: { label: 'Serie', expr: 'm.serial', type: 'text' },
-      from_location: { label: 'Desde', expr: 'fl.code', type: 'text' },
-      to_location: { label: 'Hacia', expr: 'tl.code', type: 'text' },
-      from_status: { label: 'Estado origen', expr: 'm.from_status', type: 'text' },
-      to_status: { label: 'Estado destino', expr: 'm.to_status', type: 'text' },
-      qty: { label: 'Cantidad', expr: 'm.qty', type: 'number' },
-      is_correction: { label: 'Es corrección', expr: '(m.corrects_movement_id IS NOT NULL)', type: 'boolean' },
-      user: { label: 'Usuario', expr: 'u.username', type: 'text' },
+      lot: { label: m('Lote'), expr: 'lot.lot_code', type: 'text' },
+      serial: { label: m('Serie'), expr: 'm.serial', type: 'text' },
+      from_location: { label: m('Desde'), expr: 'fl.code', type: 'text' },
+      to_location: { label: m('Hacia'), expr: 'tl.code', type: 'text' },
+      from_status: { label: m('Estado origen'), expr: 'm.from_status', type: 'text' },
+      to_status: { label: m('Estado destino'), expr: 'm.to_status', type: 'text' },
+      qty: { label: m('Cantidad'), expr: 'm.qty', type: 'number' },
+      is_correction: { label: m('Es corrección'), expr: '(m.corrects_movement_id IS NOT NULL)', type: 'boolean' },
+      user: { label: m('Usuario'), expr: 'u.username', type: 'text' },
     },
   },
   orders: {
-    label: 'Pedidos de salida',
-    description: 'Un renglón por pedido con sus totales de unidades.',
+    label: m('Pedidos de salida'),
+    description: m('Un renglón por pedido con sus totales de unidades.'),
     from: `wms.outbound_order ord
       JOIN wms.warehouse w ON w.id = ord.warehouse_id JOIN wms.owner o ON o.id = ord.owner_id
       LEFT JOIN wms.partner cu ON cu.id = ord.customer_id LEFT JOIN wms.partner ca ON ca.id = ord.carrier_id
@@ -138,27 +139,27 @@ export const REPORT_SOURCES: Record<string, Source> = {
     custom: { order: 'ord.id', owner: 'o.id', partner: 'ord.customer_id' },
     columns: {
       ...whCols,
-      order_number: { label: 'Pedido', expr: 'ord.order_number', type: 'text' },
-      status: { label: 'Estado', expr: 'ord.status', type: 'text' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
-      customer: { label: 'Cliente', expr: 'cu.code', type: 'text' },
-      customer_name: { label: 'Nombre del cliente', expr: 'cu.name', type: 'text' },
-      carrier: { label: 'Transportista', expr: 'ca.code', type: 'text' },
-      priority: { label: 'Prioridad', expr: 'ord.priority', type: 'number' },
-      requested_ship_date: { label: 'Fecha pedida de embarque', expr: 'ord.requested_ship_date', type: 'date' },
-      created_at: { label: 'Creado', expr: 'ord.created_at', type: 'datetime' },
-      shipped_at: { label: 'Embarcado', expr: 'ord.shipped_at', type: 'datetime' },
-      lines: { label: 'Líneas', expr: 'tot.lines', type: 'number' },
-      qty: { label: 'Unidades pedidas', expr: 'tot.qty', type: 'number' },
-      picked_qty: { label: 'Unidades surtidas', expr: 'tot.picked', type: 'number' },
-      shipped_qty: { label: 'Unidades embarcadas', expr: 'tot.shipped', type: 'number' },
-      short_qty: { label: 'Unidades faltantes', expr: 'tot.short', type: 'number' },
-      fill_rate_pct: { label: 'Cumplimiento %', expr: "round(100 * coalesce(tot.shipped, 0) / nullif(tot.qty, 0), 1)", type: 'number' },
+      order_number: { label: m('Pedido'), expr: 'ord.order_number', type: 'text' },
+      status: { label: m('Estado'), expr: 'ord.status', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
+      customer: { label: m('Cliente'), expr: 'cu.code', type: 'text' },
+      customer_name: { label: m('Nombre del cliente'), expr: 'cu.name', type: 'text' },
+      carrier: { label: m('Transportista'), expr: 'ca.code', type: 'text' },
+      priority: { label: m('Prioridad'), expr: 'ord.priority', type: 'number' },
+      requested_ship_date: { label: m('Fecha pedida de embarque'), expr: 'ord.requested_ship_date', type: 'date' },
+      created_at: { label: m('Creado'), expr: 'ord.created_at', type: 'datetime' },
+      shipped_at: { label: m('Embarcado'), expr: 'ord.shipped_at', type: 'datetime' },
+      lines: { label: m('Líneas'), expr: 'tot.lines', type: 'number' },
+      qty: { label: m('Unidades pedidas'), expr: 'tot.qty', type: 'number' },
+      picked_qty: { label: m('Unidades surtidas'), expr: 'tot.picked', type: 'number' },
+      shipped_qty: { label: m('Unidades embarcadas'), expr: 'tot.shipped', type: 'number' },
+      short_qty: { label: m('Unidades faltantes'), expr: 'tot.short', type: 'number' },
+      fill_rate_pct: { label: m('Cumplimiento %'), expr: "round(100 * coalesce(tot.shipped, 0) / nullif(tot.qty, 0), 1)", type: 'number' },
     },
   },
   order_lines: {
-    label: 'Líneas de pedido',
-    description: 'Un renglón por línea: pedido, artículo, cantidades pedidas, asignadas, surtidas, empacadas, embarcadas y faltantes.',
+    label: m('Líneas de pedido'),
+    description: m('Un renglón por línea: pedido, artículo, cantidades pedidas, asignadas, surtidas, empacadas, embarcadas y faltantes.'),
     from: `wms.order_line ln JOIN wms.outbound_order ord ON ord.id = ln.order_id
       JOIN wms.warehouse w ON w.id = ord.warehouse_id JOIN wms.owner o ON o.id = ord.owner_id
       JOIN wms.item it ON it.id = ln.item_id LEFT JOIN wms.item_class ic ON ic.id = it.item_class_id
@@ -167,25 +168,25 @@ export const REPORT_SOURCES: Record<string, Source> = {
     custom: { order_line: 'ln.id', order: 'ord.id', item: 'it.id' },
     columns: {
       ...whCols,
-      order_number: { label: 'Pedido', expr: 'ord.order_number', type: 'text' },
-      order_status: { label: 'Estado del pedido', expr: 'ord.status', type: 'text' },
-      line_no: { label: 'Línea', expr: 'ln.line_no', type: 'number' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
-      customer: { label: 'Cliente', expr: 'cu.code', type: 'text' },
+      order_number: { label: m('Pedido'), expr: 'ord.order_number', type: 'text' },
+      order_status: { label: m('Estado del pedido'), expr: 'ord.status', type: 'text' },
+      line_no: { label: m('Línea'), expr: 'ln.line_no', type: 'number' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
+      customer: { label: m('Cliente'), expr: 'cu.code', type: 'text' },
       ...itemCols,
-      lot_requested: { label: 'Lote pedido', expr: 'ln.lot_code', type: 'text' },
-      qty: { label: 'Pedido', expr: 'ln.qty', type: 'number' },
-      allocated_qty: { label: 'Asignado', expr: 'ln.allocated_qty', type: 'number' },
-      picked_qty: { label: 'Surtido', expr: 'ln.picked_qty', type: 'number' },
-      packed_qty: { label: 'Empacado', expr: 'ln.packed_qty', type: 'number' },
-      shipped_qty: { label: 'Embarcado', expr: 'ln.shipped_qty', type: 'number' },
-      short_qty: { label: 'Faltante', expr: 'ln.short_qty', type: 'number' },
-      requested_ship_date: { label: 'Fecha pedida de embarque', expr: 'ord.requested_ship_date', type: 'date' },
+      lot_requested: { label: m('Lote pedido'), expr: 'ln.lot_code', type: 'text' },
+      qty: { label: m('Pedido'), expr: 'ln.qty', type: 'number' },
+      allocated_qty: { label: m('Asignado'), expr: 'ln.allocated_qty', type: 'number' },
+      picked_qty: { label: m('Surtido'), expr: 'ln.picked_qty', type: 'number' },
+      packed_qty: { label: m('Empacado'), expr: 'ln.packed_qty', type: 'number' },
+      shipped_qty: { label: m('Embarcado'), expr: 'ln.shipped_qty', type: 'number' },
+      short_qty: { label: m('Faltante'), expr: 'ln.short_qty', type: 'number' },
+      requested_ship_date: { label: m('Fecha pedida de embarque'), expr: 'ord.requested_ship_date', type: 'date' },
     },
   },
   tasks: {
-    label: 'Tareas de piso',
-    description: 'Acomodo, surtido, conteo, reabasto y movimientos: quién, cuándo, cuánto y cuánto tardó.',
+    label: m('Tareas de piso'),
+    description: m('Acomodo, surtido, conteo, reabasto y movimientos: quién, cuándo, cuánto y cuánto tardó.'),
     from: `wms.task t JOIN wms.warehouse w ON w.id = t.warehouse_id
       LEFT JOIN wms.item it ON it.id = t.item_id LEFT JOIN wms.item_class ic ON ic.id = it.item_class_id
       LEFT JOIN wms.owner o ON o.id = t.owner_id LEFT JOIN wms.lot lot ON lot.id = t.lot_id
@@ -195,27 +196,27 @@ export const REPORT_SOURCES: Record<string, Source> = {
     custom: { item: 'it.id' },
     columns: {
       ...whCols,
-      kind: { label: 'Tipo', expr: 't.kind', type: 'text' },
-      status: { label: 'Estado', expr: 't.status', type: 'text' },
-      priority: { label: 'Prioridad', expr: 't.priority', type: 'number' },
-      user: { label: 'Asignada a', expr: 'u.username', type: 'text' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
+      kind: { label: m('Tipo'), expr: 't.kind', type: 'text' },
+      status: { label: m('Estado'), expr: 't.status', type: 'text' },
+      priority: { label: m('Prioridad'), expr: 't.priority', type: 'number' },
+      user: { label: m('Asignada a'), expr: 'u.username', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
       ...itemCols,
-      lot: { label: 'Lote', expr: 'lot.lot_code', type: 'text' },
-      from_location: { label: 'Desde', expr: 'fl.code', type: 'text' },
-      to_location: { label: 'Hacia', expr: 'tl.code', type: 'text' },
-      qty: { label: 'Cantidad', expr: 't.qty', type: 'number' },
-      done_qty: { label: 'Hecho', expr: 't.done_qty', type: 'number' },
-      created_at: { label: 'Creada', expr: 't.created_at', type: 'datetime' },
-      started_at: { label: 'Iniciada', expr: 't.started_at', type: 'datetime' },
-      finished_at: { label: 'Terminada', expr: 't.finished_at', type: 'datetime' },
-      day: { label: 'Día', expr: '(t.created_at AT TIME ZONE w.timezone)::date', type: 'date' },
-      minutes: { label: 'Minutos', expr: 'round(extract(epoch FROM (t.finished_at - t.started_at)) / 60.0, 1)', type: 'number' },
+      lot: { label: m('Lote'), expr: 'lot.lot_code', type: 'text' },
+      from_location: { label: m('Desde'), expr: 'fl.code', type: 'text' },
+      to_location: { label: m('Hacia'), expr: 'tl.code', type: 'text' },
+      qty: { label: m('Cantidad'), expr: 't.qty', type: 'number' },
+      done_qty: { label: m('Hecho'), expr: 't.done_qty', type: 'number' },
+      created_at: { label: m('Creada'), expr: 't.created_at', type: 'datetime' },
+      started_at: { label: m('Iniciada'), expr: 't.started_at', type: 'datetime' },
+      finished_at: { label: m('Terminada'), expr: 't.finished_at', type: 'datetime' },
+      day: { label: m('Día'), expr: '(t.created_at AT TIME ZONE w.timezone)::date', type: 'date' },
+      minutes: { label: m('Minutos'), expr: 'round(extract(epoch FROM (t.finished_at - t.started_at)) / 60.0, 1)', type: 'number' },
     },
   },
   receipts: {
-    label: 'Recepciones',
-    description: 'Lo recibido línea por línea: recibo, documento, artículo, lote, estado y temperatura.',
+    label: m('Recepciones'),
+    description: m('Lo recibido línea por línea: recibo, documento, artículo, lote, estado y temperatura.'),
     from: `wms.receipt_line rl JOIN wms.receipt r ON r.id = rl.receipt_id
       JOIN wms.warehouse w ON w.id = r.warehouse_id JOIN wms.owner o ON o.id = r.owner_id
       JOIN wms.item it ON it.id = rl.item_id LEFT JOIN wms.item_class ic ON ic.id = it.item_class_id
@@ -225,26 +226,26 @@ export const REPORT_SOURCES: Record<string, Source> = {
     custom: { receipt: 'r.id', asn: 'a.id', item: 'it.id', lpn: 'rl.lpn_id' },
     columns: {
       ...whCols,
-      receipt_number: { label: 'Recibo', expr: 'r.receipt_number', type: 'text' },
-      receipt_status: { label: 'Estado del recibo', expr: 'r.status', type: 'text' },
+      receipt_number: { label: m('Recibo'), expr: 'r.receipt_number', type: 'text' },
+      receipt_status: { label: m('Estado del recibo'), expr: 'r.status', type: 'text' },
       document: { label: 'ASN / OC', expr: 'a.asn_number', type: 'text' },
-      supplier: { label: 'Proveedor', expr: 'sp.code', type: 'text' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
+      supplier: { label: m('Proveedor'), expr: 'sp.code', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
       ...itemCols,
-      lot: { label: 'Lote', expr: 'lot.lot_code', type: 'text' },
-      expiry_date: { label: 'Caducidad', expr: 'lot.expiry_date', type: 'date' },
+      lot: { label: m('Lote'), expr: 'lot.lot_code', type: 'text' },
+      expiry_date: { label: m('Caducidad'), expr: 'lot.expiry_date', type: 'date' },
       lpn: { label: 'LPN', expr: 'lpn.code', type: 'text' },
-      qty: { label: 'Cantidad', expr: 'rl.qty', type: 'number' },
-      stock_status: { label: 'Estado del inventario', expr: 'rl.stock_status', type: 'text' },
-      temperature_c: { label: 'Temperatura °C', expr: 'rl.temperature_c', type: 'number' },
-      voided: { label: 'Anulada', expr: 'rl.voided', type: 'boolean' },
-      created_at: { label: 'Recibido', expr: 'rl.created_at', type: 'datetime' },
-      day: { label: 'Día', expr: '(rl.created_at AT TIME ZONE w.timezone)::date', type: 'date' },
+      qty: { label: m('Cantidad'), expr: 'rl.qty', type: 'number' },
+      stock_status: { label: m('Estado del inventario'), expr: 'rl.stock_status', type: 'text' },
+      temperature_c: { label: m('Temperatura °C'), expr: 'rl.temperature_c', type: 'number' },
+      voided: { label: m('Anulada'), expr: 'rl.voided', type: 'boolean' },
+      created_at: { label: m('Recibido'), expr: 'rl.created_at', type: 'datetime' },
+      day: { label: m('Día'), expr: '(rl.created_at AT TIME ZONE w.timezone)::date', type: 'date' },
     },
   },
   counts: {
-    label: 'Conteos',
-    description: 'Resultados de conteos cíclicos: lo que decía el sistema, lo contado, la diferencia y su valor.',
+    label: m('Conteos'),
+    description: m('Resultados de conteos cíclicos: lo que decía el sistema, lo contado, la diferencia y su valor.'),
     from: `wms.count_result cr JOIN wms.count_plan cp ON cp.id = cr.plan_id
       JOIN wms.warehouse w ON w.id = cp.warehouse_id JOIN wms.location l ON l.id = cr.location_id
       JOIN wms.item it ON it.id = cr.item_id LEFT JOIN wms.item_class ic ON ic.id = it.item_class_id
@@ -254,38 +255,38 @@ export const REPORT_SOURCES: Record<string, Source> = {
     custom: { item: 'it.id', location: 'l.id' },
     columns: {
       ...whCols,
-      plan: { label: 'Plan de conteo', expr: 'cp.name', type: 'text' },
-      location: { label: 'Ubicación', expr: 'l.code', type: 'text' },
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
+      plan: { label: m('Plan de conteo'), expr: 'cp.name', type: 'text' },
+      location: { label: m('Ubicación'), expr: 'l.code', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
       ...itemCols,
-      lot: { label: 'Lote', expr: 'lot.lot_code', type: 'text' },
-      attempt: { label: 'Intento', expr: 'cr.attempt', type: 'number' },
-      system_qty: { label: 'Sistema', expr: 'cr.system_qty', type: 'number' },
-      counted_qty: { label: 'Contado', expr: 'cr.counted_qty', type: 'number' },
-      variance: { label: 'Diferencia', expr: 'cr.variance', type: 'number' },
-      variance_value: { label: 'Valor de la diferencia', expr: '(cr.variance * cr.unit_cost)', type: 'number' },
-      status: { label: 'Estado', expr: 'cr.status', type: 'text' },
-      user: { label: 'Contó', expr: 'u.username', type: 'text' },
-      created_at: { label: 'Fecha', expr: 'cr.created_at', type: 'datetime' },
+      lot: { label: m('Lote'), expr: 'lot.lot_code', type: 'text' },
+      attempt: { label: m('Intento'), expr: 'cr.attempt', type: 'number' },
+      system_qty: { label: m('Sistema'), expr: 'cr.system_qty', type: 'number' },
+      counted_qty: { label: m('Contado'), expr: 'cr.counted_qty', type: 'number' },
+      variance: { label: m('Diferencia'), expr: 'cr.variance', type: 'number' },
+      variance_value: { label: m('Valor de la diferencia'), expr: '(cr.variance * cr.unit_cost)', type: 'number' },
+      status: { label: m('Estado'), expr: 'cr.status', type: 'text' },
+      user: { label: m('Contó'), expr: 'u.username', type: 'text' },
+      created_at: { label: m('Fecha'), expr: 'cr.created_at', type: 'datetime' },
     },
   },
   billing: {
-    label: 'Cobro 3PL',
-    description: 'Cargos calculados por dueño, concepto y día.',
+    label: m('Cobro 3PL'),
+    description: m('Cargos calculados por dueño, concepto y día.'),
     from: `wms.billing_charge bc JOIN wms.warehouse w ON w.id = bc.warehouse_id JOIN wms.owner o ON o.id = bc.owner_id`,
     orgCol: 'bc.org_id', warehouseCol: 'bc.warehouse_id', ownerCol: 'bc.owner_id',
     custom: { owner: 'o.id' },
     columns: {
       ...whCols,
-      owner: { label: 'Dueño', expr: 'o.code', type: 'text' },
-      owner_name: { label: 'Nombre del dueño', expr: 'o.name', type: 'text' },
-      event: { label: 'Concepto', expr: 'bc.event', type: 'text' },
-      source_kind: { label: 'Origen', expr: 'bc.source_kind', type: 'text' },
-      activity_date: { label: 'Día', expr: 'bc.activity_date', type: 'date' },
-      qty: { label: 'Cantidad', expr: 'bc.qty', type: 'number' },
-      rate: { label: 'Tarifa', expr: 'bc.rate', type: 'number' },
-      amount: { label: 'Importe', expr: 'bc.amount', type: 'number' },
-      currency: { label: 'Moneda', expr: 'bc.currency', type: 'text' },
+      owner: { label: m('Dueño'), expr: 'o.code', type: 'text' },
+      owner_name: { label: m('Nombre del dueño'), expr: 'o.name', type: 'text' },
+      event: { label: m('Concepto'), expr: 'bc.event', type: 'text' },
+      source_kind: { label: m('Origen'), expr: 'bc.source_kind', type: 'text' },
+      activity_date: { label: m('Día'), expr: 'bc.activity_date', type: 'date' },
+      qty: { label: m('Cantidad'), expr: 'bc.qty', type: 'number' },
+      rate: { label: m('Tarifa'), expr: 'bc.rate', type: 'number' },
+      amount: { label: m('Importe'), expr: 'bc.amount', type: 'number' },
+      currency: { label: m('Moneda'), expr: 'bc.currency', type: 'text' },
     },
   },
 };
@@ -293,8 +294,8 @@ export const REPORT_SOURCES: Record<string, Source> = {
 export const FILTER_OPS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'starts', 'in', 'between', 'empty', 'not_empty'] as const;
 export const AGG_FNS = ['count', 'sum', 'avg', 'min', 'max'] as const;
 const OP_LABEL: Record<(typeof FILTER_OPS)[number], string> = {
-  eq: 'es igual a', ne: 'es distinto de', gt: 'mayor que', gte: 'mayor o igual que', lt: 'menor que', lte: 'menor o igual que',
-  contains: 'contiene', starts: 'empieza con', in: 'es uno de', between: 'entre', empty: 'está vacío', not_empty: 'tiene valor',
+  eq: m('es igual a'), ne: m('es distinto de'), gt: m('mayor que'), gte: m('mayor o igual que'), lt: m('menor que'), lte: m('menor o igual que'),
+  contains: m('contiene'), starts: m('empieza con'), in: m('es uno de'), between: m('entre'), empty: m('está vacío'), not_empty: m('tiene valor'),
 };
 
 const columnKey = z.string().max(80);
@@ -318,7 +319,7 @@ interface ResolvedColumn { key: string; label: string; expr: string; type: ColTy
 /** Columnas de una fuente, incluidas las de campos personalizados de la organización. */
 async function sourceColumns(db: Tx, orgId: string, sourceKey: string): Promise<{ source: Source; cols: Map<string, ResolvedColumn>; customParams: string[] }> {
   const source = REPORT_SOURCES[sourceKey];
-  if (!source) throw invalid(`No existe la fuente "${sourceKey}". Fuentes: ${Object.keys(REPORT_SOURCES).join(', ')}.`);
+  if (!source) throw invalid(t('No existe la fuente "{sourceKey}". Fuentes: {list}.', { sourceKey, list: Object.keys(REPORT_SOURCES).join(', ') }));
   const cols = new Map<string, ResolvedColumn>();
   for (const [key, c] of Object.entries(source.columns)) cols.set(key, { key, ...c });
   // Campos personalizados: cf.<entidad>.<codigo>. El código va como parámetro;
@@ -330,7 +331,7 @@ async function sourceColumns(db: Tx, orgId: string, sourceKey: string): Promise<
       const p = `$__cf${customParams.length - 1}`; // se reemplaza por $n al armar la consulta
       const cast = castFor(def.data_type);
       cols.set(`cf.${entity}.${def.code}`, {
-        key: `cf.${entity}.${def.code}`, label: `${def.label} (${CUSTOM_ENTITIES[entity].toLowerCase()})`,
+        key: `cf.${entity}.${def.code}`, label: `${def.label} (${minuscula(CUSTOM_ENTITIES[entity])})`,
         expr: `(cf_${entity}.v ->> ${p})${cast}`, type: typeFor(def.data_type), lateral: entity,
       });
     }
@@ -347,21 +348,21 @@ function typeFor(t: CustomType): ColType {
 
 /** Convierte el valor de un filtro al tipo de la columna (o explica qué está mal). */
 function filterValue(col: ResolvedColumn, v: unknown): string | number | boolean {
-  if (v === undefined || v === null || v === '') throw invalid(`El filtro de "${col.label}" necesita un valor.`);
+  if (v === undefined || v === null || v === '') throw invalid(t('El filtro de "{label}" necesita un valor.', { label: col.label }));
   switch (col.type) {
     case 'number': {
       const n = Number(v);
-      if (!Number.isFinite(n)) throw invalid(`El filtro de "${col.label}" debe ser número.`);
+      if (!Number.isFinite(n)) throw invalid(t('El filtro de "{label}" debe ser número.', { label: col.label }));
       return n;
     }
     case 'date':
     case 'datetime': {
       const s = String(v);
-      if (!/^\d{4}-\d{2}-\d{2}([T ][\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/.test(s)) throw invalid(`El filtro de "${col.label}" debe ser fecha AAAA-MM-DD.`);
+      if (!/^\d{4}-\d{2}-\d{2}([T ][\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/.test(s)) throw invalid(t('El filtro de "{label}" debe ser fecha AAAA-MM-DD.', { label: col.label }));
       return s;
     }
     case 'boolean':
-      return v === true || ['true', 'si', 'sí', '1'].includes(String(v).toLowerCase());
+      return v === true || ['true', 'si', t('sí'), '1'].includes(String(v).toLowerCase());
     default:
       return String(v).slice(0, 200);
   }
@@ -384,7 +385,7 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
   const usedLaterals = new Set<CustomEntity>();
   const get = (key: string, where: string): ResolvedColumn => {
     const c = cols.get(key);
-    if (!c) throw invalid(`La columna "${key}" no existe en ${source.label} (${where}).`);
+    if (!c) throw invalid(t('La columna "{key}" no existe en {label} ({where}).', { key, label: source.label, where }));
     if (c.lateral) usedLaterals.add(c.lateral);
     return c;
   };
@@ -396,14 +397,18 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
     for (const k of def.groupBy) { const c = get(k, 'agrupar'); outCols.push({ key: k, label: c.label, type: c.type, sql: c.expr }); }
     for (const a of def.aggregates) {
       const c = get(a.column, 'totales');
-      if (a.fn !== 'count' && a.fn !== 'min' && a.fn !== 'max' && c.type !== 'number') throw invalid(`Solo se puede ${a.fn === 'sum' ? 'sumar' : 'promediar'} una columna numérica; "${c.label}" no lo es.`);
-      const fnLabel = { count: 'Cuántos', sum: 'Suma de', avg: 'Promedio de', min: 'Mínimo de', max: 'Máximo de' }[a.fn];
+      if (a.fn !== 'count' && a.fn !== 'min' && a.fn !== 'max' && c.type !== 'number') throw invalid(a.fn === 'sum' ? t('Solo se puede sumar una columna numérica; "{label}" no lo es.', { label: t(c.label) }) : t('Solo se puede promediar una columna numérica; "{label}" no lo es.', { label: t(c.label) }));
+      const column = minuscula(c.label);
+      const label = {
+        count: t('Cuántos {column}', { column }), sum: t('Suma de {column}', { column }), avg: t('Promedio de {column}', { column }),
+        min: t('Mínimo de {column}', { column }), max: t('Máximo de {column}', { column }),
+      }[a.fn];
       const sqlFn = a.fn === 'count' ? `count(${c.expr})` : a.fn === 'avg' ? `round(avg(${c.expr}), 2)` : `${a.fn}(${c.expr})`;
-      outCols.push({ key: `${a.fn}_${a.column}`, label: `${fnLabel} ${c.label.toLowerCase()}`, type: a.fn === 'count' || c.type === 'number' ? 'number' : c.type, sql: sqlFn });
+      outCols.push({ key: `${a.fn}_${a.column}`, label, type: a.fn === 'count' || c.type === 'number' ? 'number' : c.type, sql: sqlFn });
     }
-    if (!outCols.length) throw invalid('Elige al menos una columna para agrupar o un total.');
+    if (!outCols.length) throw invalid(t('Elige al menos una columna para agrupar o un total.'));
   } else {
-    if (!def.columns.length) throw invalid('Elige al menos una columna.');
+    if (!def.columns.length) throw invalid(t('Elige al menos una columna.'));
     for (const k of def.columns) { const c = get(k, 'columnas'); outCols.push({ key: k, label: c.label, type: c.type, sql: c.expr }); }
   }
 
@@ -428,14 +433,14 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
       case 'starts': {
         // Se escapan % y _ para que el texto se busque tal cual.
         const s = String(f.value ?? '').replace(/[\\%_]/g, (m) => `\\${m}`);
-        if (!s) throw invalid(`El filtro de "${c.label}" necesita un texto.`);
+        if (!s) throw invalid(t('El filtro de "{label}" necesita un texto.', { label: c.label }));
         where.push(`(${c.expr})::text ILIKE ${p(f.op === 'contains' ? `%${s}%` : `${s}%`)}`);
         break;
       }
       case 'in': {
         const list = Array.isArray(f.value) ? f.value : String(f.value ?? '').split(/[|,]/).map((x) => x.trim()).filter(Boolean);
-        if (!list.length) throw invalid(`El filtro "es uno de" de "${c.label}" necesita al menos un valor.`);
-        if (list.length > 200) throw invalid('Máximo 200 valores en "es uno de".');
+        if (!list.length) throw invalid(t('El filtro "es uno de" de "{label}" necesita al menos un valor.', { label: c.label }));
+        if (list.length > 200) throw invalid(t('Máximo 200 valores en "es uno de".'));
         where.push(`${e} IN (${list.map((v) => p(filterValue(c, v))).join(', ')})`);
         break;
       }
@@ -454,7 +459,7 @@ export async function buildReportQuery(db: Tx, actor: Actor, def: ReportDefiniti
   const order: string[] = [];
   for (const s of def.sort) {
     const out = outCols.findIndex((o) => o.key === s.column);
-    if (out === -1) throw invalid(`Para ordenar por "${s.column}" inclúyela en el reporte.`);
+    if (out === -1) throw invalid(t('Para ordenar por "{column}" inclúyela en el reporte.', { column: s.column }));
     order.push(`${out + 1} ${s.dir === 'desc' ? 'DESC' : 'ASC'} NULLS LAST`);
   }
 
@@ -487,7 +492,7 @@ export async function runReport(db: Tx, actor: Actor, def: ReportDefinition, req
     raw = await db.unsafe(built.text, built.params as never[]);
   } catch (e) {
     if ((e as { code?: string }).code === '57014') {
-      throw conflict(`El reporte tardó más de ${seconds} segundos. Agrega filtros (almacén, fechas, artículo) para hacerlo más chico.`);
+      throw conflict(t('El reporte tardó más de {seconds} segundos. Agrega filtros (almacén, fechas, artículo) para hacerlo más chico.', { seconds }));
     }
     throw e;
   }
@@ -514,20 +519,20 @@ async function canUseReport(db: Tx, actor: Actor, rep: { created_by: string | nu
 export async function loadReport(db: Tx, actor: Actor, id: string) {
   const [rep] = await db<{ id: string; name: string; description: string | null; source: string; definition: ReportDefinition; shared_roles: string[]; created_by: string | null; archived_at: Date | null }[]>`
     SELECT id, name, description, source, definition, shared_roles, created_by, archived_at FROM wms.report_def WHERE id = ${id} AND org_id = ${actor.orgId}`;
-  if (!rep || rep.archived_at) throw notFound('el reporte');
-  if (!(await canUseReport(db, actor, rep))) throw forbidden('Ese reporte no está compartido contigo.');
+  if (!rep || rep.archived_at) throw missing(t('No encontré el reporte.'));
+  if (!(await canUseReport(db, actor, rep))) throw forbidden(t('Ese reporte no está compartido contigo.'));
   return rep;
 }
 
 /** Texto legible de los filtros (para la hoja "Reporte" del Excel). */
 export function describeFilters(def: ReportDefinition): string[] {
-  return def.filters.map((f) => `${f.column} ${OP_LABEL[f.op]}${f.op === 'empty' || f.op === 'not_empty' ? '' : ` ${Array.isArray(f.value) ? f.value.join(', ') : String(f.value ?? '')}${f.op === 'between' ? ` y ${String(f.value2 ?? '')}` : ''}`}`);
+  return def.filters.map((f) => `${f.column} ${t(OP_LABEL[f.op])}${f.op === 'empty' || f.op === 'not_empty' ? '' : ` ${Array.isArray(f.value) ? f.value.join(', ') : String(f.value ?? '')}${f.op === 'between' ? ` y ${String(f.value2 ?? '')}` : ''}`}`);
 }
 
 export function registerReports(r: Registry) {
   r.query({
     name: 'view.report_sources',
-    description: 'Fuentes de los reportes armables con sus columnas (incluidos los campos personalizados), operadores de filtro y totales.',
+    description: m('Fuentes de los reportes armables con sus columnas (incluidos los campos personalizados), operadores de filtro y totales.'),
     permission: 'report.run',
     input: z.object({}),
     async handler(ctx) {
@@ -536,13 +541,13 @@ export function registerReports(r: Registry) {
         const { source, cols } = await sourceColumns(ctx.db, ctx.orgId, key);
         out.push({ key, label: source.label, description: source.description, columns: [...cols.values()].map(({ key: k, label, type }) => ({ key: k, label, type })) });
       }
-      return { sources: out, operators: FILTER_OPS.map((op) => ({ op, label: OP_LABEL[op] })), aggregates: AGG_FNS };
+      return { sources: out, operators: FILTER_OPS.map((op) => ({ op, label: t(OP_LABEL[op]) })), aggregates: AGG_FNS };
     },
   });
 
   r.query({
     name: 'report.run',
-    description: 'Corre un reporte armable (guardado o al vuelo) y devuelve sus filas. Solo lectura, con límite de filas y de tiempo.',
+    description: m('Corre un reporte armable (guardado o al vuelo) y devuelve sus filas. Solo lectura, con límite de filas y de tiempo.'),
     input: z.object({ reportId: z.string().uuid().optional(), definition: reportDefinition.optional(), limit: z.number().int().min(1).max(200_000).optional() }),
     async handler(ctx, i) {
       let def: ReportDefinition;
@@ -553,16 +558,16 @@ export function registerReports(r: Registry) {
         name = rep.name;
       } else if (i.definition) {
         // Armar al vuelo es diseñar: pide el permiso de guardar reportes.
-        if (!hasPermission(ctx.actor.permissions, 'report.save')) throw forbidden('Para armar un reporte nuevo necesitas el permiso "report.save". Puedes correr los que te compartieron.');
+        if (!hasPermission(ctx.actor.permissions, 'report.save')) throw forbidden(t('Para armar un reporte nuevo necesitas el permiso "report.save". Puedes correr los que te compartieron.'));
         def = i.definition;
-      } else throw invalid('Indica reportId o definition.');
+      } else throw invalid(t('Indica reportId o definition.'));
       return { name, source: def.source, filters: describeFilters(def), ...(await runReport(ctx.db, ctx.actor, def, i.limit)) };
     },
   });
 
   r.query({
     name: 'view.reports',
-    description: 'Reportes guardados que puedes usar: los tuyos y los compartidos con tus roles.',
+    description: m('Reportes guardados que puedes usar: los tuyos y los compartidos con tus roles.'),
     permission: 'report.run',
     input: z.object({}),
     async handler(ctx) {
@@ -578,7 +583,7 @@ export function registerReports(r: Registry) {
 
   r.command({
     name: 'report.save',
-    description: 'Guarda (o actualiza) un reporte armable con nombre y lo comparte con roles. Antes de guardar se valida contra la lista permitida.',
+    description: m('Guarda (o actualiza) un reporte armable con nombre y lo comparte con roles. Antes de guardar se valida contra la lista permitida.'),
     input: z.object({
       id: z.string().uuid().optional(), name: z.string().trim().min(1).max(80), description: z.string().trim().max(300).optional(),
       definition: reportDefinition, sharedRoles: z.array(z.string()).max(30).default([]),
@@ -588,15 +593,15 @@ export function registerReports(r: Registry) {
       await buildReportQuery(ctx.tx, ctx.actor, i.definition, 1);
       if (i.sharedRoles.length) {
         const found = await ctx.tx<{ code: string }[]>`SELECT code FROM wms.role WHERE org_id = ${ctx.orgId} AND code = ANY(${i.sharedRoles}) AND archived_at IS NULL`;
-        const missing = i.sharedRoles.filter((c) => !found.some((f) => f.code === c));
-        if (missing.length) throw notFound(`los roles ${missing.join(', ')}`);
+        const unknown = i.sharedRoles.filter((c) => !found.some((f) => f.code === c));
+        if (unknown.length) throw missing(t('No encontré los roles {roles}.', { roles: unknown.join(', ') }));
       }
       if (i.id) {
         const [rep] = await ctx.tx<{ created_by: string | null; name: string; definition: unknown; shared_roles: string[]; archived_at: Date | null }[]>`
           SELECT created_by, name, definition, shared_roles, archived_at FROM wms.report_def WHERE id = ${i.id} AND org_id = ${ctx.orgId} FOR UPDATE`;
-        if (!rep || rep.archived_at) throw notFound('el reporte');
+        if (!rep || rep.archived_at) throw missing(t('No encontré el reporte.'));
         // Solo quien lo creó o un administrador lo cambia; los demás pueden guardarlo como uno nuevo.
-        if (rep.created_by !== ctx.actor.id && !ctx.actor.permissions.includes('*')) throw forbidden('Solo quien creó el reporte lo puede cambiar. Guárdalo con otro nombre para tener tu versión.');
+        if (rep.created_by !== ctx.actor.id && !ctx.actor.permissions.includes('*')) throw forbidden(t('Solo quien creó el reporte lo puede cambiar. Guárdalo con otro nombre para tener tu versión.'));
         await ctx.tx`UPDATE wms.report_def SET name = ${i.name}, description = ${i.description ?? null}, source = ${i.definition.source},
                      definition = ${ctx.tx.json(i.definition as never)}, shared_roles = ${i.sharedRoles}, updated_by = ${ctx.actor.id} WHERE id = ${i.id}`;
         await ctx.audit('report.save', 'report_def', i.id, rep, i);
@@ -613,12 +618,12 @@ export function registerReports(r: Registry) {
 
   r.command({
     name: 'report.archive',
-    description: 'Archiva un reporte guardado (deja de aparecer; no se borra).',
+    description: m('Archiva un reporte guardado (deja de aparecer; no se borra).'),
     input: z.object({ id: z.string().uuid(), reason: z.string().trim().min(3).max(300) }),
     async handler(ctx, i) {
       const [rep] = await ctx.tx<{ created_by: string | null; archived_at: Date | null }[]>`SELECT created_by, archived_at FROM wms.report_def WHERE id = ${i.id} AND org_id = ${ctx.orgId} FOR UPDATE`;
-      if (!rep || rep.archived_at) throw notFound('el reporte');
-      if (rep.created_by !== ctx.actor.id && !ctx.actor.permissions.includes('*')) throw forbidden('Solo quien creó el reporte o un administrador lo archiva.');
+      if (!rep || rep.archived_at) throw missing(t('No encontré el reporte.'));
+      if (rep.created_by !== ctx.actor.id && !ctx.actor.permissions.includes('*')) throw forbidden(t('Solo quien creó el reporte o un administrador lo archiva.'));
       await ctx.tx`UPDATE wms.report_def SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${i.id}`;
       await ctx.audit('report.archive', 'report_def', i.id, null, i);
       return { archived: true };
