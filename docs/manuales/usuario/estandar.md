@@ -227,8 +227,11 @@ arriba a la izquierda.
 
 ![Menú abierto en celular](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
-Para tu comodidad, en **Mi perfil** puedes cambiar el **Idioma** (español o
-inglés) y, en **Mi perfil → Accesibilidad**, activar **Alto contraste** claro u
+El idioma se cambia al entrar, al final del menú o en **Mi perfil → Idioma**:
+cada idioma aparece con su nombre en su propio idioma. Se recuerda en ese
+navegador. Lo que escribió la gente (productos, notas) no se traduce.
+
+Para tu comodidad, en **Mi perfil → Accesibilidad** puedes activar **Alto contraste** claro u
 oscuro (útil con sol directo en el patio o en cámaras de frío con vaho), letra
 más grande, apagar o ajustar el pitido y la vibración, que la pistola **lea en
 voz alta** cada instrucción y, si tu navegador puede escuchar, **confirmar
@@ -662,6 +665,7 @@ están vigentes.
 | F4 | Ctrl-E | Salir: del paso a la lista de tareas (suelta la tarea), de la lista al menú, del menú cierra tu sesión. |
 | F5 | Ctrl-D | **Más datos**: muestra los pasos de excepción (daño, unidad, tarima, notas) en esta línea. |
 | F6 | Ctrl-O | **Excepciones** de la tarea: reportar faltante, ubicación llena, dejar a medias, origen sin saldo. |
+| F7 | Ctrl-G | **Idioma** de la pistola: en la entrada, en la lista de almacenes y en el menú. Se recuerda para la próxima vez que entres. |
 | F9 | Ctrl-T | **Terminar**: manda el conteo con sus líneas, o cierra el recibo. |
 | | Ctrl-X | Cancelar: borra lo tecleado. Si no había nada, cancela la línea (no se manda nada). |
 | | Ctrl-L | Vuelve a dibujar la pantalla si se ve rara. |

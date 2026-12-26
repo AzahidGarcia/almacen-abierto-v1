@@ -41,9 +41,6 @@
  "\"{nombre}\" ahora es el paso {to} de {n}.": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
- "# Linux\nexport {tokenEnv}='<pega aquí el token>'\n\n# Windows (PowerShell)\n$env:{tokenEnv} = '<pega aquí el token>'": [
-  "apps/web/src/pages/ConectarEquipo.tsx"
- ],
  "(al agrupar se muestran las columnas de agrupación y los totales)": [
   "apps/web/src/pages/Reportes.tsx"
  ],
@@ -297,9 +294,6 @@
   "apps/web/src/pages/DisenadorComandos.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
- "Agregar paso {where}": [
-  "apps/web/src/pages/Disenador.tsx"
- ],
  "Agregar total": [
   "apps/web/src/pages/Reportes.tsx"
  ],
@@ -371,7 +365,8 @@
  "Almacén": [
   "apps/web/src/App.tsx",
   "apps/web/src/pages/Control.tsx",
-  "apps/web/src/pages/Equipos.tsx"
+  "apps/web/src/pages/Equipos.tsx",
+  "apps/web/vite.config.ts"
  ],
  "Almacén de la zona": [
   "apps/web/src/pages/ReglasPropias.tsx"
@@ -783,9 +778,6 @@
   "apps/web/src/pages/Admin.tsx",
   "apps/web/src/pages/Errores.tsx",
   "apps/web/src/pages/Operations.tsx"
- ],
- "Buscar ": [
-  "apps/web/src/pages/Errores.tsx"
  ],
  "Buscar columna": [
   "apps/web/src/pages/Reportes.tsx"
@@ -1284,6 +1276,9 @@
  "Conexión": [
   "apps/web/src/pages/Equipos.tsx"
  ],
+ "Configuración del gateway de almacen-abierto (gateway.yaml).": [
+  "apps/web/src/lib/gatewayYaml.ts"
+ ],
  "Configurar": [
   "apps/web/src/pages/Disenador.tsx"
  ],
@@ -1410,7 +1405,7 @@
  "Correr": [
   "apps/web/src/pages/DisenadorComandos.tsx"
  ],
- "Correr {n} escenario(s)": [
+ "Correr {n} escenario(s)|Correr {n} escenario(s)": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
  "Corriendo…": [
@@ -1891,6 +1886,9 @@
  "El acento sobre las tarjetas tiene {razon}:1; para bordes y barras se recomienda 3:1 (WCAG 1.4.11).": [
   "apps/web/src/lib/textosTema.ts"
  ],
+ "El almacén usa http:// (sin cifrar). Solo en una red cerrada, quita el # de la línea siguiente:": [
+  "apps/web/src/lib/gatewayYaml.ts"
+ ],
  "El alta quedó pendiente de aprobación. Cuando la aprueben, abre el equipo en Equipos y usa «Rotar token» para obtener su token y probarlo.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
@@ -1965,6 +1963,9 @@
  ],
  "El sistema del proveedor se conecta solo al almacén con un código y un token que te damos en el paso 4.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
+ ],
+ "El token NO va aquí: va en la variable de entorno de token_env.": [
+  "apps/web/src/lib/gatewayYaml.ts"
  ],
  "El token que acabas de copiar. Que lo guarde como secreto, nunca en un correo abierto.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
@@ -2192,7 +2193,6 @@
   "apps/web/src/components/LocalDevices.tsx"
  ],
  "Error": [
-  "apps/web/src/lib/errores.ts",
   "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorComandos.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx",
@@ -2200,9 +2200,6 @@
  ],
  "Error de conexión": [
   "apps/web/src/pages/Profile.tsx"
- ],
- "Error sin mensaje": [
-  "apps/web/src/lib/errores.ts"
  ],
  "Error técnico": [
   "apps/web/src/pages/Errores.tsx"
@@ -2379,7 +2376,7 @@
  "Estás en producción: escribe CONFIRMAR para ejecutar": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
- "Estás viendo el tema de prueba «{nombre}» solo en este dispositivo. ": [
+ "Estás viendo el tema de prueba «{nombre}» solo en este dispositivo.": [
   "apps/web/src/components/ThemeTrialBanner.tsx"
  ],
  "Etapa": [
@@ -2464,6 +2461,12 @@
  ],
  "Fallas (error)": [
   "apps/web/src/pages/Errores.tsx"
+ ],
+ "Falta la lista de robots (robots) con su fabricante y número de serie (manual de automatización, robots).": [
+  "apps/web/src/lib/gatewayYaml.ts"
+ ],
+ "Falta poner los nodos del PLC (nodes) que te da quien lo programó (manual de automatización, OPC UA).": [
+  "apps/web/src/lib/gatewayYaml.ts"
  ],
  "Faltante": [
   "apps/web/src/pages/Recepcion.tsx"
@@ -2578,7 +2581,10 @@
  "Generar reabasto": [
   "apps/web/src/pages/Control.tsx"
  ],
- "Generar {toCreate} ubicaciones": [
+ "Generar ubicaciones": [
+  "apps/web/src/pages/Ubicaciones.tsx"
+ ],
+ "Generar {n} ubicaciones|Generar {n} ubicaciones": [
   "apps/web/src/pages/Ubicaciones.tsx"
  ],
  "Geométrica": [
@@ -2669,7 +2675,10 @@
  "Guardar medidas": [
   "apps/web/src/pages/Reglas.tsx"
  ],
- "Guardar no cambia la operación. \"Publicar\" publica el último borrador{lastDraft}: desde ese momento valen sus etapas y disparadores con efecto real y su documentación se regenera.": [
+ "Guardar no cambia la operación. \"Publicar\" publica el último borrador (v{lastDraft}): desde ese momento valen sus etapas y disparadores con efecto real y su documentación se regenera.": [
+  "apps/web/src/pages/DisenadorProcesos.tsx"
+ ],
+ "Guardar no cambia la operación. \"Publicar\" publica el último borrador: desde ese momento valen sus etapas y disparadores con efecto real y su documentación se regenera.": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
  "Guardar no cambia la pistola. Al publicar, la pistola usa esta versión y su documentación se regenera.": [
@@ -2902,7 +2911,7 @@
  "Inventario fuera de regla": [
   "apps/web/src/pages/Reglas.tsx"
  ],
- "Inventario físico {toISOString}": [
+ "Inventario físico {fecha}": [
   "apps/web/src/pages/Control.tsx"
  ],
  "Inventario físico: zonas separadas por coma (vacío = todo el almacén)": [
@@ -3108,7 +3117,10 @@
  "Listo: la báscula marca {formatKg}.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
- "Listo: llegó la lectura{what}.": [
+ "Listo: llegó la lectura {what}.": [
+  "apps/web/src/pages/ConectarEquipo.tsx"
+ ],
+ "Listo: llegó la lectura.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
  "Listo: llegó {seen}.": [
@@ -3116,9 +3128,6 @@
  ],
  "Listo: se ejecutó {command}.": [
   "apps/web/src/pages/Chatbot.tsx"
- ],
- "Listo: se leyó {c}.": [
-  "apps/web/src/pages/ConectarEquipo.tsx"
  ],
  "Listo: se leyó {value}.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
@@ -3518,10 +3527,8 @@
  ],
  "Nivel": [
   "apps/web/src/pages/Admin.tsx",
+  "apps/web/src/pages/Errores.tsx",
   "apps/web/src/pages/Reglas.tsx"
- ],
- "Nivel ": [
-  "apps/web/src/pages/Errores.tsx"
  ],
  "Niveles": [
   "apps/web/src/pages/Reglas.tsx",
@@ -3854,7 +3861,7 @@
  "Order picker": [
   "apps/web/src/pages/Reglas.tsx"
  ],
- "Origen ": [
+ "Origen": [
   "apps/web/src/pages/Errores.tsx"
  ],
  "Origen sin saldo": [
@@ -4174,7 +4181,7 @@
  "Plan de pruebas de escenarios": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
- "Plan: {n} escenario(s), {pasos} paso(s)": [
+ "Plan:": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
  "Planea cada camión con sus paradas, revisa la capacidad, sigue el avance de carga y ciérralo con sello. El escaneo se hace en Piso → Cargar camión.": [
@@ -4220,6 +4227,9 @@
  ],
  "Pon el token que acabas de copiar en la variable <1/> de esa computadora (nunca dentro del archivo):": [
   "apps/web/src/pages/ConectarEquipo.tsx"
+ ],
+ "Pon en \"escuchar\" el tema MQTT donde el equipo publica (manual de equipos, adaptador mqtt-generic).": [
+  "apps/web/src/lib/gatewayYaml.ts"
  ],
  "Por Bluetooth (por ejemplo, un anillo)": [
   "apps/web/src/pages/ConectarEquipo.tsx"
@@ -4431,6 +4441,7 @@
   "apps/web/src/pages/Chatbot.tsx"
  ],
  "Publicar": [
+  "apps/web/src/pages/DisenadorComandos.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
  "Publicar borrador": [
@@ -4445,7 +4456,7 @@
  "Publicar versión nueva": [
   "apps/web/src/pages/Data.tsx"
  ],
- "Publicar {borrador}": [
+ "Publicar {version}": [
   "apps/web/src/pages/DisenadorComandos.tsx"
  ],
  "Puedes cerrar el asistente y regresar cuando lo sepas. Para el técnico: el manual técnico explica cada opción en la sección de equipos.": [
@@ -4809,6 +4820,9 @@
  "Revertir": [
   "apps/web/src/pages/Data.tsx"
  ],
+ "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": [
+  "apps/web/src/lib/gatewayYaml.ts"
+ ],
  "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": [
   "apps/web/src/rf/RfRunner.tsx"
  ],
@@ -4860,7 +4874,7 @@
  "Revisión: {n} errores.|Revisión: {n} errores.": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
- "Revisé los {n} avisos y estoy de acuerdo": [
+ "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": [
   "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
@@ -4898,9 +4912,6 @@
  ],
  "Rotar token": [
   "apps/web/src/pages/Equipos.tsx"
- ],
- "S:SECO, H:HUMEDO": [
-  "apps/web/src/pages/Reglas.tsx"
  ],
  "SKU": [
   "apps/web/src/pages/Admin.tsx",
@@ -5448,7 +5459,7 @@
   "apps/web/src/pages/Labor.tsx",
   "apps/web/src/pages/TrabajoVas.tsx"
  ],
- "Terminar conteo ({n} líneas)": [
+ "Terminar conteo ({n} líneas)|Terminar conteo ({n} líneas)": [
   "apps/web/src/rf/RfRunner.tsx"
  ],
  "Terminar pedido": [
@@ -5919,7 +5930,7 @@
  "Ver {name}": [
   "apps/web/src/pages/Reportes.tsx"
  ],
- "Ver {n} registro(s) que usé": [
+ "Ver {n} registro(s) que usé|Ver {n} registro(s) que usé": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
  "Ver árbol": [
@@ -6026,6 +6037,9 @@
  ],
  "WMS libre · Apache-2.0": [
   "apps/web/src/pages/Login.tsx"
+ ],
+ "WMS libre: recibe, guarda, surte y embarca desde cualquier dispositivo.": [
+  "apps/web/vite.config.ts"
  ],
  "Web": [
   "apps/web/src/pages/Errores.tsx"
@@ -6238,6 +6252,9 @@
  "capacity m3||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
+ "capas: {layers}": [
+  "apps/web/src/pages/Admin.tsx"
+ ],
  "captura": [
   "apps/web/src/rf/ScanField.tsx"
  ],
@@ -6255,9 +6272,6 @@
  ],
  "category||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
- ],
- "changed:{field}": [
-  "apps/web/src/lib/flowDraft.ts"
  ],
  "children||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
@@ -6689,7 +6703,7 @@
  "habilitados": [
   "apps/web/src/pages/Ambientes.tsx"
  ],
- "hace {s} días": [
+ "hace {n} días|hace {n} días": [
   "apps/web/src/lib/deviceApi.ts"
  ],
  "hace {s} h": [
@@ -6990,9 +7004,6 @@
  "no show||estado": [
   "apps/web/src/lib/palabras.ts"
  ],
- "node --import tsx src/cli.ts --config gateway.yaml --check\nnode --import tsx src/cli.ts --config gateway.yaml": [
-  "apps/web/src/pages/ConectarEquipo.tsx"
- ],
  "nombre||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
  ],
@@ -7106,6 +7117,9 @@
  ],
  "pedidos||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
+ ],
+ "pega aquí el token": [
+  "apps/web/src/pages/ConectarEquipo.tsx"
  ],
  "pending approval||estado": [
   "apps/web/src/lib/palabras.ts"
@@ -7410,6 +7424,9 @@
  "se contesta sola ({valor})": [
   "apps/web/src/pages/Disenador.tsx"
  ],
+ "se pasa": [
+  "apps/web/src/pages/Contenedores.tsx"
+ ],
  "se puede saltar": [
   "apps/web/src/pages/Disenador.tsx"
  ],
@@ -7529,8 +7546,7 @@
  ],
  "sí": [
   "apps/web/src/pages/Campos.tsx",
-  "apps/web/src/pages/Chatbot.tsx",
-  "apps/web/src/pages/ConectarEquipo.tsx"
+  "apps/web/src/pages/Chatbot.tsx"
  ],
  "tareas-vas||nombre de tabla": [
   "apps/web/src/lib/palabras.ts"
@@ -7639,9 +7655,6 @@
  ],
  "usa \"tema.text\" para que se mida el contraste": [
   "apps/web/src/lib/textosTema.ts"
- ],
- "useSession fuera de SessionProvider": [
-  "apps/web/src/lib/session.tsx"
  ],
  "used count||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
@@ -7788,26 +7801,14 @@
  "{carrier_name} · {vehiculo} · remolque {trailer_number} · placas {plates} · andén {dock_code} · sello {seal_number}": [
   "apps/web/src/pages/Cargas.tsx"
  ],
- "{carts} carritos": [
-  "apps/web/src/pages/Olas.tsx"
- ],
  "{conectado} conectados · {sin_senal} sin señal · {en_navegador} en el navegador": [
   "apps/web/src/pages/Equipos.tsx"
  ],
  "{count} de {n}": [
   "apps/web/src/pages/Roles.tsx"
  ],
- "{customer_name} · {picked} pzas": [
-  "apps/web/src/pages/Operations.tsx"
- ],
- "{describe} · {name} · capas: {layers}": [
-  "apps/web/src/pages/Admin.tsx"
- ],
  "{field} (no existe en el comando)": [
   "apps/web/src/pages/Disenador.tsx"
- ],
- "{k} {v} min": [
-  "apps/web/src/pages/Labor.tsx"
  ],
  "{k}: el valor debe ser texto de hasta 300 letras.": [
   "apps/web/src/lib/textosTema.ts"
@@ -7830,6 +7831,9 @@
  "{label}: sin dato (faltan medidas o pesos en el maestro).": [
   "apps/web/src/pages/Contenedores.tsx"
  ],
+ "{motivo} {minutos} min": [
+  "apps/web/src/pages/Labor.tsx"
+ ],
  "{name} (mía)": [
   "apps/web/src/components/ViewBar.tsx"
  ],
@@ -7839,22 +7843,31 @@
  "{name} quedó registrado sin probar. Cuando esté listo, pruébalo en Equipos → Ver → Probar.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
- "{n} archivados": [
+ "{n} archivados|{n} archivados": [
   "apps/web/src/pages/Equipos.tsx"
  ],
  "{n} avisos|{n} avisos": [
   "apps/web/src/pages/Disenador.tsx"
  ],
- "{n} de {n2}": [
+ "{n} carritos|{n} carritos": [
+  "apps/web/src/pages/Olas.tsx"
+ ],
+ "{n} de {total}": [
   "apps/web/src/components/ui.tsx"
+ ],
+ "{n} escenario(s)|{n} escenario(s)": [
+  "apps/web/src/pages/Chatbot.tsx"
+ ],
+ "{n} paso(s)|{n} paso(s)": [
+  "apps/web/src/pages/Chatbot.tsx"
  ],
  "{n} por corregir": [
   "apps/web/src/pages/Disenador.tsx"
  ],
- "{n} registros leídos de {fileName}.": [
+ "{n} registros leídos de {fileName}.|{n} registros leídos de {fileName}.": [
   "apps/web/src/pages/Data.tsx"
  ],
- "{n}. {comando}: esperaba {esperado}, obtuvo {obtenido}{mensaje}": [
+ "{n}. {comando}: esperaba {esperado}, obtuvo {obtenido}": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
  "{occupied} de {positions}": [
@@ -7870,6 +7883,7 @@
   "apps/web/src/pages/Recepcion.tsx"
  ],
  "{qty} pzas": [
+  "apps/web/src/pages/Operations.tsx",
   "apps/web/src/rf/RfRunner.tsx"
  ],
  "{queued} sin enviar": [
@@ -7898,9 +7912,6 @@
  ],
  "«{nombre}» pasó la revisión de accesibilidad.": [
   "apps/web/src/pages/Appearance.tsx"
- ],
- "· {weight_kg} kg": [
-  "apps/web/src/pages/Operations.tsx"
  ],
  "¿A qué lugar?": [
   "apps/web/src/pages/Disenador.tsx"
@@ -8080,9 +8091,6 @@
  ],
  "última señal||nombre de columna": [
   "apps/web/src/lib/palabras.ts"
- ],
- "— se pasa": [
-  "apps/web/src/pages/Contenedores.tsx"
  ],
  "↑ Subir": [
   "apps/web/src/pages/Disenador.tsx",

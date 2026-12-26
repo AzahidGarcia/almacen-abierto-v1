@@ -174,7 +174,7 @@ export function pareceTexto(s) {
   const x = s.trim();
   if (!LETRAS.test(x)) return false;
   if (/^([a-z.]+:\/\/|\/|\.\/|#|--|@|\[|\.[a-z])/.test(x)) return false; // rutas, selectores, colores
-  if (/^[Mm]-?\d[\d\s.,a-zA-Z-]*$/.test(x) || /(sans-serif|serif|monospace)$/.test(x) || /^\((prefers|max|min)-/.test(x) || /^\w+:$/.test(x)) return false; // dibujos SVG, letras, media queries
+  if (/^[Mm]-?\d[\d\s.,a-zA-Z-]*$/.test(x) || /(sans-serif|serif|monospace)$/.test(x) || /^\((prefers|max|min)-/.test(x) || /^[a-z_]+:$/.test(x)) return false; // dibujos SVG, letras, media queries
   if (/^[\p{L}\d]+(_[\p{L}\d]+)+$/u.test(x)) return false; // nombres de datos: sin_señal
   if (/[áéíóúñü¿¡…]/i.test(x)) return true;
   if (/^[\w.-]+([,;/|][\w.*-]+)*$/.test(x)) return /^[A-Z][a-z]{2,}$/.test(x); // una sola palabra: solo si va con mayúscula

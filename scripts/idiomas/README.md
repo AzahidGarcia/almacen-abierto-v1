@@ -7,3 +7,35 @@
 - **Vocabulario:** `glosario/<idioma>.json`. Úsalo para que las palabras sean las mismas en todo el proyecto.
 
 Se tradujeron con ayuda de IA y falta que las lea una persona nativa. Si algo suena raro, abre un issue con la corrección.
+
+## Pantallas
+
+Todo texto que ve una persona sale de un catálogo. La clave es el propio texto en español; si falta la traducción, sale el español.
+
+| Escribe | Clave en el catálogo |
+|---|---|
+| `t('Guardar cambios')` | `"Guardar cambios"` |
+| `t('Faltan {n} piezas', { n })` | `"Faltan {n} piezas"` (la traducción lleva las mismas `{variables}`) |
+| `t('Abierto', undefined, 'estado del recibo')` | `"Abierto\|\|estado del recibo"` (mismo texto, otro sentido) |
+| `tn(n, 'Hay {n} pedido', 'Hay {n} pedidos')` | `"Hay {n} pedido\|Hay {n} pedidos"` → `{ "one": "…", "other": "…" }`; chino y japonés solo `other` |
+| `<Trans t="Abre <1>Ajustes</1>" partes={[<b />]} />` | `"Abre <1>Ajustes</1>"` (`<1>…</1>` envuelve; `<2/>` pone el elemento tal cual) |
+| `m('Tarima')` o `marcas([...], 'contexto')` en una constante | Solo marca: se traduce al pintar con `t(valor)` |
+
+Reglas: frases completas (nunca pedazos sumados ni `${}` en la clave); nada de `t()` al cargar un archivo; los datos que escribió la gente y los valores internos no se traducen, solo su etiqueta. Nombres de columnas y estados de las tablas: `apps/web/src/lib/palabras.ts`.
+
+**Catálogos:** `apps/web/src/idiomas/`, `apps/terminal/src/idiomas/`, `apps/desktop/ui/idiomas/` y `apps/server/src/idiomas/`, un `<idioma>.json` cada uno. Las variantes `es-419`, `en-GB` y `pt-PT` solo llevan lo que cambia; `pt-PT` cae a `pt-BR` y luego al español.
+
+```bash
+node scripts/idiomas/extrae-textos.mjs                       # reescribe textos.<paquete>.json (clave → archivos)
+node scripts/idiomas/extrae-textos.mjs --faltan ja --paquete web   # lo que falta traducir, listo para llenar
+node scripts/idiomas/revisa-textos.mjs                       # faltantes, sobrantes, variables, marcas y plurales
+node scripts/idiomas/sin-traducir.mjs                        # texto visible que no pasa por el traductor
+```
+
+Las cuatro aceptan `--paquete web,terminal,desktop,server`. Lo que a propósito no se traduce está en `excepciones.json` con su razón.
+
+**Idioma por defecto:** `VITE_IDIOMA` al construir la web (`--build-arg VITE_IDIOMA=en` en Docker) y `TERMINAL_IDIOMA` en la terminal; sin ellos, `es-MX`. Lo que elige cada persona se guarda en la cookie `idioma`. No se usa el idioma del navegador.
+
+**Modo de prueba:** con `pnpm dev`, elige "Pseudo" en el selector (o `TERMINAL_IDIOMA=pseudo`). Alarga los textos 35 % y los pone entre corchetes: lo que se vea sin corchetes no pasa por el catálogo.
+
+**Copias exactas:** `rf/engine.ts` y `lib/themePackage.ts` deben ser idénticos a los del servidor, así que no llaman al traductor; sus mensajes se traducen en `rf/textos-motor.ts` y `lib/textosTema.ts`.

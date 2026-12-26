@@ -47,5 +47,6 @@ Las pruebas usan un Postgres real: `TEST_ADMIN_DATABASE_URL` (por defecto `postg
 | Un equipo o adaptador | `apps/gateway/src/adapters/index.ts`, contrato en `apps/device-contract/src/index.ts` | [conectar](docs/manuales/equipos/conectar-un-equipo.md), [equipos](docs/manuales/equipos/README.md) |
 | El modo terminal | `apps/terminal/src/sesion.ts` | [apps/terminal](apps/terminal/README.md) |
 | La apariencia | `apps/web/src/lib/themes.ts` | [temas](docs/manuales/temas.md) |
+| Un texto que ve la persona | `t('Texto en español')`, nunca escrito directo; revisa con `node scripts/idiomas/sin-traducir.mjs` | [idiomas](scripts/idiomas/README.md#pantallas) |
 
 Antes de terminar: `pnpm -r typecheck`, `pnpm lint`, las pruebas del paquete y `pnpm docs:generate` si aplica. Prompts de ejemplo: [docs/ia.md](docs/ia.md#prompts-de-ejemplo).

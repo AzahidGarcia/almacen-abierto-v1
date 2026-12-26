@@ -1,4 +1,57 @@
 {
+ "apps/desktop/ui/app.js": {
+  "Español (México)": "Nombre del idioma en su propio idioma.",
+  "Español (Latinoamérica)": "Nombre del idioma en su propio idioma.",
+  "English": "Nombre del idioma en su propio idioma.",
+  "English (UK)": "Nombre del idioma en su propio idioma.",
+  "Português (Brasil)": "Nombre del idioma en su propio idioma.",
+  "Português (Portugal)": "Nombre del idioma en su propio idioma.",
+  "Deutsch": "Nombre del idioma en su propio idioma.",
+  "plugin:autostart|is_enabled": "Función nativa de Tauri.",
+  "plugin:autostart|enable": "Función nativa de Tauri.",
+  "plugin:autostart|disable": "Función nativa de Tauri."
+ },
+ "apps/desktop/ui/index.html": {
+  "almacen-abierto": "Nombre de la app."
+ },
+ "apps/terminal/src/api.ts": {
+  "term:{0}": "Llave interna.",
+  "Bearer {0}": "Encabezado HTTP."
+ },
+ "apps/terminal/src/config.ts": {
+  "*": "Lo lee quien instala, en el arranque o el registro: se queda en español."
+ },
+ "apps/terminal/src/llaves.ts": {
+  "*": "Lo lee quien instala, en el arranque o el registro: se queda en español."
+ },
+ "apps/terminal/src/servidor-telnet.ts": {
+  "*": "Lo lee quien instala, en el arranque o el registro: se queda en español."
+ },
+ "apps/terminal/src/servidor.ts": {
+  "*": "Lo lee quien instala, en el arranque o el registro: se queda en español."
+ },
+ "apps/terminal/src/sesion.ts": {
+  "Faltante reportado en piso": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma.",
+  "Origen sin saldo reportado en piso": "Se guarda en la base y en la auditoría: el valor no cambia con el idioma.",
+  "Language": "Se ve junto al nombre local para que cualquiera encuentre su idioma."
+ },
+ "apps/terminal/src/teclas.ts": {
+  "TERMINAL_TECLAS: \"{0}\" no es una acción. Usa {1}.": "Lo lee quien instala, en el arranque o el registro: se queda en español.",
+  "TERMINAL_TECLAS: \"{0}\" no es una tecla válida (F1 a F12 o Ctrl-A a Ctrl-Z).": "Lo lee quien instala, en el arranque o el registro: se queda en español.",
+  "TERMINAL_TECLAS: {0} la usa la terminal (Enter, Tab, Borrar o pausa) y no se puede asignar.": "Lo lee quien instala, en el arranque o el registro: se queda en español.",
+  "TERMINAL_TECLAS: {0} está en \"{1}\" y en \"{2}\".": "Lo lee quien instala, en el arranque o el registro: se queda en español.",
+  "TERMINAL_TECLAS: \"salir\" necesita al menos una tecla.": "Lo lee quien instala, en el arranque o el registro: se queda en español.",
+  "Arriba": "Nombre interno de una tecla.",
+  "Abajo": "Nombre interno de una tecla.",
+  "Derecha": "Nombre interno de una tecla.",
+  "Izquierda": "Nombre interno de una tecla.",
+  "Suprimir": "Nombre interno de una tecla.",
+  "Ctrl-[": "Nombre interno de una tecla."
+ },
+ "apps/terminal/src/textos.ts": {
+  "Nihongo (ja)": "Nombre del idioma en letras latinas.",
+  "Zhongwen (zh)": "Nombre del idioma en letras latinas."
+ },
  "apps/web/src/components/SelectorIdioma.tsx": {
   "Pseudo": "Modo de prueba, solo en desarrollo."
  },

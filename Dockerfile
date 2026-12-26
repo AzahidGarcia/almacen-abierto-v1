@@ -11,7 +11,9 @@ COPY apps/web/package.json apps/web/package.json
 COPY apps/device-contract/package.json apps/device-contract/package.json
 RUN pnpm install --frozen-lockfile
 COPY apps apps
-RUN pnpm -r build
+# Idioma con el que abre la app web quien todavía no elige uno (opcional): --build-arg VITE_IDIOMA=en
+ARG VITE_IDIOMA=es-MX
+RUN VITE_IDIOMA=$VITE_IDIOMA pnpm -r build
 RUN pnpm --filter @almacen/server deploy --prod --legacy /out/server
 
 FROM node:22-alpine AS runtime

@@ -2347,8 +2347,8 @@ usuario SSH (`20x16`, `16x8`, `40x8`, `80x24`) o para todas con
 bytes y un cambio de paso unos 80 a 120, útil en enlaces lentos.
 
 **4. Teclas.** De fábrica: F1 ayuda, F2 saltar, F3 atrás, F4 salir, F5 más
-datos, F6 excepciones, F9 terminar conteo o cerrar recibo, Ctrl-X cancelar y
-Ctrl-L redibujar, con atajos Ctrl para pistolas sin teclas de función (tabla
+datos, F6 excepciones, F7 idioma, F9 terminar conteo o cerrar recibo, Ctrl-X
+cancelar y Ctrl-L redibujar, con atajos Ctrl para pistolas sin teclas de función (tabla
 en el [manual de usuario, 6.4](../usuario/estandar.md#64-pistolas-con-pantalla-de-terminal-modo-texto)).
 Se aceptan las teclas de función de VT100 (`ESC O P`), VT220 (`ESC [ 11 ~`) y
 de consola Linux. Para cambiarlas:
@@ -2390,6 +2390,7 @@ desde la dirección del servicio terminal, así que el WMS las ve como una sola:
 | `TERMINAL_SSH_PUERTO` | 2222 | Puerto SSH |
 | `TERMINAL_PERFIL` | auto | `auto`, `20x16`, `16x8`, `40x8` u `80x24` |
 | `TERMINAL_ACENTOS` | false | `true` manda acentos y ñ (UTF-8); de fábrica solo ASCII |
+| `TERMINAL_IDIOMA` | es-MX | Idioma con el que empieza la pistola: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` o `de`. Cada persona lo cambia con F7. En chino y japonés la pantalla se manda en UTF-8 aunque `TERMINAL_ACENTOS` esté apagado |
 | `TERMINAL_SONIDO` | true | Pitido (BEL) en errores y avisos |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | Minutos sin teclas antes de cerrar la conexión (0 = nunca) |
 | `TERMINAL_RETOMA_MIN` | 30 | Minutos que se guarda la tarea en curso si se corta la señal; después se suelta la tarea y se cierra la sesión |
