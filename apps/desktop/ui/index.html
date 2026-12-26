@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>almacen-abierto · Conectar</title>
+  <title data-t>almacen-abierto · Conectar</title>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -13,14 +13,16 @@
     <h1>almacen-abierto</h1>
     <p id="estado" role="status" aria-live="polite"></p>
     <form id="formulario">
-      <label for="servidor">Dirección del servidor</label>
+      <label for="servidor" data-t>Dirección del servidor</label>
       <input id="servidor" name="servidor" type="url" required autocomplete="url"
              placeholder="https://wms.mi-almacen.mx" aria-describedby="ayuda">
-      <p id="ayuda">La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).</p>
+      <p id="ayuda" data-t>La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).</p>
       <label class="casilla">
-        <input id="arranque" type="checkbox"> Abrir al iniciar sesión en esta computadora
+        <input id="arranque" type="checkbox"> <span data-t>Abrir al iniciar sesión en esta computadora</span>
       </label>
-      <button type="submit">Conectar</button>
+      <button type="submit" data-t>Conectar</button>
+      <label for="idioma" data-t>Idioma</label>
+      <select id="idioma"></select>
     </form>
   </main>
   <script src="app.js"></script>

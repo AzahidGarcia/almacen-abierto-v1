@@ -1,0 +1,38 @@
+{
+ "Abrir al iniciar sesión en esta computadora": [
+  "apps/desktop/ui/index.html"
+ ],
+ "Conectando con {servidor} en 2 segundos. Para cambiarla, escribe otra dirección.": [
+  "apps/desktop/ui/app.js"
+ ],
+ "Conectando con {servidor}…": [
+  "apps/desktop/ui/app.js"
+ ],
+ "Conectar": [
+  "apps/desktop/ui/index.html"
+ ],
+ "Dirección del servidor": [
+  "apps/desktop/ui/index.html"
+ ],
+ "Idioma": [
+  "apps/desktop/ui/index.html"
+ ],
+ "La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).": [
+  "apps/desktop/ui/index.html"
+ ],
+ "No se pudo cambiar el arranque con el sistema.": [
+  "apps/desktop/ui/app.js"
+ ],
+ "Revisa la dirección: debe empezar con https://": [
+  "apps/desktop/ui/app.js"
+ ],
+ "Se abrirá al iniciar sesión.": [
+  "apps/desktop/ui/app.js"
+ ],
+ "Ya no se abrirá al iniciar sesión.": [
+  "apps/desktop/ui/app.js"
+ ],
+ "almacen-abierto · Conectar": [
+  "apps/desktop/ui/index.html"
+ ]
+}

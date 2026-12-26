@@ -3,9 +3,9 @@ body { margin: 0; font: 18px/1.5 system-ui, sans-serif; background: #f6f7f4; col
 main { max-width: 32rem; margin: 10vh auto; padding: 0 1.5rem; }
 h1 { color: #1f4e5f; }
 label { display: block; font-weight: 600; margin-top: 1rem; }
-input[type="url"] { width: 100%; box-sizing: border-box; font-size: 1.1rem; padding: .6rem; border: 2px solid #1f4e5f; border-radius: 6px; }
+input[type="url"], select { width: 100%; box-sizing: border-box; font-size: 1.1rem; padding: .6rem; border: 2px solid #1f4e5f; border-radius: 6px; }
 .casilla { font-weight: 400; display: flex; gap: .5rem; align-items: center; }
 #ayuda { font-size: .9rem; color: #444; margin: .3rem 0 0; }
 button { margin-top: 1.5rem; font-size: 1.1rem; padding: .7rem 1.5rem; background: #1f4e5f; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
 #estado { min-height: 1.5em; }
