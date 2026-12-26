@@ -136,8 +136,8 @@ Mit **Annehmen** aus dem [Standard](estandar.md#71-ware-annehmen):
   November 2026). Bei Reifen sind es die letzten vier Ziffern des DOT-Codes an der Seitenwand (Woche und
   Jahr: `4726` ist Woche 47 im Jahr 2026). Im Lieferavis der Demo steht `DOT126`, eine
   Beispielcharge, die diesem Format nicht folgt.
-- *MHD*: Gibt es hier nicht, der Schritt erscheint also nicht (nur ohne Netz; dann tippe auf
-  **Überspringen**).
+- *MHD*: Gibt es hier nicht, deshalb erscheint der Schritt nicht. Nur ohne Netz siehst du ihn; tippe
+  dann auf **Überspringen**.
 
 | Computer | Handy |
 |---|---|

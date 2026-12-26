@@ -609,8 +609,8 @@ movimentação (a tela já está pronta para a próxima):
 
 ```text
 MOVER            1/4
-Escaneie o endereco
-de origem
+Escanea la ubicacion
+origen
 
 
 
@@ -618,26 +618,26 @@ de origem
 
 
 
-Movidas 12 un. de
+Movidas 12 pzas de
 TOR-001 de
-A-01-01-01 para
+A-01-01-01 a
 B-02-03-01.
 >
-F1 Ajuda F3 Voltar
+F1 Ayuda F3 Atras
 ```
 
 E assim em uma de 16×8, quando se escaneia um endereço diferente do da
 tarefa (a mensagem é cortada com `~` se não couber):
 
 ```text
-SEPARAR      1/2
-Escaneie o     >
-* Voce leu
-A-01-01-02, nao
-confere.
-Escaneie de nov~
+SURTIR       1/2
+Escanea la     >
+* Leiste
+A-01-01-02, no
+coincide.
+Escanea otra ve~
 >
-F1 Ajuda F3 Vol
+F1 Ayuda F3 Atr
 ```
 
 - No topo fica o **fluxo** e, à direita, **em que passo você está** (1 de 4).
@@ -2218,7 +2218,7 @@ flowchart LR
 
 1. **Receber transferência** → *Escaneie o número da transferência*.
 2. Para cada item: item, lote, quantidade, *Escaneie onde vai deixar*,
-   *Status: bom ou avariado* (já vem "bom"). O status fica em **Mais dados**: se algo
+   *Status: bueno (bom) ou dañado (avariado)* (já vem "bueno"). O status fica em **Mais dados**: se algo
    chegou avariado, toque ali antes de escanear onde vai deixar.
 
 <!-- rf-diagrama-traspaso:inicio -->

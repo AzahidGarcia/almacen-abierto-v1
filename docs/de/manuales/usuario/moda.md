@@ -165,7 +165,7 @@ flowchart LR
 ```
 
 Angenommen wird mit **Annehmen** aus dem [Standard](estandar.md#71-ware-annehmen). In der Mode gibt es weder Charge
-noch MHD, deshalb erscheinen diese Schritte nicht (nur ohne Netz; dann tippe auf **Überspringen**).
+noch MHD, deshalb erscheinen diese Schritte nicht. Nur ohne Netz siehst du sie; tippe dann auf **Überspringen**.
 
 1. Tor `REC-01`, Lieferavis `ASN-MOD-1`.
 2. Scanne den Einzelkarton jedes Paars (oder den Umkarton, wenn er mit seinem Faktor angelegt

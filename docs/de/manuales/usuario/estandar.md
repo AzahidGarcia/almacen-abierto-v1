@@ -1817,9 +1817,9 @@ flowchart TD
 | Karte | Schritte | Was das System prüft |
 |---|---|---|
 | **Palette aufbauen** | Lagerplatz, an dem du aufbaust → Palettenetikett (leer = neu) → *Palettentyp (GMA-48X40, EUR-1200X800 …)*, freiwillig und hinter **Mehr Angaben** → Artikel **oder sein Karton** → Charge → Menge (wird **zweimal** abgefragt). Hast du den Karton gescannt, zählt die Menge in Kartons. | Dass du die Kartons pro Lage × Lagen (TI × HI), die Höhe und das Gewicht nicht überschreitest. |
-| **Karton auf Palette** | Palette → jeder Karton, den du darauflegst. | Eine Palette passt nicht in einen Karton, und Kartons eines anderen Mandanten oder auf eine abgeschlossene Palette gehen auch nicht. |
-| **Ganze Palette umlagern** | Palette → Ziel-Lagerplatz. | Ist etwas für einen Auftrag reserviert, nennt es den Auftrag und lagert nicht um. |
-| **Palette abschließen** | Palette → gemessene Höhe (cm) → Gewicht von der Waage (kg), falls du sie hast. Beides steckt hinter **Mehr Angaben**: Tippe darauf, bevor du die Palette scannst. | Wird die Grenze des Lagers, des Palettentyps oder des Kunden überschritten, sagt es, welche und von wem sie ist. |
+| **Karton auf Palette** | Palette → jeder Karton, den du darauflegst. | Eine Palette darf nicht in einen Karton, ein Karton eines anderen Mandanten nicht auf die Palette und auf eine abgeschlossene Palette gar nichts mehr. |
+| **Ganze Palette umlagern** | Palette → Ziel-Lagerplatz. | Ist etwas für einen Auftrag reserviert, nennt das System den Auftrag und lagert die Palette nicht um. |
+| **Palette abschließen** | Palette → gemessene Höhe (cm) → Gewicht von der Waage (kg), falls du sie hast. Beides steckt hinter **Mehr Angaben**: Tippe darauf, bevor du die Palette scannst. | Wird die Grenze des Lagers, des Palettentyps oder des Kunden überschritten, steht in der Meldung, welche es ist und von wem sie kommt. |
 | **Palette auflösen** | Palette → Grund. | Die Kartons sind wieder lose, die Ware liegt auf dem Lagerplatz und das Etikett wird nicht mehr benutzt. |
 
 Die Seite **Ladeeinheiten** zeigt den Baum einer LPN mit Stückzahl, berechnetem Gewicht
@@ -2565,7 +2565,7 @@ große Bestandskorrekturen, Stornieren eines Wareneingangs, Vernichten von Ware,
 nach Ablauf der Frist, Teilabschluss einer Beladung.
 
 1. Lies den Grund und die **Auswirkung** (wie viele Stück, welcher Wert).
-2. **Freigeben** (mit freiwilliger Notiz) oder **Ablehnen** (du wirst nach dem Warum gefragt).
+2. **Freigeben** (mit freiwilliger Notiz) oder **Ablehnen** (du wirst nach dem Grund gefragt).
 3. Mit der Freigabe wird die Aktion sofort ausgeführt.
 
 | Computer | Handy |
@@ -3361,7 +3361,7 @@ Technisch ja; wenn deine Firma es erlaubt, scannst du mit der Kamera.
 Sprache und hohen Kontrast unter **Mein Profil**. Die Schriftgröße ändert die Administration unter **Anpassen**.
 
 **Wer sieht, was ich mache?**
-Deine Schichtleitung sieht deine Aufgaben und Zeiten, und das Audit sieht alles, was Daten ändert, mit Uhrzeit und Benutzer.
+Deine Schichtleitung sieht deine Aufgaben und Zeiten, und wer die Rolle Audit hat, sieht jede Änderung an den Daten, mit Uhrzeit und Benutzer.
 
 ---
 

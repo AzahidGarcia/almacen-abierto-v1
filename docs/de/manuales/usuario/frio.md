@@ -242,7 +242,7 @@ Grunddiagramm: [Einlagern im Standard](estandar.md#74-einlagern). Das ist anders
 
 ```mermaid
 flowchart LR
-  A(["Ziel scannen"]) --> B{"Kühlraum mit passender Temperatur?"}
+  A(["Ziel scannen"]) --> B{"Raum mit passender Temperatur?"}
   B -->|nein| X1["Rote Meldung: Tiefkühlware im<br/>Kühlraum oder umgekehrt"]
   B -->|ja| C{"Ist der Platz leer oder<br/>liegt dort dieselbe Charge?"}
   C -->|nein| X2["Chargen dürfen nicht gemischt werden"]

@@ -472,7 +472,7 @@ checks**: the server still checks everything when it receives the command.
 | **More details** | The details for exceptions (damaged pieces, a unit other than each, pallet, notes, condition) no longer get in the way on every line: tap **More details** and they appear. |
 | **Reason only if you changed it** | The reason for *it's not the suggested location* is only requested if you really did scan a different one. |
 | **Only one option** | If a choice step has only one possible answer, it answers itself (except for confirmations such as *Do you confirm that you took too many?*). |
-| **The item's case barcode** | In picking, if you scan the barcode of a single piece of the item instead of the SKU, it's accepted the first time. If it's the barcode of a **case**, the scanner warns you (so you don't pick 12 instead of 1). |
+| **The item's barcode** | In picking, if you scan the barcode of a single piece of the item instead of the SKU, it's accepted the first time. If it's the barcode of a **case**, the scanner warns you (so you don't pick 12 instead of 1). |
 | **Next task on its own** | When you finish a task, the next one on the route is already yours. |
 
 Your warehouse can turn each shortcut on or off (the administration manual explains
@@ -606,9 +606,9 @@ This is the Move flow on a 20×16 screen, right after sending a movement (the sc
 is already set for the next one):
 
 ```text
-MOVE             1/4
-Scan the source
-location
+MOVER            1/4
+Escanea la ubicacion
+origen
 
 
 
@@ -616,26 +616,26 @@ location
 
 
 
-Moved 12 pcs of
-TOR-001 from
-A-01-01-01 to
+Movidas 12 pzas de
+TOR-001 de
+A-01-01-01 a
 B-02-03-01.
 >
-F1 Help F3 Back
+F1 Ayuda F3 Atras
 ```
 
 And this is a 16×8 screen when you scan a location different from the task's (the
 message is cut off with `~` if it doesn't fit):
 
 ```text
-PICK         1/2
-Scan the       >
-* You read
-A-01-01-02,
-which doesn't
-match. Scan ag~
+SURTIR       1/2
+Escanea la     >
+* Leiste
+A-01-01-02, no
+coincide.
+Escanea otra ve~
 >
-F1 Help F3 Back
+F1 Ayuda F3 Atr
 ```
 
 - At the top is the **flow** and, on the right, **which step you're on** (1 of 4).
@@ -2580,7 +2580,7 @@ same dock door at the same time.
 4. The loader puts the containers on the truck with **Load truck** in RF.
 5. Type the **Seal number** and tap **Close load**. If containers are missing, it can
    only be closed with a *Reason for partial close* and approval.
-6. **Ship**. Print the **Manifest**, **Bill of lading (BOL)** or **Loading list** with
+6. **Ship**. Print the **Manifest**, **Bill of lading (BOL)** (*Carta Porte* in Mexico) or **Loading list** with
    **Print or save PDF**.
 
 Other buttons: **Unload container** (with a reason), **Change dock door**, **Add
@@ -2985,7 +2985,7 @@ customer claim):
 2. Choose the type: **Item**, **Lot**, **Owner** or **Location**.
 3. Type the code (and the lot) and the **Reason**.
 4. **Hold**. Whatever is on hold stops being allocated to orders.
-5. To lift it: **Release** and answer *Why is it being released?*. It must be done by
+5. To lift it: **Release** and answer *Why is it being released?* It must be done by
    **someone other** than the person who placed the hold.
 
 ### 10.4 Returns and destruction
