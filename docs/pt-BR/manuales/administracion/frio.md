@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/frio.md 09f14a8393b6 -->
+<!-- fuente: docs/manuales/administracion/frio.md 37cffc928ae7 -->
 # Manual de administração: cadeia fria (refrigerados e congelados)
 
 [Español](../../../manuales/administracion/frio.md) · [English](../../../en/manuales/administracion/frio.md) · [简体中文](../../../zh-CN/manuales/administracion/frio.md) · [日本語](../../../ja/manuales/administracion/frio.md) · **Português** · [Deutsch](../../../de/manuales/administracion/frio.md)
@@ -383,7 +383,7 @@ com temperatura no terminal:
 
 - Registro contínuo da temperatura das câmaras (sensores) e alerta.
 - Tempo máximo fora do frio entre a doca e a câmara.
-- Ler lote, validade e peso do código GS1-128 da caixa.
+- Ler o peso do código GS1-128 da caixa (lote e validade já são lidos).
 - Bloquear tudo o que há em uma câmara de uma vez se o equipamento falhar: hoje é por
   endereço (`inventory.hold_place`).
 - O campo `vida_util_dias` deste manual é informativo: nenhuma regra o

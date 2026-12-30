@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/frio.md 09f14a8393b6 -->
+<!-- fuente: docs/manuales/administracion/frio.md 37cffc928ae7 -->
 # 管理マニュアル：コールドチェーン（冷蔵品と冷凍品）
 
 [Español](../../../manuales/administracion/frio.md) · [English](../../../en/manuales/administracion/frio.md) · [简体中文](../../../zh-CN/manuales/administracion/frio.md) · **日本語** · [Português](../../../pt-BR/manuales/administracion/frio.md) · [Deutsch](../../../de/manuales/administracion/frio.md)
@@ -337,6 +337,6 @@ flowchart LR
 
 - 庫室の温度の常時記録（センサー）とアラート。
 - バースから庫室までの、冷気の外にいられる最大時間。
-- ケースのGS1-128コードからロット、期限、重量を読むこと。
+- ケースのGS1-128コードから重量を読むこと（ロットと期限はすでに読み取れます）。
 - 設備が故障したとき、庫室のものを一度にすべて保留すること。現在はロケーションごとです（`inventory.hold_place`）。
 - このマニュアルの`vida_util_dias`項目は参考情報で、まだどのルールも使っていません。顧客に残存期限の割合を求めるには、`customer.rotation_set`で`minShelfLifePct`を使います。

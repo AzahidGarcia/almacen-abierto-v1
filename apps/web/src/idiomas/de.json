@@ -1541,7 +1541,7 @@
  "Reubicación sugerida (slotting)": "Vorgeschlagene Umplatzierung (Slotting)",
  "Revertir": "Zurücksetzen",
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": "Kläre mit der Person, die die SPS programmiert hat, die Register und die Zuordnung der Bahnen (Automatisierungshandbuch, Modbus TCP).",
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": "Kläre es mit deiner Schichtleitung und entferne sie unter <1>Nicht gesendet</1>.",
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": "Kläre es mit deiner Schichtleitung und entferne sie unter <1>Nicht gesendet</1>.",
  "Revisa el historial de la regla": "Prüfe den Verlauf der Regel",
  "Revisa los campos en formato JSON.": "Prüfe die Felder im JSON-Format.",
  "Revisa los datos marcados.": "Prüfe die markierten Angaben.",

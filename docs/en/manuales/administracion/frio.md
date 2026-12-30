@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/frio.md 09f14a8393b6 -->
+<!-- fuente: docs/manuales/administracion/frio.md 37cffc928ae7 -->
 # Administration manual: cold chain (refrigerated and frozen)
 
 [Español](../../../manuales/administracion/frio.md) · **English** · [简体中文](../../../zh-CN/manuales/administracion/frio.md) · [日本語](../../../ja/manuales/administracion/frio.md) · [Português](../../../pt-BR/manuales/administracion/frio.md) · [Deutsch](../../../de/manuales/administracion/frio.md)
@@ -383,7 +383,7 @@ with temperature looks on the terminal:
 
 - Continuous temperature logging of the chambers (sensors) and alerts.
 - Maximum time out of the cold between the dock and the chamber.
-- Reading lot, expiration date and weight from the case's GS1-128 barcode.
+- Reading the weight from the case's GS1-128 barcode (lot and expiration date are already read).
 - Holding everything in a chamber in one go if the equipment fails: today it's by
   location (`inventory.hold_place`).
 - The `vida_util_dias` field in this manual is informational: no rule

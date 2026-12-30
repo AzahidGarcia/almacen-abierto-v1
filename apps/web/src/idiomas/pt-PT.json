@@ -605,7 +605,7 @@
  "Reservada": "Reservado",
  "Restricciones por zona y ubicación": "Restrições por zona e localização",
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": "Reveja com quem programou o PLC os registos e o mapa de linhas (manual de automação, Modbus TCP).",
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": "Verifique com o seu supervisor e remova-os em <1>Não enviados</1>.",
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": "Verifique com o seu supervisor e remova-os em <1>Não enviados</1>.",
  "Revisa el historial de la regla": "Consulte o histórico da regra",
  "Revisa los campos en formato JSON.": "Reveja os campos em formato JSON.",
  "Revisa los datos marcados.": "Reveja os dados assinalados.",

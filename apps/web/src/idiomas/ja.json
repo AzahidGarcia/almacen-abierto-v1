@@ -1538,7 +1538,7 @@
  "Reubicación sugerida (slotting)": "配置換えの提案（スロッティング）",
  "Revertir": "元に戻す",
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": "レジスターとレーンの割り当てを、PLCをプログラムした人と確認してください（自動化マニュアル「Modbus TCP」）。",
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": "監督者と確認し、<1>未送信</1>から外してください。",
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": "監督者と確認し、<1>未送信</1>から外してください。",
  "Revisa el historial de la regla": "ルールの履歴を確認",
  "Revisa los campos en formato JSON.": "JSON形式の項目を確認してください。",
  "Revisa los datos marcados.": "印の付いた項目を確認してください。",

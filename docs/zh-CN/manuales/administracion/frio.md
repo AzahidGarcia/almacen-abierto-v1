@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/frio.md 09f14a8393b6 -->
+<!-- fuente: docs/manuales/administracion/frio.md 37cffc928ae7 -->
 # 管理手册：冷链（冷藏与冷冻）
 
 [Español](../../../manuales/administracion/frio.md) · [English](../../../en/manuales/administracion/frio.md) · **简体中文** · [日本語](../../../ja/manuales/administracion/frio.md) · [Português](../../../pt-BR/manuales/administracion/frio.md) · [Deutsch](../../../de/manuales/administracion/frio.md)
@@ -337,6 +337,6 @@ flowchart LR
 
 - 冷间温度的连续记录（传感器）和报警。
 - 月台到冷间之间脱离冷链的最长时间。
-- 从箱子的 GS1-128 条码读取批次、效期和重量。
+- 从箱子的 GS1-128 条码读取重量（批次和效期已经能读取）。
 - 设备故障时一次冻结整个冷间的货：目前只能按库位（`inventory.hold_place`）。
 - 本手册里的 `vida_util_dias` 字段仅供参考：目前还没有规则用到它。要求某个客户的剩余效期百分比，请用 `customer.rotation_set` 加 `minShelfLifePct`。

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/frio.md 09f14a8393b6 -->
+<!-- fuente: docs/manuales/administracion/frio.md 37cffc928ae7 -->
 # Administrationshandbuch: Kühlkette (Kühl- und Tiefkühlware)
 
 [Español](../../../manuales/administracion/frio.md) · [English](../../../en/manuales/administracion/frio.md) · [简体中文](../../../zh-CN/manuales/administracion/frio.md) · [日本語](../../../ja/manuales/administracion/frio.md) · [Português](../../../pt-BR/manuales/administracion/frio.md) · **Deutsch**
@@ -389,7 +389,7 @@ Annahme mit Temperatur am Terminal aus:
 
 - Laufende Temperaturaufzeichnung der Kühlräume (Sensoren) und Alarm.
 - Höchstzeit außerhalb der Kühlung zwischen Tor und Kühlraum.
-- Charge, MHD und Gewicht aus dem GS1-128-Code des Kartons lesen.
+- Das Gewicht aus dem GS1-128-Code des Kartons lesen (Charge und MHD werden schon gelesen).
 - Alles in einem Kühlraum auf einmal sperren, wenn das Gerät ausfällt: Heute
   geht das pro Lagerplatz (`inventory.hold_place`).
 - Das Feld `vida_util_dias` in diesem Handbuch dient nur zur Information: Noch

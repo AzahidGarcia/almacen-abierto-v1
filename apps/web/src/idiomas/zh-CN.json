@@ -1538,7 +1538,7 @@
  "Reubicación sugerida (slotting)": "建议调整库位（slotting）",
  "Revertir": "回退",
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": "请与 PLC 编程人员核对寄存器和滑道映射（见自动化手册“Modbus TCP”）。",
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": "请与主管核对，并在<1>待发送</1>中移除。",
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": "请与主管核对，并在<1>待发送</1>中移除。",
  "Revisa el historial de la regla": "查看规则的历史",
  "Revisa los campos en formato JSON.": "请检查 JSON 格式的字段。",
  "Revisa los datos marcados.": "请检查标出的内容。",

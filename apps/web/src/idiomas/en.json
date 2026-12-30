@@ -1541,7 +1541,7 @@
  "Reubicación sugerida (slotting)": "Suggested relocation (slotting)",
  "Revertir": "Revert",
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": "Check the registers and the lane map with whoever programmed the PLC (automation manual, Modbus TCP).",
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": "Check with your supervisor and remove them in <1>Pending</1>.",
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": "Check with your supervisor and remove them in <1>Not sent</1>.",
  "Revisa el historial de la regla": "Check the rule's history",
  "Revisa los campos en formato JSON.": "Check the fields in JSON format.",
  "Revisa los datos marcados.": "Check the fields marked.",

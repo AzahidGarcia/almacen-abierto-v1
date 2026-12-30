@@ -4843,7 +4843,7 @@
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": [
   "apps/web/src/lib/gatewayYaml.ts"
  ],
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": [
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": [
   "apps/web/src/rf/RfRunner.tsx"
  ],
  "Revisa el historial de la regla": [

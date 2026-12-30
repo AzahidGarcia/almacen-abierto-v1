@@ -801,6 +801,11 @@ flowchart TD
   peso de la tarima cargada; son funciones puras probadas con medidas reales.
 - Etiquetas SSCC (GS1) en ZPL, validadas por `labels/zpl.ts` antes de mandarse
   a la impresora.
+- El texto fijo de la etiqueta sale en el idioma de la instalación
+  (`textoEtiqueta()` en `src/idiomas/index.ts`); en chino o japonés sale en
+  inglés, porque la letra `^A0` que usan todas las etiquetas no trae esos
+  caracteres. Un dato escrito en chino o japonés sale en blanco o con cuadros
+  en una impresora sin esa letra; la vista previa en pantalla sí se ve bien.
 
 ## 10. Eventos, outbox y worker
 

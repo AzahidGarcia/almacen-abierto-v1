@@ -411,7 +411,7 @@ export function RfRunner({ flow, onExit, speedSetting }: { flow: RfFlow; onExit:
               return <li key={c.key}>{c.name === 'task.claim' ? t('Tomar tarea') : t('Surtido')} {inp.sku ? `${String(inp.sku)} ` : ''}{inp.locationCode ? t('en {locationCode}', { locationCode: String(inp.locationCode) }) : ''}: {c.error}</li>;
             })}
           </ul>
-          <Trans t="Revisa con tu supervisor y quítalos en <1>Pendientes</1>." partes={[<a href="/pendientes" />]} />
+          <Trans t="Revisa con tu supervisor y quítalos en <1>Sin enviar</1>." partes={[<a href="/pendientes" />]} />
         </div>
       )}
 

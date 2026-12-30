@@ -1541,7 +1541,7 @@
  "Reubicación sugerida (slotting)": "Realocação sugerida (slotting)",
  "Revertir": "Reverter",
  "Revisa con quien programó el PLC los registros y el mapa de carriles (manual de automatización, Modbus TCP).": "Revise com quem programou o CLP os registradores e o mapa de faixas (manual de automação, Modbus TCP).",
- "Revisa con tu supervisor y quítalos en <1>Pendientes</1>.": "Confira com seu supervisor e remova-os em <1>Não enviados</1>.",
+ "Revisa con tu supervisor y quítalos en <1>Sin enviar</1>.": "Confira com seu supervisor e remova-os em <1>Não enviados</1>.",
  "Revisa el historial de la regla": "Confira o histórico da regra",
  "Revisa los campos en formato JSON.": "Revise os campos em formato JSON.",
  "Revisa los datos marcados.": "Revise os dados marcados.",

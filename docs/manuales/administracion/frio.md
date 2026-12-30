@@ -378,7 +378,7 @@ con temperatura en la terminal:
 
 - Registro continuo de temperatura de las cámaras (sensores) y alerta.
 - Tiempo máximo fuera de frío entre andén y cámara.
-- Leer lote, caducidad y peso del código GS1-128 de la caja.
+- Leer el peso del código GS1-128 de la caja (lote y caducidad ya se leen).
 - Retener todo lo de una cámara de un golpe si falla el equipo: hoy es por
   ubicación (`inventory.hold_place`).
 - El campo `vida_util_dias` de este manual es informativo: ninguna regla lo
