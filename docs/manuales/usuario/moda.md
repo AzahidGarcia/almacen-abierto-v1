@@ -1,5 +1,7 @@
 # Manual de usuario · Moda y e-commerce (Paso Firme)
 
+**Español** · [English](../../en/manuales/usuario/moda.md) · [简体中文](../../zh-CN/manuales/usuario/moda.md) · [日本語](../../ja/manuales/usuario/moda.md) · [Português](../../pt-BR/manuales/usuario/moda.md) · [Deutsch](../../de/manuales/usuario/moda.md)
+
 ## En una pantalla
 
 - **Qué es:** cómo se opera almacen-abierto en un centro de e-commerce de calzado y ropa (ejemplo "Paso Firme"): solo lo que cambia respecto al manual estándar, como surtir y empacar pieza por pieza y las devoluciones con cambio de talla.
@@ -159,7 +161,8 @@ flowchart LR
 ```
 
 Se recibe con **Recibir** del [estándar](estandar.md#71-recibir-mercancía). En
-moda no hay lote ni caducidad: **Saltar** esos pasos.
+moda no hay lote ni caducidad: esos pasos no aparecen (solo salen sin red; ahí
+toca **Saltar**).
 
 1. Andén `REC-01`, aviso `ASN-MOD-1`.
 2. Escanea la caja individual de cada par (o la caja master si está dada de
