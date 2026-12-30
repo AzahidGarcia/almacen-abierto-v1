@@ -349,7 +349,7 @@ export function parseInput<T>(schema: { parse: (x: unknown) => T; safeParse?: un
       const mensajes = mensajesZod(schema, raw ?? {}, err.issues);
       const issues = err.issues.map((i, k) => ({ field: i.path.join('.'), message: mensajes[k]! }));
       const first = issues[0];
-      throw invalid(first ? t('Dato inválido en "{field}": {message}', { field: first.field || t('entrada'), message: first.message }) : t('Entrada inválida.'), { issues });
+      throw invalid(first ? t('Dato inválido en "{field}": {message}', { field: first.field || t('entrada', undefined, 'datos del comando'), message: first.message }) : t('Entrada inválida.'), { issues });
     }
     throw err;
   }

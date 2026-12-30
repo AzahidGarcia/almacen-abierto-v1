@@ -281,7 +281,7 @@ flowchart LR
 
 1. **新しいルール**、コード`FAR-CTRL-AJUSTE`、**確認のタイミング**：*在庫調整時*。
 2. **もし…**：`item.controlled`が`true`に等しい。
-3. **そのとき…**：*別の人の承認を求める*。メッセージは`Diferencia en controlado {item.sku}: la investiga y la aprueba el responsable sanitario.`（規制医薬品{item.sku}の差異：衛生責任者が調査して承認します）。
+3. **そのとき…**：*他の人の承認を求める*。メッセージは`Diferencia en controlado {item.sku}: la investiga y la aprueba el responsable sanitario.`（規制医薬品{item.sku}の差異：衛生責任者が調査して承認します）。
    ```json
    { "when": { "field": "item.controlled", "op": "eq", "value": true },
      "then": [ { "action": "require_approval", "message": "Diferencia en controlado {item.sku}: la investiga y la aprueba el responsable sanitario." } ] }
@@ -314,7 +314,7 @@ flowchart LR
 
 ![FARのレポート](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/farmacia/escritorio/reportes.png?raw=true)
 
-**レポート「規制医薬品の帳簿」**：データ元は*在庫移動記録*。列は日時、種類、SKU、ロット、移動元、移動先、数量、ユーザー。フィルターは*品目の分類*が`FAR-CTRL`に等しい。日付で並べ替え。`responsable_sanitario`と共有し、毎月Excelでダウンロードします。
+**レポート「規制医薬品の帳簿」**：データ元は*在庫移動記録*。列は日時、種類、SKU、ロット、移動元、移動先、数量、ユーザー。フィルターは*品目クラス*が`FAR-CTRL`に等しい。日付で並べ替え。`responsable_sanitario`と共有し、毎月Excelでダウンロードします。
 
 **レポート「180日以内の期限」**：データ元は*在庫*。フィルターは*期限までの日数*が180以下。列はロケーション、SKU、ロット、期限、利用可能数。
 

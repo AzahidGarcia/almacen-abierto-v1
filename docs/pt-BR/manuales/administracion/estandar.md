@@ -41,7 +41,7 @@ reais e a fonte deles está em `docs/procesos/nichos.md` e
   [`docs/MAPA.md`](../../../MAPA.md).
 - As capturas ficam na branch `capturas` do repositório
   (`<variante>/<tamaño>/<pantalla>.png`) e podem ser vistas no GitHub; para vê-las sem
-  conexão, rode `pnpm capturas:bajar` ([docs/README.md](../../../README.md#dónde-están-las-capturas)).
+  conexão, rode `pnpm capturas:bajar` ([docs/README.md](../../README.md#onde-estão-as-capturas)).
   Este manual usa a variante `estandar`; os de nicho usam a deles.
 - Cada processo traz seu **fluxograma**: o caminho normal e, com setas
   rotuladas, as principais exceções.
@@ -116,7 +116,7 @@ O banco roda com dois usuários: o dono do esquema (só migra) e `wms_app`,
 com o qual o app roda e que **não pode apagar nem esvaziar tabelas**. Na nuvem,
 serve qualquer Postgres 16 gerenciado: `MIGRATION_DATABASE_URL` com o dono
 e `DATABASE_URL` com o usuário sem DELETE (`docker/postgres-init/01-app-role.sh`).
-O guia de hardening está em [`docs/seguridad.md`](../../../seguridad.md).
+O guia de hardening está em [`docs/seguridad.md`](../../seguridad.md).
 
 ### 1.2 Testar com dados antes de configurar o seu
 
@@ -966,7 +966,7 @@ padrão 12) define quanto dura uma sessão desde que se entra ou se prorroga, e
 `security.session_warning_minutes` (por padrão 5) quantos minutos antes
 aparece o aviso com "Continuar conectado". Cada pessoa pode pedir mais aviso em
 Minha conta → Acessibilidade. Nenhuma sessão passa de 7 dias, mesmo que seja prorrogada.
-Detalhes no [manual de acessibilidade](../../../manuales/accesibilidad.md).
+Detalhes no [manual de acessibilidade](../accesibilidad.md).
 
 ### 5.5 Chaves de API
 
@@ -1405,7 +1405,7 @@ sistema (não há código nem expressões; há limites de tamanho e de tempo).
 |---|---|---|---|
 | Movimentação para um endereço | `location.validate` | em cada movimentação que entra em um endereço | bloquear, pedir aprovação, pedir um dado, advertir, permitir |
 | Sugestão de endereçamento | `putaway.suggest` | ao sugerir para onde levar o que foi recebido | preferir ou excluir zonas, níveis, tipos, usos, corredores ou endereços |
-| Ordem de alocação ao separar | `allocation.order` | ao alocar estoque a um pedido | giro (FIFO, FEFO, LIFO), dias mínimos, preferir ou excluir endereços |
+| Ordem de alocação na separação | `allocation.order` | ao alocar estoque a um pedido | giro (FIFO, FEFO, LIFO), dias mínimos, preferir ou excluir endereços |
 | Ao receber | `receive.validate` | recebimento, devoluções, transferências | bloquear, aprovação, dado, advertir, permitir |
 | Ao separar | `pick.validate` | ao confirmar uma separação | igual |
 | Ao embalar | `pack.validate` | ao colocar, fechar ou concluir caixas | igual |
@@ -1671,7 +1671,7 @@ registerCodeRule({
 
 Para regras de armazenagem há ainda `registerDestinationRule`,
 `registerPutawayRanker` e `registerAllocationOrder` (veja
-`docs/procesos/reglas-almacenaje.md` e [`docs/manual-tecnico.md`](../../../manual-tecnico.md)).
+`docs/procesos/reglas-almacenaje.md` e [`docs/manual-tecnico.md`](../../manual-tecnico.md)).
 
 ---
 
@@ -1808,7 +1808,7 @@ Os temas de nicho aparecem nos manuais deles: [farmácia](farmacia.md),
 carrega um arquivo feito por um designer ou por uma IA, revisa-o (contraste, foco,
 tamanhos do coletor, avisos) e oferece **Testar só neste dispositivo** ou
 **Salvar pacote para todos** (configuração `ui.theme_package`). Como fazer e o que
-pode ser mudado: [manual de temas](../../../manuales/temas.md).
+pode ser mudado: [manual de temas](../temas.md).
 
 ### 12.2 Telas RF sem quebrar o fluxo
 
@@ -1997,7 +1997,7 @@ tarefa e o passo anterior do fluxo em que se baseia.
 Guia com uma captura de cada função (lista, diagrama, adicionar, mover,
 revisão, rascunho, publicar, versões e voltar, macros, textos e os
 processos do sistema), quem pode o quê e boas práticas:
-[manual do Editor de fluxos](../../../manuales/disenador.md).
+[manual do Editor de fluxos](../disenador.md).
 
 ### 12.6 Comandos pela tela: macros e textos
 
@@ -2062,7 +2062,7 @@ flowchart LR
 
 - **Teste primeiro fora de produção.** Desenhe e simule no ambiente de
   testes; os desenhos publicados viajam no pacote de configuração
-  (seção `disenos`, veja o [manual de ambientes](../../../manuales/ambientes.md)).
+  (seção `disenos`, veja o [manual de ambientes](../ambientes.md)).
 - **Uma mudança por vez**, com uma observação que diga por quê (aparece em Versões).
 - **Comece por um armazém** e publique para toda a organização quando já
   tiver funcionado no galpão.
@@ -2119,7 +2119,7 @@ pedidos (`view.import_plan`).
 5. **Reverter** (`import.revert`, com aprovação): devolve o estoque com
    movimentações inversas, arquiva itens e endereços e cancela pedidos.
 
-Detalhes: [`docs/migracion.md`](../../../migracion.md).
+Detalhes: [`docs/migracion.md`](../../migracion.md).
 
 ### 13.2 Sistemas externos
 
@@ -2151,7 +2151,7 @@ flowchart TD
    que gerou; uma que falhou é reprocessada (`integration.reprocess`) depois de
    corrigir o mapeamento ou cadastrar o item.
 
-Detalhes: [`docs/integraciones.md`](../../../integraciones.md).
+Detalhes: [`docs/integraciones.md`](../../integraciones.md).
 
 ### 13.3 Equipamentos externos: registrar, testar e trocar o token
 
@@ -2259,11 +2259,11 @@ em 13.3; aqui, onde ela está na tela.
   o protocolo), dados mínimos, registrar (o token é mostrado uma única vez e,
   se o equipamento usa gateway, o bloco de `gateway.yaml` pronto para copiar) e
   testar. O guia completo, com o que conferir quando algo falha, está em
-  [Conectar um equipamento](../../../manuales/equipos/conectar-un-equipo.md). Os leitores como
+  [Conectar um equipamento](../equipos/conectar-un-equipo.md). Os leitores como
   teclado, USB (WebHID) ou de anel (Web Bluetooth) e as balanças USB
   (WebSerial) se conectam no navegador do coletor ou do computador, sem
   instalar nada; os demais passam pelo gateway
-  ([manual de equipamentos](../../../manuales/equipos/README.md)) ou, se forem sistemas de outra
+  ([manual de equipamentos](../equipos/README.md)) ou, se forem sistemas de outra
   marca, pela API de equipamentos com seu token.
 - A lista mostra o **status** de cada equipamento (*conectado* se mandou sinal nos
   últimos 2 minutos, *sem sinal*, *no navegador*, *arquivado*) e seu
@@ -2527,7 +2527,7 @@ flowchart LR
 - O app não pode apagar: confira em **Segurança → Diagnóstico**
   (`GET /api/doctor`) que isso se confirme.
 - Modelo de ameaças e guia de hardening:
-  [`docs/seguridad.md`](../../../seguridad.md) e `SECURITY.md`.
+  [`docs/seguridad.md`](../../seguridad.md) e `SECURITY.md`.
 
 ### 17.2 Auditoria
 
@@ -2632,8 +2632,8 @@ o que é grande pede aprovação de outra pessoa.
 
 | Caminho | Para quê | Como |
 |---|---|---|
-| **Assistente integrado** (Análise → Assistente → "Propor uma ação") | Uma ação por vez ("crie a zona FRIO refrigerada em TDA") | Propõe **um** comando, **simula**-o e mostra o resultado; não salva nada. Você o executa em Comandos. Nunca lhe são oferecidos comandos destrutivos nem de usuários, perfis ou chaves. É ativado com `ai.enabled` e as permissões `ai.ask` / `ai.propose` (veja [`docs/ia.md`](../../../ia.md)). |
-| **Chat do assistente** (botão **Assistente** da barra, em qualquer tela) | Perguntar, receber orientação com os manuais, rastrear erros, propor ações e fluxos, testar cenários em testes | Cada ação é um cartão com um botão; em produção pede para digitar CONFIRMAR ou a aprovação de outra pessoa (`ai.prod_confirmation`). Provedor, privacidade e limites em **Configurações → Assistente de IA**. Tudo no [manual do chatbot](../../../manuales/chatbot.md), com [capturas de cada função](../../../manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso). |
+| **Assistente integrado** (Análise → Assistente → "Propor uma ação") | Uma ação por vez ("crie a zona FRIO refrigerada em TDA") | Propõe **um** comando, **simula**-o e mostra o resultado; não salva nada. Você o executa em Comandos. Nunca lhe são oferecidos comandos destrutivos nem de usuários, perfis ou chaves. É ativado com `ai.enabled` e as permissões `ai.ask` / `ai.propose` (veja [`docs/ia.md`](../../ia.md)). |
+| **Chat do assistente** (botão **Assistente** da barra, em qualquer tela) | Perguntar, receber orientação com os manuais, rastrear erros, propor ações e fluxos, testar cenários em testes | Cada ação é um cartão com um botão; em produção pede para digitar CONFIRMAR ou a aprovação de outra pessoa (`ai.prod_confirmation`). Provedor, privacidade e limites em **Configurações → Assistente de IA**. Tudo no [manual do chatbot](../chatbot.md), com [capturas de cada função](../chatbot.md#guia-com-capturas-cada-função-passo-a-passo). |
 | **IA externa** (Claude, ChatGPT, um modelo local) | Toda a configuração inicial de um armazém | Você pede a lista de comandos em JSON ou as planilhas modelo de Migração preenchidas; você as simula e aplica. |
 
 ### 18.2 Exemplo real: o depósito dos fundos de uma loja de conveniência

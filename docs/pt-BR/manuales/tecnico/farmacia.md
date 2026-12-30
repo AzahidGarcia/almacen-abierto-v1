@@ -9,7 +9,7 @@ Como o almacen-abierto se adapta a um centro de distribuição de medicamentos:
 o que foi configurado sem mexer no código, o que seria preciso programar e como carregar e
 testar o cenário. Leia primeiro o [manual técnico padrão](estandar.md);
 aqui vai só o que é próprio do nicho. O processo de negócio, a regulação e as
-fontes estão em [docs/procesos/nichos.md, seção 3.4](../../../procesos/nichos.md#34-farmacia-y-dispositivos-médicos-distribuidor-o-cedis-de-cadena).
+fontes estão em [docs/procesos/nichos.md, seção 3.4](../../procesos/nichos.md#34-farmácia-e-dispositivos-médicos-distribuidor-ou-cd-de-rede).
 
 A marca **Botica Alameda** e todos os dados (clientes, lotes, quantidades)
 são fictícios. Os produtos são reais (marca e apresentação públicas, com a
@@ -220,7 +220,7 @@ um lote. Os dados existem (`wms.allocation` liga lote e linha de pedido; as
 movimentações `ship` dizem quando saiu). Falta uma consulta
 `view.lot_trace { sku, lotCode }` que junte `inventory_movement` (tipo `pick` e
 `ship`), `allocation`, `outbound_order` e `partner`, e o botão dela na tela
-Estoque. É prioridade 1 em [nichos.md, seção 7](../../../procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado).
+Estoque. É prioridade 1 em [nichos.md, seção 7](../../procesos/nichos.md#7-o-que-falta-para-este-nicho-todos-os-nichos-priorizado).
 
 ### 3.4 Monitoramento de temperatura da cadeia fria
 

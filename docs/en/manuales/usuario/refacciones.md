@@ -272,7 +272,7 @@ flowchart LR
 
 For the rule "heavy items go at the bottom" (batteries and tires on the lower levels), use the
 **Heavy items go at the bottom** template from the
-[custom rules manual](../../../manual-reglas-propias.md), which includes a complete spare parts
+[custom rules manual](../../manual-reglas-propias.md), which includes a complete spare parts
 example.
 
 For everything else, follow the [standard manual](estandar.md).

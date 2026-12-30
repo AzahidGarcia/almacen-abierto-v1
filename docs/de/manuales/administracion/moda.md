@@ -311,7 +311,7 @@ Outlet geht. Diese Regel verhindert, dass der Onlineshop es nimmt:
   "then": [ { "action": "exclude_locations", "where": { "zones": ["LIQ"] } } ] }
 ```
 
-Punkt *Reihenfolge der Zuteilung beim Kommissionieren*. Die Simulation mit
+Punkt *Zuteilungsreihenfolge beim Kommissionieren*. Die Simulation mit
 **offenen Aufträgen** zeigt, welche Positionen ein Paar aus `LIQ` genommen
 hätten und woher es mit der Regel käme.
 

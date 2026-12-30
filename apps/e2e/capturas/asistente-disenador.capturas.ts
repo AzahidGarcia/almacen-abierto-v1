@@ -414,12 +414,12 @@ comoAdmin.describe('diseñador', () => {
     await expect(guardar).toBeEnabled();
     await guardar.click();
     // Antes de publicar se revisa: si hay avisos (por ejemplo eventos que nadie
-    // lee), se marca "Revisé los avisos", como haría la persona.
+    // lee), se marca "Revisé el aviso…" o "Revisé los {n} avisos…", como haría la persona.
     await page.getByRole('button', { name: 'Revisar', exact: true }).click();
     // Se espera el resultado de la revisión (la casilla de avisos o "Sin
     // problemas") antes de decidir: contar la casilla demasiado pronto la daba
     // por ausente y Publicar se quedaba apagado.
-    const aviso = page.getByRole('checkbox', { name: /^Revisé los/ });
+    const aviso = page.getByRole('checkbox', { name: /^Revisé (el aviso|los)/ });
     await expect(aviso.or(page.getByText('Sin problemas: el proceso está bien armado.'))).toBeVisible();
     if (await aviso.isVisible()) await aviso.check();
     const publicar = page.getByRole('button', { name: /^Publicar/ }).first();

@@ -172,7 +172,7 @@ export function Patio() {
               <div><label htmlFor="dr-r">{t('Motivo')}</label><input id="dr-r" value={door.reason} onChange={(e) => setDoor({ ...door, reason: e.target.value })} /></div>
             </div>
             <div className="row">
-              <button className="secondary" disabled={!door.code || door.reason.length < 3} onClick={() => run('yard.door_block', { doorCode: door.code, reason: door.reason })}>{t('Bloquear')}</button>
+              <button className="secondary" disabled={!door.code || door.reason.length < 3} onClick={() => run('yard.door_block', { doorCode: door.code, reason: door.reason })}>{t('Bloquear', undefined, 'puerta')}</button>
               <button className="secondary" disabled={!door.code} onClick={() => run('yard.door_unblock', { doorCode: door.code })}>{t('Liberar', undefined, 'puerta')}</button>
             </div>
           </div>

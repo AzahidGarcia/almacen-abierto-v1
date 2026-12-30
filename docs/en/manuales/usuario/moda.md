@@ -304,7 +304,7 @@ Example from the scenario: the customer of the first order asked for another siz
 
 1. *Scan the returns table*: `DEV-01`.
 2. *Scan the RMA*.
-3. Scan the pair, quantity `1`, *What condition is it in?* **Good condition** (or **Open**
+3. Scan the pair, quantity `1`, *What condition is it in?* **Good condition** (or **Opened**
    if the box has been opened, **Damaged** if it's worn or broken).
 4. **Close receiving**. The pair stays in quarantine until it's inspected.
 
@@ -385,7 +385,7 @@ Each size was registered as its own SKU with its attributes (style, color, size,
 you want the scanner to **always require scanning** (no typing) on the floor screens, such as
 Pick, Administration turns that on in **Customize → RF screens**. For rules such as "returns
 from last season go straight to clearance", go to the
-[custom rules manual](../../../manual-reglas-propias.md).
+[custom rules manual](../../manual-reglas-propias.md).
 
 ---
 

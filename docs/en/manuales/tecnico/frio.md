@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/frio.md b810011164b6 -->
+<!-- fuente: docs/manuales/tecnico/frio.md 5e110bfdd4c4 -->
 # Industry technical manual · Cold chain (food cold storage)
 
 [Español](../../../manuales/tecnico/frio.md) · **English** · [简体中文](../../../zh-CN/manuales/tecnico/frio.md) · [日本語](../../../ja/manuales/tecnico/frio.md) · [Português](../../../pt-BR/manuales/tecnico/frio.md) · [Deutsch](../../../de/manuales/tecnico/frio.md)
@@ -9,7 +9,7 @@ How almacen-abierto is adapted to a cold storage facility with a refrigeration c
 freezer chamber: what was configured without programming, which integration and which code
 would be needed and how to seed and test the scenario. Read the
 [standard technical manual](estandar.md) first. The process, the standard (NOM-251-SSA1-2009, Mexico's food hygiene standard)
-and the sources are in [docs/procesos/nichos.md, section 3.2](../../../procesos/nichos.md#32-alimentos-refrigerados-y-congelados-cadena-fría).
+and the sources are in [docs/procesos/nichos.md, section 3.2](../../procesos/nichos.md#32-refrigerated-and-frozen-food-cold-chain).
 
 The **Cumbre Fría** brand, the customers, lots and quantities are fictional; the
 products are real (public brand and pack size, source in
@@ -80,14 +80,14 @@ storage_group.create  { code: "CRUDO",  name: "Cárnico crudo",  category: "food
 storage_group.create  { code: "COCIDO", name: "Listo para comer", category: "food_safety" }
 storage_group.assign  { groupCode: "CRUDO",  targetKind: "item_class", targetCode: "CFR-CARNE" }
 storage_group.assign  { groupCode: "COCIDO", targetKind: "item", targetCode: "FRI-BACHOCO-NUGGETS-500" }
-storage_group.rule_set { groupA: "COCIDO", groupB: "CRUDO", separation: "below", warehouseCode: "CFR",
+storage_group.rule_set { groupA: "CRUDO", groupB: "COCIDO", separation: "below", warehouseCode: "CFR",
                          note: "Lo listo para comer siempre arriba de lo crudo (goteo)" }
 ```
 
 (The groups are "raw meat" and "ready to eat"; the note says ready-to-eat goes
 always above raw, because of drips.)
 
-`separation` accepts `location`, `adjacent`, `aisle`, `zone` and `below`. It's
+`separation` accepts `location`, `adjacent`, `aisle`, `zone` and `below` (group A always below group B). It's
 checked by `applyMovement` on every movement, like temperature.
 
 ### 2.4 Useful custom rules in cold storage
@@ -207,7 +207,7 @@ flowchart LR
 The actual weight of each movement is stored in `actual_weight_kg`, but the balance
 stays in pieces or in kilos depending on the base unit. For variable-weight
 products sold by the piece (a wheel of cheese, a pork leg) what's missing is keeping the
-accumulated weight per balance (see [docs/procesos/ubicaciones.md](../../../procesos/ubicaciones.md)).
+accumulated weight per balance (see [docs/procesos/ubicaciones.md](../../procesos/ubicaciones.md)).
 
 ## 4. Seed the scenario
 

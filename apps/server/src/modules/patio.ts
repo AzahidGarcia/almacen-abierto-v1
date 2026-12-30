@@ -265,7 +265,7 @@ async function assertDoorUsable(db: Db, door: Door, e: Equipment): Promise<strin
   if (e.status === 'waiting') throw conflict(t('El equipo {e} está en espera de autorización: no puede ir a una puerta hasta que lo liberen.', { e: label(e) }));
   const dir = await workDirection(db, e);
   if (door.direction !== 'both' && door.direction !== dir) {
-    throw invalid(t('La puerta {code} es de {direction} y este equipo va a {work}.', { code: door.code, direction: door.direction === 'inbound' ? t('entrada') : t('salida'), work: dir === 'inbound' ? t('descargar') : t('cargar') }));
+    throw invalid(t('La puerta {code} es de {direction} y este equipo va a {work}.', { code: door.code, direction: door.direction === 'inbound' ? t('entrada', undefined, 'dirección de puerta') : t('salida'), work: dir === 'inbound' ? t('descargar') : t('cargar') }));
   }
   const occ = await occupant(db, { doorId: door.id });
   if (occ && occ.number !== e.number) throw conflict(t('La puerta {code} está ocupada por {occ}.', { code: door.code, occ: label(occ) }));

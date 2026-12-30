@@ -98,7 +98,7 @@ function manifest(d: LoadDetail) {
   for (const s of d.stops) {
     const sum = stopTotals(s);
     html += `<h2>${esc(t('Parada {n}: {name}', { n: s.sequence, name: s.name }))}</h2><p class="muted">${esc(s.customer_name ?? '')} ${esc(address(s.ship_to))}</p>`;
-    html += headRow([t('Contenedor'), t('Pedido'), t('Contenido'), t('Piezas'), t('Peso'), t('Arriba')]);
+    html += headRow([t('Contenedor', undefined, 'LPN: caja o tarima'), t('Pedido'), t('Contenido'), t('Piezas'), t('Peso'), t('Arriba')]);
     text.push('', `${t('PARADA {n}: {name}', { n: s.sequence, name: s.name })}  ${address(s.ship_to)}`);
     for (const o of s.orders) {
       for (const c of o.containers) {
@@ -156,9 +156,9 @@ function loadingList(d: LoadDetail) {
   const stops = [...d.stops].sort((a, b) => b.sequence - a.sequence);
   let html = headerHtml(title, d);
   html += `<div class="note">${esc(t('Sube en este orden: primero la última parada (va hasta adentro del camión) y al final la primera (queda junto a las puertas).'))}</div>`;
-  const text: string[] = [headerText(title, d), '', t('Sube primero la ultima parada (hasta adentro) y al final la primera (junto a las puertas).')];
+  const text: string[] = [headerText(title, d), '', t('Sube primero la última parada (hasta adentro) y al final la primera (junto a las puertas).')];
   let n = 0;
-  html += headRow(['#', t('Parada'), t('Contenedor'), t('Pedido'), t('Está en'), t('Peso'), '✓']);
+  html += headRow(['#', t('Parada'), t('Contenedor', undefined, 'LPN: caja o tarima'), t('Pedido'), t('Está en'), t('Peso'), '✓']);
   for (const s of stops) {
     for (const o of s.orders) {
       for (const c of o.containers) {

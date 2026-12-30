@@ -537,7 +537,7 @@
  "Consultas que permite": "Queries it allows",
  "Contado": "Counted",
  "Contar": "Count",
- "Contenedor": "Container",
+ "Contenedor||LPN: caja o tarima": "Container",
  "Contenedor por contenedor en la pistola; cargar no mueve inventario.": "Container by container on the scanner; loading doesn't move inventory.",
  "Contenedores": "Containers",
  "Contenedores: LPN, cajas y tarimas": "Containers: LPNs, boxes and pallets",
@@ -1155,7 +1155,7 @@
  "El traspaso {number} todavía no se envía.": "Transfer {number} hasn't been sent yet.",
  "El valor por defecto de \"{label}\" debe ser un número.": "The default value of \"{label}\" must be a number.",
  "El valor sugerido \"{default}\" de \"{label}\" no lo acepta el comando: {why}.": "The command doesn't accept the suggested value \"{default}\" for \"{label}\": {why}.",
- "El {who} pide tarima {type_code}, no {code}.": "The {who} requires pallet {type_code}, not {code}.",
+ "El transportista {partner} pide tarima {type_code}, no {code}.": "Carrier {partner} requires pallet {type_code}, not {code}.",
  "El área {areaCode} está archivada.": "Area {areaCode} is archived.",
  "El último campo no se cerró con ^FS.": "The last field wasn't closed with ^FS.",
  "El último error fue en {command}: \"{message}\"": "The last error was in {command}: \"{message}\"",
@@ -1520,9 +1520,9 @@
  "Hay un SE sin su ST.": "There's an SE without its ST.",
  "Hay un ^FD sin cerrar con ^FS.": "There's a ^FD not closed with ^FS.",
  "Hay un ^FS sin ^FD.": "There's a ^FS without ^FD.",
- "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".": {
-  "one": "There's one warning to review before publishing: {list} If you agree, confirm \"I reviewed the warnings\".",
-  "other": "There are {n} warnings to review before publishing: {list} If you agree, confirm \"I reviewed the warnings\"."
+ "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé el aviso y estoy de acuerdo\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé los {n} avisos y estoy de acuerdo\".": {
+  "one": "There's one warning to review before publishing: {list} If you agree, check \"I reviewed the warning and I agree\".",
+  "other": "There are {n} warnings to review before publishing: {list} If you agree, check \"I reviewed the {n} warnings and I agree\"."
  },
  "Hay un ciclo: {cyclic}. Cada etapa pide que la otra vaya antes, así nunca empezaría.": "There's a loop: {cyclic}. Each stage requires the other to go first, so it would never start.",
  "Hay un movimiento pendiente hacia el cajón {code}.": "There's a pending move to slot {code}.",
@@ -3004,7 +3004,7 @@
  "Soporte técnico": "Technical support",
  "Sorter de salida (código del equipo)": "Outbound sorter (device code)",
  "Sube en este orden: primero la última parada (va hasta adentro del camión) y al final la primera (queda junto a las puertas).": "Load in this order: the last stop first (it goes all the way into the truck) and the first stop last (it stays by the doors).",
- "Sube primero la ultima parada (hasta adentro) y al final la primera (junto a las puertas).": "Load the last stop first (all the way in) and the first stop last (by the doors).",
+ "Sube primero la última parada (hasta adentro) y al final la primera (junto a las puertas).": "Load the last stop first (all the way in) and the first stop last (by the doors).",
  "Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.": "Loads a container (carton or pallet) onto the truck by scanning it. Rejects containers from another load, not ready or duplicated, and checks the stop sequence.",
  "Subido {containerCode} a la carga.": "{containerCode} loaded onto the load.",
  "Subir {kg} kg de {sku} a {code} (base a {base} cm) pasa lo que aguanta el equipo a esa altura: {maxKg} kg hasta {upToCm} cm. Usa un nivel más bajo o divide la carga.": "Raising {kg} kg of {sku} to {code} (base at {base} cm) exceeds what the equipment can bear at that height: {maxKg} kg up to {upToCm} cm. Use a lower level or split the load.",
@@ -3540,7 +3540,7 @@
  "encendido": "on",
  "ensayar": "dry-run",
  "entero||tipo de dato": "integer",
- "entrada": "inbound",
+ "entrada||dirección de puerta": "inbound",
  "entre": "between",
  "equipo archivado": "device archived",
  "error al escribir en el PLC: {error}": "error writing to the PLC: {error}",
@@ -4018,5 +4018,10 @@
  "Último cambio": "Last change",
  "Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.": "A scale's latest weight (for example, the one at the packing table or for receiving by weight), in kg, and whether it was stable.",
  "órdenes pendientes (espera hasta 25 s si no hay).": "pending commands (waits up to 25 s if there are none).",
- "último en entrar": "last in"
+ "último en entrar": "last in",
+ "El cliente {partner} pide tarima {type_code}, no {code}.": "Customer {partner} requires pallet {type_code}, not {code}.",
+ "transportista {partner}": "carrier {partner}",
+ "cliente {partner}": "customer {partner}",
+ "Contenedor": "Container",
+ "entrada||datos del comando": "input"
 }

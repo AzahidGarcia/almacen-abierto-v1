@@ -247,7 +247,7 @@ flowchart LR
   F --> C
 ```
 
-Vorlage **Temperatur Pflicht bei Kühlware** (Kühl- und Tiefkühlware), Code
+Vorlage **Temperatur Pflicht bei gekühlter Ware** (Kühl- und Tiefkühlware), Code
 `CFR-TEMP`, gilt für das Lager `CFR`:
 
 ```json

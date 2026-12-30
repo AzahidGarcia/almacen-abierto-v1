@@ -388,7 +388,7 @@ Jede Größe wurde als eigene SKU mit ihren Merkmalen angelegt (Modell, Farbe, G
 Handscanner auf den Seiten für die Halle, etwa beim Kommissionieren, **immer einen Scan verlangen** (ohne
 Tippen), schaltet die Administration das unter **Anpassen → RF-Seiten** ein. Für Regeln wie „Retouren der
 letzten Saison gehen direkt in den Ausverkauf“ lies das
-[Handbuch für eigene Regeln](../../../manual-reglas-propias.md).
+[Handbuch für eigene Regeln](../../manual-reglas-propias.md).
 
 ---
 

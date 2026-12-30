@@ -18,7 +18,7 @@ cold chain, fashion, spare parts and other industries.
 
 - **Use it:** [user manual](docs/en/manuales/usuario/estandar.md) (floor staff and supervisors) and [administration manual](docs/en/manuales/administracion/estandar.md) (warehouses, rules, users). [Install with Docker Compose](#install-without-coding-docker-compose).
 - **Code it, or ask an AI for changes:** [AGENTS.md](AGENTS.md) (rules, commands, which file to open) and [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (what lives where). Each package in `apps/` has a one-screen README.
-- **All the documentation:** [docs/README.md](docs/README.md) for people and [llms.txt](llms.txt) for AI assistants.
+- **All the documentation:** [docs/README.md](docs/en/README.md) for people and [llms.txt](llms.txt) for AI assistants.
 - **How it works:** every change is a command with permissions, an audit record and its own transaction; inventory only moves, nothing is deleted ([in one minute](#how-it-works-in-one-minute)).
 
 | Desktop: inventory | Phone: picking with the RF terminal |
@@ -43,14 +43,14 @@ cold chain, fashion, spare parts and other industries.
 | What | Where to see it |
 |---|---|
 | Every change runs type checks, linting, server tests against real Postgres, a build, screen tests in Chromium, Firefox and WebKit (phone, tablet and desktop), a dependency audit, secret scanning, security analysis and a backup restore | [CI runs on GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (the badge above shows whether `main` is green) · [what each job does](docs/en/manuales/tecnico/estandar.md#15-ci) |
-| Every point in the plan with its status (met, partial, missing or simulated) and the test that proves it | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| Measured performance: speed of each RF scanner command, and store, shopping center and distribution center scales | [Technical manual, performance](docs/en/manuales/tecnico/estandar.md#151-performance-rf-scanner-speed) · [scales](docs/procesos/escalas.md) · [measured on the development machine](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
-| What was tested **only with simulators** (scanner, camera, printers, scales, RFID, conveyors, robots, AI) and still needs validation with real equipment | [Simulated and real](#whats-simulated-and-what-needs-real-hardware) · [external equipment](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [compliance, section 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
+| Every point in the plan with its status (met, partial, missing or simulated) and the test that proves it | [docs/cumplimiento.md](docs/en/cumplimiento.md) |
+| Measured performance: speed of each RF scanner command, and store, shopping center and distribution center scales | [Technical manual, performance](docs/en/manuales/tecnico/estandar.md#151-performance-rf-scanner-speed) · [scales](docs/en/procesos/escalas.md) · [measured on the development machine](docs/en/cumplimiento.md#9-performance-measured-on-this-machine) |
+| What was tested **only with simulators** (scanner, camera, printers, scales, RFID, conveyors, robots, AI) and still needs validation with real equipment | [Simulated and real](#whats-simulated-and-what-needs-real-hardware) · [external equipment](docs/en/manuales/equipos/README.md#13-whats-tested-and-whats-simulated) · [compliance, section 7](docs/en/cumplimiento.md#7-whats-simulated-and-what-requires-real-hardware-or-people) |
 
 > The screenshots are real and use made-up data. The products in the industry
 > scenarios are real (public brand and pack size, with their source), with fictional
 > barcodes. The screenshots live in the `capturas` branch and display on GitHub; to
-> see them offline, run `pnpm capturas:bajar` ([where they are](docs/README.md#dónde-están-las-capturas)).
+> see them offline, run `pnpm capturas:bajar` ([where they are](docs/en/README.md#where-the-screenshots-are)).
 
 **Contents:** [What's new](#whats-new-assistant-and-designer) · [Tests performed](#pruebas-realizadas) · [Who it's for](#who-its-for) · [What's included](#whats-included) ·
 [Gallery](#gallery) · [Industries](#one-system-many-industries) ·
@@ -70,13 +70,13 @@ with a preview and a dry run that saves nothing. Nothing runs until you click th
 button, and in production you also have to type CONFIRMAR ("confirm"). It tests
 scenarios from a description or a matrix, only in testing or development. It works
 with a cloud provider, with your own model inside your network, or simulated.
-[Chatbot manual with screenshots](docs/manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso).
+[Chatbot manual with screenshots](docs/en/manuales/chatbot.md#guide-with-screenshots-each-feature-step-by-step).
 
 **Designer (*Diseñador*) for flows and processes.** Every RF scanner flow and every system process
 (receiving, putaway, picking, returns…) is a diagram you can change without coding.
 Add, move or remove steps; a check points out conflicts before you save. You can
 keep a draft, publish it and go back to any version.
-[Designer manual with screenshots](docs/manuales/disenador.md).
+[Designer manual with screenshots](docs/en/manuales/disenador.md).
 
 | Assistant: a proposal with preview and dry run | Assistant: scenarios from a matrix, in testing |
 |---|---|
@@ -97,9 +97,9 @@ keep a draft, publish it and go back to any version.
 | An industry with its own rules | Pharma (quarantine, refrigerated storage, controlled substances), cold chain (temperature, FEFO by family), fashion (sizes, piece by piece, returns), spare parts (hazardous goods, cores) | One day of operation with its exceptions per industry (`pnpm seed:nicho`) |
 | Development or integration projects | A tested base: 270 commands and 130 queries with an OpenAPI API, and layers to customize it without breaking the core | Tests against real Postgres and in 5 browser profiles (Chromium, Firefox and WebKit) |
 
-The details of each scale are in [docs/procesos/escalas.md](docs/procesos/escalas.md),
+The details of each scale are in [docs/procesos/escalas.md](docs/en/procesos/escalas.md),
 and those of each industry (19 types of warehouse, with regulations and sources) in
-[docs/procesos/nichos.md](docs/procesos/nichos.md).
+[docs/procesos/nichos.md](docs/en/procesos/nichos.md).
 
 ---
 
@@ -151,7 +151,7 @@ flowchart LR
 | **Metrics and optional AI** | On-time rate, fill rate, accuracy, productivity, forecasting, anomalies; assistant off by default | — |
 
 Each process has its own research, with exceptions, sources and a gap matrix, in
-[docs/procesos](docs/README.md#procesos-de-almacén-research-y-estado).
+[docs/procesos](docs/en/README.md#warehouse-processes-research-and-status).
 
 ---
 
@@ -269,14 +269,14 @@ spare parts version) that show how the system adapts, with screenshots of each o
 | Administration | Whoever sets up warehouses, custom rules, roles, fields and reports | [standard](docs/en/manuales/administracion/estandar.md) | [pharma](docs/en/manuales/administracion/farmacia.md) | [cold chain](docs/en/manuales/administracion/frio.md) | [fashion](docs/en/manuales/administracion/moda.md) | [spare parts](docs/en/manuales/administracion/refacciones.md) |
 | Technical | Whoever installs, maintains or codes | [standard](docs/en/manuales/tecnico/estandar.md) | [pharma](docs/en/manuales/tecnico/farmacia.md) | [cold chain](docs/en/manuales/tecnico/frio.md) | [fashion](docs/en/manuales/tecnico/moda.md) | — |
 
-Also: [running in production](docs/OPERACION.md) ·
-[design decisions](docs/DECISIONES.md) · [integrations and EDI](docs/integraciones.md) ·
-[migration](docs/migracion.md) · [AI](docs/ia.md) · [security](docs/seguridad.md) ·
-[command map](docs/MAPA.md) · [full index](docs/README.md).
+Also: [running in production](docs/en/OPERACION.md) ·
+[design decisions](docs/en/DECISIONES.md) · [integrations and EDI](docs/en/integraciones.md) ·
+[migration](docs/en/migracion.md) · [AI](docs/en/ia.md) · [security](docs/en/seguridad.md) ·
+[command map](docs/MAPA.md) · [full index](docs/en/README.md).
 
-**Infrastructure and budget at three levels (low, medium, high), with sources:** [docs/infraestructura.md](docs/infraestructura.md)
-**Good practices for making changes and naming commands, settings and codes without disrupting operations:** [docs/manuales/buenas-practicas.md](docs/manuales/buenas-practicas.md)
-**Assistant (chatbot) and flow and process Designer, one screenshot per feature:** [docs/manuales/chatbot.md](docs/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/manuales/disenador.md)
+**Infrastructure and budget at three levels (low, medium, high), with sources:** [docs/infraestructura.md](docs/en/infraestructura.md)
+**Good practices for making changes and naming commands, settings and codes without disrupting operations:** [docs/manuales/buenas-practicas.md](docs/en/manuales/buenas-practicas.md)
+**Assistant (chatbot) and flow and process Designer, one screenshot per feature:** [docs/manuales/chatbot.md](docs/en/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/en/manuales/disenador.md)
 
 ---
 
@@ -317,7 +317,7 @@ repeats these same steps on every change and fails if they take more than 30 min
    and locations, items, users. Or load what you already have with **Migration**
    (*Migración*, Excel templates).
 7. **Turn on daily backups** and copy them off the server
-   ([OPERACION.md](docs/OPERACION.md)):
+   ([OPERACION.md](docs/en/OPERACION.md)):
 
    ```bash
    docker compose --profile backup up -d
@@ -410,7 +410,7 @@ database to its own machine or to a paid managed Postgres, and measure with
 Creating accounts and accepting each provider's terms is up to whoever runs the system.
 This project doesn't recommend any provider in particular.
 
-Full budget (servers, network, scanners, printers, backups, support) by level of operation: [docs/infraestructura.md](docs/infraestructura.md).
+Full budget (servers, network, scanners, printers, backups, support) by level of operation: [docs/infraestructura.md](docs/en/infraestructura.md).
 
 ---
 
@@ -453,7 +453,7 @@ Windows, x64 or ARM64 (the image is built on `node:22-alpine`).
 | AI assistant | `AI_PROVIDER=simulado`, fixed rules with no network | Anthropic, OpenAI or local Ollama, off by default |
 | Cold room temperature sensors | They don't exist yet | Temperature is entered at receiving; continuous monitoring is covered in the [cold chain manual](docs/en/manuales/tecnico/frio.md#31-continuous-chamber-monitoring) |
 | Scales | Scale simulated over TCP in the gateway (`ST,GS` format) and weight entered by hand | Real scale over USB-COM or RS-232 through the gateway; not yet tested with real equipment |
-| Fixed scanners, RFID, conveyors, lights, voice and robots (device gateway) | Simulators in `apps/gateway/src/simulators/` (scanner, RFID, MQTT, lights, voice, VDA 5050, OPC UA and Modbus) | **All external hardware has only been tested with simulators**; see [what's missing for each device](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) and [automation](docs/manuales/equipos/automatizacion.md) |
+| Fixed scanners, RFID, conveyors, lights, voice and robots (device gateway) | Simulators in `apps/gateway/src/simulators/` (scanner, RFID, MQTT, lights, voice, VDA 5050, OPC UA and Modbus) | **All external hardware has only been tested with simulators**; see [what's missing for each device](docs/en/manuales/equipos/README.md#13-whats-tested-and-whats-simulated) and [automation](docs/en/manuales/equipos/automatizacion.md) |
 | Parcel carriers | Tracking number entered when shipping | No integration with parcel carriers (done through the ERP or a webhook) |
 
 ---
@@ -462,21 +462,21 @@ Windows, x64 or ARM64 (the image is built on `node:22-alpine`).
 
 | Risk | Control | Where |
 |---|---|---|
-| Someone deletes the warehouse (stolen account, mistake, ransomware) | The database doesn't let the app run `DELETE` or `TRUNCATE`; triggers reject them; backups with restores tested in CI | `db/migrate.ts`, `wms.protect_table`, [OPERACION.md](docs/OPERACION.md) |
+| Someone deletes the warehouse (stolen account, mistake, ransomware) | The database doesn't let the app run `DELETE` or `TRUNCATE`; triggers reject them; backups with restores tested in CI | `db/migrate.ts`, `wms.protect_table`, [OPERACION.md](docs/en/OPERACION.md) |
 | An employee "fixes" a shortage | Immutable movements; large adjustments need approval from another person; corrections linked to the original | `core/inventory.ts`, `approval.decide` |
 | The history is altered | Audit log sealed in a chain with SHA-256, verifiable | `core/audit.ts`, `check.js` |
 | A company sees another company's data, or a tenant sees a neighbor's | RLS by organization and by owner in the database, in addition to the filter in the code | `007_rls.sql`, `090_owner_rls.sql` |
 | Privilege escalation | Permission by command and scope by warehouse and owner, checked in the bus | `core/authz.ts`, `core/bus.ts` |
 | A burst of destructive actions | It freezes the user or revokes the key, and sends an alert | `core/bus.ts` |
 | Guessed passwords | scrypt, lockout after failed attempts, limit by IP, mandatory MFA for admins | `http/app.ts`, `modules/security.ts` |
-| False or repeated external instruction | HMAC signature with date, unique id per message, keys with minimum permissions, no destructive commands | [integrations](docs/integraciones.md) |
+| False or repeated external instruction | HMAC signature with date, unique id per message, keys with minimum permissions, no destructive commands | [integrations](docs/en/integraciones.md) |
 | Injection | SQL is always parameterized, schema validation, strict CSP | `postgres.js`, `zod`, `http/security.ts` |
 | Leaked secrets | Environment variables only; gitleaks in CI | `.env.example`, CI |
 | Vulnerable dependencies | Exact versions, `pnpm audit` and semgrep in CI | `.github/workflows/ci.yml` |
-| The AI writes something | Off by default; it only proposes and does dry runs; a person confirms | [ia.md](docs/ia.md) |
+| The AI writes something | Off by default; it only proposes and does dry runs; a person confirms | [ia.md](docs/en/ia.md) |
 
-Details and hardening guide: [docs/seguridad.md](docs/seguridad.md). To report a
-vulnerability: [SECURITY.md](SECURITY.md).
+Details and hardening guide: [docs/seguridad.md](docs/en/seguridad.md). To report a
+vulnerability: [SECURITY.md](SECURITY.en.md).
 
 ---
 

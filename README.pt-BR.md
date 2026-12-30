@@ -19,7 +19,7 @@ farmácia, cadeia fria, moda, autopeças e outros nichos. O nome quer dizer
 
 - **Usar:** [manual do usuário](docs/pt-BR/manuales/usuario/estandar.md) (operação e supervisão) e [de administração](docs/pt-BR/manuales/administracion/estandar.md) (armazéns, regras, usuários). [Instalar com Docker Compose](#instalar-sem-programar-docker-compose).
 - **Programar ou pedir mudanças a uma IA:** [AGENTS.md](AGENTS.md) (regras, comandos, qual arquivo abrir) e [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (o que fica onde). Cada pacote de `apps/` traz um README de uma tela.
-- **Toda a documentação:** [docs/README.md](docs/README.md) para pessoas e [llms.txt](llms.txt) para assistentes de IA.
+- **Toda a documentação:** [docs/README.md](docs/pt-BR/README.md) para pessoas e [llms.txt](llms.txt) para assistentes de IA.
 - **Como funciona:** cada mudança é um comando com permissões, auditoria e transação própria; o estoque só se movimenta, nada se apaga ([em um minuto](#como-funciona-em-um-minuto)).
 
 | Computador: estoque | Celular: separação com o coletor RF |
@@ -45,15 +45,15 @@ farmácia, cadeia fria, moda, autopeças e outros nichos. O nome quer dizer
 | O quê | Onde ver |
 |---|---|
 | Cada mudança passa por checagem de tipos, revisão de estilo, testes do servidor com Postgres real, compilação, testes de telas no Chromium, no Firefox e no WebKit (celular, tablet e desktop), auditoria de dependências, busca de segredos, análise de segurança e restauração de backups | [Execuções do CI no GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (o selo acima mostra se a `main` está verde) · [o que cada job faz](docs/pt-BR/manuales/tecnico/estandar.md#15-ci) |
-| Cada ponto do plano com seu status (cumpre, parcial, falta ou simulado) e o teste que comprova | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| Desempenho medido: velocidade de cada comando do coletor RF e escalas de loja, shopping e CD | [Manual técnico, desempenho](docs/pt-BR/manuales/tecnico/estandar.md#151-desempenho-velocidade-do-coletor-rf) · [escalas](docs/procesos/escalas.md) · [medido na máquina de desenvolvimento](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
-| O que foi testado **só com simuladores** (leitor, câmera, impressoras, balanças, RFID, esteiras, robôs, IA) e ainda precisa ser validado com equipamento real | [Simulado e real](#o-que-é-simulado-e-o-que-exige-hardware-real) · [equipamentos externos](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [conformidade, seção 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
+| Cada ponto do plano com seu status (cumpre, parcial, falta ou simulado) e o teste que comprova | [docs/cumplimiento.md](docs/pt-BR/cumplimiento.md) |
+| Desempenho medido: velocidade de cada comando do coletor RF e escalas de loja, shopping e CD | [Manual técnico, desempenho](docs/pt-BR/manuales/tecnico/estandar.md#151-desempenho-velocidade-do-coletor-rf) · [escalas](docs/pt-BR/procesos/escalas.md) · [medido na máquina de desenvolvimento](docs/pt-BR/cumplimiento.md#9-desempenho-medido-nesta-máquina) |
+| O que foi testado **só com simuladores** (leitor, câmera, impressoras, balanças, RFID, esteiras, robôs, IA) e ainda precisa ser validado com equipamento real | [Simulado e real](#o-que-é-simulado-e-o-que-exige-hardware-real) · [equipamentos externos](docs/pt-BR/manuales/equipos/README.md#13-o-que-está-testado-e-o-que-está-simulado) · [conformidade, seção 7](docs/pt-BR/cumplimiento.md#7-o-que-está-simulado-e-o-que-exige-hardware-ou-pessoas-reais) |
 
 > As capturas são reais e
 > usam dados inventados; os produtos dos cenários por nicho são reais
 > (marca e embalagem públicas, com a fonte) com códigos de barras fictícios.
 > As capturas ficam na branch `capturas` e aparecem no GitHub; sem conexão,
-> use `pnpm capturas:bajar` ([onde estão](docs/README.md#dónde-están-las-capturas)).
+> use `pnpm capturas:bajar` ([onde estão](docs/pt-BR/README.md#onde-estão-as-capturas)).
 
 **Índice:** [Novidades](#novidades-assistente-e-editor-de-fluxos) · [Testes realizados](#pruebas-realizadas) · [Para quem é](#para-quem-é) · [O que inclui](#o-que-inclui) ·
 [Galeria](#galeria) · [Nichos](#um-sistema-vários-nichos) ·
@@ -73,13 +73,13 @@ ações com uma prévia e uma simulação sem salvar; nada é executado sem o se
 clique e, em produção, você ainda digita CONFIRMAR. Testa cenários a partir de
 uma descrição ou de uma matriz, só em testes ou desenvolvimento. Funciona com um
 provedor na nuvem, com um modelo próprio dentro da sua rede ou simulado.
-[Manual do chatbot com capturas](docs/manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso).
+[Manual do chatbot com capturas](docs/pt-BR/manuales/chatbot.md#guia-com-capturas-cada-função-passo-a-passo).
 
 **Editor de fluxos e processos** (*Diseñador*). Cada fluxo do coletor e cada
 processo do sistema (recebimento, endereçamento, separação, devoluções…) vira um
 diagrama que se muda sem programar: dá para acrescentar, mover ou tirar etapas,
 com uma revisão que aponta os conflitos antes de salvar, rascunho, publicação e
-volta a qualquer versão. [Manual do editor com capturas](docs/manuales/disenador.md).
+volta a qualquer versão. [Manual do editor com capturas](docs/pt-BR/manuales/disenador.md).
 
 | Assistente: proposta com prévia e simulação | Assistente: cenários a partir de uma matriz, em testes |
 |---|---|
@@ -100,9 +100,9 @@ volta a qualquer versão. [Manual do editor com capturas](docs/manuales/disenado
 | Um nicho com regras próprias | Farmácia (quarentena, cadeia fria, controlados), cadeia fria (temperatura, FEFO por família), moda (tamanhos, unidade por unidade, devoluções), autopeças (perigosos, cascos à base de troca) | Um dia de operação com suas exceções por nicho (`pnpm seed:nicho`) |
 | Programador ou integrador | Uma base testada: 270 comandos e 130 consultas com API OpenAPI, camadas para personalizar sem quebrar o núcleo | Testes com Postgres real e em 5 perfis de navegador (Chromium, Firefox e WebKit) |
 
-Os detalhes de cada escala estão em [docs/procesos/escalas.md](docs/procesos/escalas.md)
+Os detalhes de cada escala estão em [docs/procesos/escalas.md](docs/pt-BR/procesos/escalas.md)
 e os de cada nicho (19 tipos de armazém, com regulamentação e fontes) em
-[docs/procesos/nichos.md](docs/procesos/nichos.md).
+[docs/procesos/nichos.md](docs/pt-BR/procesos/nichos.md).
 
 ---
 
@@ -155,7 +155,7 @@ flowchart LR
 | **Indicadores e IA opcional** | No prazo, atendimento, acurácia, produtividade, previsão, anomalias; assistente desativado por padrão | — |
 
 Cada processo tem sua pesquisa, com exceções, fontes e matriz de lacunas, em
-[docs/procesos](docs/README.md#procesos-de-almacén-research-y-estado).
+[docs/procesos](docs/pt-BR/README.md#processos-de-armazém-pesquisa-e-status).
 
 ---
 
@@ -273,14 +273,14 @@ autopeças) que mostram como o sistema se adapta, com capturas de cada um.
 | Administração | Quem configura armazéns, regras próprias, perfis, campos e relatórios | [padrão](docs/pt-BR/manuales/administracion/estandar.md) | [farmácia](docs/pt-BR/manuales/administracion/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/administracion/frio.md) | [moda](docs/pt-BR/manuales/administracion/moda.md) | [autopeças](docs/pt-BR/manuales/administracion/refacciones.md) |
 | Técnico | Quem instala, mantém ou programa | [padrão](docs/pt-BR/manuales/tecnico/estandar.md) | [farmácia](docs/pt-BR/manuales/tecnico/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/tecnico/frio.md) | [moda](docs/pt-BR/manuales/tecnico/moda.md) | — |
 
-Veja também: [operação em produção](docs/OPERACION.md) ·
-[decisões de design](docs/DECISIONES.md) · [integrações e EDI](docs/integraciones.md) ·
-[migração](docs/migracion.md) · [IA](docs/ia.md) · [segurança](docs/seguridad.md) ·
-[mapa de comandos](docs/MAPA.md) · [índice completo](docs/README.md).
+Veja também: [operação em produção](docs/pt-BR/OPERACION.md) ·
+[decisões de design](docs/pt-BR/DECISIONES.md) · [integrações e EDI](docs/pt-BR/integraciones.md) ·
+[migração](docs/pt-BR/migracion.md) · [IA](docs/pt-BR/ia.md) · [segurança](docs/pt-BR/seguridad.md) ·
+[mapa de comandos](docs/MAPA.md) · [índice completo](docs/pt-BR/README.md).
 
-**Infraestrutura e orçamento em três níveis (baixo, médio, alto), com fontes:** [docs/infraestructura.md](docs/infraestructura.md)
-**Boas práticas para fazer mudanças e dar nome a comandos, configurações e códigos sem quebrar a operação:** [docs/manuales/buenas-practicas.md](docs/manuales/buenas-practicas.md)
-**Assistente (chatbot) e editor de fluxos e processos, uma captura por função:** [docs/manuales/chatbot.md](docs/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/manuales/disenador.md)
+**Infraestrutura e orçamento em três níveis (baixo, médio, alto), com fontes:** [docs/infraestructura.md](docs/pt-BR/infraestructura.md)
+**Boas práticas para fazer mudanças e dar nome a comandos, configurações e códigos sem quebrar a operação:** [docs/manuales/buenas-practicas.md](docs/pt-BR/manuales/buenas-practicas.md)
+**Assistente (chatbot) e editor de fluxos e processos, uma captura por função:** [docs/manuales/chatbot.md](docs/pt-BR/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/pt-BR/manuales/disenador.md)
 
 ---
 
@@ -321,7 +321,7 @@ demorarem mais de 30 minutos (`scripts/probar-instalacion.sh`).
    armazém, zonas e endereços, itens, usuários. Ou importe o que você já tem
    com **Migração** (*Migración*, modelos Excel).
 7. **Ligue os backups diários** e copie-os para fora do servidor
-   ([OPERACION.md](docs/OPERACION.md)):
+   ([OPERACION.md](docs/pt-BR/OPERACION.md)):
 
    ```bash
    docker compose --profile backup up -d
@@ -413,7 +413,7 @@ Postgres gerenciado pago e meça com `pnpm bench -- --escenario almacen`.
 Criar contas e aceitar os termos de cada provedor é decisão de quem
 opera; este projeto não recomenda nenhum em particular.
 
-Orçamento completo (servidores, rede, coletores, impressoras, backups, suporte) por nível de operação: [docs/infraestructura.md](docs/infraestructura.md).
+Orçamento completo (servidores, rede, coletores, impressoras, backups, suporte) por nível de operação: [docs/infraestructura.md](docs/pt-BR/infraestructura.md).
 
 ---
 
@@ -456,7 +456,7 @@ macOS ou Windows, x64 ou ARM64 (a imagem é construída sobre `node:22-alpine`).
 | Assistente de IA | `AI_PROVIDER=simulado`, regras fixas sem rede | Anthropic, OpenAI ou Ollama local, desativado por padrão |
 | Sensores de temperatura de câmaras frias | Ainda não existem | A temperatura é registrada no recebimento; o monitoramento contínuo está no [manual de cadeia fria](docs/pt-BR/manuales/tecnico/frio.md#31-monitoramento-contínuo-das-câmaras) |
 | Balanças | Balança simulada por TCP no gateway (formato `ST,GS`) e peso digitado à mão | Balança real por USB-COM ou RS-232 através do gateway; falta testar com equipamento real |
-| Leitores fixos, RFID, esteiras, luzes, voz e robôs (gateway de equipamentos) | Simuladores de `apps/gateway/src/simulators/` (leitor, RFID, MQTT, luzes, voz, VDA 5050, OPC UA e Modbus) | **Todo o hardware externo só foi testado com simuladores**; veja [o que falta por equipamento](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) e [automação](docs/manuales/equipos/automatizacion.md) |
+| Leitores fixos, RFID, esteiras, luzes, voz e robôs (gateway de equipamentos) | Simuladores de `apps/gateway/src/simulators/` (leitor, RFID, MQTT, luzes, voz, VDA 5050, OPC UA e Modbus) | **Todo o hardware externo só foi testado com simuladores**; veja [o que falta por equipamento](docs/pt-BR/manuales/equipos/README.md#13-o-que-está-testado-e-o-que-está-simulado) e [automação](docs/pt-BR/manuales/equipos/automatizacion.md) |
 | Transportadoras | Código de rastreio digitado na expedição | Sem integração com transportadoras (é feita via ERP ou webhook) |
 
 ---
@@ -465,21 +465,21 @@ macOS ou Windows, x64 ou ARM64 (a imagem é construída sobre `node:22-alpine`).
 
 | Risco | Controle | Onde |
 |---|---|---|
-| Alguém apaga o armazém (conta roubada, erro, ransomware) | O banco não permite `DELETE` nem `TRUNCATE` ao aplicativo; gatilhos que recusam essas operações; backups com restauração testada no CI | `db/migrate.ts`, `wms.protect_table`, [OPERACION.md](docs/OPERACION.md) |
+| Alguém apaga o armazém (conta roubada, erro, ransomware) | O banco não permite `DELETE` nem `TRUNCATE` ao aplicativo; gatilhos que recusam essas operações; backups com restauração testada no CI | `db/migrate.ts`, `wms.protect_table`, [OPERACION.md](docs/pt-BR/OPERACION.md) |
 | Um funcionário "dá um jeito" em uma falta | Movimentações imutáveis; ajustes grandes com aprovação de outra pessoa; correções ligadas ao original | `core/inventory.ts`, `approval.decide` |
 | Alteração do histórico | Auditoria selada em cadeia com SHA-256, verificável | `core/audit.ts`, `check.js` |
 | Uma empresa vê dados de outra, ou um lojista os do vizinho | RLS por organização e por depositante no banco, além do filtro do código | `007_rls.sql`, `090_owner_rls.sql` |
 | Escalada de permissões | Permissão por comando e escopo por armazém e depositante, verificados no barramento | `core/authz.ts`, `core/bus.ts` |
 | Sequência rápida de ações destrutivas | Congela o usuário ou revoga a chave e avisa | `core/bus.ts` |
 | Senhas adivinhadas | scrypt, bloqueio depois de várias tentativas, limite por IP, MFA obrigatório para admin | `http/app.ts`, `modules/security.ts` |
-| Instrução externa falsa ou repetida | Assinatura HMAC com data, id único por mensagem, chaves com permissões mínimas, sem comandos destrutivos | [integrações](docs/integraciones.md) |
+| Instrução externa falsa ou repetida | Assinatura HMAC com data, id único por mensagem, chaves com permissões mínimas, sem comandos destrutivos | [integrações](docs/pt-BR/integraciones.md) |
 | Injeção | SQL sempre parametrizado, validação de esquema, CSP restritiva | `postgres.js`, `zod`, `http/security.ts` |
 | Segredos vazados | Só variáveis de ambiente; gitleaks no CI | `.env.example`, CI |
 | Dependências vulneráveis | Versões exatas, `pnpm audit` e semgrep no CI | `.github/workflows/ci.yml` |
-| A IA grava algo | Desativada por padrão; só propõe e simula; uma pessoa confirma | [ia.md](docs/ia.md) |
+| A IA grava algo | Desativada por padrão; só propõe e simula; uma pessoa confirma | [ia.md](docs/pt-BR/ia.md) |
 
-Detalhes e guia de reforço de segurança: [docs/seguridad.md](docs/seguridad.md). Para
-relatar uma vulnerabilidade: [SECURITY.md](SECURITY.md).
+Detalhes e guia de reforço de segurança: [docs/seguridad.md](docs/pt-BR/seguridad.md). Para
+relatar uma vulnerabilidade: [SECURITY.md](SECURITY.pt-BR.md).
 
 ---
 

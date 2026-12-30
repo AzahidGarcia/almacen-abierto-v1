@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/frio.md b810011164b6 -->
+<!-- fuente: docs/manuales/tecnico/frio.md 5e110bfdd4c4 -->
 # Manual técnico por nicho · Cadeia fria (frigorífico de alimentos)
 
 [Español](../../../manuales/tecnico/frio.md) · [English](../../../en/manuales/tecnico/frio.md) · [简体中文](../../../zh-CN/manuales/tecnico/frio.md) · [日本語](../../../ja/manuales/tecnico/frio.md) · **Português** · [Deutsch](../../../de/manuales/tecnico/frio.md)
@@ -9,7 +9,7 @@ Como o almacen-abierto se adapta a um frigorífico com câmara de resfriamento e
 de congelamento: o que foi configurado sem programar, que integração e que código
 seriam necessários e como carregar e testar o cenário. Leia primeiro o
 [manual técnico padrão](estandar.md). O processo, a norma mexicana (NOM-251-SSA1-2009)
-e as fontes estão em [docs/procesos/nichos.md, seção 3.2](../../../procesos/nichos.md#32-alimentos-refrigerados-y-congelados-cadena-fría).
+e as fontes estão em [docs/procesos/nichos.md, seção 3.2](../../procesos/nichos.md#32-alimentos-refrigerados-e-congelados-cadeia-fria).
 
 A marca **Cumbre Fría**, os clientes, os lotes e as quantidades são fictícios; os
 produtos são reais (marca e apresentação públicas, fonte em
@@ -80,11 +80,11 @@ storage_group.create  { code: "CRUDO",  name: "Cárnico crudo",  category: "food
 storage_group.create  { code: "COCIDO", name: "Listo para comer", category: "food_safety" }
 storage_group.assign  { groupCode: "CRUDO",  targetKind: "item_class", targetCode: "CFR-CARNE" }
 storage_group.assign  { groupCode: "COCIDO", targetKind: "item", targetCode: "FRI-BACHOCO-NUGGETS-500" }
-storage_group.rule_set { groupA: "COCIDO", groupB: "CRUDO", separation: "below", warehouseCode: "CFR",
+storage_group.rule_set { groupA: "CRUDO", groupB: "COCIDO", separation: "below", warehouseCode: "CFR",
                          note: "Lo listo para comer siempre arriba de lo crudo (goteo)" }
 ```
 
-`separation` aceita `location`, `adjacent`, `aisle`, `zone` e `below`. Quem
+`separation` aceita `location`, `adjacent`, `aisle`, `zone` e `below` (o grupo A sempre abaixo do B). Quem
 verifica é `applyMovement`, em cada movimentação, como a temperatura.
 
 ### 2.4 Regras próprias úteis no frio
@@ -204,7 +204,7 @@ flowchart LR
 O peso real de cada movimentação fica em `actual_weight_kg`, mas o saldo
 continua em unidades ou em quilos, conforme a unidade base. Para produto de peso
 variável vendido por unidade (peça de queijo, pernil de porco) falta manter o
-peso acumulado por saldo (veja [docs/procesos/ubicaciones.md](../../../procesos/ubicaciones.md)).
+peso acumulado por saldo (veja [docs/procesos/ubicaciones.md](../../procesos/ubicaciones.md)).
 
 ## 4. Carregar o cenário
 

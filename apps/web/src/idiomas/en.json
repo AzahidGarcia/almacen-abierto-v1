@@ -232,7 +232,7 @@
  "Banda transportadora": "Conveyor",
  "Bloquea": "Blocks",
  "Bloqueada": "Blocked",
- "Bloquear": "Block",
+ "Bloquear||ubicación": "Lock",
  "Bloquear o liberar puerta": "Block or release door",
  "Bloqueos": "Locks",
  "Bloqueos activos": "Active locks",
@@ -1563,8 +1563,8 @@
   "one": "Review: {n} error.",
   "other": "Review: {n} errors."
  },
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
-  "one": "I reviewed the {n} warning and I agree",
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
+  "one": "I reviewed the warning and I agree",
   "other": "I reviewed the {n} warnings and I agree"
  },
  "Revísalo y ábrelo desde la carpeta <1/>:": "Check it and open it from the <1/> folder:",
@@ -2867,5 +2867,6 @@
  "↑ Subir": "↑ Move up",
  "↑ arriba de {b}": "↑ above {b}",
  "↓ Bajar": "↓ Move down",
- "↓ abajo de {b}": "↓ below {b}"
+ "↓ abajo de {b}": "↓ below {b}",
+ "Bloquear||puerta": "Block"
 }

@@ -307,7 +307,7 @@ outlet. Esta regra impede que a loja virtual o pegue:
   "then": [ { "action": "exclude_locations", "where": { "zones": ["LIQ"] } } ] }
 ```
 
-Ponto *Ordem de alocação ao separar*. A simulação com **pedidos abertos**
+Ponto *Ordem de alocação na separação*. A simulação com **pedidos abertos**
 mostra quais linhas pegavam um par de `LIQ` e de onde sairiam com a regra.
 
 ---

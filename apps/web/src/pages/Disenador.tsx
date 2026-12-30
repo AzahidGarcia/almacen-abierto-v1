@@ -352,7 +352,7 @@ function FlowEditor({ row, catalog, warehouseCode, onSaved }: { row: FlowRow; ca
         <h2>{t('Guardar y publicar')}</h2>
         <ResultNotice result={out} />
         {warnings.length > 0 && (
-          <label><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> {tn(warnings.length, 'Revisé los {n} avisos y estoy de acuerdo', 'Revisé los {n} avisos y estoy de acuerdo')}</label>
+          <label><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> {tn(warnings.length, 'Revisé el aviso y estoy de acuerdo', 'Revisé los {n} avisos y estoy de acuerdo')}</label>
         )}
         <div className="row">
           <button disabled={!can('flow.edit') || errors.length > 0 || busy}

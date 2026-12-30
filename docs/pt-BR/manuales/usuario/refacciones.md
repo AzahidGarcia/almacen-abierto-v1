@@ -275,7 +275,7 @@ flowchart LR
 
 Para a regra "o que é pesado vai embaixo" (baterias e pneus nos
 níveis baixos), use o modelo **O que é pesado vai embaixo** do
-[manual de regras próprias](../../../manual-reglas-propias.md), que traz um exemplo
+[manual de regras próprias](../../manual-reglas-propias.md), que traz um exemplo
 completo de autopeças.
 
 Para o resto, siga o [manual padrão](estandar.md).

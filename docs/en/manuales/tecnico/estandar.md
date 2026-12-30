@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/estandar.md b8394679bb68 -->
+<!-- fuente: docs/manuales/tecnico/estandar.md 25f0ee85146f -->
 # Technical manual · almacen-abierto (standard)
 
 [Español](../../../manuales/tecnico/estandar.md) · **English** · [简体中文](../../../zh-CN/manuales/tecnico/estandar.md) · [日本語](../../../ja/manuales/tecnico/estandar.md) · [Português](../../../pt-BR/manuales/tecnico/estandar.md) · [Deutsch](../../../de/manuales/tecnico/estandar.md)
@@ -21,26 +21,26 @@ how the code and settings are adapted to a specific warehouse:
 [pharma](farmacia.md), [cold chain](frio.md) and [fashion and e-commerce](moda.md).
 The user and administration manuals are in
 [docs/manuales/usuario](../usuario/estandar.md) and [docs/manuales/administracion](../administracion/estandar.md);
-the full documentation index is in [docs/README.md](../../../README.md).
+the full documentation index is in [docs/README.md](../../README.md).
 
 ## Quick route: where do I start?
 
 | I want to… | Read |
 |---|---|
 | Understand the system in ten minutes | [1. Architecture](#1-architecture-on-one-page) and [3. Command bus](#3-the-command-bus) |
-| Install it and run it in production | [README, install](../../../../README.en.md#install-without-coding-docker-compose) and [OPERACION.md](../../../OPERACION.md) |
+| Install it and run it in production | [README, install](../../../../README.en.md#install-without-coding-docker-compose) and [OPERACION.md](../../OPERACION.md) |
 | Add a command, a screen or a rule | [17. Recipes](#17-recipes-how-to-add-things) |
 | Add a built-in RF flow | [17.2 An RF flow](#172-an-rf-flow) (`BASE_FLOWS` in `apps/server/src/modules/ui.ts`) |
-| Run the tests | [14. Tests](#14-tests) and [apps/server/README.md](../../../../apps/server/README.md#pruebas) |
-| Understand terminal mode (VT100/VT220 scanners over SSH) | [13.10 Terminal mode](#1310-terminal-mode-vt100vt220-scanners-without-a-browser) and [apps/terminal](../../../../apps/terminal/README.md) |
+| Run the tests | [14. Tests](#14-tests) and [apps/server/README.md](../../../../apps/server/README.en.md#tests) |
+| Understand terminal mode (VT100/VT220 scanners over SSH) | [13.10 Terminal mode](#1310-terminal-mode-vt100vt220-scanners-without-a-browser) and [apps/terminal](../../../../apps/terminal/README.en.md) |
 | Tune a rule without coding | [7. Multi-level settings](#7-multi-level-settings) and [8. Custom rules](#8-custom-rules-engine) |
 | Know how the system keeps something heavy or tall from ending up high (safety standards per location) | [6.5 Safety standards per location](#65-safety-standards-per-location) |
 | Change scanner flows or chain commands from a screen | [13.8 Flow designer](#138-flow-designer-format-validation-and-versions) |
-| Connect an ERP or an EDI partner | [11. Integrations](#11-integrations) and [docs/integraciones.md](../../../integraciones.md) |
+| Connect an ERP or an EDI partner | [11. Integrations](#11-integrations) and [docs/integraciones.md](../../integraciones.md) |
 | Connect scanners, printers, scales, RFID, sorters, voice, lights or robots | [11.1 External equipment](#111-external-equipment-scanners-printers-scales-rfid-conveyors-voice-lights-and-robots) |
-| Connect printers, scanners, scales, RFID or MQTT (gateway and SDK) | [Equipment manual](../../../manuales/equipos/README.md) |
+| Connect printers, scanners, scales, RFID or MQTT (gateway and SDK) | [Equipment manual](../equipos/README.md) |
 | See what failed, follow a trace code, logs and metrics | [16.2 Observability](#162-observability) |
-| Know why something was done this way | [docs/DECISIONES.md](../../../DECISIONES.md) and [docs/adr](../../../adr/) |
+| Know why something was done this way | [docs/DECISIONES.md](../../DECISIONES.md) and [docs/adr](../../../adr/) |
 | Ask an AI for changes | [19. Adapting it with AI](#19-adapting-it-with-help-from-an-ai) and [AGENTS.md](../../../../AGENTS.md) |
 
 ---
@@ -51,7 +51,7 @@ almacen-abierto is a **modular monolith** in TypeScript (Node 22) on
 **Postgres 16**. A single process serves the API, the web app and the background
 work. Postgres is the only required piece of infrastructure: it stores
 the data, the job queue and the events waiting to be published (outbox). The decision
-and its consequences are in [ADR 0001](../../../adr/0001-monolito-modular-postgres.md).
+and its consequences are in [ADR 0001](../../adr/0001-monolito-modular-postgres.md).
 
 ```mermaid
 flowchart LR
@@ -452,7 +452,7 @@ in each transaction with `set_config('wms.org_id', …, true)`. Even if a
 query in the code forgot to filter, the database doesn't return rows from another
 organization. Internal processes with no organization (startup, worker) see everything.
 The why of a single schema versus one database per client is in
-[ADR 0008](../../../adr/0008-esquema-unico-con-rls.md).
+[ADR 0008](../../adr/0008-esquema-unico-con-rls.md).
 
 Every new table copies the pattern from `011_import_column_maps.sql`:
 
@@ -845,7 +845,7 @@ Plus the periodic tasks registered with `registerPeriodic`
 (`storage-snapshot` every hour for 3PL billing, `edi-folder` every minute).
 Registered jobs: `webhook.deliver`, `inbox.reprocess`, `import.validate`,
 `import.apply`. Why all this lives in Postgres and not in Redis or a broker:
-[ADR 0007](../../../adr/0007-worker-de-trabajos-en-postgres.md).
+[ADR 0007](../../adr/0007-worker-de-trabajos-en-postgres.md).
 
 To enqueue from a command, insert into `wms.job` with `ctx.tx`: the job
 only exists if the command commits.
@@ -853,7 +853,7 @@ only exists if the command commits.
 ## 11. Integrations
 
 The full journey of an external message (signature, duplicates, mapping,
-review and reprocessing) is in [docs/diagramas.md, 2](../../../diagramas.md#2-una-instrucción-externa).
+review and reprocessing) is in [docs/diagramas.md, 2](../../diagramas.md#2-an-external-instruction).
 In short:
 
 ```mermaid
@@ -867,7 +867,7 @@ flowchart LR
 ```
 
 Summary; the detail with `curl` examples is in
-[docs/integraciones.md](../../../integraciones.md).
+[docs/integraciones.md](../../integraciones.md).
 
 - **Inbox with envelope**: `POST /api/integrations/<endpoint>/messages` with
   `X-Almacen-Message-Id` (unique), `X-Almacen-Message-Type` with a version
@@ -909,8 +909,8 @@ TCP, MQTT, OPC UA, Modbus or VDA 5050.
 
 This section is the **server** side. Installing and configuring the gateway, the
 SDK and the wire format for other languages are in the
-[equipment manual](../../../manuales/equipos/README.md); robots, PLCs, lights and voice in
-[automation](../../../manuales/equipos/automatizacion.md); registering and testing from the
+[equipment manual](../equipos/README.md); robots, PLCs, lights and voice in
+[automation](../equipos/automatizacion.md); registering and testing from the
 screen, in the administration manual (13.3 and 13.4).
 
 - **Events** (device → WMS): `heartbeat`, `scan`, `weight`, `rfid_read`,
@@ -1210,7 +1210,7 @@ limited CSS), which loads without recompiling and goes through `validarPaqueteTe
 (`src/core/theme-package.ts`, an exact copy in `apps/web/src/lib/themePackage.ts`;
 CLI `pnpm tema:validar archivo.json`). Minimum sizes and focus are
 protected. The e2e tests look for roles and names, not classes. Format,
-rules and a prompt for an AI: [themes manual](../../../manuales/temas.md).
+rules and a prompt for an AI: [themes manual](../temas.md).
 
 ### 13.6 Desktop app (optional)
 
@@ -1221,10 +1221,10 @@ browser). It adds start with the system and a single instance. Pages
 from the server have no access to native functions
 (`src-tauri/capabilities/default.json`). It's not a pnpm package: it's built with
 `cargo tauri build` and needs each platform's system libraries
-(steps in [apps/desktop/README.md](../../../../apps/desktop/README.md)). Advantages
+(steps in [apps/desktop/README.md](../../../../apps/desktop/README.en.md)). Advantages
 over the installed PWA (USB printers, serial ports, startup) and costs
 (code signing, per-platform installers) in
-[ADR 0009, part 2](../../../adr/0009-rust-rutas-calientes.md#parte-2-app-de-escritorio-con-tauri-2).
+[ADR 0009, part 2](../../adr/0009-rust-rutas-calientes.md#part-2-desktop-app-with-tauri-2).
 
 ### 13.7 Accessibility
 
@@ -1236,7 +1236,7 @@ with `aria-live` in `lib/announce.ts`, voice in `lib/voice.ts` and
 7 days, audited as `auth.session_extend`). The test
 `apps/e2e/tests/accesibilidad.spec.ts` runs axe (`@axe-core/playwright`) and
 fails on serious or critical violations. All of it in
-[../accesibilidad.md](../../../manuales/accesibilidad.md).
+[../accesibilidad.md](../accesibilidad.md).
 
 ### 13.8 Flow designer: format, validation and versions
 
@@ -1364,7 +1364,7 @@ lowercase (`inventory.relabel_bulk`); built-in flows with a short id in
 English (`pick_cluster`); designed `x_` flows in Spanish (`x_recibir_frio`);
 macros with a verb and an object (`recibir_y_acomodar`). One change per version, with
 a note; design and dry-run in test or dev, publish in a pilot warehouse and take it
-to production with the configuration package ([environments manual](../../../manuales/ambientes.md)).
+to production with the configuration package ([environments manual](../ambientes.md)).
 
 ### 13.9 System process designer (wave 8)
 
@@ -1414,8 +1414,8 @@ setting; on, the setting keeps deciding the details as always:
 | Process | Element | Read in | When turned off |
 |---|---|---|---|
 | Receiving | Stage "Quality inspection" (accepts a condition by class and owner) | `inbound-core.ts`, `qaPolicyFor` | Nothing is held because of `inbound.qa_inspection` or the supplier (what's held for temperature, shelf life or `receive_to_quarantine` stays held) |
-| Receiving | Trigger "Putaway ready on receiving" | `inbound-core.ts`, `createPutawayTask` | Putaway tasks are created on hold until `receipt.release_putaway` (like `inbound.putaway_release = manual`) |
-| Putaway | Stage "Take to an intermediate zone (two steps)" (class and owner) | `inbound-core.ts`, `createPutawayTask` | It goes straight to the final location even if `inbound.putaway_two_step` is on |
+| Receiving | Trigger "Putaway ready on receipt" | `inbound-core.ts`, `createPutawayTask` | Putaway tasks are created on hold until `receipt.release_putaway` (like `inbound.putaway_release = manual`) |
+| Putaway | Stage "Take to intermediate zone (two steps)" (class and owner) | `inbound-core.ts`, `createPutawayTask` | It goes straight to the final location even if `inbound.putaway_two_step` is on |
 | Cycle count | Four event triggers | `counts.ts`, `triggerCount` | That event doesn't create counts even if `count.event_triggers` includes it (manual requests still do) |
 | Picking and shipping | Stage "Seal when closing the load" | `loads.ts`, `load.close` | It closes without a seal even if `load.require_seal` is on (a seal that was entered is still checked) |
 | Picking and shipping | Trigger "Label when closing the box" | `devices-core.ts`, `printOnPackClose` | Nothing prints even if `devices.print_on_pack_close` is on |
@@ -1609,7 +1609,7 @@ hardware (scanners, emulators) is **tested with a simulator only**.
 | What | Where | How to run it |
 |---|---|---|
 | Server (unit and integration against real Postgres) | `apps/server/test/*.test.ts` | `pnpm test` (uses `TEST_ADMIN_DATABASE_URL` and `TEST_DATABASE_NAME`) |
-| End to end, 5 combinations | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e` ([apps/e2e/README.md](../../../../apps/e2e/README.md)) |
+| End to end, 5 combinations | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e` ([apps/e2e/README.md](../../../../apps/e2e/README.en.md)) |
 | The plan's performance | `src/cli/bench.ts` | `pnpm bench` (`BENCH_SCALE=0.1` for a short version) |
 | Speed of each RF scanner command | `src/cli/bench-rf.ts`, budgets in `src/cli/presupuestos-rf.json` | `pnpm bench -- --rf` (only this part; it also runs inside `pnpm bench`) |
 | Operating scales | `src/cli/bench-escalas.ts` | `pnpm bench -- --escenario tienda\|plaza\|almacen` |
@@ -1640,7 +1640,7 @@ hardware (scanners, emulators) is **tested with a simulator only**.
 
 | Job | What it checks |
 |---|---|
-| `test` | `pnpm typecheck`, `pnpm lint`, generated documentation (on `main` `pnpm docs:check`; on branches `pnpm docs:generate`, see [15.3](#153-documentation-that-generates-itself)), `pnpm docs:lectura` (README per package, AGENTS.md, llms.txt and summaries, see [docs/lectura.md](../../../lectura.md)), `pnpm docs:enlaces`, `pnpm docs:diagramas`, `pnpm test`, `pnpm build` |
+| `test` | `pnpm typecheck`, `pnpm lint`, generated documentation (on `main` `pnpm docs:check`; on branches `pnpm docs:generate`, see [15.3](#153-documentation-that-generates-itself)), `pnpm docs:lectura` (README per package, AGENTS.md, llms.txt and summaries, see [docs/lectura.md](../../lectura.md)), `pnpm docs:enlaces`, `pnpm docs:diagramas`, `pnpm test`, `pnpm build` |
 | `e2e` | Playwright on Chromium, WebKit and Firefox, phone, tablet and desktop; uploads the report if it fails |
 | `security` | `pnpm audit --prod --audit-level high`, gitleaks (secrets) and semgrep (TypeScript, Node, secrets, SQL injection) |
 | `rendimiento` | `pnpm bench` with the full sizes; RF latency is only reported (see below) |
@@ -1670,7 +1670,7 @@ case written in Rust and with a single call to a PL/pgSQL function, with a
 parity test that requires all of them to leave the database the same. Result: what
 weighs is the trips, not the language; with a single trip, Node and Rust are
 within the noise and the limit becomes Postgres's CPU. Numbers and decision
-in [ADR 0009](../../../adr/0009-rust-rutas-calientes.md). The function is now
+in [ADR 0009](../../adr/0009-rust-rutas-calientes.md). The function is now
 wired into the server (migration 200, see
 [15.2](#152-fast-move-path-one-call-to-the-database)); the prototype
 stays as evidence. How to repeat its measurement in
@@ -1899,7 +1899,7 @@ pnpm --filter @almacen/server bench -- --rf                          # on
 ```
 
 Detail, the reasoning behind each decision and what could come next: [ADR 0009,
-update](../../../adr/0009-rust-rutas-calientes.md#actualización-ola-6-se-conectó-la-función-sql-de-mover).
+update](../../adr/0009-rust-rutas-calientes.md#update-wave-6-the-sql-move-function-was-wired-in).
 
 ### 15.3 Documentation that generates itself
 
@@ -1913,7 +1913,7 @@ entity-relationship diagrams per area, read from a freshly migrated temporary da
 outbox events and the device contract), `docs/CAMBIOS.md` (from the
 commit messages, grouped by day) and the user manual's scanner steps
 table, plus `MAPA-DEL-REPO.md` and `llms.txt` at the root (quick
-reading, see [docs/lectura.md](../../../lectura.md)). All of it carries the "don't edit by hand" notice and GitHub marks it
+reading, see [docs/lectura.md](../../lectura.md)). All of it carries the "don't edit by hand" notice and GitHub marks it
 as generated (`.gitattributes`). On every push to a branch other than `main` or
 `capturas`, the `.github/workflows/docs.yml` workflow regenerates it and, if it changed,
 makes the commit `docs: regenerada` on that same branch (with the workflow's token,
@@ -1957,7 +1957,7 @@ flowchart TD
 
 Everything about production (backups with Docker Compose's `backup` profile,
 restoring into a new database, updating, monitoring, rotating keys and passwords
-and recovering from an incident) is in [docs/OPERACION.md](../../../OPERACION.md).
+and recovering from an incident) is in [docs/OPERACION.md](../../OPERACION.md).
 The essentials for whoever maintains the code:
 
 - `pg_dump -Fc` backs up everything: data, queue, outbox and audit.
@@ -1984,7 +1984,7 @@ flowchart TD
   B -->|reusing an integration signature| G(["Signature already used: rejected"])
 ```
 
-The threat model by access level is in [docs/seguridad.md](../../../seguridad.md).
+The threat model by access level is in [docs/seguridad.md](../../seguridad.md).
 For whoever maintains the code:
 
 - **Least privilege in the database.** `db/migrate.ts` › `grantAppRole` leaves the
@@ -2178,7 +2178,7 @@ are in `apps/server/test/observabilidad.test.ts`.
 
 The assistant (chatbot) is one more door into the system, so it has its
 own locks on top of the bus's. Detail for users and a table per
-role in [the chatbot manual](../../../manuales/chatbot.md#seguridad-qué-puede-y-qué-no-por-rol).
+role in [the chatbot manual](../chatbot.md#security-what-it-can-and-cant-do-by-role).
 
 - **An allowlist, not a blocklist.** `apps/server/src/modules/ai-seguridad.ts`
   declares `CHAT_COMMANDS` (each command with its use: `propone` (proposes), `ensayo` (dry run) or
@@ -2226,11 +2226,10 @@ be reverted, the person confirms it), add a case to
 
 ## 17. Recipes: how to add things
 
-<!-- revisa-idiomas: el original dice `sql\` y `, nada de ` porque sus backticks quedan mal cerrados -->
 Before any recipe: simple code commented in Spanish, names in
-English, SQL always written with sql tagged templates, no DELETE, and one test
-per command. If it's a customization for your warehouse and not something for everyone,
-do it in `src/local/`.
+English, no `DELETE`, and one test per command. If it's a customization for your
+warehouse and not something for everyone, do it in `src/local/`. SQL is always
+written with `` sql`…` `` tagged templates.
 
 ### 17.1 A command
 
@@ -2359,7 +2358,7 @@ const max = (await resolveSetting<number | null>(ctx.tx, ctx.orgId, MI_AJUSTE.ke
 
 The setting shows up by itself in **Settings** and in `GET /api/meta`. Choose `scopes`
 carefully: they're the levels where people will be able to set it. If the default value
-changes the current behavior, note it in [DECISIONES.md](../../../DECISIONES.md).
+changes the current behavior, note it in [DECISIONES.md](../../DECISIONES.md).
 
 ### 17.4 A rule in code
 
@@ -2396,7 +2395,7 @@ flowchart LR
 ```
 
 1. New file `apps/server/src/db/migrations/NNN_nombre.sql` with the next
-   number (today the latest is `130_administracion.sql`). **Never** edit a
+   number (today the latest is `300_chatbot_bloqueos.sql`). **Never** edit a
    migration that's already been applied: create another one.
 2. Every new table: `org_id uuid NOT NULL REFERENCES wms.organization(id)`,
    `SELECT wms.protect_table('wms.x'::regclass);`, RLS with `org_isolation`
@@ -2410,7 +2409,7 @@ flowchart LR
    delete when the migration finishes.
 
 ```sql
--- 140_lecturas_camara.sql: chamber temperature readings (example)
+-- 310_lecturas_camara.sql: chamber temperature readings (example)
 CREATE TABLE wms.camera_reading (
   id          bigserial PRIMARY KEY,
   org_id      uuid NOT NULL REFERENCES wms.organization(id),
@@ -2534,7 +2533,7 @@ screenshots workflow runs `pnpm docs:enlaces` in strict mode: if a manual
 links an image that doesn't exist, that workflow goes red on `main`. Locally,
 `scripts/puerta-local.sh` also checks it strictly (with the `capturas` branch
 fetched with `git fetch`).
-How to run them by hand: [apps/e2e/README.md](../../../../apps/e2e/README.md).
+How to run them by hand: [apps/e2e/README.md](../../../../apps/e2e/README.en.md).
 
 ## 19. Adapting it with help from an AI
 
@@ -2613,7 +2612,7 @@ All in `.env.example`. No secret goes in the repository or in the audit.
 | `EDI_INBOX_DIR` | SFTP folder for EDI partners | empty |
 | `WEBHOOK_ALLOW_PRIVATE` | Webhooks to the local network | `false` |
 | `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `ANTHROPIC_API_KEY` | Optional assistant (`anthropic`, `openai-compatible`, `simulado`); with Anthropic the default model is `claude-opus-5-5` | off |
-| `AI_KEY_<NOMBRE>`, `AI_URLS_PERMITIDAS`, `AI_HOSTS_LOCALES`, `AI_RATE_LIMIT_PER_MINUTE`, `DOCS_DIR` | Chatbot: keys per organization, allowed addresses, what counts as an internal network, cap per minute and manuals folder. See [the chatbot manual](../../../manuales/chatbot.md#6-proveedores-cada-organización-elige-el-suyo) | empty, empty, empty, 30, the repo's `docs/` (`/app/docs` in Docker) |
+| `AI_KEY_<NOMBRE>`, `AI_URLS_PERMITIDAS`, `AI_HOSTS_LOCALES`, `AI_RATE_LIMIT_PER_MINUTE`, `DOCS_DIR` | Chatbot: keys per organization, allowed addresses, what counts as an internal network, cap per minute and manuals folder. See [the chatbot manual](../chatbot.md#6-providers-each-organization-chooses-its-own) | empty, empty, empty, 30, the repo's `docs/` (`/app/docs` in Docker) |
 | `ADMIN_PASSWORD` | Password of the first administrator in `create-org` without prompting | asked in the terminal |
 | `LOG_LEVEL`, `LOG_FORMAT` | Log level and format ([16.2](#162-observability)) | `info`, `json` |
 | `METRICS_TOKEN`, `METRICS_ENABLED` | Token for `GET /metrics`; `false` turns it off | empty (internal network only), `true` |

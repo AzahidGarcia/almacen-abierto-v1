@@ -1151,12 +1151,12 @@ flowchart LR
   D --> E["Vuelve la red: reenvía"]
   E --> F{"Respuesta"}
   F -->|done o replayed| C
-  F -->|conflicto| G(["Queda en Pendientes<br/>como conflicto, no se pierde"])
+  F -->|conflicto| G(["Queda en Sin enviar<br/>como conflicto, no se pierde"])
 ```
 
 `lib/offline.ts` (IndexedDB). Si un comando no llega por falta de señal, se
 guarda con su llave de idempotencia y se reenvía al volver la red; la página
-**Pendientes** muestra la cola. Si el servidor lo rechaza porque otra persona
+**Sin enviar** muestra la cola. Si el servidor lo rechaza porque otra persona
 ya hizo lo mismo, queda como conflicto, nunca se pierde en silencio. También
 guarda la última copia de las tareas y los flujos para seguir escaneando sin
 señal. Lo prueba `apps/e2e/tests/sin-red.spec.ts`.
@@ -2211,9 +2211,9 @@ puede revertir, la persona lo confirma), agrega un caso a
 ## 17. Recetas: cómo agregar cosas
 
 Antes de cualquier receta: código sencillo y comentado en español, nombres en
-inglés, SQL siempre con plantillas `sql\`…\``, nada de `DELETE`, y una prueba
-por comando. Si es una personalización de tu almacén y no algo para todos,
-hazlo en `src/local/`.
+inglés, nada de `DELETE` y una prueba por comando. Si es una personalización de
+tu almacén y no algo para todos, hazlo en `src/local/`. El SQL va siempre con
+plantillas `` sql`…` ``.
 
 ### 17.1 Un comando
 
@@ -2379,7 +2379,7 @@ flowchart LR
 ```
 
 1. Archivo nuevo `apps/server/src/db/migrations/NNN_nombre.sql` con el número
-   siguiente (hoy la última es `130_administracion.sql`). **Nunca** edites una
+   siguiente (hoy la última es `300_chatbot_bloqueos.sql`). **Nunca** edites una
    migración ya aplicada: crea otra.
 2. Cada tabla nueva: `org_id uuid NOT NULL REFERENCES wms.organization(id)`,
    `SELECT wms.protect_table('wms.x'::regclass);`, RLS con `org_isolation`
@@ -2393,7 +2393,7 @@ flowchart LR
    borrado al terminar la migración.
 
 ```sql
--- 140_lecturas_camara.sql: lecturas de temperatura de cámaras (ejemplo)
+-- 310_lecturas_camara.sql: lecturas de temperatura de cámaras (ejemplo)
 CREATE TABLE wms.camera_reading (
   id          bigserial PRIMARY KEY,
   org_id      uuid NOT NULL REFERENCES wms.organization(id),

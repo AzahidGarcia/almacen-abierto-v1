@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/estandar.md b8394679bb68 -->
+<!-- fuente: docs/manuales/tecnico/estandar.md 25f0ee85146f -->
 # 技术手册 · almacen-abierto（标准版）
 
 [Español](../../../manuales/tecnico/estandar.md) · [English](../../../en/manuales/tecnico/estandar.md) · **简体中文** · [日本語](../../../ja/manuales/tecnico/estandar.md) · [Português](../../../pt-BR/manuales/tecnico/estandar.md) · [Deutsch](../../../de/manuales/tecnico/estandar.md)
@@ -17,26 +17,26 @@
 [医药](farmacia.md)、[冷链](frio.md) 和 [时尚与电商](moda.md)。
 用户手册和管理手册在
 [docs/manuales/usuario](../usuario/estandar.md) 和 [docs/manuales/administracion](../administracion/estandar.md)；
-完整的文档索引在 [docs/README.md](../../../README.md)。
+完整的文档索引在 [docs/README.md](../../README.md)。
 
 ## 快速路线：从哪里开始？
 
 | 我想…… | 看 |
 |---|---|
 | 十分钟内理解整个系统 | [1. 架构](#1-一页看懂架构) 和 [3. 命令总线](#3-命令总线) |
-| 在生产环境安装和运维 | [README，安装](../../../../README.zh-CN.md#无需编程即可安装docker-compose) 和 [OPERACION.md](../../../OPERACION.md) |
+| 在生产环境安装和运维 | [README，安装](../../../../README.zh-CN.md#无需编程即可安装docker-compose) 和 [OPERACION.md](../../OPERACION.md) |
 | 加一条命令、一个页面或一条规则 | [17. 配方](#17-配方怎样加东西) |
 | 加一个出厂自带的 RF 流程 | [17.2 一个 RF 流程](#172-一个-rf-流程)（`apps/server/src/modules/ui.ts` 里的 `BASE_FLOWS`） |
-| 跑测试 | [14. 测试](#14-测试) 和 [apps/server/README.md](../../../../apps/server/README.md#pruebas) |
-| 理解终端模式（通过 SSH 的 VT100/VT220 扫码枪） | [13.10 终端模式](#1310-终端模式不用浏览器的-vt100vt220-扫码枪) 和 [apps/terminal](../../../../apps/terminal/README.md) |
+| 跑测试 | [14. 测试](#14-测试) 和 [apps/server/README.md](../../../../apps/server/README.zh-CN.md#测试) |
+| 理解终端模式（通过 SSH 的 VT100/VT220 扫码枪） | [13.10 终端模式](#1310-终端模式不用浏览器的-vt100vt220-扫码枪) 和 [apps/terminal](../../../../apps/terminal/README.zh-CN.md) |
 | 不写代码调整一条规则 | [7. 多级设置](#7-多级设置) 和 [8. 自定义规则](#8-自定义规则引擎) |
 | 了解系统怎样避免又重又高的东西放在高处（按库位的安全规范） | [6.5 按库位的安全规范](#65-按库位的安全规范) |
 | 修改扫码枪流程，或在页面上把命令串起来 | [13.8 流程设计器](#138-流程设计器格式校验和版本) |
-| 对接 ERP 或 EDI 合作方 | [11. 集成](#11-集成) 和 [docs/integraciones.md](../../../integraciones.md) |
+| 对接 ERP 或 EDI 合作方 | [11. 集成](#11-集成) 和 [docs/integraciones.md](../../integraciones.md) |
 | 连接扫描器、打印机、电子秤、RFID、分拣机、语音、灯光或机器人 | [11.1 外部设备](#111-外部设备扫描器打印机电子秤rfid输送线语音灯光和机器人) |
-| 连接打印机、扫描器、电子秤、RFID 或 MQTT（网关和 SDK） | [设备手册](../../../manuales/equipos/README.md) |
+| 连接打印机、扫描器、电子秤、RFID 或 MQTT（网关和 SDK） | [设备手册](../equipos/README.md) |
 | 查看哪里出错、按追踪号追查、日志和指标 | [16.2 可观测性](#162-可观测性) |
-| 知道某样东西为什么这样做 | [docs/DECISIONES.md](../../../DECISIONES.md) 和 [docs/adr](../../../adr/) |
+| 知道某样东西为什么这样做 | [docs/DECISIONES.md](../../DECISIONES.md) 和 [docs/adr](../../../adr/) |
 | 让 AI 帮忙改 | [19. 借助 AI 改造](#19-借助-ai-改造) 和 [AGENTS.md](../../../../AGENTS.md) |
 
 ---
@@ -46,7 +46,7 @@
 almacen-abierto 是一个用 TypeScript（Node 22）写的**模块化单体**，跑在
 **Postgres 16** 上。一个进程同时提供 API、Web 应用和后台任务。
 Postgres 是唯一必需的基础设施：它保存数据、任务队列和待发布的事件（outbox）。
-这个决定及其后果写在 [ADR 0001](../../../adr/0001-monolito-modular-postgres.md) 里。
+这个决定及其后果写在 [ADR 0001](../../adr/0001-monolito-modular-postgres.md) 里。
 
 ```mermaid
 flowchart LR
@@ -431,7 +431,7 @@ Row Level Security，并创建 `org_isolation`：只能看到和写入属于
 `set_config('wms.org_id', …, true)` 设定它。即使代码里某个查询忘了过滤，
 数据库也不会返回其他组织的行。没有组织的内部进程（启动、worker）能看到全部。
 为什么用单一模式而不是每个客户一个数据库，见
-[ADR 0008](../../../adr/0008-esquema-unico-con-rls.md)。
+[ADR 0008](../../adr/0008-esquema-unico-con-rls.md)。
 
 每张新表都照搬 `011_import_column_maps.sql` 的写法：
 
@@ -695,7 +695,7 @@ stateDiagram-v2
   active --> active: rule.update 或 rule.revert 生成新版本
 ```
 
-- 状态：`draft` → `testing`（只提示“本来会拦截”，并记进日志）→ `active` →
+- 状态：`draft` → `testing`（只提示“本会拦截”，并记进日志）→ `active` →
   `paused` 或 `archived`。每次修改都在 `custom_rule_version` 里保存一个版本；
   `rule.revert` 一步回到之前的版本。
 - 如果开启了 `rules.activation_requires_approval`（默认开启），
@@ -787,14 +787,14 @@ worker（`worker.ts`）在同一个进程里运行（也可以用
 （`storage-snapshot` 每小时一次，用于 3PL 计费；`edi-folder` 每分钟一次）。
 已注册的任务：`webhook.deliver`、`inbox.reprocess`、`import.validate`、
 `import.apply`。为什么这些都放在 Postgres 里，而不是 Redis 或消息代理：
-[ADR 0007](../../../adr/0007-worker-de-trabajos-en-postgres.md)。
+[ADR 0007](../../adr/0007-worker-de-trabajos-en-postgres.md)。
 
 要在命令里排入一个任务，就用 `ctx.tx` 往 `wms.job` 插入：只有命令提交了，这个任务才存在。
 
 ## 11. 集成
 
 外部消息的完整流程（签名、重复消息、映射、审核和重新处理）在
-[docs/diagramas.md，第 2 节](../../../diagramas.md#2-una-instrucción-externa)。
+[docs/diagramas.md，第 2 节](../../diagramas.md#2-一条外部指令)。
 简单说：
 
 ```mermaid
@@ -808,7 +808,7 @@ flowchart LR
 ```
 
 摘要；带 `curl` 示例的细节在
-[docs/integraciones.md](../../../integraciones.md)。
+[docs/integraciones.md](../../integraciones.md)。
 
 - **带信封的收件箱**：`POST /api/integrations/<endpoint>/messages`，带
   `X-Almacen-Message-Id`（唯一）、带版本的 `X-Almacen-Message-Type`
@@ -847,8 +847,8 @@ WMS 不说每种设备的协议：它说的是一份**契约**（包
 Modbus 或 VDA 5050 之间转换。
 
 本节讲的是**服务器**这一侧。网关和 SDK 的安装与配置、以及给其他编程语言用的线上格式，
-在[设备手册](../../../manuales/equipos/README.md)里；机器人、PLC、灯光和语音在
-[自动化](../../../manuales/equipos/automatizacion.md)里；在页面上登记和测试设备，见管理手册（13.3 和 13.4）。
+在[设备手册](../equipos/README.md)里；机器人、PLC、灯光和语音在
+[自动化](../equipos/automatizacion.md)里；在页面上登记和测试设备，见管理手册（13.3 和 13.4）。
 
 - **事件**（设备 → WMS）：`heartbeat`、`scan`、`weight`、`rfid_read`、
   `divert_confirm`、`light_ack`、`voice_confirm`、`robot_state`、
@@ -1123,7 +1123,7 @@ obra 和 mercado。要加一个：在 `themes.ts` 里加预设，并把它的名
 不用重新编译就能加载，并经过 `validarPaqueteTema`
 （`src/core/theme-package.ts`，在 `apps/web/src/lib/themePackage.ts` 里有一份完全一样的副本；
 CLI 为 `pnpm tema:validar archivo.json`）。最小尺寸和焦点样式是受保护的。
-e2e 测试查找的是角色和名称，不是 class。格式、规则和给 AI 的提示词：[主题手册](../../../manuales/temas.md)。
+e2e 测试查找的是角色和名称，不是 class。格式、规则和给 AI 的提示词：[主题手册](../temas.md)。
 
 ### 13.6 桌面应用（可选）
 
@@ -1133,10 +1133,10 @@ e2e 测试查找的是角色和名称，不是 class。格式、规则和给 AI 
 服务器的页面不能使用原生功能
 （`src-tauri/capabilities/default.json`）。它不是 pnpm 包：用
 `cargo tauri build` 编译，需要各平台的系统库
-（步骤见 [apps/desktop/README.md](../../../../apps/desktop/README.md)）。
+（步骤见 [apps/desktop/README.md](../../../../apps/desktop/README.zh-CN.md)）。
 与安装的 PWA 相比的优势（USB 打印机、串口、开机自启）和代价
 （代码签名、每个平台各自的安装包）见
-[ADR 0009，第 2 部分](../../../adr/0009-rust-rutas-calientes.md#parte-2-app-de-escritorio-con-tauri-2)。
+[ADR 0009，第 2 部分](../../adr/0009-rust-rutas-calientes.md#第-2-部分基于-tauri-2-的桌面应用)。
 
 ### 13.7 无障碍
 
@@ -1148,7 +1148,7 @@ e2e 测试查找的是角色和名称，不是 class。格式、规则和给 AI 
 7 天，审计记为 `auth.session_extend`）。测试
 `apps/e2e/tests/accesibilidad.spec.ts` 运行 axe（`@axe-core/playwright`），
 有严重或关键级别的违规时失败。全部内容见
-[../accesibilidad.md](../../../manuales/accesibilidad.md)。
+[../accesibilidad.md](../accesibilidad.md)。
 
 ### 13.8 流程设计器：格式、校验和版本
 
@@ -1264,7 +1264,7 @@ flowchart TD
 设计出来的流程以 `x_` 开头，用西班牙语（`x_recibir_frio`）；
 宏用动词加宾语（`recibir_y_acomodar`）。一个版本只做一处改动，并写备注；
 在 test 或 dev 环境里设计和试运行，在一个试点仓库发布，再用配置包带到生产环境
-（[环境手册](../../../manuales/ambientes.md)）。
+（[环境手册](../ambientes.md)）。
 
 ### 13.9 系统流程设计器（第 8 轮）
 
@@ -1309,9 +1309,9 @@ flowchart TD
 |---|---|---|---|
 | 收货 | 环节“质量检验”（接受按类别和货主的条件） | `inbound-core.ts`，`qaPolicyFor` | 不再因 `inbound.qa_inspection` 或供应商而冻结（因温度、效期或 `receive_to_quarantine` 冻结的照样冻结） |
 | 收货 | 触发器“收货即可上架” | `inbound-core.ts`，`createPutawayTask` | 上架任务生成时处于暂停状态，直到 `receipt.release_putaway`（相当于 `inbound.putaway_release = manual`） |
-| 上架 | 环节“先送到中转区（两步）”（类别和货主） | `inbound-core.ts`，`createPutawayTask` | 即使 `inbound.putaway_two_step` 开启，也直接送到最终库位 |
+| 上架 | 环节“送到中转区（两步）”（类别和货主） | `inbound-core.ts`，`createPutawayTask` | 即使 `inbound.putaway_two_step` 开启，也直接送到最终库位 |
 | 循环盘点 | 四个按事件的触发器 | `counts.ts`，`triggerCount` | 即使 `count.event_triggers` 包含该事件，它也不再生成盘点（手动申请的照常） |
-| 拣货与发运 | 环节“关闭装车单时加封签” | `loads.ts`，`load.close` | 即使 `load.require_seal` 开启，也可以不加封签关闭（录入的封签照样检查） |
+| 拣货与发运 | 环节“关闭装车单时的封签” | `loads.ts`，`load.close` | 即使 `load.require_seal` 开启，也可以不加封签关闭（录入的封签照样检查） |
 | 拣货与发运 | 触发器“关箱时打印标签” | `devices-core.ts`，`printOnPackClose` | 即使 `devices.print_on_pack_close` 开启，也不打印 |
 | 退货 | 环节“检验”（类别和货主） | `returns.ts`，`rma.receive_line` | 完好且没有标记的退货直接恢复为可用 |
 
@@ -1478,7 +1478,7 @@ telnet 只有在 `TERMINAL_TELNET=true` 时才开启，并在日志里提示。�
 | 什么 | 在哪里 | 怎么运行 |
 |---|---|---|
 | 服务器（对真实 Postgres 的单元测试和集成测试） | `apps/server/test/*.test.ts` | `pnpm test`（用 `TEST_ADMIN_DATABASE_URL` 和 `TEST_DATABASE_NAME`） |
-| 端到端，5 种组合 | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e`（[apps/e2e/README.md](../../../../apps/e2e/README.md)） |
+| 端到端，5 种组合 | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e`（[apps/e2e/README.md](../../../../apps/e2e/README.zh-CN.md)） |
 | 方案的性能 | `src/cli/bench.ts` | `pnpm bench`（`BENCH_SCALE=0.1` 为精简版） |
 | RF 扫码枪每条命令的速度 | `src/cli/bench-rf.ts`，预算在 `src/cli/presupuestos-rf.json` | `pnpm bench -- --rf`（只跑这一部分；`pnpm bench` 里也会跑） |
 | 作业规模 | `src/cli/bench-escalas.ts` | `pnpm bench -- --escenario tienda\|plaza\|almacen` |
@@ -1506,7 +1506,7 @@ telnet 只有在 `TERMINAL_TELNET=true` 时才开启，并在日志里提示。�
 
 | Job | 检查什么 |
 |---|---|
-| `test` | `pnpm typecheck`、`pnpm lint`、生成的文档（在 `main` 上运行 `pnpm docs:check`；在分支上运行 `pnpm docs:generate`，见 [15.3](#153-自动生成的文档)）、`pnpm docs:lectura`（每个包的 README、AGENTS.md、llms.txt 和摘要，见 [docs/lectura.md](../../../lectura.md)）、`pnpm docs:enlaces`、`pnpm docs:diagramas`、`pnpm test`、`pnpm build` |
+| `test` | `pnpm typecheck`、`pnpm lint`、生成的文档（在 `main` 上运行 `pnpm docs:check`；在分支上运行 `pnpm docs:generate`，见 [15.3](#153-自动生成的文档)）、`pnpm docs:lectura`（每个包的 README、AGENTS.md、llms.txt 和摘要，见 [docs/lectura.md](../../lectura.md)）、`pnpm docs:enlaces`、`pnpm docs:diagramas`、`pnpm test`、`pnpm build` |
 | `e2e` | 在 Chromium、WebKit 和 Firefox 上跑 Playwright，覆盖手机、平板和电脑；失败时上传报告 |
 | `security` | `pnpm audit --prod --audit-level high`、gitleaks（机密）和 semgrep（TypeScript、Node、机密、SQL 注入） |
 | `rendimiento` | 用完整规模运行 `pnpm bench`；RF 延迟只做报告（见下文） |
@@ -1531,7 +1531,7 @@ pnpm bench   # 不设 BENCH_LATENCIA_INFORMATIVA，所有行都算数
 `inventory.move`（12 次数据库往返）和同一个常见场景的两种写法比较：用 Rust 写，
 以及只调用一次 PL/pgSQL 函数；还有一个一致性测试，要求它们都让数据库处于同样的状态。
 结论：要紧的是往返次数，而不是语言；只往返一次时，Node 和 Rust 的差别在噪声范围内，
-瓶颈变成了 Postgres 的 CPU。数字和决定见 [ADR 0009](../../../adr/0009-rust-rutas-calientes.md)。
+瓶颈变成了 Postgres 的 CPU。数字和决定见 [ADR 0009](../../adr/0009-rust-rutas-calientes.md)。
 这个函数已经接入服务器（迁移 200，见
 [15.2](#152-移库快速路径只调用一次数据库)）；原型作为证据保留下来。
 怎样重复它的测量见 [native/README.md](../../../../native/README.md)：
@@ -1722,7 +1722,7 @@ pnpm --filter @almacen/server bench -- --rf                          # 开启
 ```
 
 细节、每个决定的理由以及后续可能的工作：[ADR 0009，
-更新](../../../adr/0009-rust-rutas-calientes.md#actualización-ola-6-se-conectó-la-función-sql-de-mover)。
+更新](../../adr/0009-rust-rutas-calientes.md#更新第-6-轮移库的-sql-函数已接上)。
 
 ### 15.3 自动生成的文档
 
@@ -1733,7 +1733,7 @@ pnpm --filter @almacen/server bench -- --rf                          # 开启
 按领域分的表、列和实体关系图，读取自一个刚迁移好的临时数据库；
 outbox 的事件和设备契约）、`docs/CAMBIOS.md`（来自提交信息，按天分组）
 以及用户手册里扫码枪的步骤表，外加根目录下的 `MAPA-DEL-REPO.md` 和 `llms.txt`
-（快速阅读用，见 [docs/lectura.md](../../../lectura.md)）。它们都带“不要手工编辑”的提示，
+（快速阅读用，见 [docs/lectura.md](../../lectura.md)）。它们都带“不要手工编辑”的提示，
 GitHub 也把它们标为生成文件（`.gitattributes`）。每次 push 到不是 `main` 也不是
 `capturas` 的分支时，`.github/workflows/docs.yml` 工作流会重新生成，如果有变化，
 就在同一个分支上提交 `docs: regenerada`（用的是工作流的令牌，
@@ -1770,7 +1770,7 @@ flowchart TD
 ```
 
 生产环境的一切（用 Docker Compose 的 `backup` 配置做备份、恢复到新数据库、升级、监控、
-轮换密钥和密码，以及从事故中恢复）都在 [docs/OPERACION.md](../../../OPERACION.md) 里。
+轮换密钥和密码，以及从事故中恢复）都在 [docs/OPERACION.md](../../OPERACION.md) 里。
 维护代码的人需要知道的要点：
 
 - `pg_dump -Fc` 备份一切：数据、队列、outbox 和审计。
@@ -1796,7 +1796,7 @@ flowchart TD
   B -->|重放一个集成签名| G(["签名已用过：拒绝"])
 ```
 
-按访问级别划分的威胁模型在 [docs/seguridad.md](../../../seguridad.md)。
+按访问级别划分的威胁模型在 [docs/seguridad.md](../../seguridad.md)。
 给维护代码的人：
 
 - **数据库最小权限。** `db/migrate.ts` › `grantAppRole` 让应用的角色
@@ -1904,7 +1904,7 @@ flowchart LR
 `error` 级别的错误也会发到那里，每个指纹每分钟最多一次，只带内部 id。
 
 查询和命令（`modules/observabilidad.ts`；权限 `support.view` 和
-`support.resolve`，默认角色 `support`“Soporte técnico”（技术支持）；
+`support.resolve`，默认角色 `support`“技术支持”；
 技术性的消息有意不向 `view.*` 开放）：
 
 - `view.errors`（{ level, source, search, includeResolved, sinceHours, limit }）
@@ -1961,7 +1961,7 @@ flowchart LR
 ### 16.3 AI 助手：白名单、确认和拦截
 
 助手（聊天机器人）是进入系统的又一扇门，所以除了总线的锁之外，它还有自己的锁。
-给用户的详细说明和按角色的表格见[聊天机器人手册](../../../manuales/chatbot.md#seguridad-qué-puede-y-qué-no-por-rol)。
+给用户的详细说明和按角色的表格见[聊天机器人手册](../chatbot.md#安全按角色看能做什么不能做什么)。
 
 - **白名单，而不是黑名单。** `apps/server/src/modules/ai-seguridad.ts`
   声明了 `CHAT_COMMANDS`（每条命令带用途：`propone`、`ensayo` 或
@@ -2003,9 +2003,9 @@ flowchart LR
 ## 17. 配方：怎样加东西
 
 在用任何配方之前：代码要简单，用西班牙语写注释，名字用英语，
-SQL 一律用 `sql\`…\``, nada de `DELETE`（即一律用 sql 标签模板，不要 DELETE），每条命令一个测试。
+不要用 `DELETE`，每条命令一个测试。
 如果是你自己仓库的个性化需求，而不是对所有人都有用的东西，
-就放在 `src/local/` 里做。
+就放在 `src/local/` 里做。SQL 一律用 `` sql`…` `` 标签模板。
 
 ### 17.1 一条命令
 
@@ -2129,7 +2129,7 @@ const max = (await resolveSetting<number | null>(ctx.tx, ctx.orgId, MI_AJUSTE.ke
 
 这项设置会自动出现在**设置**页面和 `GET /api/meta` 里。仔细选择 `scopes`：
 它们就是人们能设定这项设置的层级。如果默认值改变了现有的行为，
-就记到 [DECISIONES.md](../../../DECISIONES.md) 里。
+就记到 [DECISIONES.md](../../DECISIONES.md) 里。
 
 ### 17.4 一条用代码写的规则
 
@@ -2166,7 +2166,7 @@ flowchart LR
 ```
 
 1. 新建文件 `apps/server/src/db/migrations/NNN_nombre.sql`，用下一个编号
-   （目前最新的是 `130_administracion.sql`）。**永远不要**修改已经执行过的迁移：另建一个。
+   （目前最新的是 `300_chatbot_bloqueos.sql`）。**永远不要**修改已经执行过的迁移：另建一个。
 2. 每张新表：`org_id uuid NOT NULL REFERENCES wms.organization(id)`、
    `SELECT wms.protect_table('wms.x'::regclass);`、带 `org_isolation` 的 RLS
    （6.1），如果保存货主，还要加 `090_owner_rls.sql` 里的货主策略。如果是一条不应该改变的记录，加上 `CREATE TRIGGER immutable BEFORE UPDATE …
@@ -2176,7 +2176,7 @@ flowchart LR
 4. 运行 `pnpm db:migrate` 和测试；迁移结束时 `wms_app` 会获得权限，但不能删除。
 
 ```sql
--- 140_lecturas_camara.sql：冷库温度读数（示例）
+-- 310_lecturas_camara.sql：冷库温度读数（示例）
 CREATE TABLE wms.camera_reading (
   id          bigserial PRIMARY KEY,
   org_id      uuid NOT NULL REFERENCES wms.organization(id),
@@ -2290,7 +2290,7 @@ flowchart LR
 只算警告，不算错误。发布完成后，截图工作流以严格模式运行 `pnpm docs:enlaces`：
 如果某本手册链接了一张不存在的图片，这个工作流在 `main` 上就会变红。在本地，
 `scripts/puerta-local.sh` 也会严格检查（需要先用 `git fetch` 拉下 `capturas` 分支）。
-怎样手动运行：[apps/e2e/README.md](../../../../apps/e2e/README.md)。
+怎样手动运行：[apps/e2e/README.md](../../../../apps/e2e/README.zh-CN.md)。
 
 ## 19. 借助 AI 改造
 
@@ -2368,7 +2368,7 @@ build` 和 e2e。在一个分支上用演示数据（`pnpm db:seed`）试一遍�
 | `EDI_INBOX_DIR` | EDI 合作方的 SFTP 目录 | 空 |
 | `WEBHOOK_ALLOW_PRIVATE` | 允许 webhook 发往本地网络 | `false` |
 | `AI_PROVIDER`、`AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`ANTHROPIC_API_KEY` | 可选的助手（`anthropic`、`openai-compatible`、`simulado`）；用 Anthropic 时默认模型是 `claude-opus-5-5` | 关闭 |
-| `AI_KEY_<NOMBRE>`、`AI_URLS_PERMITIDAS`、`AI_HOSTS_LOCALES`、`AI_RATE_LIMIT_PER_MINUTE`、`DOCS_DIR` | 聊天机器人：每个组织的密钥、允许的地址、什么算内网、每分钟上限和手册目录。见[聊天机器人手册](../../../manuales/chatbot.md#6-proveedores-cada-organización-elige-el-suyo) | 空、空、空、30、仓库里的 `docs/`（Docker 里是 `/app/docs`） |
+| `AI_KEY_<NOMBRE>`、`AI_URLS_PERMITIDAS`、`AI_HOSTS_LOCALES`、`AI_RATE_LIMIT_PER_MINUTE`、`DOCS_DIR` | 聊天机器人：每个组织的密钥、允许的地址、什么算内网、每分钟上限和手册目录。见[聊天机器人手册](../chatbot.md#6-服务商每个组织自己选) | 空、空、空、30、仓库里的 `docs/`（Docker 里是 `/app/docs`） |
 | `ADMIN_PASSWORD` | `create-org` 不询问时使用的第一个管理员的密码 | 在终端里询问 |
 | `LOG_LEVEL`、`LOG_FORMAT` | 日志的级别和格式（[16.2](#162-可观测性)） | `info`、`json` |
 | `METRICS_TOKEN`、`METRICS_ENABLED` | `GET /metrics` 的令牌；`false` 关闭它 | 空（只限内网）、`true` |

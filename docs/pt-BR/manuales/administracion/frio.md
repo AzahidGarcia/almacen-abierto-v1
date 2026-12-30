@@ -269,7 +269,7 @@ registrador do caminhão. Regra nova:
 1. **Nova regra**, código `CFR-LIMITE`, **Quando é verificada**: *Ao receber*.
 2. **Se…** (todas): `item.classes` contém `CFR-REFRIG`; `input.temperatureC`
    maior ou igual a `3.5`.
-3. **Então…**: *Só advertir*.
+3. **Então…**: *Só alertar*.
    ```json
    { "when": { "all": [ { "field": "item.classes", "op": "contains", "value": "CFR-REFRIG" },
                         { "field": "input.temperatureC", "op": "gte", "value": 3.5 } ] },

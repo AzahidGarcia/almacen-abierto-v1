@@ -421,7 +421,7 @@ In Kühlräumen fällt das WLAN gern aus. Das Terminal arbeitet mit den gespeich
 
 Die Plätze wurden bereichsweise als einfache Palettenplätze erzeugt, mit Temperaturklasse und ohne
 Mischung von Artikeln oder Chargen. Nützliche eigene Regeln (siehe
-[Handbuch für eigene Regeln](../../../manual-reglas-propias.md)): „Temperatur ist bei Kühlware Pflicht“ und
+[Handbuch für eigene Regeln](../../manual-reglas-propias.md)): „Temperatur ist bei Kühlware Pflicht“ und
 „Zwei Klassen nicht auf demselben Lagerplatz mischen“ (roh und gegart).
 
 ---

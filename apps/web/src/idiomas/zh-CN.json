@@ -232,7 +232,7 @@
  "Banda transportadora": "输送线",
  "Bloquea": "阻止",
  "Bloqueada": "已封闭",
- "Bloquear": "封闭",
+ "Bloquear||ubicación": "封锁",
  "Bloquear o liberar puerta": "封闭或开放月台门",
  "Bloqueos": "封锁",
  "Bloqueos activos": "生效中的封锁",
@@ -1558,7 +1558,7 @@
  "Revisión: {n} errores.|Revisión: {n} errores.": {
   "other": "检查结果：{n} 个错误。"
  },
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
   "other": "我已看过这 {n} 条警告并同意"
  },
  "Revísalo y ábrelo desde la carpeta <1/>:": "检查后，在 <1/> 文件夹中启动它：",
@@ -2851,5 +2851,6 @@
  "↑ Subir": "↑ 上移",
  "↑ arriba de {b}": "↑ 在 {b} 上方",
  "↓ Bajar": "↓ 下移",
- "↓ abajo de {b}": "↓ 在 {b} 下方"
+ "↓ abajo de {b}": "↓ 在 {b} 下方",
+ "Bloquear||puerta": "封闭"
 }

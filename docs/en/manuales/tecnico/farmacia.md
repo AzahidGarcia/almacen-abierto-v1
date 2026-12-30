@@ -9,7 +9,7 @@ How almacen-abierto is adapted to a medicine distribution center:
 what was configured without touching code, what would need to be programmed and how to seed and
 test the scenario. Read the [standard technical manual](estandar.md) first;
 only what's specific to this industry is here. The business process, the regulations and the
-sources are in [docs/procesos/nichos.md, section 3.4](../../../procesos/nichos.md#34-farmacia-y-dispositivos-médicos-distribuidor-o-cedis-de-cadena).
+sources are in [docs/procesos/nichos.md, section 3.4](../../procesos/nichos.md#34-pharmacy-and-medical-devices-distributor-or-chain-distribution-center).
 
 The **Botica Alameda** brand and all the data (customers, lots, quantities)
 are fictional. The products are real (public brand and pack size, with their
@@ -220,7 +220,7 @@ lot went out to. The data exists (`wms.allocation` links lot and order line; the
 `ship` movements say when it went out). What's missing is a query
 `view.lot_trace { sku, lotCode }` that joins `inventory_movement` (types `pick` and
 `ship`), `allocation`, `outbound_order` and `partner`, and its button on the
-Inventory screen. It's priority 1 in [nichos.md, section 7](../../../procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado).
+Inventory screen. It's priority 1 in [nichos.md, section 7](../../procesos/nichos.md#7-whats-missing-per-industry-all-industries-prioritized).
 
 ### 3.4 Cold chain temperature monitoring
 

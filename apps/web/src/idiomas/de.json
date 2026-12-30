@@ -232,7 +232,7 @@
  "Banda transportadora": "Förderband",
  "Bloquea": "Blockiert",
  "Bloqueada": "Gesperrt",
- "Bloquear": "Sperren",
+ "Bloquear||ubicación": "Sperren",
  "Bloquear o liberar puerta": "Tor sperren oder freigeben",
  "Bloqueos": "Sperren",
  "Bloqueos activos": "Aktive Sperren",
@@ -1563,8 +1563,8 @@
   "one": "Prüfung: {n} Fehler.",
   "other": "Prüfung: {n} Fehler."
  },
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
-  "one": "Ich habe {n} Hinweis geprüft und bin einverstanden",
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
+  "one": "Ich habe den Hinweis geprüft und bin einverstanden",
   "other": "Ich habe die {n} Hinweise geprüft und bin einverstanden"
  },
  "Revísalo y ábrelo desde la carpeta <1/>:": "Prüfe es und starte es aus dem Ordner <1/>:",
@@ -2867,5 +2867,6 @@
  "↑ Subir": "↑ Nach oben",
  "↑ arriba de {b}": "↑ über {b}",
  "↓ Bajar": "↓ Nach unten",
- "↓ abajo de {b}": "↓ unter {b}"
+ "↓ abajo de {b}": "↓ unter {b}",
+ "Bloquear||puerta": "Sperren"
 }

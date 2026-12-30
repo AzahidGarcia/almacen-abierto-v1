@@ -52,7 +52,9 @@ function partes(texto) {
   const codigo = [];
   const resto = texto.replace(/^([ \t>]*)```[^\n]*\n[\s\S]*?^[ \t>]*```[ \t]*$/gm, (b) => { codigo.push(b); return '\u0000'; });
   const titulos = [...resto.matchAll(/^(#{1,6})\s+(.+)$/gm)].map((m) => ({ nivel: m[1].length, ancla: ancla(m[2]) }));
-  const enlaces = [...resto.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+  // Un ejemplo de enlace dentro de `código en línea` no es un enlace: se quita antes de buscarlos.
+  const sinCodigo = resto.replace(/(`+)[^`\n]+(?:\n[^`\n]+)?\1/g, '');
+  const enlaces = [...sinCodigo.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
   const enLinea = [...resto.matchAll(/(`+)([^`\n]+(?:\n[^`\n]+)?)\1/g)].map((m) => m[2].replace(/\s+/g, ' '));
   const filas = resto.split('\n').filter((l) => /^\s*\|.*\|\s*$/.test(l)).map((l) => l.replace(/`[^`]*`/g, '').replace(/\\\|/g, '').split('|').length);
   const anclas = new Set(); const vistas = new Map();

@@ -71,7 +71,7 @@ Os avisos em destaque significam:
 As capturas vêm em três tamanhos: computador (1366 × 860), tablet (iPad
 Mini) e celular (Pixel 7). Quando uma tarefa é feita no coletor ou no
 celular, você verá as duas lado a lado. Elas aparecem ao abrir o manual no GitHub; para
-vê-las sem conexão, use `pnpm capturas:bajar` ([onde estão](../../../README.md#dónde-están-las-capturas)).
+vê-las sem conexão, use `pnpm capturas:bajar` ([onde estão](../../README.md#onde-estão-as-capturas)).
 
 Cada processo começa com seu **fluxograma**: as caixas são os passos,
 os losangos são as perguntas, e as setas com texto ou pontilhadas são as
@@ -225,7 +225,7 @@ Como ler um código:
 | Celular sem leitor | Toque no botão da **câmera** ao lado do campo e aponte para o código. |
 | Teclado | Digite o código e pressione **Enter** ou toque em **Avançar**. |
 | Coletor com tela de terminal (só texto, sem navegador) | Você entra com o mesmo usuário e senha e trabalha igual: escaneia e o coletor dá Enter sozinho. As teclas mudam (F1 ajuda, F3 voltar, F4 sair): veja [6.4](#64-coletores-com-tela-de-terminal-modo-texto). |
-| Leitor USB ou de anel, balança USB | Em **Coletor (RF)**, abra **Conectar leitor ou balança a esta tela** e escolha o equipamento (Chrome ou Edge). No topo aparece *Leitor USB: conectado* ou o peso da balança. O que ele lê entra no mesmo campo, como no coletor. Passo a passo: [Conectar um equipamento](../../../manuales/equipos/conectar-un-equipo.md#7-escáner-o-báscula-directo-a-la-pistola-o-computadora). |
+| Leitor USB ou de anel, balança USB | Em **Coletor (RF)**, abra **Conectar leitor ou balança a esta tela** e escolha o equipamento (Chrome ou Edge). No topo aparece *Leitor USB: conectado* ou o peso da balança. O que ele lê entra no mesmo campo, como no coletor. Passo a passo: [Conectar um equipamento](../equipos/conectar-un-equipo.md#7-leitor-ou-balança-direto-no-coletor-ou-no-computador). |
 
 No celular, o menu fica escondido: toque nos três risquinhos (**Abrir menu**)
 no canto superior esquerdo.
@@ -241,7 +241,7 @@ escuro (útil com sol forte no pátio ou em câmaras frias com a tela embaçada)
 letra, desligar ou ajustar o bipe e a vibração, fazer o coletor **ler em
 voz alta** cada instrução e, se o seu navegador conseguir ouvir, **confirmar
 falando** (dígito de controle do endereço ou "pronto"). Tudo isso e os atalhos
-de teclado estão no [manual de acessibilidade](../../../manuales/accesibilidad.md).
+de teclado estão no [manual de acessibilidade](../accesibilidad.md).
 
 ---
 
@@ -3284,8 +3284,8 @@ toca em **Validar** antes de salvar.
 cliente, tolerâncias, temperatura, o que se guarda junto de quê) é configurado em
 **Configurações**, **Regras de armazenagem** e **Regras próprias**, sem programar. Como
 criar, testar e ativar uma regra própria está no
-[manual de regras próprias](../../../manual-reglas-propias.md); usuários, configurações e
-backups, no [manual de administração](../../../manual-administracion.md).
+[manual de regras próprias](../../manual-reglas-propias.md); usuários, configurações e
+backups, no [manual de administração](../../manual-administracion.md).
 
 ---
 
@@ -3322,10 +3322,10 @@ do menu Análise também responde perguntas sobre os seus dados (*Que lotes
 vencem este mês?*) e, se propuser uma mudança, ele só a simula: quem decide é você.
 O botão **Assistente** na barra do topo abre o mesmo assistente como chat
 em qualquer tela: ele também orienta você passo a passo com este manual e ajuda
-a entender um erro (veja [o manual do chatbot](../../../manuales/chatbot.md), com um
-[guia com capturas de cada função](../../../manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso)).
+a entender um erro (veja [o manual do chatbot](../chatbot.md), com um
+[guia com capturas de cada função](../chatbot.md#guia-com-capturas-cada-função-passo-a-passo)).
 Quem administra muda os fluxos do coletor e os processos do sistema
-no [Editor de fluxos](../../../manuales/disenador.md): se você notar uma mudança no seu coletor, ela veio
+no [Editor de fluxos](../disenador.md): se você notar uma mudança no seu coletor, ela veio
 de lá e pode ser desfeita.
 
 > [!WARNING]

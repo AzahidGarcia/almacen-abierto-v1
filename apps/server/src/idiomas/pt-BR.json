@@ -537,7 +537,7 @@
  "Consultas que permite": "Consultas que permite",
  "Contado": "Contado",
  "Contar": "Contar",
- "Contenedor": "Contêiner",
+ "Contenedor||LPN: caja o tarima": "Contêiner",
  "Contenedor por contenedor en la pistola; cargar no mueve inventario.": "Contêiner por contêiner no coletor; carregar não move estoque.",
  "Contenedores": "Contêineres",
  "Contenedores: LPN, cajas y tarimas": "Contêineres: LPN, caixas e paletes",
@@ -1155,7 +1155,7 @@
  "El traspaso {number} todavía no se envía.": "A transferência {number} ainda não foi enviada.",
  "El valor por defecto de \"{label}\" debe ser un número.": "O valor padrão de \"{label}\" deve ser um número.",
  "El valor sugerido \"{default}\" de \"{label}\" no lo acepta el comando: {why}.": "O valor sugerido \"{default}\" de \"{label}\" não é aceito pelo comando: {why}.",
- "El {who} pide tarima {type_code}, no {code}.": "O {who} pede palete {type_code}, não {code}.",
+ "El transportista {partner} pide tarima {type_code}, no {code}.": "A transportadora {partner} pede palete {type_code}, não {code}.",
  "El área {areaCode} está archivada.": "A área {areaCode} está arquivada.",
  "El último campo no se cerró con ^FS.": "O último campo não foi fechado com ^FS.",
  "El último error fue en {command}: \"{message}\"": "O último erro foi em {command}: \"{message}\"",
@@ -1520,9 +1520,9 @@
  "Hay un SE sin su ST.": "Há um SE sem o ST dele.",
  "Hay un ^FD sin cerrar con ^FS.": "Há um ^FD sem fechar com ^FS.",
  "Hay un ^FS sin ^FD.": "Há um ^FS sem ^FD.",
- "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".": {
-  "one": "Há um aviso para revisar antes de publicar: {list} Se você estiver de acordo, confirme \"Revisei o aviso e estou de acordo\".",
-  "other": "Há {n} avisos para revisar antes de publicar: {list} Se você estiver de acordo, confirme \"Revisei os {n} avisos e estou de acordo\"."
+ "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé el aviso y estoy de acuerdo\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé los {n} avisos y estoy de acuerdo\".": {
+  "one": "Há um aviso para revisar antes de publicar: {list} Se você estiver de acordo, marque \"Revisei o aviso e estou de acordo\".",
+  "other": "Há {n} avisos para revisar antes de publicar: {list} Se você estiver de acordo, marque \"Revisei os {n} avisos e estou de acordo\"."
  },
  "Hay un ciclo: {cyclic}. Cada etapa pide que la otra vaya antes, así nunca empezaría.": "Há um ciclo: {cyclic}. Cada etapa pede que a outra venha antes, então nunca começaria.",
  "Hay un movimiento pendiente hacia el cajón {code}.": "Há uma movimentação pendente para a vaga {code}.",
@@ -3004,7 +3004,7 @@
  "Soporte técnico": "Suporte técnico",
  "Sorter de salida (código del equipo)": "Sorter de saída (código do equipamento)",
  "Sube en este orden: primero la última parada (va hasta adentro del camión) y al final la primera (queda junto a las puertas).": "Carregue nesta ordem: primeiro a última parada (vai bem no fundo do caminhão) e por último a primeira (fica junto às portas).",
- "Sube primero la ultima parada (hasta adentro) y al final la primera (junto a las puertas).": "Carregue primeiro a última parada (bem no fundo) e por último a primeira (junto às portas).",
+ "Sube primero la última parada (hasta adentro) y al final la primera (junto a las puertas).": "Carregue primeiro a última parada (bem no fundo) e por último a primeira (junto às portas).",
  "Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.": "Carrega um contêiner (caixa ou palete) no caminhão escaneando-o. Recusa contêineres de outra carga, não prontos ou repetidos, e verifica a sequência de paradas.",
  "Subido {containerCode} a la carga.": "{containerCode} carregado na carga.",
  "Subir {kg} kg de {sku} a {code} (base a {base} cm) pasa lo que aguanta el equipo a esa altura: {maxKg} kg hasta {upToCm} cm. Usa un nivel más bajo o divide la carga.": "Colocar {kg} kg de {sku} em {code} (base a {base} cm) passa do que o equipamento aguenta nessa altura: {maxKg} kg até {upToCm} cm. Use um nível mais baixo ou divida a carga.",
@@ -3540,7 +3540,7 @@
  "encendido": "ativado",
  "ensayar": "simular",
  "entero||tipo de dato": "inteiro",
- "entrada": "entrada",
+ "entrada||dirección de puerta": "entrada",
  "entre": "entre",
  "equipo archivado": "equipamento arquivado",
  "error al escribir en el PLC: {error}": "erro ao escrever no PLC: {error}",
@@ -4018,5 +4018,10 @@
  "Último cambio": "Última alteração",
  "Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.": "Último peso de uma balança (por exemplo, a da mesa de embalagem ou a do recebimento por peso), em kg, e se estava estável.",
  "órdenes pendientes (espera hasta 25 s si no hay).": "ordens pendentes (espera até 25 s se não houver).",
- "último en entrar": "último a entrar"
+ "último en entrar": "último a entrar",
+ "El cliente {partner} pide tarima {type_code}, no {code}.": "O cliente {partner} pede palete {type_code}, não {code}.",
+ "transportista {partner}": "transportadora {partner}",
+ "cliente {partner}": "cliente {partner}",
+ "Contenedor": "Contêiner",
+ "entrada||datos del comando": "entrada"
 }

@@ -1636,7 +1636,6 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Contenedor": [
-  "apps/server/src/modules/load-documents.ts",
   "apps/server/src/modules/ui.ts"
  ],
  "Contenedor por contenedor en la pistola; cargar no mueve inventario.": [
@@ -1647,6 +1646,9 @@
  ],
  "Contenedores: LPN, cajas y tarimas": [
   "apps/server/src/docs/referencia.ts"
+ ],
+ "Contenedor||LPN: caja o tarima": [
+  "apps/server/src/modules/load-documents.ts"
  ],
  "Contenido": [
   "apps/server/src/modules/load-documents.ts"
@@ -2743,6 +2745,9 @@
  "El cliente pidió el lote {lot_code}: no se puede surtir otro.": [
   "apps/server/src/modules/outbound-core.ts"
  ],
+ "El cliente {partner} pide tarima {type_code}, no {code}.": [
+  "apps/server/src/modules/packing.ts"
+ ],
  "El comando lo aceptaría.": [
   "apps/server/src/modules/flows.ts"
  ],
@@ -3481,6 +3486,9 @@
  "El token no corresponde al plan.": [
   "apps/server/src/modules/ai-chat.ts"
  ],
+ "El transportista {partner} pide tarima {type_code}, no {code}.": [
+  "apps/server/src/modules/packing.ts"
+ ],
  "El traspaso está {status}: ya no se puede enviar más.": [
   "apps/server/src/modules/transfers.ts"
  ],
@@ -3504,9 +3512,6 @@
  ],
  "El valor sugerido \"{default}\" de \"{label}\" no lo acepta el comando: {why}.": [
   "apps/server/src/modules/flow-design.ts"
- ],
- "El {who} pide tarima {type_code}, no {code}.": [
-  "apps/server/src/modules/packing.ts"
  ],
  "El área {areaCode} está archivada.": [
   "apps/server/src/modules/patio.ts"
@@ -4600,7 +4605,7 @@
  "Hay un ^FS sin ^FD.": [
   "apps/server/src/labels/zpl.ts"
  ],
- "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".": [
+ "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé el aviso y estoy de acuerdo\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé los {n} avisos y estoy de acuerdo\".": [
   "apps/server/src/modules/flows.ts",
   "apps/server/src/modules/processes.ts"
  ],
@@ -9093,7 +9098,7 @@
  "Sube en este orden: primero la última parada (va hasta adentro del camión) y al final la primera (queda junto a las puertas).": [
   "apps/server/src/modules/load-documents.ts"
  ],
- "Sube primero la ultima parada (hasta adentro) y al final la primera (junto a las puertas).": [
+ "Sube primero la última parada (hasta adentro) y al final la primera (junto a las puertas).": [
   "apps/server/src/modules/load-documents.ts"
  ],
  "Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.": [
@@ -10405,6 +10410,9 @@
  "clase||nivel de ajuste": [
   "apps/server/src/docs/referencia.ts"
  ],
+ "cliente {partner}": [
+  "apps/server/src/modules/packing.ts"
+ ],
  "columnas": [
   "apps/server/src/modules/reports.ts"
  ],
@@ -10749,8 +10757,10 @@
  "entero||tipo de dato": [
   "apps/server/src/docs/referencia.ts"
  ],
- "entrada": [
-  "apps/server/src/core/bus.ts",
+ "entrada||datos del comando": [
+  "apps/server/src/core/bus.ts"
+ ],
+ "entrada||dirección de puerta": [
   "apps/server/src/modules/patio.ts"
  ],
  "entre": [
@@ -11456,6 +11466,9 @@
  ],
  "trabaja con tareas de {kind}": [
   "apps/server/src/modules/flow-design.ts"
+ ],
+ "transportista {partner}": [
+  "apps/server/src/modules/packing.ts"
  ],
  "tu rol no tiene ese permiso": [
   "apps/server/src/modules/ai.ts"

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/estandar.md b8394679bb68 -->
+<!-- fuente: docs/manuales/tecnico/estandar.md 25f0ee85146f -->
 # Manual técnico · almacen-abierto (padrão)
 
 [Español](../../../manuales/tecnico/estandar.md) · [English](../../../en/manuales/tecnico/estandar.md) · [简体中文](../../../zh-CN/manuales/tecnico/estandar.md) · [日本語](../../../ja/manuales/tecnico/estandar.md) · **Português** · [Deutsch](../../../de/manuales/tecnico/estandar.md)
@@ -21,26 +21,26 @@ como o código e a configuração se adaptam a um armazém concreto:
 [farmácia](farmacia.md), [cadeia fria](frio.md) e [moda e e-commerce](moda.md).
 Os manuais do usuário e de administração estão em
 [docs/manuales/usuario](../usuario/estandar.md) e [docs/manuales/administracion](../administracion/estandar.md);
-o índice completo da documentação está em [docs/README.md](../../../README.md).
+o índice completo da documentação está em [docs/README.md](../../README.md).
 
 ## Rota rápida: por onde começo?
 
 | Quero… | Leia |
 |---|---|
 | Entender o sistema em dez minutos | [1. Arquitetura](#1-arquitetura-em-uma-página) e [3. Barramento de comandos](#3-o-barramento-de-comandos) |
-| Instalar e operar em produção | [README, instalar](../../../../README.pt-BR.md#instalar-sem-programar-docker-compose) e [OPERACION.md](../../../OPERACION.md) |
+| Instalar e operar em produção | [README, instalar](../../../../README.pt-BR.md#instalar-sem-programar-docker-compose) e [OPERACION.md](../../OPERACION.md) |
 | Adicionar um comando, uma tela ou uma regra | [17. Receitas](#17-receitas-como-adicionar-coisas) |
 | Adicionar um fluxo RF de fábrica | [17.2 Um fluxo RF](#172-um-fluxo-rf) (`BASE_FLOWS` em `apps/server/src/modules/ui.ts`) |
-| Rodar os testes | [14. Testes](#14-testes) e [apps/server/README.md](../../../../apps/server/README.md#pruebas) |
-| Entender o modo terminal (coletores VT100/VT220 por SSH) | [13.10 Modo terminal](#1310-modo-terminal-coletores-vt100vt220-sem-navegador) e [apps/terminal](../../../../apps/terminal/README.md) |
+| Rodar os testes | [14. Testes](#14-testes) e [apps/server/README.md](../../../../apps/server/README.pt-BR.md#testes) |
+| Entender o modo terminal (coletores VT100/VT220 por SSH) | [13.10 Modo terminal](#1310-modo-terminal-coletores-vt100vt220-sem-navegador) e [apps/terminal](../../../../apps/terminal/README.pt-BR.md) |
 | Ajustar uma regra sem programar | [7. Configuração multinível](#7-configuração-multinível) e [8. Regras próprias](#8-motor-de-regras-próprias) |
 | Saber como se evita que algo pesado ou alto fique em cima (normas de segurança por endereço) | [6.5 Normas de segurança por endereço](#65-normas-de-segurança-por-endereço) |
 | Mudar fluxos do coletor ou encadear comandos pela tela | [13.8 Editor de fluxos](#138-editor-de-fluxos-formato-validação-e-versões) |
-| Conectar um ERP ou um parceiro EDI | [11. Integrações](#11-integrações) e [docs/integraciones.md](../../../integraciones.md) |
+| Conectar um ERP ou um parceiro EDI | [11. Integrações](#11-integrações) e [docs/integraciones.md](../../integraciones.md) |
 | Conectar leitores, impressoras, balanças, RFID, sorters, voz, luzes ou robôs | [11.1 Equipamentos externos](#111-equipamentos-externos-leitores-impressoras-balanças-rfid-esteiras-voz-luzes-e-robôs) |
-| Conectar impressoras, leitores, balanças, RFID ou MQTT (gateway e SDK) | [Manual de equipamentos](../../../manuales/equipos/README.md) |
+| Conectar impressoras, leitores, balanças, RFID ou MQTT (gateway e SDK) | [Manual de equipamentos](../equipos/README.md) |
 | Ver o que falhou, seguir um código de rastreamento, logs e métricas | [16.2 Observabilidade](#162-observabilidade) |
-| Saber por que algo foi feito assim | [docs/DECISIONES.md](../../../DECISIONES.md) e [docs/adr](../../../adr/) |
+| Saber por que algo foi feito assim | [docs/DECISIONES.md](../../DECISIONES.md) e [docs/adr](../../../adr/) |
 | Pedir mudanças a uma IA | [19. Adaptar com IA](#19-adaptar-com-a-ajuda-de-uma-ia) e [AGENTS.md](../../../../AGENTS.md) |
 
 ---
@@ -51,7 +51,7 @@ O almacen-abierto é um **monólito modular** em TypeScript (Node 22) sobre
 **Postgres 16**. Um único processo serve a API, o app web e o trabalho em
 segundo plano. O Postgres é a única peça de infraestrutura obrigatória: guarda
 os dados, a fila de trabalhos e os eventos a publicar (outbox). A decisão
-e suas consequências estão no [ADR 0001](../../../adr/0001-monolito-modular-postgres.md).
+e suas consequências estão no [ADR 0001](../../adr/0001-monolito-modular-postgres.md).
 
 ```mermaid
 flowchart LR
@@ -452,7 +452,7 @@ em cada transação com `set_config('wms.org_id', …, true)`. Mesmo que uma
 consulta do código esqueça de filtrar, o banco não devolve linhas de outra
 organização. Processos internos sem organização (inicialização, worker) veem tudo.
 O porquê de um esquema único em vez de um banco por cliente está no
-[ADR 0008](../../../adr/0008-esquema-unico-con-rls.md).
+[ADR 0008](../../adr/0008-esquema-unico-con-rls.md).
 
 Toda tabela nova copia o padrão de `011_import_column_maps.sql`:
 
@@ -841,7 +841,7 @@ Mais as tarefas periódicas registradas com `registerPeriodic`
 (`storage-snapshot` a cada hora para a cobrança 3PL, `edi-folder` a cada minuto).
 Trabalhos registrados: `webhook.deliver`, `inbox.reprocess`, `import.validate`,
 `import.apply`. Por que tudo isso fica no Postgres e não em Redis ou em um broker:
-[ADR 0007](../../../adr/0007-worker-de-trabajos-en-postgres.md).
+[ADR 0007](../../adr/0007-worker-de-trabajos-en-postgres.md).
 
 Para enfileirar a partir de um comando, insira em `wms.job` com `ctx.tx`: o trabalho
 só existe se o comando for confirmado.
@@ -849,7 +849,7 @@ só existe se o comando for confirmado.
 ## 11. Integrações
 
 O percurso completo de uma mensagem externa (assinatura, repetidas, mapeamento,
-revisão e reprocessamento) está em [docs/diagramas.md, 2](../../../diagramas.md#2-una-instrucción-externa).
+revisão e reprocessamento) está em [docs/diagramas.md, 2](../../diagramas.md#2-uma-instrução-externa).
 Em resumo:
 
 ```mermaid
@@ -863,7 +863,7 @@ flowchart LR
 ```
 
 Resumo; o detalhe com exemplos de `curl` está em
-[docs/integraciones.md](../../../integraciones.md).
+[docs/integraciones.md](../../integraciones.md).
 
 - **Caixa de entrada com envelope**: `POST /api/integrations/<endpoint>/messages` com
   `X-Almacen-Message-Id` (único), `X-Almacen-Message-Type` com versão
@@ -905,8 +905,8 @@ TCP, MQTT, OPC UA, Modbus ou VDA 5050.
 
 Esta seção é o lado do **servidor**. Instalar e configurar o gateway, o
 SDK e o formato no cabo para outras linguagens estão no
-[manual de equipamentos](../../../manuales/equipos/README.md); robôs, CLP, luzes e voz em
-[automação](../../../manuales/equipos/automatizacion.md); registrar e testar pela
+[manual de equipamentos](../equipos/README.md); robôs, CLP, luzes e voz em
+[automação](../equipos/automatizacion.md); registrar e testar pela
 tela, no manual de administração (13.3 e 13.4).
 
 - **Eventos** (equipamento → WMS): `heartbeat`, `scan`, `weight`, `rfid_read`,
@@ -1206,7 +1206,7 @@ limitado), que é carregado sem recompilar e passa por `validarPaqueteTema`
 (`src/core/theme-package.ts`, cópia exata em `apps/web/src/lib/themePackage.ts`;
 CLI `pnpm tema:validar archivo.json`). Os tamanhos mínimos e o foco são
 protegidos. Os testes e2e buscam papéis e nomes, não classes. Formato,
-regras e prompt para uma IA: [manual de temas](../../../manuales/temas.md).
+regras e prompt para uma IA: [manual de temas](../temas.md).
 
 ### 13.6 App desktop (opcional)
 
@@ -1217,10 +1217,10 @@ navegador). Adiciona inicialização com o sistema e instância única. As pági
 do servidor não têm acesso a funções nativas
 (`src-tauri/capabilities/default.json`). Não é pacote do pnpm: é compilado com
 `cargo tauri build` e precisa das bibliotecas de sistema de cada plataforma
-(passos em [apps/desktop/README.md](../../../../apps/desktop/README.md)). Vantagens
+(passos em [apps/desktop/README.md](../../../../apps/desktop/README.pt-BR.md)). Vantagens
 em relação à PWA instalada (impressoras USB, portas seriais, inicialização) e custos
 (assinatura de código, instaladores por plataforma) no
-[ADR 0009, parte 2](../../../adr/0009-rust-rutas-calientes.md#parte-2-app-de-escritorio-con-tauri-2).
+[ADR 0009, parte 2](../../adr/0009-rust-rutas-calientes.md#parte-2-app-desktop-com-tauri-2).
 
 ### 13.7 Acessibilidade
 
@@ -1232,7 +1232,7 @@ com `aria-live` em `lib/announce.ts`, voz em `lib/voice.ts` e
 7 dias, auditado como `auth.session_extend`). O teste
 `apps/e2e/tests/accesibilidad.spec.ts` roda o axe (`@axe-core/playwright`) e
 falha com violações sérias ou críticas. Tudo em
-[../accesibilidad.md](../../../manuales/accesibilidad.md).
+[../accesibilidad.md](../accesibilidad.md).
 
 ### 13.8 Editor de fluxos: formato, validação e versões
 
@@ -1360,7 +1360,7 @@ minúsculas (`inventory.relabel_bulk`); fluxos de fábrica com id curto em
 inglês (`pick_cluster`); fluxos desenhados `x_` em espanhol (`x_recibir_frio`);
 macros com verbo e objeto (`recibir_y_acomodar`). Uma mudança por versão, com
 nota; desenhar e simular em test ou dev, publicar em um armazém piloto e levar
-para produção com o pacote de configuração ([manual de ambientes](../../../manuales/ambientes.md)).
+para produção com o pacote de configuração ([manual de ambientes](../ambientes.md)).
 
 ### 13.9 Editor de processos do sistema (onda 8)
 
@@ -1411,7 +1411,7 @@ configuração; ligado, a configuração continua decidindo os detalhes como sem
 |---|---|---|---|
 | Recebimento | Etapa "Inspeção de qualidade" (aceita condição por classe e depositante) | `inbound-core.ts`, `qaPolicyFor` | Não se bloqueia por `inbound.qa_inspection` nem por fornecedor (o que foi bloqueado por temperatura, validade ou `receive_to_quarantine` continua bloqueado) |
 | Recebimento | Disparador "Endereçamento pronto ao receber" | `inbound-core.ts`, `createPutawayTask` | As tarefas de endereçamento nascem paradas até `receipt.release_putaway` (como `inbound.putaway_release = manual`) |
-| Endereçamento | Etapa "Levar para zona intermediária (dois passos)" (classe e depositante) | `inbound-core.ts`, `createPutawayTask` | Vai direto para o endereço final, mesmo que `inbound.putaway_two_step` esteja ativo |
+| Endereçamento | Etapa "Levar para a zona intermediária (duas etapas)" (classe e depositante) | `inbound-core.ts`, `createPutawayTask` | Vai direto para o endereço final, mesmo que `inbound.putaway_two_step` esteja ativo |
 | Inventário rotativo | Quatro disparadores por evento | `counts.ts`, `triggerCount` | Esse evento não cria contagens, mesmo que `count.event_triggers` o inclua (as pedidas à mão sim) |
 | Separação e expedição | Etapa "Lacre ao fechar a carga" | `loads.ts`, `load.close` | Fecha-se sem lacre, mesmo que `load.require_seal` esteja ativo (um lacre digitado continua sendo verificado) |
 | Separação e expedição | Disparador "Etiqueta ao fechar a caixa" | `devices-core.ts`, `printOnPackClose` | Não se imprime, mesmo que `devices.print_on_pack_close` esteja ativo |
@@ -1605,7 +1605,7 @@ real (coletores, emuladores) está **testado só com simulador**.
 | O quê | Onde | Como rodar |
 |---|---|---|
 | Servidor (unidade e integração contra Postgres real) | `apps/server/test/*.test.ts` | `pnpm test` (usa `TEST_ADMIN_DATABASE_URL` e `TEST_DATABASE_NAME`) |
-| Ponta a ponta, 5 combinações | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e` ([apps/e2e/README.md](../../../../apps/e2e/README.md)) |
+| Ponta a ponta, 5 combinações | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e` ([apps/e2e/README.md](../../../../apps/e2e/README.pt-BR.md)) |
 | Desempenho do plano | `src/cli/bench.ts` | `pnpm bench` (`BENCH_SCALE=0.1` para versão curta) |
 | Velocidade de cada comando do coletor RF | `src/cli/bench-rf.ts`, orçamentos em `src/cli/presupuestos-rf.json` | `pnpm bench -- --rf` (só esta parte; também roda dentro de `pnpm bench`) |
 | Escalas de operação | `src/cli/bench-escalas.ts` | `pnpm bench -- --escenario tienda\|plaza\|almacen` |
@@ -1636,7 +1636,7 @@ real (coletores, emuladores) está **testado só com simulador**.
 
 | Trabalho | O que verifica |
 |---|---|
-| `test` | `pnpm typecheck`, `pnpm lint`, documentação gerada (em `main`, `pnpm docs:check`; em branches, `pnpm docs:generate`, veja [15.3](#153-documentação-que-se-gera-sozinha)), `pnpm docs:lectura` (README por pacote, AGENTS.md, llms.txt e resumos, veja [docs/lectura.md](../../../lectura.md)), `pnpm docs:enlaces`, `pnpm docs:diagramas`, `pnpm test`, `pnpm build` |
+| `test` | `pnpm typecheck`, `pnpm lint`, documentação gerada (em `main`, `pnpm docs:check`; em branches, `pnpm docs:generate`, veja [15.3](#153-documentação-que-se-gera-sozinha)), `pnpm docs:lectura` (README por pacote, AGENTS.md, llms.txt e resumos, veja [docs/lectura.md](../../lectura.md)), `pnpm docs:enlaces`, `pnpm docs:diagramas`, `pnpm test`, `pnpm build` |
 | `e2e` | Playwright em Chromium, WebKit e Firefox, celular, tablet e desktop; sobe o relatório se falhar |
 | `security` | `pnpm audit --prod --audit-level high`, gitleaks (segredos) e semgrep (TypeScript, Node, segredos, injeção de SQL) |
 | `rendimiento` | `pnpm bench` com os tamanhos completos; a latência de RF só é informada (veja abaixo) |
@@ -1666,7 +1666,7 @@ comum escrito em Rust e com uma única chamada a uma função PL/pgSQL, com um
 teste de paridade que exige que todos deixem o banco igual. Resultado: o que
 pesa são as viagens, não a linguagem; com uma única viagem, Node e Rust ficam
 dentro do ruído e o limite passa a ser a CPU do Postgres. Números e decisão
-no [ADR 0009](../../../adr/0009-rust-rutas-calientes.md). A função já está
+no [ADR 0009](../../adr/0009-rust-rutas-calientes.md). A função já está
 conectada ao servidor (migração 200, veja
 [15.2](#152-caminho-rápido-de-mover-uma-chamada-ao-banco)); o protótipo
 fica como evidência. Como repetir sua medição em
@@ -1888,7 +1888,7 @@ pnpm --filter @almacen/server bench -- --rf                          # ligado
 ```
 
 Detalhes, o porquê de cada decisão e o que poderia vir a seguir: [ADR 0009,
-atualização](../../../adr/0009-rust-rutas-calientes.md#actualización-ola-6-se-conectó-la-función-sql-de-mover).
+atualização](../../adr/0009-rust-rutas-calientes.md#atualização-onda-6-a-função-sql-de-mover-foi-conectada).
 
 ### 15.3 Documentação que se gera sozinha
 
@@ -1902,7 +1902,7 @@ entidade-relacionamento por área, lidas de um banco temporário recém-migrado;
 eventos da outbox e o contrato de equipamentos), `docs/CAMBIOS.md` (a partir das
 mensagens de commit, agrupadas por dia) e a tabela de passos do coletor do
 manual do usuário, mais `MAPA-DEL-REPO.md` e `llms.txt` na raiz (leitura
-rápida, veja [docs/lectura.md](../../../lectura.md)). Tudo leva o aviso "não editar à mão" e o GitHub marca isso
+rápida, veja [docs/lectura.md](../../lectura.md)). Tudo leva o aviso "não editar à mão" e o GitHub marca isso
 como gerado (`.gitattributes`). A cada push em uma branch que não seja `main` nem
 `capturas`, o fluxo `.github/workflows/docs.yml` gera tudo de novo e, se algo mudou,
 faz o commit `docs: regenerada` nessa mesma branch (com o token do fluxo,
@@ -1946,7 +1946,7 @@ flowchart TD
 
 Tudo o que é de produção (backups com o perfil `backup` do Docker Compose,
 restaurar em um banco novo, atualizar, monitorar, rotacionar chaves e senhas
-e se recuperar de um incidente) está em [docs/OPERACION.md](../../../OPERACION.md).
+e se recuperar de um incidente) está em [docs/OPERACION.md](../../OPERACION.md).
 O essencial para quem mantém o código:
 
 - `pg_dump -Fc` faz backup de tudo: dados, fila, outbox e auditoria.
@@ -1973,7 +1973,7 @@ flowchart TD
   B -->|reutilizar uma assinatura de integração| G(["Assinatura já usada: é rejeitada"])
 ```
 
-O modelo de ameaças por nível de acesso está em [docs/seguridad.md](../../../seguridad.md).
+O modelo de ameaças por nível de acesso está em [docs/seguridad.md](../../seguridad.md).
 Para quem mantém o código:
 
 - **Privilégio mínimo no banco.** `db/migrate.ts` › `grantAppRole` deixa o
@@ -2167,7 +2167,7 @@ estão em `apps/server/test/observabilidad.test.ts`.
 
 O assistente (chatbot) é mais uma porta para o sistema, então tem suas
 próprias travas além das do barramento. Detalhes para usuários e tabela por
-perfil no [manual do chatbot](../../../manuales/chatbot.md#seguridad-qué-puede-y-qué-no-por-rol).
+perfil no [manual do chatbot](../chatbot.md#segurança-o-que-pode-e-o-que-não-pode-por-perfil).
 
 - **Lista permitida, não lista de bloqueados.** `apps/server/src/modules/ai-seguridad.ts`
   declara `CHAT_COMMANDS` (cada comando com seu uso: `propone`, `ensayo` ou
@@ -2216,9 +2216,9 @@ ser revertido, a pessoa o confirma), adicione um caso a
 ## 17. Receitas: como adicionar coisas
 
 Antes de qualquer receita: código simples e comentado em espanhol, nomes em
-inglês, SQL sempre com templates `sql\`…\``, nada de `DELETE` e um teste
-por comando. Se for uma personalização do seu armazém e não algo para todos,
-faça em `src/local/`.
+inglês, sem `DELETE` e um teste por comando. Se for uma personalização do seu
+armazém e não algo para todos, faça em `src/local/`. O SQL vai sempre com
+templates `` sql`…` ``.
 
 ### 17.1 Um comando
 
@@ -2347,7 +2347,7 @@ const max = (await resolveSetting<number | null>(ctx.tx, ctx.orgId, MI_AJUSTE.ke
 
 A configuração aparece sozinha em **Configurações** e em `GET /api/meta`. Escolha `scopes` com
 cuidado: são os níveis em que as pessoas poderão fixá-la. Se o valor padrão
-mudar o comportamento atual, anote isso em [DECISIONES.md](../../../DECISIONES.md).
+mudar o comportamento atual, anote isso em [DECISIONES.md](../../DECISIONES.md).
 
 ### 17.4 Uma regra em código
 
@@ -2384,7 +2384,7 @@ flowchart LR
 ```
 
 1. Arquivo novo `apps/server/src/db/migrations/NNN_nombre.sql` com o número
-   seguinte (hoje a última é `130_administracion.sql`). **Nunca** edite uma
+   seguinte (hoje a última é `300_chatbot_bloqueos.sql`). **Nunca** edite uma
    migração já aplicada: crie outra.
 2. Cada tabela nova: `org_id uuid NOT NULL REFERENCES wms.organization(id)`,
    `SELECT wms.protect_table('wms.x'::regclass);`, RLS com `org_isolation`
@@ -2398,7 +2398,7 @@ flowchart LR
    exclusão ao terminar a migração.
 
 ```sql
--- 140_lecturas_camara.sql: leituras de temperatura das câmaras (exemplo)
+-- 310_lecturas_camara.sql: leituras de temperatura das câmaras (exemplo)
 CREATE TABLE wms.camera_reading (
   id          bigserial PRIMARY KEY,
   org_id      uuid NOT NULL REFERENCES wms.organization(id),
@@ -2517,7 +2517,7 @@ fluxo de capturas roda `pnpm docs:enlaces` no modo estrito: se um manual
 apontar para uma imagem que não existe, esse fluxo fica vermelho em `main`. Localmente,
 `scripts/puerta-local.sh` também a verifica no modo estrito (com a branch `capturas`
 baixada com `git fetch`).
-Como rodá-las à mão: [apps/e2e/README.md](../../../../apps/e2e/README.md).
+Como rodá-las à mão: [apps/e2e/README.md](../../../../apps/e2e/README.pt-BR.md).
 
 ## 19. Adaptar com a ajuda de uma IA
 
@@ -2596,7 +2596,7 @@ Todas em `.env.example`. Nenhum segredo vai no repositório nem na auditoria.
 | `EDI_INBOX_DIR` | Pasta SFTP de parceiros EDI | vazio |
 | `WEBHOOK_ALLOW_PRIVATE` | Webhooks para a rede local | `false` |
 | `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `ANTHROPIC_API_KEY` | Assistente opcional (`anthropic`, `openai-compatible`, `simulado`); com a Anthropic, o modelo padrão é `claude-opus-5-5` | desligado |
-| `AI_KEY_<NOMBRE>`, `AI_URLS_PERMITIDAS`, `AI_HOSTS_LOCALES`, `AI_RATE_LIMIT_PER_MINUTE`, `DOCS_DIR` | Chatbot: chaves por organização, endereços permitidos, o que conta como rede interna, limite por minuto e pasta de manuais. Veja [o manual do chatbot](../../../manuales/chatbot.md#6-proveedores-cada-organización-elige-el-suyo) | vazio, vazio, vazio, 30, `docs/` do repositório (`/app/docs` no Docker) |
+| `AI_KEY_<NOMBRE>`, `AI_URLS_PERMITIDAS`, `AI_HOSTS_LOCALES`, `AI_RATE_LIMIT_PER_MINUTE`, `DOCS_DIR` | Chatbot: chaves por organização, endereços permitidos, o que conta como rede interna, limite por minuto e pasta de manuais. Veja [o manual do chatbot](../chatbot.md#6-provedores-cada-organização-escolhe-o-seu) | vazio, vazio, vazio, 30, `docs/` do repositório (`/app/docs` no Docker) |
 | `ADMIN_PASSWORD` | Senha do primeiro administrador em `create-org` sem perguntar | é pedida no terminal |
 | `LOG_LEVEL`, `LOG_FORMAT` | Nível e formato do log ([16.2](#162-observabilidade)) | `info`, `json` |
 | `METRICS_TOKEN`, `METRICS_ENABLED` | Token para `GET /metrics`; `false` desliga | vazio (só rede interna), `true` |

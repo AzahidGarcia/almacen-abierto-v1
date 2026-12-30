@@ -737,12 +737,14 @@
  "Bloqueada": [
   "apps/web/src/pages/Patio.tsx"
  ],
- "Bloquear": [
-  "apps/web/src/pages/Patio.tsx",
-  "apps/web/src/pages/Ubicaciones.tsx"
- ],
  "Bloquear o liberar puerta": [
   "apps/web/src/pages/Patio.tsx"
+ ],
+ "Bloquear||puerta": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Bloquear||ubicación": [
+  "apps/web/src/pages/Ubicaciones.tsx"
  ],
  "Bloqueos": [
   "apps/web/src/pages/Ubicaciones.tsx"
@@ -4894,7 +4896,7 @@
  "Revisión: {n} errores.|Revisión: {n} errores.": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": [
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": [
   "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],

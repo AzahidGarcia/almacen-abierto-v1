@@ -13,7 +13,7 @@
 
 - **使う**：[ユーザーマニュアル](docs/ja/manuales/usuario/estandar.md)（現場と監督者向け）と[管理者マニュアル](docs/ja/manuales/administracion/estandar.md)（倉庫、ルール、ユーザー）。[Docker Composeでインストールする](#プログラミング不要のインストールdocker-compose)。
 - **開発する、またはAIに変更を頼む**：[AGENTS.md](AGENTS.md)（ルール、コマンド、どのファイルを見るか）と[MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)（何がどこにあるか）。`apps/`の各パッケージには、1画面に収まるREADMEがあります。
-- **すべてのドキュメント**：人が読むなら[docs/README.md](docs/README.md)、AIアシスタントに読ませるなら[llms.txt](llms.txt)。
+- **すべてのドキュメント**：人が読むなら[docs/README.md](docs/ja/README.md)、AIアシスタントに読ませるなら[llms.txt](llms.txt)。
 - **仕組み**：変更はすべて、権限チェック、監査ログ、専用のトランザクションを伴うコマンドとして実行されます。在庫は移動するだけで、何も削除されません（[1分でわかる仕組み](#1分でわかる仕組み)）。
 
 | パソコン：在庫 | スマートフォン：ハンディターミナル画面でのピッキング |
@@ -32,11 +32,11 @@
 | 内容 | 確認できる場所 |
 |---|---|
 | 変更のたびに、型チェック、リント、実際のPostgresを使ったサーバーテスト、ビルド、Chromium・Firefox・WebKitでの画面テスト（スマートフォン、タブレット、パソコン）、依存パッケージの監査、シークレットのスキャン、セキュリティ解析、バックアップの復元を実行 | [GitHub ActionsのCI実行履歴](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml)（上のバッジで`main`が正常かどうかわかります） · [各ジョブの内容](docs/ja/manuales/tecnico/estandar.md#15-ci) |
-| 計画の各項目の状態（達成、一部達成、未対応、シミュレーションのみ）と、その根拠となるテスト | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| 性能の実測値：ハンディターミナルの各コマンドの速度と、店舗・商業施設・物流センターの規模別の結果 | [技術マニュアル：性能](docs/ja/manuales/tecnico/estandar.md#151-パフォーマンスハンディターミナルの速度) · [規模別の結果](docs/procesos/escalas.md) · [開発機での実測](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
-| **シミュレーターだけで**テストしたもの（スキャナー、カメラ、プリンター、はかり、RFID、コンベヤー、ロボット、AI）と、実機での検証がまだのもの | [シミュレーションと実機](#シミュレーションの範囲と実機が必要な範囲) · [外部機器](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [達成状況、第7節](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
+| 計画の各項目の状態（達成、一部達成、未対応、シミュレーションのみ）と、その根拠となるテスト | [docs/cumplimiento.md](docs/ja/cumplimiento.md) |
+| 性能の実測値：ハンディターミナルの各コマンドの速度と、店舗・商業施設・物流センターの規模別の結果 | [技術マニュアル：性能](docs/ja/manuales/tecnico/estandar.md#151-パフォーマンスハンディターミナルの速度) · [規模別の結果](docs/ja/procesos/escalas.md) · [開発機での実測](docs/ja/cumplimiento.md#9-このマシンで測ったパフォーマンス) |
+| **シミュレーターだけで**テストしたもの（スキャナー、カメラ、プリンター、はかり、RFID、コンベヤー、ロボット、AI）と、実機での検証がまだのもの | [シミュレーションと実機](#シミュレーションの範囲と実機が必要な範囲) · [外部機器](docs/ja/manuales/equipos/README.md#13-テスト済みのものシミュレーションのもの) · [達成状況、第7節](docs/ja/cumplimiento.md#7-シミュレーションのものと実際のハードウェアや人が必要なもの) |
 
-> スクリーンショットは実際の画面で、データは架空のものです。業種別シナリオの商品は実在しますが（公開されているブランド名と規格。出典つき）、バーコードは架空です。画像は`capturas`ブランチにあり、GitHub上で表示されます。オフラインで見るには`pnpm capturas:bajar`を実行してください（[画像の保存場所](docs/README.md#dónde-están-las-capturas)）。
+> スクリーンショットは実際の画面で、データは架空のものです。業種別シナリオの商品は実在しますが（公開されているブランド名と規格。出典つき）、バーコードは架空です。画像は`capturas`ブランチにあり、GitHub上で表示されます。オフラインで見るには`pnpm capturas:bajar`を実行してください（[画像の保存場所](docs/ja/README.md#スクリーンショットの場所)）。
 
 **目次**：[最新機能](#最新機能アシスタントとデザイナー) · [実施済みのテスト](#pruebas-realizadas) · [こんな現場に](#こんな現場に) · [主な機能](#主な機能) · [ギャラリー](#ギャラリー) · [業種別](#ひとつのシステムをさまざまな業種に) · [外観](#自社に合わせた外観) · [仕組み](#1分でわかる仕組み) · [マニュアル](#マニュアル) · [プログラミング不要のインストール](#プログラミング不要のインストールdocker-compose) · [開発者向け](#開発者向け) · [ホスティングと費用](#ホスティング先と費用) · [要件と対応デバイス](#動作要件と対応デバイス) · [シミュレーションと実機](#シミュレーションの範囲と実機が必要な範囲) · [セキュリティ](#セキュリティ) · [AIの活用](#aiを使ったカスタマイズ) · [ライセンス](#ライセンス)
 
@@ -44,9 +44,9 @@
 
 ## 最新機能：アシスタントとデザイナー
 
-**アシスタント（チャットボット）**：どの画面からでも開けるチャットパネルです。自社のデータをもとに質問に答え、マニュアルに沿って操作を案内し、エラーコードから原因を追跡します。操作の提案もでき、プレビューと、保存しない試し実行で結果を確かめられます。ユーザーがボタンを押すまで何も実行されず、本番環境ではさらに「CONFIRMAR」（確認）と入力する必要があります。説明文やマトリクスからシナリオを作って試すこともできます（テスト環境と開発環境のみ）。クラウドのAIサービス、社内ネットワークに置いた自前のモデル、シミュレーションのいずれでも動きます。[チャットボットのマニュアル（画面つき）](docs/manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso)。
+**アシスタント（チャットボット）**：どの画面からでも開けるチャットパネルです。自社のデータをもとに質問に答え、マニュアルに沿って操作を案内し、エラーコードから原因を追跡します。操作の提案もでき、プレビューと、保存しない試し実行で結果を確かめられます。ユーザーがボタンを押すまで何も実行されず、本番環境ではさらに「CONFIRMAR」（確認）と入力する必要があります。説明文やマトリクスからシナリオを作って試すこともできます（テスト環境と開発環境のみ）。クラウドのAIサービス、社内ネットワークに置いた自前のモデル、シミュレーションのいずれでも動きます。[チャットボットのマニュアル（画面つき）](docs/ja/manuales/chatbot.md#スクリーンショットつきのガイド機能ごとの手順)。
 
-**フローと業務プロセスのデザイナー**：ハンディターミナルの各フローと、入庫、棚入れ、ピッキング、返品などの各プロセスを図で表示し、プログラミングなしで変更できます。手順の追加、移動、削除ができ、保存前のチェックが矛盾する箇所を教えてくれます。下書き、公開、過去の任意のバージョンへの復元にも対応しています。[デザイナーのマニュアル（画面つき）](docs/manuales/disenador.md)。
+**フローと業務プロセスのデザイナー**：ハンディターミナルの各フローと、入庫、棚入れ、ピッキング、返品などの各プロセスを図で表示し、プログラミングなしで変更できます。手順の追加、移動、削除ができ、保存前のチェックが矛盾する箇所を教えてくれます。下書き、公開、過去の任意のバージョンへの復元にも対応しています。[デザイナーのマニュアル（画面つき）](docs/ja/manuales/disenador.md)。
 
 | アシスタント：プレビューと試し実行つきの提案 | アシスタント：マトリクスから作ったシナリオ（テスト環境） |
 |---|---|
@@ -67,7 +67,7 @@
 | 独自のルールがある業種 | 薬局（隔離在庫、コールドチェーン、規制医薬品）、コールドチェーン（温度、商品ファミリー別のFEFO）、アパレル（サイズ、1点ずつの処理、返品）、自動車部品（危険物、下取り部品＝コア） | 業種ごとの例外も含めた1日分の運用（`pnpm seed:nicho`） |
 | 開発者、システムインテグレーター | テスト済みの土台：OpenAPI対応のAPIで使える270のコマンドと130のクエリ、本体を壊さずにカスタマイズできるレイヤー構造 | 実際のPostgresと5種類のブラウザー構成（Chromium、Firefox、WebKit）でのテスト |
 
-規模別の詳細は[docs/procesos/escalas.md](docs/procesos/escalas.md)、業種別の詳細（19種類の倉庫。規制と出典つき）は[docs/procesos/nichos.md](docs/procesos/nichos.md)をご覧ください。
+規模別の詳細は[docs/procesos/escalas.md](docs/ja/procesos/escalas.md)、業種別の詳細（19種類の倉庫。規制と出典つき）は[docs/procesos/nichos.md](docs/ja/procesos/nichos.md)をご覧ください。
 
 ---
 
@@ -117,7 +117,7 @@ flowchart LR
 | **連携とデータ移行** | 署名を検証する受信トレイ、バージョン管理されたマッピング、EDI X12、SFTP、Webhook。試し取り込みと取り消しができるExcel/CSVテンプレート | メッセージの重複、マッピング漏れ、エラーのある行 |
 | **指標とAI（任意）** | 納期遵守率、充足率、精度、生産性、予測、異常検知。アシスタントはデフォルトで無効 | — |
 
-業務ごとの調査資料（例外、出典、ギャップ一覧）は[docs/procesos](docs/README.md#procesos-de-almacén-research-y-estado)にあります。
+業務ごとの調査資料（例外、出典、ギャップ一覧）は[docs/procesos](docs/ja/README.md#倉庫のプロセス調査と現状)にあります。
 
 ---
 
@@ -221,13 +221,13 @@ flowchart TB
 | 管理者 | 倉庫、独自ルール、ロール、項目、レポートを設定する人 | [標準](docs/ja/manuales/administracion/estandar.md) | [薬局](docs/ja/manuales/administracion/farmacia.md) | [コールドチェーン](docs/ja/manuales/administracion/frio.md) | [アパレル](docs/ja/manuales/administracion/moda.md) | [自動車部品](docs/ja/manuales/administracion/refacciones.md) |
 | 技術 | インストール、保守、開発をする人 | [標準](docs/ja/manuales/tecnico/estandar.md) | [薬局](docs/ja/manuales/tecnico/farmacia.md) | [コールドチェーン](docs/ja/manuales/tecnico/frio.md) | [アパレル](docs/ja/manuales/tecnico/moda.md) | — |
 
-その他の資料：[本番運用](docs/OPERACION.md) · [設計上の決定](docs/DECISIONES.md) · [外部連携とEDI](docs/integraciones.md) · [データ移行](docs/migracion.md) · [AI](docs/ia.md) · [セキュリティ](docs/seguridad.md) · [コマンド一覧](docs/MAPA.md) · [全体の目次](docs/README.md)
+その他の資料：[本番運用](docs/ja/OPERACION.md) · [設計上の決定](docs/ja/DECISIONES.md) · [外部連携とEDI](docs/ja/integraciones.md) · [データ移行](docs/ja/migracion.md) · [AI](docs/ja/ia.md) · [セキュリティ](docs/ja/seguridad.md) · [コマンド一覧](docs/MAPA.md) · [全体の目次](docs/ja/README.md)
 
-**インフラと予算の3段階の目安（小・中・大。出典つき）**：[docs/infraestructura.md](docs/infraestructura.md)
+**インフラと予算の3段階の目安（小・中・大。出典つき）**：[docs/infraestructura.md](docs/ja/infraestructura.md)
 
-**運用を止めずに変更を加え、コマンド・設定・コードに名前を付けるためのベストプラクティス**：[docs/manuales/buenas-practicas.md](docs/manuales/buenas-practicas.md)
+**運用を止めずに変更を加え、コマンド・設定・コードに名前を付けるためのベストプラクティス**：[docs/manuales/buenas-practicas.md](docs/ja/manuales/buenas-practicas.md)
 
-**アシスタント（チャットボット）と、フロー・業務プロセスのデザイナー（機能ごとに画面1枚）**：[docs/manuales/chatbot.md](docs/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/manuales/disenador.md)
+**アシスタント（チャットボット）と、フロー・業務プロセスのデザイナー（機能ごとに画面1枚）**：[docs/manuales/chatbot.md](docs/ja/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/ja/manuales/disenador.md)
 
 ---
 
@@ -256,7 +256,7 @@ flowchart TB
    ```
 5. **ログイン**します。`http://localhost:8080`を開き、ユーザー名`admin`で入ってください。管理者ロールには2段階認証が必須のため、有効にするよう求められます（スマートフォンの認証アプリを使います）。
 6. **倉庫を設定**します。[管理者マニュアル](docs/ja/manuales/administracion/estandar.md)に沿って、倉庫、ゾーンとロケーション、品目、ユーザーを登録してください。手元のデータは**データ移行**（Migración）からExcelテンプレートで取り込むこともできます。
-7. **毎日のバックアップを有効に**し、サーバーの外にもコピーします（[OPERACION.md](docs/OPERACION.md)）。
+7. **毎日のバックアップを有効に**し、サーバーの外にもコピーします（[OPERACION.md](docs/ja/OPERACION.md)）。
 
    ```bash
    docker compose --profile backup up -d
@@ -327,7 +327,7 @@ pnpm seed:escala tienda -- --dia      # ほかにplaza、almacen
 
 アカウントの作成や各社の規約への同意は、運用する方の判断で行ってください。このプロジェクトが特定の事業者を推奨することはありません。
 
-運用規模別の予算の全体像（サーバー、ネットワーク、スキャナー、プリンター、バックアップ、サポート）：[docs/infraestructura.md](docs/infraestructura.md)
+運用規模別の予算の全体像（サーバー、ネットワーク、スキャナー、プリンター、バックアップ、サポート）：[docs/infraestructura.md](docs/ja/infraestructura.md)
 
 ---
 
@@ -364,7 +364,7 @@ pnpm seed:escala tienda -- --dia      # ほかにplaza、almacen
 | AIアシスタント | `AI_PROVIDER=simulado`、ネットワークを使わない固定ルール | Anthropic、OpenAI、またはローカルのOllama。デフォルトで無効 |
 | 冷蔵・冷凍庫の温度センサー | 未対応 | 入庫時に温度を記録する。連続監視については[コールドチェーンのマニュアル](docs/ja/manuales/tecnico/frio.md#31-部屋の継続的な監視)を参照 |
 | はかり | ゲートウェイ上のTCP経由のシミュレーション（`ST,GS`形式）と、重量の手入力 | ゲートウェイ経由でUSB-COMまたはRS-232の実機を接続。実機でのテストはまだ |
-| 固定式スキャナー、RFID、コンベヤー、表示灯、音声、ロボット（機器用ゲートウェイ） | `apps/gateway/src/simulators/`のシミュレーター（スキャナー、RFID、MQTT、表示灯、音声、VDA 5050、OPC UA、Modbus） | **外部ハードウェアはすべて、シミュレーターでしかテストしていません**。[機器ごとの未検証項目](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado)と[自動化](docs/manuales/equipos/automatizacion.md)を参照 |
+| 固定式スキャナー、RFID、コンベヤー、表示灯、音声、ロボット（機器用ゲートウェイ） | `apps/gateway/src/simulators/`のシミュレーター（スキャナー、RFID、MQTT、表示灯、音声、VDA 5050、OPC UA、Modbus） | **外部ハードウェアはすべて、シミュレーターでしかテストしていません**。[機器ごとの未検証項目](docs/ja/manuales/equipos/README.md#13-テスト済みのものシミュレーションのもの)と[自動化](docs/ja/manuales/equipos/automatizacion.md)を参照 |
 | 運送会社 | 出荷時に送り状番号を入力 | 運送会社との連携機能はなし（ERPまたはWebhook経由で行う） |
 
 ---
@@ -373,20 +373,20 @@ pnpm seed:escala tienda -- --dia      # ほかにplaza、almacen
 
 | リスク | 対策 | 場所 |
 |---|---|---|
-| 倉庫のデータを消される（アカウントの乗っ取り、操作ミス、ランサムウェア） | データベースがアプリに`DELETE`と`TRUNCATE`を許可しない。トリガーでも拒否。バックアップの復元をCIでテスト | `db/migrate.ts`、`wms.protect_table`、[OPERACION.md](docs/OPERACION.md) |
+| 倉庫のデータを消される（アカウントの乗っ取り、操作ミス、ランサムウェア） | データベースがアプリに`DELETE`と`TRUNCATE`を許可しない。トリガーでも拒否。バックアップの復元をCIでテスト | `db/migrate.ts`、`wms.protect_table`、[OPERACION.md](docs/ja/OPERACION.md) |
 | 従業員が在庫不足を「つじつま合わせ」する | 移動記録は変更不可。大きな調整には別の人の承認が必要。訂正は元の記録にひも付く | `core/inventory.ts`、`approval.decide` |
 | 履歴を改ざんされる | SHA-256で連鎖的に封印し、検証できる監査ログ | `core/audit.ts`、`check.js` |
 | 他社のデータや、隣のテナントのデータが見えてしまう | コード側の絞り込みに加え、組織単位・荷主単位のRLSをデータベースに設定 | `007_rls.sql`、`090_owner_rls.sql` |
 | 権限の昇格 | コマンドごとの権限と、倉庫・荷主ごとの範囲をバスで確認 | `core/authz.ts`、`core/bus.ts` |
 | 破壊的な操作の連発 | ユーザーを凍結、またはキーを失効させて通知 | `core/bus.ts` |
 | パスワードの推測 | scrypt、試行回数によるロック、IPごとの制限、管理者は多要素認証が必須 | `http/app.ts`、`modules/security.ts` |
-| 外部からの偽の指示や重複した指示 | 日時を含むHMAC署名、メッセージごとの一意なID、最小限の権限のキー、破壊的なコマンドは不可 | [外部連携](docs/integraciones.md) |
+| 外部からの偽の指示や重複した指示 | 日時を含むHMAC署名、メッセージごとの一意なID、最小限の権限のキー、破壊的なコマンドは不可 | [外部連携](docs/ja/integraciones.md) |
 | インジェクション | SQLは常にパラメーター化、スキーマ検証、厳格なCSP | `postgres.js`、`zod`、`http/security.ts` |
 | シークレットの漏えい | 環境変数のみを使用。CIでgitleaksを実行 | `.env.example`、CI |
 | 脆弱性のある依存パッケージ | バージョンを固定。CIで`pnpm audit`とsemgrepを実行 | `.github/workflows/ci.yml` |
-| AIが何かを書き込む | デフォルトで無効。できるのは提案と試し実行だけで、確定するのは人 | [ia.md](docs/ia.md) |
+| AIが何かを書き込む | デフォルトで無効。できるのは提案と試し実行だけで、確定するのは人 | [ia.md](docs/ja/ia.md) |
 
-詳細とセキュリティ強化のガイド：[docs/seguridad.md](docs/seguridad.md)。脆弱性の報告方法：[SECURITY.md](SECURITY.md)。
+詳細とセキュリティ強化のガイド：[docs/seguridad.md](docs/ja/seguridad.md)。脆弱性の報告方法：[SECURITY.md](SECURITY.ja.md)。
 
 ---
 

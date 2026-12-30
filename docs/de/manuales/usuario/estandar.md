@@ -73,7 +73,7 @@ Das bedeuten die hervorgehobenen Hinweise:
 Die Screenshots gibt es in drei Größen: Computer (1366 × 860), Tablet (iPad
 Mini) und Handy (Pixel 7). Wird eine Aufgabe am Handscanner oder am Handy
 erledigt, siehst du beide nebeneinander. Die Bilder erscheinen, wenn du das
-Handbuch auf GitHub öffnest; für offline gibt es `pnpm capturas:bajar` ([wo sie liegen](../../../README.md#dónde-están-las-capturas)).
+Handbuch auf GitHub öffnest; für offline gibt es `pnpm capturas:bajar` ([wo sie liegen](../../README.md#wo-die-screenshots-liegen)).
 
 Jeder Prozess beginnt mit seinem **Ablaufdiagramm**: Kästen sind Schritte,
 Rauten sind Fragen, und beschriftete oder gestrichelte Pfeile sind Ausnahmen
@@ -228,7 +228,7 @@ So erfasst du einen Code:
 | Handy ohne Scanner | Tippe auf den Button mit der **Kamera** neben dem Feld und richte sie auf den Code. |
 | Tastatur | Tippe den Code ein und drücke **Enter** oder tippe auf **Weiter**. |
 | Handscanner mit Terminalbildschirm (nur Text, ohne Browser) | Du meldest dich mit demselben Benutzer und Passwort an und arbeitest genauso: Du scannst, und der Handscanner drückt selbst Enter. Nur die Tasten sind anders (F1 Hilfe, F3 zurück, F4 beenden): siehe [6.4](#64-handscanner-mit-terminalbildschirm-textmodus). |
-| USB- oder Ringscanner, USB-Waage | Öffne unter **Lagerhalle** den Punkt **Scanner oder Waage mit dieser Seite verbinden** und wähle das Gerät (Chrome oder Edge). Oben erscheint *USB-Scanner: verbunden* oder das Gewicht der Waage. Was das Gerät liest, landet im selben Feld wie beim Handscanner. Schritt für Schritt: [Ein Gerät anschließen](../../../manuales/equipos/conectar-un-equipo.md#7-escáner-o-báscula-directo-a-la-pistola-o-computadora). |
+| USB- oder Ringscanner, USB-Waage | Öffne unter **Lagerhalle** den Punkt **Scanner oder Waage mit dieser Seite verbinden** und wähle das Gerät (Chrome oder Edge). Oben erscheint *USB-Scanner: verbunden* oder das Gewicht der Waage. Was das Gerät liest, landet im selben Feld wie beim Handscanner. Schritt für Schritt: [Ein Gerät anschließen](../equipos/conectar-un-equipo.md#7-scanner-oder-waage-direkt-am-handscanner-oder-computer). |
 
 Am Handy ist das Menü eingeklappt: Tippe oben links auf die drei Striche
 (**Menü öffnen**).
@@ -245,7 +245,7 @@ direkter Sonne im Hof oder in beschlagenen Kühlräumen), größere Schrift,
 Signalton und Vibration anpassen oder ausschalten, jede Anweisung vom
 Handscanner **vorlesen lassen** und, falls dein Browser zuhören kann, **per
 Sprache bestätigen** (Prüfziffer des Lagerplatzes oder „fertig“). All das und die
-Tastenkürzel stehen im [Handbuch zur Barrierefreiheit](../../../manuales/accesibilidad.md).
+Tastenkürzel stehen im [Handbuch zur Barrierefreiheit](../accesibilidad.md).
 
 ---
 
@@ -3292,8 +3292,8 @@ Werte und welche freiwilligen Schritte zu sehen sind. Vor dem Speichern tippst d
 **Regeln.** Was sich von Lager zu Lager unterscheidet (FIFO oder FEFO, Mindestrestlaufzeit je Kunde, Toleranzen,
 Temperatur, was neben was liegen darf), stellst du ohne Programmieren unter **Einstellungen**, **Lagerregeln** und
 **Eigene Regeln** ein. Wie du eine eigene Regel anlegst, testest und aktivierst, steht im
-[Handbuch für eigene Regeln](../../../manual-reglas-propias.md); Benutzer, Einstellungen und Backups im
-[Administrationshandbuch](../../../manual-administracion.md).
+[Handbuch für eigene Regeln](../../manual-reglas-propias.md); Benutzer, Einstellungen und Backups im
+[Administrationshandbuch](../../manual-administracion.md).
 
 ---
 
@@ -3329,9 +3329,9 @@ vorschlagen und teste sie zuerst mit **Probelauf (speichert nicht)** oder mit de
 bevor du sie aktivierst. Der **Assistent** im Menü Auswertung beantwortet auch Fragen zu deinen Daten (*Welche Chargen
 laufen diesen Monat ab?*), und wenn er eine Änderung vorschlägt, spielt er sie nur durch: Du entscheidest. Der Button
 **Assistent** in der oberen Leiste öffnet denselben Assistenten als Chat auf jeder Seite: Er führt dich auch Schritt für
-Schritt anhand dieses Handbuchs und hilft dir, einen Fehler zu verstehen (siehe [das Handbuch zum Chatbot](../../../manuales/chatbot.md)
-mit einer [Anleitung mit Screenshots zu jeder Funktion](../../../manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso)). Wer
-das System administriert, ändert die Abläufe am Handscanner und die Prozesse im System im [Designer](../../../manuales/disenador.md):
+Schritt anhand dieses Handbuchs und hilft dir, einen Fehler zu verstehen (siehe [das Handbuch zum Chatbot](../chatbot.md)
+mit einer [Anleitung mit Screenshots zu jeder Funktion](../chatbot.md#anleitung-mit-screenshots-jede-funktion-schritt-für-schritt)). Wer
+das System administriert, ändert die Abläufe am Handscanner und die Prozesse im System im [Designer](../disenador.md):
 Siehst du auf deinem Handscanner eine Änderung, kommt sie von dort und lässt sich zurücknehmen.
 
 > [!WARNING]

@@ -41,7 +41,7 @@ real, and their source is in `docs/procesos/nichos.md` and
   [`docs/MAPA.md`](../../../MAPA.md).
 - The screenshots live in the repository's `capturas` branch
   (`<variante>/<tamaño>/<pantalla>.png`) and can be viewed on GitHub; to view them
-  offline, run `pnpm capturas:bajar` ([docs/README.md](../../../README.md#dónde-están-las-capturas)).
+  offline, run `pnpm capturas:bajar` ([docs/README.md](../../README.md#where-the-screenshots-are)).
   This manual uses the `estandar` variant; the industry ones use their own.
 - Each process comes with its **flowchart**: the normal path and, with labeled
   arrows, the main exceptions.
@@ -116,7 +116,7 @@ The database runs with two users: the schema owner (migrations only) and `wms_ap
 which the app runs as and which **can't delete or truncate tables**. In the cloud,
 any managed Postgres 16 works: `MIGRATION_DATABASE_URL` with the owner
 and `DATABASE_URL` with the user without DELETE (`docker/postgres-init/01-app-role.sh`).
-The hardening guide is in [`docs/seguridad.md`](../../../seguridad.md).
+The hardening guide is in [`docs/seguridad.md`](../../seguridad.md).
 
 ### 1.2 Try it with data before configuring your own
 
@@ -966,7 +966,7 @@ default) sets how long a session lasts from sign-in or extension, and
 `security.session_warning_minutes` (5 by default) how many minutes before
 the warning with "Stay signed in" appears. Each person can ask for an earlier warning in
 My profile → Accessibility. No session lasts more than 7 days, even if extended.
-Details in the [accessibility manual](../../../manuales/accesibilidad.md).
+Details in the [accessibility manual](../accesibilidad.md).
 
 ### 5.5 API keys
 
@@ -1630,7 +1630,7 @@ rejected; since `ALIM-SEC` is a child of `ALIM`, it covers all the subclasses.
                                    { "field": "location.kind", "op": "eq", "value": "floor" } ] } ] },
      "then": [ { "action": "block", "message": "{item.sku} es frágil y {location.code} está a nivel de piso. Súbelo a un nivel más alto." } ] }
    ```
-2. **An urgent client's tasks first** (priority 5).
+2. **Urgent customer's tasks first** (priority 5).
 3. A rule with **Applies to: an owner**: "store X's boxes include a
    gift card" → point *On packing*, condition
    `command.name eq pack.close`, action `require_field` `data.tarjeta_regalo`.
@@ -1671,7 +1671,7 @@ registerCodeRule({
 
 For storage rules there's also `registerDestinationRule`,
 `registerPutawayRanker` and `registerAllocationOrder` (see
-`docs/procesos/reglas-almacenaje.md` and [`docs/manual-tecnico.md`](../../../manual-tecnico.md)).
+`docs/procesos/reglas-almacenaje.md` and [`docs/manual-tecnico.md`](../../manual-tecnico.md)).
 
 ---
 
@@ -1808,7 +1808,7 @@ The industry themes are shown in their manuals: [pharma](farmacia.md),
 loads a file made by a designer or an AI, checks it (contrast, focus,
 scanner sizes, notices) and offers **Try on this device only** or
 **Save package for everyone** (`ui.theme_package` setting). How to make one and what
-can be changed: [themes manual](../../../manuales/temas.md).
+can be changed: [themes manual](../temas.md).
 
 ### 12.2 RF screens without breaking the flow
 
@@ -1997,7 +1997,7 @@ task and the previous step from the flow it's based on.
 A guide with a screenshot of each feature (list, diagram, add, move,
 check, draft, publish, versions and going back, macros, texts and the
 system processes), who can do what, and good practices:
-[Designer manual](../../../manuales/disenador.md).
+[Designer manual](../disenador.md).
 
 ### 12.6 Commands from the screen: macros and texts
 
@@ -2062,7 +2062,7 @@ flowchart LR
 
 - **Test outside production first.** Design and dry-run in the test
   environment; published designs travel in the configuration package
-  (`disenos` section, see the [environments manual](../../../manuales/ambientes.md)).
+  (`disenos` section, see the [environments manual](../ambientes.md)).
 - **One change at a time**, with a note saying why (it shows up in Versions).
 - **Start with one warehouse** and publish for the whole organization once it has
   worked on the floor.
@@ -2119,7 +2119,7 @@ orders (`view.import_plan`).
 5. **Revert** (`import.revert`, with approval): returns inventory with
    reverse movements, archives items and locations, and cancels orders.
 
-Details: [`docs/migracion.md`](../../../migracion.md).
+Details: [`docs/migracion.md`](../../migracion.md).
 
 ### 13.2 External systems
 
@@ -2151,7 +2151,7 @@ flowchart TD
    it generated; a failed one is reprocessed (`integration.reprocess`) after
    fixing the mapping or creating the item.
 
-Details: [`docs/integraciones.md`](../../../integraciones.md).
+Details: [`docs/integraciones.md`](../../integraciones.md).
 
 ### 13.3 External devices: register, test and rotate the token
 
@@ -2164,7 +2164,7 @@ flowchart TD
   D --> E{"Result"}
   E -->|responded| F(["Connected"])
   E -->|didn't pick it up| G["Check the gateway is on<br/>and the token is correct"]
-  E -->|device's reason| H["Deal with it: for example<br/>out of labels"]
+  E -->|device's reason| H["Deal with it: for example<br/>no labels"]
   G --> D
   H --> D
   F -.->|token seen or gateway change| I["Rotate token, with or without grace"]
@@ -2202,7 +2202,7 @@ wizard) sends a test order (`device.test`) and waits up to 10
 seconds for the response: "The device responded: it's connected", or it tells you if it didn't
 pick it up (check that the gateway is on and has the correct token), if it
 received it but didn't answer, or the reason the device gave (for example, a
-printer "out of labels"). A printer test asks for its status; it doesn't
+printer "no labels"). A printer test asks for its status; it doesn't
 print.
 
 **Rotate the token** (`device.rotate_token`): when you change gateways, someone
@@ -2215,7 +2215,7 @@ stopping operations. The new one is also shown only once.
 
 | Setting | What it's for | Where it's set |
 |---|---|---|
-| `devices.print_on_pack_close` and `devices.label_printer` | Print the label when the box is closed, and on which printer | warehouse, zone, station (location) or owner |
+| `devices.print_on_pack_close` and `devices.label_printer` | Print the label when closing the box, and on which printer | warehouse, zone, station (location) or owner |
 | `devices.sorter` and `devices.sorter_lanes` | Outbound sorter and lane per carrier (`{"DHL": "3", "*": "9"}`; with no lane it goes to `EXC`) | warehouse or zone |
 | `devices.light_module` | Lights that turn on when picking is released | zone or location |
 | `devices.robot_fleet` | Robots that do the replenishment, putaway and movements leaving that zone | warehouse or zone |
@@ -2259,11 +2259,11 @@ in 13.3; here, where it is on the screen.
   the protocol), minimum data, register (the token is shown only once and,
   if the device uses a gateway, the `gateway.yaml` block ready to copy) and
   test. The full guide, with what to check when something fails, is in
-  [Connect a device](../../../manuales/equipos/conectar-un-equipo.md). Scanners that act as a
+  [Connect a device](../equipos/conectar-un-equipo.md). Scanners that act as a
   keyboard, USB (WebHID) or ring (Web Bluetooth) scanners and USB scales
   (WebSerial) connect in the browser of the scanner or computer, with nothing
   installed; the rest go through the gateway
-  ([devices manual](../../../manuales/equipos/README.md)) or, if they're another
+  ([devices manual](../equipos/README.md)) or, if they're another
   brand's systems, through the devices API with their token.
 - The list shows each device's **status** (*connected* if it sent a signal in
   the last 2 minutes, *no signal*, *in the browser*, *archived*) and its
@@ -2527,7 +2527,7 @@ flowchart LR
 - The app can't delete: check in **Security → Diagnostics**
   (`GET /api/doctor`) that it confirms this.
 - Threat model and hardening guide:
-  [`docs/seguridad.md`](../../../seguridad.md) and `SECURITY.md`.
+  [`docs/seguridad.md`](../../seguridad.md) and `SECURITY.md`.
 
 ### 17.2 Auditing
 
@@ -2632,8 +2632,8 @@ anything big requires another person's approval.
 
 | Path | What it's for | How |
 |---|---|---|
-| **Built-in assistant** (Analysis → Assistant → "Propose an action") | One action at a time ("create the refrigerated FRIO zone in TDA") | It proposes **one** command, **dry-runs** it and shows you the result; it saves nothing. You run it in Commands. It's never offered destructive commands or ones for users, roles or keys. It's turned on with `ai.enabled` and the `ai.ask` / `ai.propose` permissions (see [`docs/ia.md`](../../../ia.md)). |
-| **Assistant chat** (the **Assistant** button on the bar, on any screen) | Asking questions, having it guide you with the manuals, tracing errors, proposing actions and flows, testing scenarios in test environments | Each action is a card with a button; in production it asks you to type CONFIRMAR or another person's approval (`ai.prod_confirmation`). Provider, privacy and limits in **Settings → AI assistant**. Everything is in [the chatbot manual](../../../manuales/chatbot.md), with [screenshots of each feature](../../../manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso). |
+| **Built-in assistant** (Analysis → Assistant → "Propose an action") | One action at a time ("create the refrigerated FRIO zone in TDA") | It proposes **one** command, **dry-runs** it and shows you the result; it saves nothing. You run it in Commands. It's never offered destructive commands or ones for users, roles or keys. It's turned on with `ai.enabled` and the `ai.ask` / `ai.propose` permissions (see [`docs/ia.md`](../../ia.md)). |
+| **Assistant chat** (the **Assistant** button on the bar, on any screen) | Asking questions, having it guide you with the manuals, tracing errors, proposing actions and flows, testing scenarios in test environments | Each action is a card with a button; in production it asks you to type CONFIRMAR or another person's approval (`ai.prod_confirmation`). Provider, privacy and limits in **Settings → AI assistant**. Everything is in [the chatbot manual](../chatbot.md), with [screenshots of each feature](../chatbot.md#guide-with-screenshots-each-feature-step-by-step). |
 | **External AI** (Claude, ChatGPT, a local model) | The whole initial setup of a warehouse | You ask it for the list of commands in JSON or the Migration templates filled in; you dry-run and apply them. |
 
 ### 18.2 Real example: a convenience store's back room

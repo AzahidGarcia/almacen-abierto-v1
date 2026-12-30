@@ -425,7 +425,7 @@ as tarefas salvas (veja o [padrão, 12.2](estandar.md#122-sem-rede-e-conflito-ao
 
 As posições foram geradas por intervalos como palete simples, com classe de
 temperatura e sem misturar itens nem lotes. Regras próprias úteis aqui
-(veja o [manual de regras próprias](../../../manual-reglas-propias.md)): "Temperatura
+(veja o [manual de regras próprias](../../manual-reglas-propias.md)): "Temperatura
 obrigatória para refrigerados" e "Não misturar duas classes no mesmo
 endereço" (cru e cozido).
 

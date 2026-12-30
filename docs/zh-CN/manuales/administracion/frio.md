@@ -212,7 +212,7 @@ flowchart LR
   F --> C
 ```
 
-模板 **冷藏品必须录入温度**（冷藏品和冷冻品），编码 `CFR-TEMP`，适用于仓库 `CFR`：
+模板 **冷藏品必须填写温度**（冷藏品和冷冻品），编码 `CFR-TEMP`，适用于仓库 `CFR`：
 
 ```json
 { "template": "temperatura_al_recibir", "code": "CFR-TEMP", "scope": { "kind": "warehouse", "code": "CFR" } }
@@ -233,7 +233,7 @@ flowchart LR
 
 1. **新建规则**，编码 `CFR-LIMITE`，**检查时机**：*收货时*。
 2. **如果……**（全部满足）：`item.classes` 包含 `CFR-REFRIG`；`input.temperatureC` 大于或等于 `3.5`。
-3. **那么……**：*只警告*。
+3. **那么……**：*只提醒*。
    ```json
    { "when": { "all": [ { "field": "item.classes", "op": "contains", "value": "CFR-REFRIG" },
                         { "field": "input.temperatureC", "op": "gte", "value": 3.5 } ] },

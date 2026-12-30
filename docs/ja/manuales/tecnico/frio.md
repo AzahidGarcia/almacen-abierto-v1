@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/frio.md b810011164b6 -->
+<!-- fuente: docs/manuales/tecnico/frio.md 5e110bfdd4c4 -->
 # 業種別技術マニュアル：コールドチェーン（食品の冷蔵・冷凍倉庫）
 
 [Español](../../../manuales/tecnico/frio.md) · [English](../../../en/manuales/tecnico/frio.md) · [简体中文](../../../zh-CN/manuales/tecnico/frio.md) · **日本語** · [Português](../../../pt-BR/manuales/tecnico/frio.md) · [Deutsch](../../../de/manuales/tecnico/frio.md)
@@ -9,7 +9,7 @@ almacen-abiertoを、冷蔵室と冷凍室を持つ冷蔵・冷凍倉庫に合�
 プログラミングなしで何を設定したか、どんな外部連携とコードが必要か、シナリオを
 どう投入してテストするかを説明します。先に[標準の技術マニュアル](estandar.md)を
 読んでください。プロセス、規格（NOM-251-SSA1-2009。メキシコの食品衛生の公式規格）、
-出典は[docs/procesos/nichos.md、3.2節](../../../procesos/nichos.md#32-alimentos-refrigerados-y-congelados-cadena-fría)にあります。
+出典は[docs/procesos/nichos.md、3.2節](../../procesos/nichos.md#32-冷蔵冷凍食品コールドチェーン)にあります。
 
 ブランド**Cumbre Fría**、顧客、ロット、数量は架空のものです。商品は実在します
 （ブランドと規格は公開情報で、出典は`src/demo/nichos/productos.ts`にあります）。
@@ -77,11 +77,11 @@ storage_group.create  { code: "CRUDO",  name: "生の精肉",  category: "food_s
 storage_group.create  { code: "COCIDO", name: "調理済み食品", category: "food_safety" }
 storage_group.assign  { groupCode: "CRUDO",  targetKind: "item_class", targetCode: "CFR-CARNE" }
 storage_group.assign  { groupCode: "COCIDO", targetKind: "item", targetCode: "FRI-BACHOCO-NUGGETS-500" }
-storage_group.rule_set { groupA: "COCIDO", groupB: "CRUDO", separation: "below", warehouseCode: "CFR",
+storage_group.rule_set { groupA: "CRUDO", groupB: "COCIDO", separation: "below", warehouseCode: "CFR",
                          note: "調理済み食品は常に生ものより上に置く（液だれ対策）" }
 ```
 
-`separation`は`location`、`adjacent`、`aisle`、`zone`、`below`を受け付けます。
+`separation`は`location`、`adjacent`、`aisle`、`zone`、`below`（グループAを常にグループBより下に置く）を受け付けます。
 温度と同じように、在庫移動のたびに`applyMovement`が確認します。
 
 ### 2.4 コールドチェーンで役立つ独自ルール
@@ -194,7 +194,7 @@ flowchart LR
 
 各在庫移動の実重量は`actual_weight_kg`に残りますが、残高は基本単位に応じて個数か
 キロのままです。個数で売る不定貫の商品（チーズのかたまり、豚もも肉）については、
-残高ごとの累計重量を持つ仕組みがまだありません（[docs/procesos/ubicaciones.md](../../../procesos/ubicaciones.md)を参照）。
+残高ごとの累計重量を持つ仕組みがまだありません（[docs/procesos/ubicaciones.md](../../procesos/ubicaciones.md)を参照）。
 
 ## 4. シナリオを投入する
 
@@ -219,7 +219,7 @@ pnpm seed:nicho frio -- --completo   # 通路ごとに8ラック、出荷オー�
 |---|---|---|
 | データ移行による開始 | 3日後に期限が切れる牛乳のロット`LECHE-ANT`を`inventory.load`で読み込む | — |
 | 入庫 | 明細ごとの温度（冷蔵3 °C、冷凍-20 °C） | -12 °Cのナゲット：保留で`C-CUA`に入庫 |
-| | | 9 °Cのヨーグルト：「0〜4 °Cの範囲外」、バースで拒否 |
+| | | 9 °Cのヨーグルト：「範囲0～4 °Cを外れています」、バースで拒否 |
 | 棚入れ | パレットを自分の部屋の空きポジションへ | 冷凍野菜を理由つきで`F2-01-01-01`（冷蔵）へ：それでもブロック |
 | 判定 | 品質担当がナゲットを不合格にし（氷の結晶）、破損に移る | — |
 | 出荷オーダー | 牛乳、ヨーグルト、キロ単位の鶏むね肉（10.5 kg）、野菜。FEFOのウェーブ | 残り3日の牛乳は引き当てない（乳製品は5日が必要） |

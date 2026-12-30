@@ -75,12 +75,12 @@ storage_group.create  { code: "CRUDO",  name: "Cárnico crudo",  category: "food
 storage_group.create  { code: "COCIDO", name: "Listo para comer", category: "food_safety" }
 storage_group.assign  { groupCode: "CRUDO",  targetKind: "item_class", targetCode: "CFR-CARNE" }
 storage_group.assign  { groupCode: "COCIDO", targetKind: "item", targetCode: "FRI-BACHOCO-NUGGETS-500" }
-storage_group.rule_set { groupA: "COCIDO", groupB: "CRUDO", separation: "below", warehouseCode: "CFR",
+storage_group.rule_set { groupA: "CRUDO", groupB: "COCIDO", separation: "below", warehouseCode: "CFR",
                          note: "Lo listo para comer siempre arriba de lo crudo (goteo)" }
 ```
 
-`separation` acepta `location`, `adjacent`, `aisle`, `zone` y `below`. Lo
-revisa `applyMovement` en cada movimiento, como la temperatura.
+`separation` acepta `location`, `adjacent`, `aisle`, `zone` y `below` (el grupo A
+siempre abajo del B). Lo revisa `applyMovement` en cada movimiento, como la temperatura.
 
 ### 2.4 Reglas propias útiles en frío
 

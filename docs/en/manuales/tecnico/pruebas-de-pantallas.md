@@ -1,9 +1,9 @@
-<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 42d51ee56e88 -->
+<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 188320ad74a4 -->
 # Screen tests (Playwright): details
 
 [Español](../../../manuales/tecnico/pruebas-de-pantallas.md) · **English** · [简体中文](../../../zh-CN/manuales/tecnico/pruebas-de-pantallas.md) · [日本語](../../../ja/manuales/tecnico/pruebas-de-pantallas.md) · [Português](../../../pt-BR/manuales/tecnico/pruebas-de-pantallas.md) · [Deutsch](../../../de/manuales/tecnico/pruebas-de-pantallas.md)
 
-Details of [apps/e2e](../../../../apps/e2e/README.md). Paths like `tests/…`,
+Details of [apps/e2e](../../../../apps/e2e/README.en.md). Paths like `tests/…`,
 `scripts/…` and `capturas/…` are relative to the `apps/e2e/` folder.
 
 They open almacen-abierto in real browsers and use it the way a
@@ -145,13 +145,14 @@ The screenshots of each assistant and designer feature
 (`capturas/asistente-disenador.capturas.ts`, only in `estandar`) need
 two more servers on the same database, one in testing and one in production:
 the configuration starts them by itself on ports 8093 and 8094 (details and
-the list of names in [capturas/README.md](../../../../apps/e2e/capturas/README.md)).
+the list of names in [capturas/README.md](../../../../apps/e2e/capturas/README.en.md)).
 
 `capturas/sesiones.setup.ts` signs in with the demo's temporary passwords
 (it reads them from `DEMO_SEED_OUTPUT`), changes them to random ones and saves the
 sessions. The data is made up; review the images before publishing them.
 
 Files that `.gitignore` keeps out of the repository: `.auth/`, `.camara/`,
-`.e2e-secrets.json`, `playwright-report/` and `test-results/`. Watch out:
-`.demo-passwords.json` is **not** in `.gitignore` yet; delete it when you're done
-or keep it outside the repository folder (`DEMO_SEED_OUTPUT=/tmp/...`).
+`.claves/`, `.demo-passwords.json`, `.e2e-secrets.json`, `playwright-report/` and
+`test-results/`. Even so, `.demo-passwords.json` and `.claves/` hold temporary
+passwords: delete them when you're done or keep them outside the repository
+folder (`DEMO_SEED_OUTPUT=/tmp/...`).

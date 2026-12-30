@@ -271,7 +271,7 @@ flowchart LR
 | Thema | `ui.theme` | Lager REF | Taller, „El Pistón“ |
 
 Für die Regel „Schweres kommt nach unten“ (Batterien und Reifen auf die unteren Ebenen) nimm die Vorlage
-**Schweres kommt nach unten** aus dem [Handbuch für eigene Regeln](../../../manual-reglas-propias.md); dort
+**Schweres kommt nach unten** aus dem [Handbuch für eigene Regeln](../../manual-reglas-propias.md); dort
 findest du ein vollständiges Beispiel für Autoteile.
 
 Für alles Übrige gilt das [Standardhandbuch](estandar.md).

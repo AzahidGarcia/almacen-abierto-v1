@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/frio.md b810011164b6 -->
+<!-- fuente: docs/manuales/tecnico/frio.md 5e110bfdd4c4 -->
 # Technisches Branchenhandbuch · Kühlkette (Kühlhaus für Lebensmittel)
 
 [Español](../../../manuales/tecnico/frio.md) · [English](../../../en/manuales/tecnico/frio.md) · [简体中文](../../../zh-CN/manuales/tecnico/frio.md) · [日本語](../../../ja/manuales/tecnico/frio.md) · [Português](../../../pt-BR/manuales/tecnico/frio.md) · **Deutsch**
@@ -10,7 +10,7 @@ Wie almacen-abierto an ein Kühlhaus mit Kühl- und
 Tiefkühlraum angepasst wird: was ohne Programmieren konfiguriert wurde, welche Integration und welcher Code
 nötig wären und wie man das Szenario sät und testet. Lies zuerst das
 [technische Standardhandbuch](estandar.md). Der Prozess, die Norm (NOM-251-SSA1-2009, die
-mexikanische Hygienenorm für Lebensmittel) und die Quellen stehen in [docs/procesos/nichos.md, Abschnitt 3.2](../../../procesos/nichos.md#32-alimentos-refrigerados-y-congelados-cadena-fría).
+mexikanische Hygienenorm für Lebensmittel) und die Quellen stehen in [docs/procesos/nichos.md, Abschnitt 3.2](../../procesos/nichos.md#32-gekühlte-und-tiefgekühlte-lebensmittel-kühlkette).
 
 Die Marke **Cumbre Fría**, die Kunden, Chargen und Mengen sind erfunden; die
 Produkte sind echt (Marke und Darreichungsform öffentlich, Quelle in
@@ -81,11 +81,11 @@ storage_group.create  { code: "CRUDO",  name: "Rohes Fleisch",  category: "food_
 storage_group.create  { code: "COCIDO", name: "Verzehrfertig", category: "food_safety" }
 storage_group.assign  { groupCode: "CRUDO",  targetKind: "item_class", targetCode: "CFR-CARNE" }
 storage_group.assign  { groupCode: "COCIDO", targetKind: "item", targetCode: "FRI-BACHOCO-NUGGETS-500" }
-storage_group.rule_set { groupA: "COCIDO", groupB: "CRUDO", separation: "below", warehouseCode: "CFR",
+storage_group.rule_set { groupA: "CRUDO", groupB: "COCIDO", separation: "below", warehouseCode: "CFR",
                          note: "Verzehrfertiges immer über Rohem (Tropfen)" }
 ```
 
-`separation` akzeptiert `location`, `adjacent`, `aisle`, `zone` und `below`. Geprüft
+`separation` akzeptiert `location`, `adjacent`, `aisle`, `zone` und `below` (Gruppe A immer unter Gruppe B). Geprüft
 wird das von `applyMovement` bei jeder Bewegung, wie die Temperatur.
 
 ### 2.4 Nützliche eigene Regeln in der Kühlkette
@@ -205,7 +205,7 @@ flowchart LR
 Das tatsächliche Gewicht jeder Bewegung landet in `actual_weight_kg`, aber der Saldo
 bleibt je nach Basiseinheit in Stück oder Kilo. Für Ware mit variablem Gewicht,
 die pro Stück verkauft wird (Käselaib, Schweinekeule), fehlt das
-aufsummierte Gewicht pro Saldo (siehe [docs/procesos/ubicaciones.md](../../../procesos/ubicaciones.md)).
+aufsummierte Gewicht pro Saldo (siehe [docs/procesos/ubicaciones.md](../../procesos/ubicaciones.md)).
 
 ## 4. Das Szenario säen
 
@@ -230,7 +230,7 @@ Passwörter werden einmal ausgegeben und müssen bei der Anmeldung geändert wer
 |---|---|---|
 | Start per Migration | Eine Milchcharge `LECHE-ANT`, die in 3 Tagen abläuft, geladen mit `inventory.load` | — |
 | Wareneingang | Temperatur pro Position (3 °C gekühlt, -20 °C tiefgekühlt) | Nuggets bei -12 °C: kommen gesperrt nach `C-CUA` |
-| | | Joghurt bei 9 °C: „fuera del rango 0 a 4 °C“, Abweisung am Tor |
+| | | Joghurt bei 9 °C: „außerhalb des Bereichs 0 bis 4 °C“, Abweisung am Tor |
 | Einlagerung | Palette auf ein leeres Fach ihres Kühlraums | Tiefkühlgemüse nach `F2-01-01-01` (Kühlung) mit Grund: trotzdem blockiert |
 | Prüfentscheid | Die Qualität lehnt die Nuggets ab (Eiskristalle), sie werden als beschädigt geführt | — |
 | Aufträge | Milch, Joghurt, Hähnchenbrust nach Kilo (10,5 kg) und Gemüse; FEFO-Welle | Die Milch mit 3 Tagen wird nicht zugeteilt (Molkereiprodukte verlangen 5) |

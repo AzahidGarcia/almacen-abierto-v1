@@ -9,7 +9,7 @@ almacen-abiertoを医薬品の物流センターに合わせる方法です。�
 設定したか、何をプログラミングする必要があるか、シナリオをどう投入してテストするかを
 説明します。先に[標準の技術マニュアル](estandar.md)を読んでください。ここには
 この業種に固有のことだけを書きます。業務プロセス、規制、出典は
-[docs/procesos/nichos.md、3.4節](../../../procesos/nichos.md#34-farmacia-y-dispositivos-médicos-distribuidor-o-cedis-de-cadena)にあります。
+[docs/procesos/nichos.md、3.4節](../../procesos/nichos.md#34-薬局と医療機器卸またはチェーンの物流センター)にあります。
 
 ブランド**Botica Alameda**とすべてのデータ（顧客、ロット、数量）は架空のものです。
 商品は実在します（ブランドと規格は公開情報で、出典は`src/demo/nichos/productos.ts`に
@@ -218,7 +218,7 @@ flowchart LR
 結びつけ、`ship`の在庫移動記録がいつ出たかを示します）。足りないのは、
 `inventory_movement`（種類`pick`と`ship`）、`allocation`、`outbound_order`、
 `partner`を結合するクエリ`view.lot_trace { sku, lotCode }`と、在庫の画面の
-そのボタンです。[nichos.md、7節](../../../procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado)で
+そのボタンです。[nichos.md、7節](../../procesos/nichos.md#7-この業種に足りないもの全業種優先度順)で
 優先度1になっています。
 
 ### 3.4 コールドチェーンの温度監視
@@ -251,7 +251,7 @@ pnpm dev                              # admin_farmaciaと、表示されたパ�
 | その日のステップ | 起きること | システムが止める例外 |
 |---|---|---|
 | 製薬会社からのASN | 各商品にロットと期限。Electrolitは2ロット | — |
-| 入庫 | すべて隔離在庫へ（常温、冷蔵、規制区域） | 11 °Cのインスリン：「2〜8 °Cの範囲外」で、バースでの拒否を記録 |
+| 入庫 | すべて隔離在庫へ（常温、冷蔵、規制区域） | 11 °Cのインスリン：「範囲2～8 °Cを外れています」で、バースでの拒否を記録 |
 | | | 残存期限60日のAmoxil：拒否（最低180日） |
 | 解除 | 品質担当のユーザーが検査を解除する（入庫した人ではない） | — |
 | 棚入れ | 分類に応じて一般、コールドチェーン、ケージへ | クロナゼパムをケージから`A-01-01-01`へ移動：規制医薬品のためブロック |

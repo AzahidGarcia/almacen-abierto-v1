@@ -22,7 +22,7 @@ Branchen ein.
 
 - **Benutzen:** [Benutzerhandbuch](docs/de/manuales/usuario/estandar.md) (Lagerhalle und Schichtleitung) und [Administrationshandbuch](docs/de/manuales/administracion/estandar.md) (Lager, Regeln, Benutzer). [Mit Docker Compose installieren](#installieren-ohne-programmieren-docker-compose).
 - **Selbst programmieren oder eine KI ändern lassen:** [AGENTS.md](AGENTS.md) (Regeln, Befehle, welche Datei wofür) und [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (was wo liegt). Jedes Paket in `apps/` hat ein README, das auf eine Bildschirmseite passt.
-- **Die gesamte Dokumentation:** [docs/README.md](docs/README.md) für Menschen und [llms.txt](llms.txt) für KI-Assistenten.
+- **Die gesamte Dokumentation:** [docs/README.md](docs/de/README.md) für Menschen und [llms.txt](llms.txt) für KI-Assistenten.
 - **So funktioniert es:** Jede Änderung ist ein Befehl mit Berechtigungen, Audit-Log und eigener Transaktion. Bestand wird nur bewegt, nichts wird gelöscht ([in einer Minute](#in-einer-minute-erklärt)).
 
 | Desktop: Bestand | Handy: kommissionieren mit dem RF-Terminal |
@@ -48,15 +48,15 @@ Branchen ein.
 | Was | Wo du es findest |
 |---|---|
 | Bei jeder Änderung laufen: Typprüfung, Linting, Servertests gegen ein echtes Postgres, Build, Oberflächentests in Chromium, Firefox und WebKit (Handy, Tablet und Desktop), Prüfung der Abhängigkeiten, Suche nach Secrets, Sicherheitsanalyse und Wiederherstellung von Backups | [CI-Läufe in GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (das Badge oben zeigt, ob `main` grün ist) · [was jeder Job macht](docs/de/manuales/tecnico/estandar.md#15-ci) |
-| Jeder Punkt des Plans mit seinem Stand (erfüllt, teilweise, fehlt oder simuliert) und dem Test, der ihn belegt | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| Gemessene Leistung: Tempo jedes Befehls am Handscanner und Größenordnungen für Laden, Einkaufszentrum und Distributionszentrum | [Technisches Handbuch, Leistung](docs/de/manuales/tecnico/estandar.md#151-leistung-geschwindigkeit-des-rf-handscanners) · [Größenordnungen](docs/procesos/escalas.md) · [gemessen auf dem Entwicklungsrechner](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
-| Was **nur mit Simulatoren** getestet wurde (Handscanner, Kamera, Drucker, Waagen, RFID, Förderbänder, Roboter, KI) und noch mit echten Geräten geprüft werden muss | [Simuliert und echt](#was-simuliert-ist-und-was-echte-hardware-braucht) · [externe Geräte](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [Erfüllungsstand, Abschnitt 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
+| Jeder Punkt des Plans mit seinem Stand (erfüllt, teilweise, fehlt oder simuliert) und dem Test, der ihn belegt | [docs/cumplimiento.md](docs/de/cumplimiento.md) |
+| Gemessene Leistung: Tempo jedes Befehls am Handscanner und Größenordnungen für Laden, Einkaufszentrum und Distributionszentrum | [Technisches Handbuch, Leistung](docs/de/manuales/tecnico/estandar.md#151-leistung-geschwindigkeit-des-rf-handscanners) · [Größenordnungen](docs/de/procesos/escalas.md) · [gemessen auf dem Entwicklungsrechner](docs/de/cumplimiento.md#9-auf-diesem-rechner-gemessene-leistung) |
+| Was **nur mit Simulatoren** getestet wurde (Handscanner, Kamera, Drucker, Waagen, RFID, Förderbänder, Roboter, KI) und noch mit echten Geräten geprüft werden muss | [Simuliert und echt](#was-simuliert-ist-und-was-echte-hardware-braucht) · [externe Geräte](docs/de/manuales/equipos/README.md#13-was-getestet-und-was-simuliert-ist) · [Erfüllungsstand, Abschnitt 7](docs/de/cumplimiento.md#7-was-simuliert-ist-und-was-echte-hardware-oder-echte-personen-braucht) |
 
 > Die Screenshots sind echt und zeigen erfundene Daten. Die Produkte in den
 > Branchenszenarien gibt es wirklich (öffentlich bekannte Marke und
 > Packungsgröße, mit Quelle), ihre Barcodes sind fiktiv. Die Screenshots liegen
 > im Branch `capturas` und werden auf GitHub angezeigt; für offline gibt es
-> `pnpm capturas:bajar` ([wo sie liegen](docs/README.md#dónde-están-las-capturas)).
+> `pnpm capturas:bajar` ([wo sie liegen](docs/de/README.md#wo-die-screenshots-liegen)).
 
 **Inhalt:** [Das Neueste](#neu-assistent-und-designer) · [Durchgeführte Tests](#pruebas-realizadas) · [Für wen](#für-wen-es-gedacht-ist) · [Funktionen](#was-alles-dabei-ist) ·
 [Galerie](#galerie) · [Branchen](#ein-system-viele-branchen) ·
@@ -78,14 +78,14 @@ Produktivumgebung tippst du zusätzlich CONFIRMAR ein (spanisch für
 „bestätigen“). Er spielt auch Szenarien aus einer Beschreibung oder einer Matrix
 durch, allerdings nur in Test- oder Entwicklungsumgebungen. Er läuft mit einem
 Cloud-Anbieter, mit einem eigenen Modell in deinem Netz oder simuliert.
-[Chatbot-Handbuch mit Screenshots](docs/manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso).
+[Chatbot-Handbuch mit Screenshots](docs/de/manuales/chatbot.md#anleitung-mit-screenshots-jede-funktion-schritt-für-schritt).
 
 **Designer für Abläufe und Prozesse.** Jeden Ablauf am Handscanner und jeden
 Prozess im System (Wareneingang, Einlagerung, Kommissionierung, Retouren …)
 siehst du als Diagramm, das du ohne Programmieren änderst: Schritte hinzufügen,
 verschieben oder entfernen. Eine Prüfung zeigt Konflikte, bevor du speicherst.
 Dazu kommen Entwürfe, Veröffentlichen und die Rückkehr zu jeder früheren
-Version. [Designer-Handbuch mit Screenshots](docs/manuales/disenador.md).
+Version. [Designer-Handbuch mit Screenshots](docs/de/manuales/disenador.md).
 
 | Assistent: Vorschlag mit Vorschau und Probelauf | Assistent: Szenarien aus einer Matrix, in der Testumgebung |
 |---|---|
@@ -106,9 +106,9 @@ Version. [Designer-Handbuch mit Screenshots](docs/manuales/disenador.md).
 | eine Branche mit eigenen Regeln | Apotheke (Quarantäne, Kühlware, kontrollpflichtige Arzneimittel), Kühlkette (Temperatur, FEFO je Warengruppe), Mode (Größen, Einzelstücke, Retouren), Autoteile (Gefahrgut, Altteile) | Ein Betriebstag je Branche samt Ausnahmen (`pnpm seed:nicho`) |
 | Softwareentwicklung oder Integration | Eine getestete Basis: 270 Befehle und 130 Abfragen mit OpenAPI-Schnittstelle, dazu Schichten für Anpassungen, die den Kern heil lassen | Tests gegen ein echtes Postgres und in 5 Browserprofilen (Chromium, Firefox und WebKit) |
 
-Details zu jeder Größenordnung stehen in [docs/procesos/escalas.md](docs/procesos/escalas.md),
+Details zu jeder Größenordnung stehen in [docs/procesos/escalas.md](docs/de/procesos/escalas.md),
 Details zu jeder Branche (19 Lagertypen mit Vorschriften und Quellen) in
-[docs/procesos/nichos.md](docs/procesos/nichos.md).
+[docs/procesos/nichos.md](docs/de/procesos/nichos.md).
 
 ---
 
@@ -161,7 +161,7 @@ flowchart LR
 
 Zu jedem Prozess gibt es eine Recherche mit Ausnahmen, Quellen und einer
 Übersicht der Lücken in
-[docs/procesos](docs/README.md#procesos-de-almacén-research-y-estado).
+[docs/procesos](docs/de/README.md#lagerprozesse-recherche-und-stand).
 
 ---
 
@@ -284,14 +284,14 @@ Jedes Handbuch gibt es in einer Standardfassung und in vier Branchenfassungen
 | Administration | Wer Lager, eigene Regeln, Rollen, Felder und Berichte einrichtet | [Standard](docs/de/manuales/administracion/estandar.md) | [Apotheke](docs/de/manuales/administracion/farmacia.md) | [Kühlkette](docs/de/manuales/administracion/frio.md) | [Mode](docs/de/manuales/administracion/moda.md) | [Autoteile](docs/de/manuales/administracion/refacciones.md) |
 | Technik | Wer installiert, wartet oder programmiert | [Standard](docs/de/manuales/tecnico/estandar.md) | [Apotheke](docs/de/manuales/tecnico/farmacia.md) | [Kühlkette](docs/de/manuales/tecnico/frio.md) | [Mode](docs/de/manuales/tecnico/moda.md) | — |
 
-Außerdem: [Produktivbetrieb](docs/OPERACION.md) ·
-[Designentscheidungen](docs/DECISIONES.md) · [Integrationen und EDI](docs/integraciones.md) ·
-[Migration](docs/migracion.md) · [KI](docs/ia.md) · [Sicherheit](docs/seguridad.md) ·
-[Befehlsübersicht](docs/MAPA.md) · [Gesamtverzeichnis](docs/README.md).
+Außerdem: [Produktivbetrieb](docs/de/OPERACION.md) ·
+[Designentscheidungen](docs/de/DECISIONES.md) · [Integrationen und EDI](docs/de/integraciones.md) ·
+[Migration](docs/de/migracion.md) · [KI](docs/de/ia.md) · [Sicherheit](docs/de/seguridad.md) ·
+[Befehlsübersicht](docs/MAPA.md) · [Gesamtverzeichnis](docs/de/README.md).
 
-**Infrastruktur und Budget in drei Stufen (klein, mittel, groß), mit Quellen:** [docs/infraestructura.md](docs/infraestructura.md)
-**Gute Praxis: Änderungen einspielen und Befehle, Einstellungen und Codes benennen, ohne den Betrieb zu stören:** [docs/manuales/buenas-practicas.md](docs/manuales/buenas-practicas.md)
-**Assistent (Chatbot) und Designer für Abläufe und Prozesse, ein Screenshot pro Funktion:** [docs/manuales/chatbot.md](docs/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/manuales/disenador.md)
+**Infrastruktur und Budget in drei Stufen (klein, mittel, groß), mit Quellen:** [docs/infraestructura.md](docs/de/infraestructura.md)
+**Gute Praxis: Änderungen einspielen und Befehle, Einstellungen und Codes benennen, ohne den Betrieb zu stören:** [docs/manuales/buenas-practicas.md](docs/de/manuales/buenas-practicas.md)
+**Assistent (Chatbot) und Designer für Abläufe und Prozesse, ein Screenshot pro Funktion:** [docs/manuales/chatbot.md](docs/de/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/de/manuales/disenador.md)
 
 ---
 
@@ -334,7 +334,7 @@ aus und schlägt fehl, wenn sie länger als 30 Minuten dauern
    Lager, Zonen und Lagerplätze, Artikel, Benutzer. Oder übernimm vorhandene
    Daten über **Migration** (*Migración*, mit Excel-Vorlagen).
 7. **Schalte die täglichen Backups ein** und kopiere sie auf ein System
-   außerhalb des Servers ([OPERACION.md](docs/OPERACION.md)):
+   außerhalb des Servers ([OPERACION.md](docs/de/OPERACION.md)):
 
    ```bash
    docker compose --profile backup up -d
@@ -431,7 +431,7 @@ eigene Maschine oder ein kostenpflichtiges verwaltetes Postgres und miss mit
 Konten anzulegen und die Bedingungen der Anbieter zu akzeptieren, entscheidet
 jeder Betreiber selbst; dieses Projekt empfiehlt keinen bestimmten Anbieter.
 
-Das vollständige Budget (Server, Netzwerk, Handscanner, Drucker, Backups, Support) je Betriebsgröße: [docs/infraestructura.md](docs/infraestructura.md).
+Das vollständige Budget (Server, Netzwerk, Handscanner, Drucker, Backups, Support) je Betriebsgröße: [docs/infraestructura.md](docs/de/infraestructura.md).
 
 ---
 
@@ -475,7 +475,7 @@ macOS oder Windows, x64 oder ARM64 (das Image baut auf `node:22-alpine` auf).
 | KI-Assistent | `AI_PROVIDER=simulado`, feste Regeln ohne Netz | Anthropic, OpenAI oder lokales Ollama, standardmäßig aus |
 | Temperatursensoren in Kühlräumen | Gibt es noch nicht | Die Temperatur wird bei der Annahme erfasst; zur laufenden Überwachung siehe [Handbuch Kühlkette](docs/de/manuales/tecnico/frio.md#31-laufende-überwachung-der-kühlräume) |
 | Waagen | Simulierte Waage per TCP im Gateway (Format `ST,GS`) und von Hand erfasstes Gewicht | Echte Waage per USB-COM oder RS-232 über das Gateway; der Test mit echtem Gerät fehlt noch |
-| Fest montierte Scanner, RFID, Förderbänder, Lichtanzeigen, Sprache und Roboter (Geräte-Gateway) | Simulatoren in `apps/gateway/src/simulators/` (Scanner, RFID, MQTT, Lichtanzeigen, Sprache, VDA 5050, OPC UA und Modbus) | **Sämtliche externe Hardware wurde nur mit Simulatoren getestet**; siehe [was je Gerät noch fehlt](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) und [Automatisierung](docs/manuales/equipos/automatizacion.md) |
+| Fest montierte Scanner, RFID, Förderbänder, Lichtanzeigen, Sprache und Roboter (Geräte-Gateway) | Simulatoren in `apps/gateway/src/simulators/` (Scanner, RFID, MQTT, Lichtanzeigen, Sprache, VDA 5050, OPC UA und Modbus) | **Sämtliche externe Hardware wurde nur mit Simulatoren getestet**; siehe [was je Gerät noch fehlt](docs/de/manuales/equipos/README.md#13-was-getestet-und-was-simuliert-ist) und [Automatisierung](docs/de/manuales/equipos/automatizacion.md) |
 | Paketdienste | Sendungsnummer wird beim Versand eingetragen | Keine Anbindung an Paketdienste (läuft über ERP oder Webhook) |
 
 ---
@@ -484,21 +484,21 @@ macOS oder Windows, x64 oder ARM64 (das Image baut auf `node:22-alpine` auf).
 
 | Risiko | Schutz | Wo |
 |---|---|---|
-| Jemand löscht das Lager (gestohlenes Konto, Fehler, Ransomware) | Die Datenbank erlaubt der App weder `DELETE` noch `TRUNCATE`; Trigger weisen beides ab; Backups, deren Wiederherstellung in der CI getestet wird | `db/migrate.ts`, `wms.protect_table`, [OPERACION.md](docs/OPERACION.md) |
+| Jemand löscht das Lager (gestohlenes Konto, Fehler, Ransomware) | Die Datenbank erlaubt der App weder `DELETE` noch `TRUNCATE`; Trigger weisen beides ab; Backups, deren Wiederherstellung in der CI getestet wird | `db/migrate.ts`, `wms.protect_table`, [OPERACION.md](docs/de/OPERACION.md) |
 | Jemand aus der Belegschaft „regelt“ eine Fehlmenge | Unveränderliche Bewegungen; große Korrekturen nur mit Freigabe durch eine zweite Person; Korrekturen sind mit dem Original verknüpft | `core/inventory.ts`, `approval.decide` |
 | Die Historie wird manipuliert | Audit-Log als versiegelte Kette mit SHA-256, überprüfbar | `core/audit.ts`, `check.js` |
 | Eine Firma sieht Daten einer anderen oder ein Mieter die seiner Nachbarn | RLS nach Organisation und Mandant in der Datenbank, zusätzlich zum Filter im Code | `007_rls.sql`, `090_owner_rls.sql` |
 | Rechteausweitung | Berechtigung pro Befehl und Geltungsbereich nach Lager und Mandant, geprüft im Bus | `core/authz.ts`, `core/bus.ts` |
 | Viele zerstörerische Aktionen auf einmal | Friert das Benutzerkonto ein oder widerruft den Schlüssel und schlägt Alarm | `core/bus.ts` |
 | Erratene Passwörter | scrypt, Sperre nach Fehlversuchen, Limit pro IP, MFA-Pflicht für Admins | `http/app.ts`, `modules/security.ts` |
-| Gefälschte oder wiederholte Anweisung von außen | HMAC-Signatur mit Datum, eindeutige ID pro Nachricht, Schlüssel mit minimalen Rechten, keine zerstörerischen Befehle | [Integrationen](docs/integraciones.md) |
+| Gefälschte oder wiederholte Anweisung von außen | HMAC-Signatur mit Datum, eindeutige ID pro Nachricht, Schlüssel mit minimalen Rechten, keine zerstörerischen Befehle | [Integrationen](docs/de/integraciones.md) |
 | Injection | SQL immer parametrisiert, Schemavalidierung, strikte CSP | `postgres.js`, `zod`, `http/security.ts` |
 | Durchgesickerte Secrets | Nur Umgebungsvariablen; gitleaks in der CI | `.env.example`, CI |
 | Verwundbare Abhängigkeiten | Exakte Versionen, `pnpm audit` und semgrep in der CI | `.github/workflows/ci.yml` |
-| Die KI schreibt etwas | Standardmäßig aus; sie schlägt nur vor und spielt durch; ein Mensch bestätigt | [ia.md](docs/ia.md) |
+| Die KI schreibt etwas | Standardmäßig aus; sie schlägt nur vor und spielt durch; ein Mensch bestätigt | [ia.md](docs/de/ia.md) |
 
-Details und eine Anleitung zum Härten: [docs/seguridad.md](docs/seguridad.md).
-So meldest du eine Sicherheitslücke: [SECURITY.md](SECURITY.md).
+Details und eine Anleitung zum Härten: [docs/seguridad.md](docs/de/seguridad.md).
+So meldest du eine Sicherheitslücke: [SECURITY.md](SECURITY.de.md).
 
 ---
 

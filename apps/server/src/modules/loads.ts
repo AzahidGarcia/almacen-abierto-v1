@@ -252,7 +252,9 @@ async function loadTotals(db: Db, loadId: string): Promise<Totals> {
 
 function capacityProblems(load: LoadRow, entry: Totals): string[] {
   const out: string[] = [];
-  const unit = VEHICLE_LABEL[load.vehicle_type] ?? load.vehicle_type;
+  // La etiqueta pasa por t() para que salga en el idioma de la persona (y no en español dentro de la frase).
+  const label = VEHICLE_LABEL[load.vehicle_type];
+  const unit = label ? t(label) : load.vehicle_type;
   if (load.max_weight_kg && entry.weightKg > load.max_weight_kg) out.push(t('La carga pesa {weightKg} kg y la {unit} aguanta {max_weight_kg} kg.', { weightKg: entry.weightKg, unit, max_weight_kg: load.max_weight_kg }));
   if (load.max_volume_m3 && entry.volumeM3 > load.max_volume_m3) out.push(t('La carga ocupa {volumeM3} m³ y la {unit} tiene {max_volume_m3} m³.', { volumeM3: entry.volumeM3, unit, max_volume_m3: load.max_volume_m3 }));
   if (load.max_pallet_positions && entry.palletPositions > load.max_pallet_positions) {

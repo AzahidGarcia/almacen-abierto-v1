@@ -1,9 +1,9 @@
-<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 42d51ee56e88 -->
+<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 188320ad74a4 -->
 # 页面测试（Playwright）：详细说明
 
 [Español](../../../manuales/tecnico/pruebas-de-pantallas.md) · [English](../../../en/manuales/tecnico/pruebas-de-pantallas.md) · **简体中文** · [日本語](../../../ja/manuales/tecnico/pruebas-de-pantallas.md) · [Português](../../../pt-BR/manuales/tecnico/pruebas-de-pantallas.md) · [Deutsch](../../../de/manuales/tecnico/pruebas-de-pantallas.md)
 
-[apps/e2e](../../../../apps/e2e/README.md) 的详细说明。像 `tests/…`、
+[apps/e2e](../../../../apps/e2e/README.zh-CN.md) 的详细说明。像 `tests/…`、
 `scripts/…` 和 `capturas/…` 这样的路径，都相对于 `apps/e2e/` 目录。
 
 这些测试在真实的浏览器里打开 almacen-abierto，像真人一样使用它：
@@ -136,13 +136,13 @@ pnpm --filter @almacen/e2e exec playwright test -c playwright.capturas.config.ts
 （`capturas/asistente-disenador.capturas.ts`，只在 `estandar` 里）需要在同一个数据库上
 再跑两个服务器，一个是测试环境，一个是生产环境：
 配置会自动在 8093 和 8094 端口启动它们（细节和名称清单见
-[capturas/README.md](../../../../apps/e2e/capturas/README.md)）。
+[capturas/README.md](../../../../apps/e2e/capturas/README.zh-CN.md)）。
 
 `capturas/sesiones.setup.ts` 用演示数据的临时密码登录
 （从 `DEMO_SEED_OUTPUT` 读取），把它们改成随机的新密码，并保存会话。
 数据是虚构的；发布之前请检查图片。
 
 `.gitignore` 排除在代码仓库之外的文件：`.auth/`、`.camara/`、
-`.e2e-secrets.json`、`playwright-report/` 和 `test-results/`。注意：
-`.demo-passwords.json` 目前**还没有**加进 `.gitignore`；用完请删除它，
-或者把它存到仓库目录之外（`DEMO_SEED_OUTPUT=/tmp/...`）。
+`.claves/`、`.demo-passwords.json`、`.e2e-secrets.json`、`playwright-report/` 和
+`test-results/`。即便如此，`.demo-passwords.json` 和 `.claves/` 里存着临时密码：
+用完请删除，或者把它们存到仓库目录之外（`DEMO_SEED_OUTPUT=/tmp/...`）。

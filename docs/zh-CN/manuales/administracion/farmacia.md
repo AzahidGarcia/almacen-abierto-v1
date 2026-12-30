@@ -235,7 +235,7 @@ flowchart LR
   B -->|否| D(["任何作业员都可以做"])
 ```
 
-模板 **管控药品只由一个角色处理**：
+模板 **管控品只由一个角色作业**：
 
 ```json
 { "template": "controlado_solo_rol", "code": "FAR-CTRL-ROL", "params": { "role": "responsable_sanitario" },
@@ -281,7 +281,7 @@ flowchart LR
 
 1. **新建规则**，编码 `FAR-CTRL-AJUSTE`，**检查时机**：*调整时*。
 2. **如果……**：`item.controlled` 等于 `true`。
-3. **那么……**：*要求另一个人批准*，消息为 `Diferencia en controlado {item.sku}: la investiga y la aprueba el responsable sanitario.`
+3. **那么……**：*需他人审批*，消息为 `Diferencia en controlado {item.sku}: la investiga y la aprueba el responsable sanitario.`
    ```json
    { "when": { "field": "item.controlled", "op": "eq", "value": true },
      "then": [ { "action": "require_approval", "message": "Diferencia en controlado {item.sku}: la investiga y la aprueba el responsable sanitario." } ] }

@@ -44,7 +44,7 @@ echt, ihre Quellen stehen in `docs/procesos/nichos.md` und
   [`docs/MAPA.md`](../../../MAPA.md).
 - Die Screenshots liegen im Branch `capturas` des Repositorys
   (`<variante>/<tamaño>/<pantalla>.png`) und sind auf GitHub zu sehen; um sie
-  offline anzuschauen, führe `pnpm capturas:bajar` aus ([docs/README.md](../../../README.md#dónde-están-las-capturas)).
+  offline anzuschauen, führe `pnpm capturas:bajar` aus ([docs/README.md](../../README.md#wo-die-screenshots-liegen)).
   Dieses Handbuch nutzt die Variante `estandar`; die Branchenhandbücher nutzen ihre eigene.
 - Jeder Prozess hat sein **Ablaufdiagramm**: den normalen Weg und, mit
   beschrifteten Pfeilen, die wichtigsten Ausnahmen.
@@ -120,7 +120,7 @@ Migrationen) und `wms_app`, mit dem die App läuft und der **keine Tabellen
 löschen oder leeren kann**. In der Cloud reicht jedes verwaltete Postgres 16:
 `MIGRATION_DATABASE_URL` mit dem Eigentümer und `DATABASE_URL` mit dem Benutzer
 ohne DELETE (`docker/postgres-init/01-app-role.sh`).
-Die Anleitung zur Härtung steht in [`docs/seguridad.md`](../../../seguridad.md).
+Die Anleitung zur Härtung steht in [`docs/seguridad.md`](../../seguridad.md).
 
 ### 1.2 Mit Daten testen, bevor du deine eigenen konfigurierst
 
@@ -992,7 +992,7 @@ legt fest, wie lange eine Sitzung ab Anmeldung oder Verlängerung dauert, und
 der Hinweis mit „Angemeldet bleiben“ erscheint. Jede Person kann unter Mein
 Profil → Barrierefreiheit einen früheren Hinweis einstellen. Keine Sitzung
 dauert länger als 7 Tage, auch wenn sie verlängert wird. Details im
-[Handbuch zur Barrierefreiheit](../../../manuales/accesibilidad.md).
+[Handbuch zur Barrierefreiheit](../accesibilidad.md).
 
 ### 5.5 API-Schlüssel
 
@@ -1443,7 +1443,7 @@ Code noch Ausdrücke; es gibt Grenzen für Größe und Laufzeit).
 |---|---|---|---|
 | Bewegung auf einen Lagerplatz | `location.validate` | bei jeder Bewegung, die auf einen Lagerplatz geht | blockieren, Freigabe verlangen, Angabe verlangen, warnen, erlauben |
 | Einlagerungsvorschlag | `putaway.suggest` | beim Vorschlagen, wohin das Angenommene kommt | Zonen, Ebenen, Typen, Nutzungen, Gänge oder Lagerplätze bevorzugen oder ausschließen |
-| Reihenfolge der Zuteilung beim Kommissionieren | `allocation.order` | beim Zuteilen von Bestand zu einem Auftrag | Verbrauchsfolge (FIFO, FEFO, LIFO), Mindesttage, Lagerplätze bevorzugen oder ausschließen |
+| Zuteilungsreihenfolge beim Kommissionieren | `allocation.order` | beim Zuteilen von Bestand zu einem Auftrag | Verbrauchsfolge (FIFO, FEFO, LIFO), Mindesttage, Lagerplätze bevorzugen oder ausschließen |
 | Beim Annehmen | `receive.validate` | Wareneingang, Retouren, Umlagerungen | blockieren, Freigabe, Angabe, warnen, erlauben |
 | Beim Kommissionieren | `pick.validate` | beim Bestätigen einer Entnahme | dasselbe |
 | Beim Packen | `pack.validate` | beim Befüllen, Schließen oder Abschließen von Kartons | dasselbe |
@@ -1713,7 +1713,7 @@ registerCodeRule({
 
 Für Lagerregeln gibt es außerdem `registerDestinationRule`,
 `registerPutawayRanker` und `registerAllocationOrder` (siehe
-`docs/procesos/reglas-almacenaje.md` und [`docs/manual-tecnico.md`](../../../manual-tecnico.md)).
+`docs/procesos/reglas-almacenaje.md` und [`docs/manual-tecnico.md`](../../manual-tecnico.md)).
 
 ---
 
@@ -1853,7 +1853,7 @@ Die Branchenthemen sind in ihren Handbüchern zu sehen: [Apotheke](farmacia.md),
 Datei, die eine Designerin oder eine KI erstellt hat, prüft sie (Kontrast,
 Fokus, Größen am Handscanner, Warnungen) und bietet **Nur auf diesem Gerät
 testen** oder **Paket für alle speichern** (Einstellung `ui.theme_package`).
-Wie man es baut und was sich ändern lässt: [Handbuch zu Themen](../../../manuales/temas.md).
+Wie man es baut und was sich ändern lässt: [Handbuch zu Themen](../temas.md).
 
 ### 12.2 RF-Seiten, ohne den Ablauf zu brechen
 
@@ -2051,7 +2051,7 @@ auf dem er basiert.
 Leitfaden mit einem Screenshot jeder Funktion (Liste, Diagramm, hinzufügen,
 verschieben, Prüfung, Entwurf, veröffentlichen, Versionen und zurückkehren,
 Makros, Texte und die Prozesse des Systems), wer was darf, und bewährte
-Praktiken: [Handbuch zum Designer](../../../manuales/disenador.md).
+Praktiken: [Handbuch zum Designer](../disenador.md).
 
 ### 12.6 Befehle über die Oberfläche: Makros und Texte
 
@@ -2117,7 +2117,7 @@ flowchart LR
 
 - **Teste zuerst außerhalb der Produktion.** Entwirf und probiere in der
   Testumgebung; die veröffentlichten Designs reisen im Konfigurationspaket mit
-  (Abschnitt `disenos`, siehe [Handbuch zu den Umgebungen](../../../manuales/ambientes.md)).
+  (Abschnitt `disenos`, siehe [Handbuch zu den Umgebungen](../ambientes.md)).
 - **Eine Änderung nach der anderen**, mit einer Notiz, die sagt warum (erscheint
   unter Versionen).
 - **Fang mit einem Lager an** und veröffentliche für die ganze Organisation,
@@ -2177,7 +2177,7 @@ Aufträge (`view.import_plan`).
    Gegenbewegungen zurück, archiviert Artikel und Lagerplätze und storniert
    Aufträge.
 
-Details: [`docs/migracion.md`](../../../migracion.md).
+Details: [`docs/migracion.md`](../../migracion.md).
 
 ### 13.2 Externe Systeme
 
@@ -2210,7 +2210,7 @@ flowchart TD
    erzeugten Befehl; eine fehlgeschlagene wird nach Korrektur der Zuordnung oder
    Anlage des Artikels erneut verarbeitet (`integration.reprocess`).
 
-Details: [`docs/integraciones.md`](../../../integraciones.md).
+Details: [`docs/integraciones.md`](../../integraciones.md).
 
 ### 13.3 Externe Geräte: registrieren, testen und den Token erneuern
 
@@ -2263,7 +2263,7 @@ Assistenten) schickt einen Testauftrag (`device.test`) und wartet bis zu 10
 Sekunden auf die Antwort: „Das Gerät hat geantwortet: Es ist verbunden“, oder es
 sagt dir, ob er nicht abgeholt wurde (prüfe, ob das Gateway läuft und den
 richtigen Token hat), ob er empfangen, aber nicht beantwortet wurde, oder
-welchen Grund das Gerät gemeldet hat (zum Beispiel ein Drucker „ohne
+welchen Grund das Gerät gemeldet hat (zum Beispiel ein Drucker „keine
 Etiketten“). Der Test eines Druckers fragt seinen Status ab; er druckt nicht.
 
 **Den Token erneuern** (`device.rotate_token`): wenn du das Gateway wechselst,
@@ -2323,11 +2323,11 @@ flowchart LR
   wird nur ein einziges Mal angezeigt und, wenn das Gerät ein Gateway nutzt, der
   Block für `gateway.yaml` zum Kopieren) und testen. Die vollständige
   Anleitung, mit dem, was zu prüfen ist, wenn etwas nicht klappt, steht unter
-  [Ein Gerät verbinden](../../../manuales/equipos/conectar-un-equipo.md). Scanner als
+  [Ein Gerät verbinden](../equipos/conectar-un-equipo.md). Scanner als
   Tastatur, per USB (WebHID) oder als Ring (Web Bluetooth) und USB-Waagen
   (WebSerial) werden im Browser des Handscanners oder des Computers verbunden,
   ohne etwas zu installieren; die übrigen laufen über das Gateway
-  ([Handbuch zu den Geräten](../../../manuales/equipos/README.md)) oder, bei Systemen anderer
+  ([Handbuch zu den Geräten](../equipos/README.md)) oder, bei Systemen anderer
   Hersteller, über die Geräte-API mit ihrem Token.
 - Die Liste zeigt den **Status** jedes Geräts (*Verbunden*, wenn es in den
   letzten 2 Minuten ein Signal geschickt hat, *Kein Signal*, *Im Browser*,
@@ -2604,7 +2604,7 @@ flowchart LR
 - Die App kann nicht löschen: Prüfe unter **Sicherheit → Diagnose**
   (`GET /api/doctor`), dass das bestätigt wird.
 - Bedrohungsmodell und Anleitung zur Härtung:
-  [`docs/seguridad.md`](../../../seguridad.md) und `SECURITY.md`.
+  [`docs/seguridad.md`](../../seguridad.md) und `SECURITY.md`.
 
 ### 17.2 Audit-Log
 
@@ -2713,8 +2713,8 @@ Freigabe einer anderen Person verlangt.
 
 | Weg | Wofür | Wie |
 |---|---|---|
-| **Eingebauter Assistent** (Auswertung → Assistent → „Aktion vorschlagen“) | Eine Aktion nach der anderen („lege die gekühlte Zone FRIO in TDA an“) | Schlägt **einen** Befehl vor, führt ihn im **Probelauf** aus und zeigt dir das Ergebnis; speichert nichts. Ausführen tust du ihn unter Befehle. Destruktive Befehle und solche zu Benutzern, Rollen oder Schlüsseln werden ihm nie angeboten. Wird mit `ai.enabled` und den Berechtigungen `ai.ask` / `ai.propose` eingeschaltet (siehe [`docs/ia.md`](../../../ia.md)). |
-| **Chat des Assistenten** (Button **Assistent** in der Leiste, auf jeder Seite) | Fragen stellen, dich anhand der Handbücher führen lassen, Fehler verfolgen, Aktionen und Abläufe vorschlagen, Szenarien in der Testumgebung durchspielen | Jede Aktion ist eine Karte mit einem Button; in Produktion verlangt sie, CONFIRMAR einzutippen, oder die Freigabe einer anderen Person (`ai.prod_confirmation`). Anbieter, Datenschutz und Grenzen unter **Einstellungen → KI-Assistent**. Alles im [Handbuch zum Chatbot](../../../manuales/chatbot.md), mit [Screenshots jeder Funktion](../../../manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso). |
+| **Eingebauter Assistent** (Auswertung → Assistent → „Aktion vorschlagen“) | Eine Aktion nach der anderen („lege die gekühlte Zone FRIO in TDA an“) | Schlägt **einen** Befehl vor, führt ihn im **Probelauf** aus und zeigt dir das Ergebnis; speichert nichts. Ausführen tust du ihn unter Befehle. Destruktive Befehle und solche zu Benutzern, Rollen oder Schlüsseln werden ihm nie angeboten. Wird mit `ai.enabled` und den Berechtigungen `ai.ask` / `ai.propose` eingeschaltet (siehe [`docs/ia.md`](../../ia.md)). |
+| **Chat des Assistenten** (Button **Assistent** in der Leiste, auf jeder Seite) | Fragen stellen, dich anhand der Handbücher führen lassen, Fehler verfolgen, Aktionen und Abläufe vorschlagen, Szenarien in der Testumgebung durchspielen | Jede Aktion ist eine Karte mit einem Button; in Produktion verlangt sie, CONFIRMAR einzutippen, oder die Freigabe einer anderen Person (`ai.prod_confirmation`). Anbieter, Datenschutz und Grenzen unter **Einstellungen → KI-Assistent**. Alles im [Handbuch zum Chatbot](../chatbot.md), mit [Screenshots jeder Funktion](../chatbot.md#anleitung-mit-screenshots-jede-funktion-schritt-für-schritt). |
 | **Externe KI** (Claude, ChatGPT, ein lokales Modell) | Die gesamte Erstkonfiguration eines Lagers | Du lässt dir die Liste der Befehle als JSON oder die ausgefüllten Migrationsvorlagen geben; du führst sie im Probelauf aus und übernimmst sie. |
 
 ### 18.2 Echtes Beispiel: das Lager hinter einem Nachbarschaftsladen

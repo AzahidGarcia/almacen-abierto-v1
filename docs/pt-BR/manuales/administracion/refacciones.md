@@ -165,7 +165,7 @@ flowchart LR
   D --> E(["Sugestão embaixo"])
 ```
 
-Modelo **O que é pesado vai embaixo** com 15 kg, nível 1 preferido e
+Modelo **O pesado é endereçado embaixo** com 15 kg, nível 1 preferido e
 níveis 3 e 4 proibidos (a estante de peças pequenas tem 4 níveis):
 
 ```json
@@ -230,10 +230,10 @@ com o custo unitário (`inventory.unit_cost`) por classe.
 | Item | `requiere_casco` | sim/não | A oficina deve devolver a bateria usada |
 | Parceiro (cliente) | `tipo_cliente` | lista: Oficina, Frota, Balcão | Relatórios por tipo de cliente |
 
-**"Cascos a devolver"**: fonte *Estoque*; filtro *Classe do item*
+**"Cascos a devolver"**: fonte *Estoque*; filtro *Classe de item*
 igual a `REF-CASCOS`; colunas Endereço, SKU, Quantidade.
 
-**"Faltas ao separar"**: fonte *Linhas de pedido*; filtro *Falta*
+**"Faltas ao separar"**: fonte *Linhas do pedido*; filtro *Falta*
 maior que 0; agrupar por SKU com soma de Falta. É a base para revisar o
 mínimo de cada posição.
 

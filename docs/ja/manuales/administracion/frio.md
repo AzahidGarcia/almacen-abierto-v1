@@ -212,7 +212,7 @@ flowchart LR
   F --> C
 ```
 
-テンプレート**冷蔵品の温度入力を必須に**（冷蔵品と冷凍品）、コード`CFR-TEMP`、倉庫`CFR`に適用：
+テンプレート**冷蔵品は温度の入力を必須に**（冷蔵品と冷凍品）、コード`CFR-TEMP`、倉庫`CFR`に適用：
 
 ```json
 { "template": "temperatura_al_recibir", "code": "CFR-TEMP", "scope": { "kind": "warehouse", "code": "CFR" } }
@@ -233,7 +233,7 @@ flowchart LR
 
 1. **新しいルール**、コード`CFR-LIMITE`、**確認のタイミング**：*入庫時*。
 2. **もし…**（すべて）：`item.classes`が`CFR-REFRIG`を含む。`input.temperatureC`が`3.5`以上。
-3. **そのとき…**：*警告だけ*。
+3. **そのとき…**：*警告のみ*。
    ```json
    { "when": { "all": [ { "field": "item.classes", "op": "contains", "value": "CFR-REFRIG" },
                         { "field": "input.temperatureC", "op": "gte", "value": 3.5 } ] },

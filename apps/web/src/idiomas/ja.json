@@ -232,7 +232,7 @@
  "Banda transportadora": "コンベヤー",
  "Bloquea": "ブロック",
  "Bloqueada": "使用停止中",
- "Bloquear": "使用停止",
+ "Bloquear||ubicación": "使用停止",
  "Bloquear o liberar puerta": "ドアの使用停止・再開",
  "Bloqueos": "使用停止",
  "Bloqueos activos": "使用停止中のもの",
@@ -1558,7 +1558,7 @@
  "Revisión: {n} errores.|Revisión: {n} errores.": {
   "other": "チェック結果：エラー{n}件。"
  },
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
   "other": "{n}件の警告を確認し、了承しました"
  },
  "Revísalo y ábrelo desde la carpeta <1/>:": "確認してから、<1/>フォルダーで起動してください：",
@@ -2851,5 +2851,6 @@
  "↑ Subir": "↑ 上へ",
  "↑ arriba de {b}": "↑ {b}の上",
  "↓ Bajar": "↓ 下へ",
- "↓ abajo de {b}": "↓ {b}の下"
+ "↓ abajo de {b}": "↓ {b}の下",
+ "Bloquear||puerta": "使用停止"
 }

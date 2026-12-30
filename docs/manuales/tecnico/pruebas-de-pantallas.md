@@ -98,7 +98,7 @@ refrigeración. Comprueba que:
 3. Sin red, se siguen viendo las tareas guardadas y lo que se confirma queda
    en cola.
 4. Si mientras tanto otra persona tomó la misma tarea, al volver la red el
-   comando aparece como conflicto claro en **Pendientes**, no se pierde.
+   comando aparece como conflicto claro en **Sin enviar**, no se pierde.
 
 ## Agregar una pantalla a las pruebas
 
@@ -149,6 +149,7 @@ lista de nombres en [capturas/README.md](../../../apps/e2e/capturas/README.md)).
 sesiones. Los datos son inventados; revisa las imágenes antes de publicarlas.
 
 Archivos que `.gitignore` deja fuera del repositorio: `.auth/`, `.camara/`,
-`.e2e-secrets.json`, `playwright-report/` y `test-results/`. Ojo:
-`.demo-passwords.json` **no** está en `.gitignore` todavía; bórralo al terminar
-o guárdalo fuera de la carpeta del repositorio (`DEMO_SEED_OUTPUT=/tmp/...`).
+`.claves/`, `.demo-passwords.json`, `.e2e-secrets.json`, `playwright-report/` y
+`test-results/`. Aun así, `.demo-passwords.json` y `.claves/` guardan
+contraseñas temporales: bórralos al terminar o guárdalos fuera de la carpeta del
+repositorio (`DEMO_SEED_OUTPUT=/tmp/...`).

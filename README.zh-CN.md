@@ -13,7 +13,7 @@
 
 - **使用系统**：看[用户手册](docs/zh-CN/manuales/usuario/estandar.md)（现场作业和主管）和[管理手册](docs/zh-CN/manuales/administracion/estandar.md)（仓库、规则、用户）。[用 Docker Compose 安装](#无需编程即可安装docker-compose)。
 - **改代码，或者让 AI 帮你改**：看 [AGENTS.md](AGENTS.md)（规则、命令、该改哪个文件）和 [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)（什么代码在哪里）。`apps/` 下的每个包都有一份一屏就能看完的 README。
-- **全部文档**：给人看的是 [docs/README.md](docs/README.md)，给 AI 助手看的是 [llms.txt](llms.txt)。
+- **全部文档**：给人看的是 [docs/README.md](docs/zh-CN/README.md)，给 AI 助手看的是 [llms.txt](llms.txt)。
 - **工作原理**：每次改动都是一条命令，有自己的权限、审计和事务；库存只能移动，任何数据都不会被删除（[一分钟看懂](#一分钟看懂工作原理)）。
 
 | 电脑端：库存（Inventario） | 手机端：用 RF 终端拣货（Surtir） |
@@ -32,11 +32,11 @@
 | 内容 | 在哪里看 |
 |---|---|
 | 每次改动都会跑类型检查、代码风格检查、连接真实 Postgres 的服务器测试、构建、Chromium、Firefox 和 WebKit 上的界面测试（手机、平板和电脑）、依赖审计、密钥扫描、安全分析，以及备份恢复 | [GitHub Actions 上的 CI 运行记录](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml)（上方徽章显示 `main` 是否通过） · [每个任务做什么](docs/zh-CN/manuales/tecnico/estandar.md#15-ci) |
-| 计划中每一项的状态（达标、部分达标、缺失或模拟），以及对应的证明测试 | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| 实测性能：RF 扫码枪每条命令的速度，以及便利店、购物中心和配送中心三种规模 | [技术手册，性能](docs/zh-CN/manuales/tecnico/estandar.md#151-性能rf-扫码枪的速度) · [规模](docs/procesos/escalas.md) · [在开发机上的实测](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
-| 哪些**只用模拟器测过**（扫码枪、摄像头、打印机、电子秤、RFID、输送线、机器人、AI），还需要用真实设备验证 | [模拟与真实](#哪些是模拟的哪些需要真实硬件) · [外部设备](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [达标情况，第 7 节](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
+| 计划中每一项的状态（达标、部分达标、缺失或模拟），以及对应的证明测试 | [docs/cumplimiento.md](docs/zh-CN/cumplimiento.md) |
+| 实测性能：RF 扫码枪每条命令的速度，以及便利店、购物中心和配送中心三种规模 | [技术手册，性能](docs/zh-CN/manuales/tecnico/estandar.md#151-性能rf-扫码枪的速度) · [规模](docs/zh-CN/procesos/escalas.md) · [在开发机上的实测](docs/zh-CN/cumplimiento.md#9-在这台机器上实测的性能) |
+| 哪些**只用模拟器测过**（扫码枪、摄像头、打印机、电子秤、RFID、输送线、机器人、AI），还需要用真实设备验证 | [模拟与真实](#哪些是模拟的哪些需要真实硬件) · [外部设备](docs/zh-CN/manuales/equipos/README.md#13-哪些已测试哪些是模拟的) · [达标情况，第 7 节](docs/zh-CN/cumplimiento.md#7-哪些是模拟的哪些需要真实硬件或真人) |
 
-> 截图都是真实界面，数据是虚构的；各行业场景里的商品是真实商品（品牌和规格为公开信息，并注明来源），但条码是虚构的。截图存放在 `capturas` 分支，可以直接在 GitHub 上看；要离线查看，运行 `pnpm capturas:bajar`（[截图在哪里](docs/README.md#dónde-están-las-capturas)）。
+> 截图都是真实界面，数据是虚构的；各行业场景里的商品是真实商品（品牌和规格为公开信息，并注明来源），但条码是虚构的。截图存放在 `capturas` 分支，可以直接在 GitHub 上看；要离线查看，运行 `pnpm capturas:bajar`（[截图在哪里](docs/zh-CN/README.md#截图在哪里)）。
 
 **目录**：[最新功能](#最新功能助手与设计器) · [已做的测试](#pruebas-realizadas) · [适合谁用](#适合谁用) · [包含哪些功能](#包含哪些功能) · [界面截图](#界面截图) · [行业](#一套系统适配多个行业) · [外观](#打造你自己的外观) · [工作原理](#一分钟看懂工作原理) · [手册](#手册) · [无需编程的安装方法](#无需编程即可安装docker-compose) · [开发者指南](#开发者指南) · [部署与费用](#部署在哪里要花多少钱) · [系统要求与设备](#系统要求与设备) · [模拟与真实](#哪些是模拟的哪些需要真实硬件) · [安全](#安全) · [借助 AI](#借助-ai-进行定制) · [许可证](#许可证)
 
@@ -44,9 +44,9 @@
 
 ## 最新功能：助手与设计器
 
-**助手（聊天机器人）。** 任何页面都能打开的聊天面板：用你自己的数据回答问题，按手册一步步带你操作，凭错误代码追查问题，还会提出操作建议，附上预览和一次不保存的试运行。你不点按钮，什么都不会执行；在生产环境里，还得再输入 CONFIRMAR（“确认”）。它也能根据一段描述或一张矩阵表来测试各种场景，但仅限测试或开发环境。可以接云端服务商、内网里的自有模型，也可以用模拟模式。[聊天机器人手册（含截图）](docs/manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso)。
+**助手（聊天机器人）。** 任何页面都能打开的聊天面板：用你自己的数据回答问题，按手册一步步带你操作，凭错误代码追查问题，还会提出操作建议，附上预览和一次不保存的试运行。你不点按钮，什么都不会执行；在生产环境里，还得再输入 CONFIRMAR（“确认”）。它也能根据一段描述或一张矩阵表来测试各种场景，但仅限测试或开发环境。可以接云端服务商、内网里的自有模型，也可以用模拟模式。[聊天机器人手册（含截图）](docs/zh-CN/manuales/chatbot.md#配截图的指南每项功能一步一步来)。
 
-**流程与业务设计器。** 扫码枪的每个流程和系统的每个业务环节（收货、上架、拣货、退货……）都画成流程图，不写代码就能改：增加、移动或删除步骤，保存前会检查并标出冲突，支持草稿、发布，也能退回任意版本。[设计器手册（含截图）](docs/manuales/disenador.md)。
+**流程与业务设计器。** 扫码枪的每个流程和系统的每个业务环节（收货、上架、拣货、退货……）都画成流程图，不写代码就能改：增加、移动或删除步骤，保存前会检查并标出冲突，支持草稿、发布，也能退回任意版本。[设计器手册（含截图）](docs/zh-CN/manuales/disenador.md)。
 
 | 助手：带预览和试运行的建议 | 助手：在测试环境中用矩阵表跑场景 |
 |---|---|
@@ -67,7 +67,7 @@
 | 有特殊规则的行业 | 医药（隔离、冷链、管控药品）、冷链（温度、按品类 FEFO）、服饰（尺码、逐件处理、退货）、汽配（危险品、旧件回收） | 每个行业跑一整天作业，包含各自的异常情况（`pnpm seed:nicho`） |
 | 开发者或集成商 | 一个经过测试的底子：270 条命令和 130 个查询，带 OpenAPI 接口，分层定制，不会弄坏核心 | 连接真实 Postgres、在 5 种浏览器配置（Chromium、Firefox、WebKit）上测试 |
 
-各种规模的细节见 [docs/procesos/escalas.md](docs/procesos/escalas.md)，各行业的细节（19 类仓库，附法规和来源）见 [docs/procesos/nichos.md](docs/procesos/nichos.md)。
+各种规模的细节见 [docs/procesos/escalas.md](docs/zh-CN/procesos/escalas.md)，各行业的细节（19 类仓库，附法规和来源）见 [docs/procesos/nichos.md](docs/zh-CN/procesos/nichos.md)。
 
 ---
 
@@ -117,7 +117,7 @@ flowchart LR
 | **集成与迁移** | 带签名的收件箱、有版本管理的字段映射、EDI X12、SFTP、webhook；Excel/CSV 模板，支持试运行和按批撤回 | 重复消息、缺少映射、有错误的行 |
 | **指标与可选的 AI** | 准时率、满足率、准确率、生产率、预测、异常；助手默认关闭 | — |
 
-每个环节都有调研资料，包含异常情况、来源和差距矩阵，见 [docs/procesos](docs/README.md#procesos-de-almacén-research-y-estado)。
+每个环节都有调研资料，包含异常情况、来源和差距矩阵，见 [docs/procesos](docs/zh-CN/README.md#仓库流程调研与现状)。
 
 ---
 
@@ -221,11 +221,11 @@ flowchart TB
 | 管理手册 | 负责配置仓库、自定义规则、角色、字段和报表的人 | [标准版](docs/zh-CN/manuales/administracion/estandar.md) | [医药](docs/zh-CN/manuales/administracion/farmacia.md) | [冷链](docs/zh-CN/manuales/administracion/frio.md) | [服饰](docs/zh-CN/manuales/administracion/moda.md) | [汽配](docs/zh-CN/manuales/administracion/refacciones.md) |
 | 技术手册 | 负责安装、维护或开发的人 | [标准版](docs/zh-CN/manuales/tecnico/estandar.md) | [医药](docs/zh-CN/manuales/tecnico/farmacia.md) | [冷链](docs/zh-CN/manuales/tecnico/frio.md) | [服饰](docs/zh-CN/manuales/tecnico/moda.md) | — |
 
-另外还有：[生产环境运维](docs/OPERACION.md) · [设计决策](docs/DECISIONES.md) · [集成与 EDI](docs/integraciones.md) · [数据迁移](docs/migracion.md) · [AI](docs/ia.md) · [安全](docs/seguridad.md) · [命令地图](docs/MAPA.md) · [完整目录](docs/README.md)。
+另外还有：[生产环境运维](docs/zh-CN/OPERACION.md) · [设计决策](docs/zh-CN/DECISIONES.md) · [集成与 EDI](docs/zh-CN/integraciones.md) · [数据迁移](docs/zh-CN/migracion.md) · [AI](docs/zh-CN/ia.md) · [安全](docs/zh-CN/seguridad.md) · [命令地图](docs/MAPA.md) · [完整目录](docs/zh-CN/README.md)。
 
-**三档基础设施与预算（低、中、高），附来源**：[docs/infraestructura.md](docs/infraestructura.md)
-**怎样提交改动，怎样给命令、设置和编码命名，才不影响作业**：[docs/manuales/buenas-practicas.md](docs/manuales/buenas-practicas.md)
-**助手（聊天机器人）与流程设计器，每个功能一张截图**：[docs/manuales/chatbot.md](docs/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/manuales/disenador.md)
+**三档基础设施与预算（低、中、高），附来源**：[docs/infraestructura.md](docs/zh-CN/infraestructura.md)
+**怎样提交改动，怎样给命令、设置和编码命名，才不影响作业**：[docs/manuales/buenas-practicas.md](docs/zh-CN/manuales/buenas-practicas.md)
+**助手（聊天机器人）与流程设计器，每个功能一张截图**：[docs/manuales/chatbot.md](docs/zh-CN/manuales/chatbot.md) · [docs/manuales/disenador.md](docs/zh-CN/manuales/disenador.md)
 
 ---
 
@@ -254,7 +254,7 @@ flowchart TB
    ```
 5. **登录** `http://localhost:8080`，用户名是 `admin`。系统会要求你开启两步验证（用手机上的身份验证器应用）：管理员角色必须开启。
 6. **配置仓库**，按[管理手册](docs/zh-CN/manuales/administracion/estandar.md)来做：仓库、库区和库位、商品、用户。也可以用**数据迁移**（Migración）导入已有数据（Excel 模板）。
-7. **开启每日备份**，并把备份复制到服务器以外的地方（[OPERACION.md](docs/OPERACION.md)）：
+7. **开启每日备份**，并把备份复制到服务器以外的地方（[OPERACION.md](docs/zh-CN/OPERACION.md)）：
 
    ```bash
    docker compose --profile backup up -d
@@ -325,7 +325,7 @@ pnpm seed:escala tienda -- --dia      # 或 plaza、almacen
 
 要不要注册账号、接受各家服务商的条款，由运营者自己决定；本项目不推荐任何一家。
 
-各种作业规模的完整预算（服务器、网络、扫码枪、打印机、备份、技术支持）：[docs/infraestructura.md](docs/infraestructura.md)。
+各种作业规模的完整预算（服务器、网络、扫码枪、打印机、备份、技术支持）：[docs/infraestructura.md](docs/zh-CN/infraestructura.md)。
 
 ---
 
@@ -362,7 +362,7 @@ pnpm seed:escala tienda -- --dia      # 或 plaza、almacen
 | AI 助手 | `AI_PROVIDER=simulado`，固定规则，不联网 | Anthropic、OpenAI 或本地 Ollama，默认关闭 |
 | 冷库温度传感器 | 目前还没有 | 收货时录入温度；持续监测见[冷链手册](docs/zh-CN/manuales/tecnico/frio.md#31-持续监控库间温度) |
 | 电子秤 | 网关里通过 TCP 模拟的电子秤（`ST,GS` 格式），以及手工录入重量 | 真实电子秤经网关以 USB-COM 或 RS-232 接入；还没用真实设备测试 |
-| 固定式扫描器、RFID、输送线、灯光、语音和机器人（设备网关） | `apps/gateway/src/simulators/` 里的模拟器（扫描器、RFID、MQTT、灯光、语音、VDA 5050、OPC UA 和 Modbus） | **所有外部硬件都只用模拟器测试过**；见[每种设备还差什么](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado)和[自动化](docs/manuales/equipos/automatizacion.md) |
+| 固定式扫描器、RFID、输送线、灯光、语音和机器人（设备网关） | `apps/gateway/src/simulators/` 里的模拟器（扫描器、RFID、MQTT、灯光、语音、VDA 5050、OPC UA 和 Modbus） | **所有外部硬件都只用模拟器测试过**；见[每种设备还差什么](docs/zh-CN/manuales/equipos/README.md#13-哪些已测试哪些是模拟的)和[自动化](docs/zh-CN/manuales/equipos/automatizacion.md) |
 | 快递公司 | 发运时手工录入运单号 | 没有与快递公司直接集成（通过 ERP 或 webhook 实现） |
 
 ---
@@ -371,20 +371,20 @@ pnpm seed:escala tienda -- --dia      # 或 plaza、almacen
 
 | 风险 | 控制措施 | 位置 |
 |---|---|---|
-| 有人把仓库数据删光（账号被盗、误操作、勒索软件） | 数据库不允许应用执行 `DELETE` 或 `TRUNCATE`；触发器会直接拒绝；备份的恢复过程在 CI 中测试 | `db/migrate.ts`、`wms.protect_table`、[OPERACION.md](docs/OPERACION.md) |
+| 有人把仓库数据删光（账号被盗、误操作、勒索软件） | 数据库不允许应用执行 `DELETE` 或 `TRUNCATE`；触发器会直接拒绝；备份的恢复过程在 CI 中测试 | `db/migrate.ts`、`wms.protect_table`、[OPERACION.md](docs/zh-CN/OPERACION.md) |
 | 员工私下“抹平”缺货 | 流水不可篡改；大额调整须由他人审批；更正会关联到原记录 | `core/inventory.ts`、`approval.decide` |
 | 篡改历史记录 | 审计记录用 SHA-256 串成哈希链，可以验证 | `core/audit.ts`、`check.js` |
 | 一家公司看到另一家的数据，或者商户看到隔壁的数据 | 除了代码里的过滤，数据库还按组织和货主做 RLS | `007_rls.sql`、`090_owner_rls.sql` |
 | 越权 | 权限细到每条命令，范围细到仓库和货主，都在总线里检查 | `core/authz.ts`、`core/bus.ts` |
 | 短时间内大量破坏性操作 | 冻结用户或吊销密钥，并发出提醒 | `core/bus.ts` |
 | 猜密码 | scrypt、多次失败后锁定、按 IP 限流、管理员必须用 MFA | `http/app.ts`、`modules/security.ts` |
-| 伪造或重复的外部指令 | 带日期的 HMAC 签名、每条消息唯一 id、最小权限密钥、不提供破坏性命令 | [集成](docs/integraciones.md) |
+| 伪造或重复的外部指令 | 带日期的 HMAC 签名、每条消息唯一 id、最小权限密钥、不提供破坏性命令 | [集成](docs/zh-CN/integraciones.md) |
 | 注入 | SQL 一律参数化、schema 校验、严格的 CSP | `postgres.js`、`zod`、`http/security.ts` |
 | 密钥泄露 | 只用环境变量；CI 里跑 gitleaks | `.env.example`、CI |
 | 依赖有漏洞 | 锁定精确版本，CI 里跑 `pnpm audit` 和 semgrep | `.github/workflows/ci.yml` |
-| AI 写入数据 | 默认关闭；只提建议和试运行；由人确认 | [ia.md](docs/ia.md) |
+| AI 写入数据 | 默认关闭；只提建议和试运行；由人确认 | [ia.md](docs/zh-CN/ia.md) |
 
-细节和加固指南：[docs/seguridad.md](docs/seguridad.md)。报告漏洞请看 [SECURITY.md](SECURITY.md)。
+细节和加固指南：[docs/seguridad.md](docs/zh-CN/seguridad.md)。报告漏洞请看 [SECURITY.md](SECURITY.zh-CN.md)。
 
 ---
 

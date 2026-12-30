@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 42d51ee56e88 -->
+<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 188320ad74a4 -->
 # Oberflächentests (Playwright): Details
 
 [Español](../../../manuales/tecnico/pruebas-de-pantallas.md) · [English](../../../en/manuales/tecnico/pruebas-de-pantallas.md) · [简体中文](../../../zh-CN/manuales/tecnico/pruebas-de-pantallas.md) · [日本語](../../../ja/manuales/tecnico/pruebas-de-pantallas.md) · [Português](../../../pt-BR/manuales/tecnico/pruebas-de-pantallas.md) · **Deutsch**
@@ -6,7 +6,7 @@
 > Klingt hier etwas schief? Dann eröffne bitte ein Issue mit deinem
 > Korrekturvorschlag.
 
-Details zu [apps/e2e](../../../../apps/e2e/README.md). Pfade wie `tests/…`,
+Details zu [apps/e2e](../../../../apps/e2e/README.de.md). Pfade wie `tests/…`,
 `scripts/…` und `capturas/…` sind relativ zum Ordner `apps/e2e/`.
 
 Die Tests öffnen almacen-abierto in echten Browsern und benutzen es so, wie es eine
@@ -148,13 +148,14 @@ Die Screenshots jeder Funktion des Assistenten und des Designers
 (`capturas/asistente-disenador.capturas.ts`, nur in `estandar`) brauchen
 zwei weitere Server auf derselben Datenbank, einen im Testmodus und einen in Produktion:
 Die Konfiguration startet sie selbst auf den Ports 8093 und 8094 (Details und
-Liste der Namen in [capturas/README.md](../../../../apps/e2e/capturas/README.md)).
+Liste der Namen in [capturas/README.md](../../../../apps/e2e/capturas/README.de.md)).
 
 `capturas/sesiones.setup.ts` meldet sich mit den vorläufigen Passwörtern der Demo an
 (es liest sie aus `DEMO_SEED_OUTPUT`), ersetzt sie durch zufällige und speichert die
 Sitzungen. Die Daten sind erfunden; prüf die Bilder, bevor du sie veröffentlichst.
 
 Dateien, die `.gitignore` aus dem Repository heraushält: `.auth/`, `.camara/`,
-`.e2e-secrets.json`, `playwright-report/` und `test-results/`. Achtung:
-`.demo-passwords.json` steht **noch nicht** in `.gitignore`; lösch die Datei am Ende
-oder speichere sie außerhalb des Repository-Ordners (`DEMO_SEED_OUTPUT=/tmp/...`).
+`.claves/`, `.demo-passwords.json`, `.e2e-secrets.json`, `playwright-report/` und
+`test-results/`. Trotzdem enthalten `.demo-passwords.json` und `.claves/` temporäre
+Passwörter: lösch sie am Ende oder speichere sie außerhalb des Repository-Ordners
+(`DEMO_SEED_OUTPUT=/tmp/...`).

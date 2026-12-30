@@ -296,7 +296,7 @@ ein allgemeines Regal zu bringen:
 > Möchte dein Lager beim Kommissionieren von Kontrollpflichtigem einen **zweiten Scan**,
 > richtest du das als eigene Regel ein (Vorlage **Kontrollpflichtiges mit doppeltem Scan beim
 > Kommissionieren**); der Handscanner fragt dann auf dem Bildschirm nach der zusätzlichen Angabe.
-> Siehe [Handbuch für eigene Regeln](../../../manual-reglas-propias.md), Beispiel Apotheke.
+> Siehe [Handbuch für eigene Regeln](../../manual-reglas-propias.md), Beispiel Apotheke.
 
 ---
 
@@ -433,7 +433,7 @@ unter **Einstellungen** (auf Ebene Lager oder Warengruppe) und **Lagerplätze** 
 
 Die Lagerplätze wurden bereichsweise mit „ein Artikel pro Fach“ erzeugt, die im Käfig als
 **gesichert** markiert. Willst du eigene Regeln ergänzen (zum Beispiel „Kontrollpflichtiges geht nur an
-Kunden mit gültiger Lizenz“), lies das [Handbuch für eigene Regeln](../../../manual-reglas-propias.md).
+Kunden mit gültiger Lizenz“), lies das [Handbuch für eigene Regeln](../../manual-reglas-propias.md).
 
 ---
 

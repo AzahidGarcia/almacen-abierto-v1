@@ -247,7 +247,7 @@ export function registerProcesses(r: Registry) {
       failIfErrors(v, t('publicar'));
       const avisos = v.problemas.filter((p) => p.nivel === 'aviso' && p.codigo !== 'version_nueva');
       if (avisos.length && !i.aceptoAvisos) {
-        throw invalid(tn(avisos.length, 'Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', 'Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma "Revisé los avisos".', { list: avisos.map((a) => a.mensaje).join(' ') }), { problemas: v.problemas });
+        throw invalid(tn(avisos.length, 'Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, marca "Revisé el aviso y estoy de acuerdo".', 'Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, marca "Revisé los {n} avisos y estoy de acuerdo".', { list: avisos.map((a) => a.mensaje).join(' ') }), { problemas: v.problemas });
       }
       const retired = await publishVersion(ctx, row, docOf(i.processId, v.definicion!, `${version}${scope.warehouseCode ? ` ${t('del almacén {code}', { code: scope.warehouseCode })}` : ` ${t('de la organización')}`}`));
       await ctx.audit('process.publish', 'design_version', row.id, retired ? { version: retired } : null, {

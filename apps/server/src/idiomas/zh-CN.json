@@ -537,7 +537,7 @@
  "Consultas que permite": "允许的查询",
  "Contado": "已盘数量",
  "Contar": "盘点",
- "Contenedor": "容器",
+ "Contenedor||LPN: caja o tarima": "容器",
  "Contenedor por contenedor en la pistola; cargar no mueve inventario.": "在扫码枪上逐个容器操作；装车不移动库存。",
  "Contenedores": "容器",
  "Contenedores: LPN, cajas y tarimas": "容器：LPN、箱子和托盘",
@@ -1155,7 +1155,7 @@
  "El traspaso {number} todavía no se envía.": "调拨 {number} 还没发出。",
  "El valor por defecto de \"{label}\" debe ser un número.": "“{label}”的默认值必须是数字。",
  "El valor sugerido \"{default}\" de \"{label}\" no lo acepta el comando: {why}.": "命令不接受“{label}”的建议值“{default}”：{why}。",
- "El {who} pide tarima {type_code}, no {code}.": "{who} 要求托盘类型 {type_code}，而不是 {code}。",
+ "El transportista {partner} pide tarima {type_code}, no {code}.": "承运商 {partner} 要求托盘类型 {type_code}，而不是 {code}。",
  "El área {areaCode} está archivada.": "区域 {areaCode} 已归档。",
  "El último campo no se cerró con ^FS.": "最后一个字段没有以 ^FS 结束。",
  "El último error fue en {command}: \"{message}\"": "最近一次错误出在 {command}：“{message}”",
@@ -1519,7 +1519,7 @@
  "Hay un SE sin su ST.": "有一个 SE 没有对应的 ST。",
  "Hay un ^FD sin cerrar con ^FS.": "有一个 ^FD 没有用 ^FS 结束。",
  "Hay un ^FS sin ^FD.": "有一个 ^FS 没有对应的 ^FD。",
- "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".": {
+ "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé el aviso y estoy de acuerdo\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé los {n} avisos y estoy de acuerdo\".": {
   "other": "发布前有 {n} 条警告需要核查：{list} 如果你同意，请勾选“我已看过这 {n} 条警告并同意”。"
  },
  "Hay un ciclo: {cyclic}. Cada etapa pide que la otra vaya antes, así nunca empezaría.": "存在循环：{cyclic}。每个环节都要求另一个先进行，所以永远不会开始。",
@@ -2999,7 +2999,7 @@
  "Soporte técnico": "技术支持",
  "Sorter de salida (código del equipo)": "出库分拣机（设备编码）",
  "Sube en este orden: primero la última parada (va hasta adentro del camión) y al final la primera (queda junto a las puertas).": "按这个顺序装车：先装最后一个停靠点（放在车厢最里面），最后装第一个停靠点（靠近车门）。",
- "Sube primero la ultima parada (hasta adentro) y al final la primera (junto a las puertas).": "先装最后一站（最里面），最后装第一站（靠车门）。",
+ "Sube primero la última parada (hasta adentro) y al final la primera (junto a las puertas).": "先装最后一站（最里面），最后装第一站（靠车门）。",
  "Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.": "扫描一个容器（箱子或托盘）装上车。拒绝属于其他装车单、未就绪或重复的容器，并检查停靠点顺序。",
  "Subido {containerCode} a la carga.": "已把 {containerCode} 装上车。",
  "Subir {kg} kg de {sku} a {code} (base a {base} cm) pasa lo que aguanta el equipo a esa altura: {maxKg} kg hasta {upToCm} cm. Usa un nivel más bajo o divide la carga.": "把 {kg} kg 的 {sku} 放到 {code}（底部高 {base} cm）超过了搬运设备在该高度的承载能力：{upToCm} cm 以内最多 {maxKg} kg。请用更低的层，或分开搬运。",
@@ -3535,7 +3535,7 @@
  "encendido": "已开启",
  "ensayar": "试运行",
  "entero||tipo de dato": "整数",
- "entrada": "进场",
+ "entrada||dirección de puerta": "进场",
  "entre": "介于",
  "equipo archivado": "设备已归档",
  "error al escribir en el PLC: {error}": "写入 PLC 出错：{error}",
@@ -4010,5 +4010,10 @@
  "Último cambio": "最近修改",
  "Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.": "电子秤的最新读数（例如包装台或按重量收货处的电子秤），单位 kg，以及读数是否稳定。",
  "órdenes pendientes (espera hasta 25 s si no hay).": "待执行的指令（没有时最多等待 25 秒）。",
- "último en entrar": "后进先出"
+ "último en entrar": "后进先出",
+ "El cliente {partner} pide tarima {type_code}, no {code}.": "客户 {partner} 要求托盘类型 {type_code}，而不是 {code}。",
+ "transportista {partner}": "承运商 {partner}",
+ "cliente {partner}": "客户 {partner}",
+ "Contenedor": "集装箱",
+ "entrada||datos del comando": "输入"
 }

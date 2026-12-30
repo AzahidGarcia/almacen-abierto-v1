@@ -136,14 +136,14 @@ function Detail({ warehouse, code, onChange }: { warehouse: string; code: string
       <DataTable rows={d.data.locks} name={`bloqueos-${code}`} />
       {can('inventory.location_lock') && (
         <div className="row">
-          <select aria-label={t('Bloquear')} value={lock.direction} onChange={(e) => setLock({ ...lock, direction: e.target.value })}>
+          <select aria-label={t('Bloquear', undefined, 'ubicación')} value={lock.direction} onChange={(e) => setLock({ ...lock, direction: e.target.value })}>
             {DIRECTIONS.map(([v, titulo]) => <option key={v} value={v}>{t(titulo)}</option>)}
           </select>
           <select aria-label={t('Motivo')} value={lock.reason} onChange={(e) => setLock({ ...lock, reason: e.target.value })}>
             {REASONS.map(([v, titulo]) => <option key={v} value={v}>{t(titulo)}</option>)}
           </select>
           <input aria-label={t('Nota del bloqueo')} placeholder={t('Nota (opcional)')} value={lock.note} onChange={(e) => setLock({ ...lock, note: e.target.value })} />
-          <button onClick={() => run('location.lock', { warehouseCode: warehouse, codes: [code], ...lock, note: lock.note || undefined })}>{t('Bloquear')}</button>
+          <button onClick={() => run('location.lock', { warehouseCode: warehouse, codes: [code], ...lock, note: lock.note || undefined })}>{t('Bloquear', undefined, 'ubicación')}</button>
         </div>
       )}
       {can('inventory.location_unlock') && d.data.locks.length > 0 && (
@@ -331,14 +331,14 @@ function Locks({ warehouse }: { warehouse: string }) {
           <div className="row">
             <div style={{ flex: '2 1 240px' }}><label htmlFor="k-codes">{t('Ubicaciones (separadas por coma o espacio)')}</label>
               <input id="k-codes" value={f.codes} onChange={(e) => setF({ ...f, codes: e.target.value })} /></div>
-            <div><label htmlFor="k-dir">{t('Bloquear')}</label>
+            <div><label htmlFor="k-dir">{t('Bloquear', undefined, 'ubicación')}</label>
               <select id="k-dir" value={f.direction} onChange={(e) => setF({ ...f, direction: e.target.value })}>{DIRECTIONS.map(([v, titulo]) => <option key={v} value={v}>{t(titulo)}</option>)}</select></div>
             <div><label htmlFor="k-reason">{t('Motivo')}</label>
               <select id="k-reason" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })}>{REASONS.map(([v, titulo]) => <option key={v} value={v}>{t(titulo)}</option>)}</select></div>
             <div><label htmlFor="k-note">{t('Nota')}</label><input id="k-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
           </div>
           <div className="row">
-            <button onClick={() => run('location.lock', { warehouseCode: warehouse, codes: codes(), direction: f.direction, reason: f.reason, note: f.note || undefined })} disabled={!codes().length}>{t('Bloquear')}</button>
+            <button onClick={() => run('location.lock', { warehouseCode: warehouse, codes: codes(), direction: f.direction, reason: f.reason, note: f.note || undefined })} disabled={!codes().length}>{t('Bloquear', undefined, 'ubicación')}</button>
             {can('inventory.location_unlock') && (
               <>
                 <input aria-label={t('Motivo del desbloqueo')} placeholder={t('Por qué se desbloquea')} value={f.unlockNote} onChange={(e) => setF({ ...f, unlockNote: e.target.value })} />

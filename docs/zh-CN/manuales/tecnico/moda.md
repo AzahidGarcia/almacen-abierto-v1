@@ -7,7 +7,7 @@
 哪些不写代码就配置好了，哪些需要编程（尤其是把尺码作为一个款式的变体），
 以及怎样灌入并测试这个场景。请先读[标准技术手册](estandar.md)。
 流程及其资料来源见
-[docs/procesos/nichos.md，第 3.9 和 3.10 节](../../../procesos/nichos.md#39-moda-y-calzado)。
+[docs/procesos/nichos.md，第 3.9 和 3.10 节](../../procesos/nichos.md#39-服装和鞋类)。
 
 **Paso Firme** 这个品牌、客户、运单号和数量都是虚构的；商品是真实的
 （Flexi 鞋和 Levi's 501 裤子，来源见
@@ -28,7 +28,7 @@
 | 大量一两件的订单 | 按订单建波次，扫码拣货 | 核心 |
 | 必须包装，逐件扫码 | `outbound.require_packing = true`、`outbound.pack_scan_each = true` | 设置 |
 | 目录里的发货箱 | `carton.type_set` ECO-ZAP（36×24×14 cm，5 kg）和 ECO-MED（40×30×25 cm，10 kg） | 数据 |
-| 拣货时库位是空的 | `pick.location_empty`：要求盘点，并从别的库位重新分配 | 核心 |
+| 拣货时库位为空 | `pick.location_empty`：要求盘点，并从别的库位重新分配 | 核心 |
 | 包装时尺码拿错 | `pack.add` 拒绝不属于该订单的商品 | 核心 |
 | 退货率高 | RMA（`rma.create`、`rma.receive_*`、带 `restock` 的 `rma.inspect`）和 `returns.window_days = 30` | 核心 + 设置 |
 | 款式作为尺码矩阵的父级（整码段建档、按款式看库存） | 用品类部分实现；还缺命令和查询（见 3.1） | 待开发 |
@@ -192,7 +192,7 @@ registerCodeRule({
 
 先用 `warn`；等团队习惯了，再改成 `block`。中期最理想的做法，
 是用每双鞋的尺寸，配合系统里已有的按体积和重量的自动装箱计算
-（见 [docs/procesos/surtido.md](../../../procesos/surtido.md)）。
+（见 [docs/procesos/surtido.md](../../procesos/surtido.md)）。
 
 ### 3.3 这个行业还缺什么
 
@@ -202,7 +202,7 @@ registerCodeRule({
   还缺按订单分格的播种墙及其 RF 流程。
 - **退货分级**（A、B、C）和目录化的退货原因：现在原因是自由文本，
   处置方式是重新上架、破损、销毁或退供应商
-  （见 [docs/procesos/devoluciones-vas.md](../../../procesos/devoluciones-vas.md)）。
+  （见 [docs/procesos/devoluciones-vas.md](../../procesos/devoluciones-vas.md)）。
 
 ## 4. 灌入场景
 

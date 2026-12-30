@@ -10,7 +10,7 @@ Wie almacen-abierto an ein Distributionszentrum für Arzneimittel angepasst wird
 was ohne Code konfiguriert wurde, was programmiert werden müsste und wie man das Szenario
 sät und testet. Lies zuerst das [technische Standardhandbuch](estandar.md);
 hier steht nur, was zur Branche gehört. Geschäftsprozess, Regulierung und
-Quellen stehen in [docs/procesos/nichos.md, Abschnitt 3.4](../../../procesos/nichos.md#34-farmacia-y-dispositivos-médicos-distribuidor-o-cedis-de-cadena).
+Quellen stehen in [docs/procesos/nichos.md, Abschnitt 3.4](../../procesos/nichos.md#34-apotheke-und-medizinprodukte-großhändler-oder-distributionszentrum-einer-kette).
 
 Die Marke **Botica Alameda** und alle Daten (Kunden, Chargen, Mengen)
 sind erfunden. Die Produkte sind echt (Marke und Darreichungsform öffentlich, mit ihrer
@@ -221,7 +221,7 @@ Charge rausging. Die Daten existieren (`wms.allocation` verknüpft Charge und Au
 Bewegungen `ship` sagen, wann sie rausging). Es fehlt eine Abfrage
 `view.lot_trace { sku, lotCode }`, die `inventory_movement` (Art `pick` und
 `ship`), `allocation`, `outbound_order` und `partner` verbindet, und ihr Button auf der Seite
-Bestand. Sie hat Priorität 1 in [nichos.md, Abschnitt 7](../../../procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado).
+Bestand. Sie hat Priorität 1 in [nichos.md, Abschnitt 7](../../procesos/nichos.md#7-was-für-diese-branche-fehlt-alle-branchen-priorisiert).
 
 ### 3.4 Temperaturüberwachung der Kühlkette
 
@@ -253,7 +253,7 @@ das System jede Ausnahme gestoppt hat:
 | Schritt des Tages | Was passiert | Ausnahme, die das System stoppt |
 |---|---|---|
 | Lieferavis des Labors | Jedes Produkt mit Charge und Verfallsdatum; Electrolit in zwei Chargen | — |
-| Wareneingang | Alles kommt in Quarantäne (Umgebung, gekühlt oder kontrolliert) | Insulin bei 11 °C: „fuera del rango 2 a 8 °C“, wird als Abweisung am Tor erfasst |
+| Wareneingang | Alles kommt in Quarantäne (Umgebung, gekühlt oder kontrolliert) | Insulin bei 11 °C: „außerhalb des Bereichs 2 bis 8 °C“, wird als Abweisung am Tor erfasst |
 | | | Amoxil mit 60 Tagen Restlaufzeit: abgewiesen (mindestens 180) |
 | Freigabe | Der Qualitätsbenutzer gibt die Prüfungen frei (nicht wer angenommen hat) | — |
 | Einlagerung | Ins allgemeine Lager, in die Kühlkette oder in den Käfig, je nach Klasse | Clonazepam aus dem Käfig nach `A-01-01-01` umlagern: blockiert, weil kontrollpflichtig |

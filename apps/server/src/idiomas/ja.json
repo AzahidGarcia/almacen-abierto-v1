@@ -537,7 +537,7 @@
  "Consultas que permite": "使える照会",
  "Contado": "数えた数",
  "Contar": "棚卸",
- "Contenedor": "コンテナ",
+ "Contenedor||LPN: caja o tarima": "コンテナ",
  "Contenedor por contenedor en la pistola; cargar no mueve inventario.": "ハンディでコンテナを1つずつ。積み込みで在庫は動きません。",
  "Contenedores": "コンテナ",
  "Contenedores: LPN, cajas y tarimas": "コンテナ：LPN、箱、パレット",
@@ -1155,7 +1155,7 @@
  "El traspaso {number} todavía no se envía.": "在庫移管{number}はまだ発送されていません。",
  "El valor por defecto de \"{label}\" debe ser un número.": "「{label}」の既定値は数値でなければなりません。",
  "El valor sugerido \"{default}\" de \"{label}\" no lo acepta el comando: {why}.": "「{label}」の提案の値「{default}」はコマンドが受け付けません：{why}。",
- "El {who} pide tarima {type_code}, no {code}.": "{who}はパレット{type_code}を求めています。{code}ではありません。",
+ "El transportista {partner} pide tarima {type_code}, no {code}.": "運送会社 {partner} はパレット{type_code}を求めています。{code}ではありません。",
  "El área {areaCode} está archivada.": "エリア{areaCode}はアーカイブ済みです。",
  "El último campo no se cerró con ^FS.": "最後のフィールドが ^FS で閉じられていません。",
  "El último error fue en {command}: \"{message}\"": "直近のエラーは{command}で発生しました：「{message}」",
@@ -1519,8 +1519,8 @@
  "Hay un SE sin su ST.": "ST のない SE があります。",
  "Hay un ^FD sin cerrar con ^FS.": "^FS で閉じていない ^FD があります。",
  "Hay un ^FS sin ^FD.": "^FD のない ^FS があります。",
- "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, confirma \"Revisé los avisos\".": {
-  "other": "公開前に確認が必要な警告が{n}件あります：{list} 問題なければ「警告を確認し、了承しました」で確定してください。"
+ "Hay un aviso que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé el aviso y estoy de acuerdo\".|Hay {n} avisos que revisar antes de publicar: {list} Si estás de acuerdo, marca \"Revisé los {n} avisos y estoy de acuerdo\".": {
+  "other": "公開前に確認が必要な警告が{n}件あります：{list} 問題なければ「{n}件の警告を確認し、了承しました」にチェックを入れてください。"
  },
  "Hay un ciclo: {cyclic}. Cada etapa pide que la otra vaya antes, así nunca empezaría.": "循環があります：{cyclic}。各工程が互いに相手を先に求めるため、決して始まりません。",
  "Hay un movimiento pendiente hacia el cajón {code}.": "駐車枠{code}への保留中の移動があります。",
@@ -2999,7 +2999,7 @@
  "Soporte técnico": "テクニカルサポート",
  "Sorter de salida (código del equipo)": "出荷ソーター（機器のコード）",
  "Sube en este orden: primero la última parada (va hasta adentro del camión) y al final la primera (queda junto a las puertas).": "この順に積んでください：最初に最後の配送先（トラックの一番奥）、最後に最初の配送先（ドアのそば）。",
- "Sube primero la ultima parada (hasta adentro) y al final la primera (junto a las puertas).": "最後の配送先から先に積み（一番奥）、最初の配送先を最後に（ドアのそば）。",
+ "Sube primero la última parada (hasta adentro) y al final la primera (junto a las puertas).": "最後の配送先から先に積み（一番奥）、最初の配送先を最後に（ドアのそば）。",
  "Sube un contenedor (caja o tarima) al camión escaneándolo. Rechaza contenedores de otra carga, no listos o repetidos, y revisa la secuencia de paradas.": "コンテナ（箱またはパレット）をスキャンしてトラックに積みます。別の積み込みのもの、準備ができていないもの、重複したものは拒否し、配送先の順序をチェックします。",
  "Subido {containerCode} a la carga.": "{containerCode}を積み込みに載せました。",
  "Subir {kg} kg de {sku} a {code} (base a {base} cm) pasa lo que aguanta el equipo a esa altura: {maxKg} kg hasta {upToCm} cm. Usa un nivel más bajo o divide la carga.": "{sku}を{kg} kg、{code}（底面{base} cm）に上げると、その高さでの荷役機器の許容を超えます：{upToCm} cmまで{maxKg} kg。低い段を使うか、荷を分けてください。",
@@ -3535,7 +3535,7 @@
  "encendido": "オン",
  "ensayar": "試し実行",
  "entero||tipo de dato": "整数",
- "entrada": "入荷",
+ "entrada||dirección de puerta": "入荷",
  "entre": "範囲内",
  "equipo archivado": "アーカイブ済みの機器",
  "error al escribir en el PLC: {error}": "PLCへの書き込みエラー：{error}",
@@ -4010,5 +4010,10 @@
  "Último cambio": "最終変更",
  "Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.": "はかりの最新の重量（例：梱包台や重量入庫のはかり）。kg単位で、安定していたかどうかも示します。",
  "órdenes pendientes (espera hasta 25 s si no hay).": "未処理の指示（なければ最大25秒待ちます）。",
- "último en entrar": "最後に入ったもの"
+ "último en entrar": "最後に入ったもの",
+ "El cliente {partner} pide tarima {type_code}, no {code}.": "顧客 {partner} はパレット{type_code}を求めています。{code}ではありません。",
+ "transportista {partner}": "運送会社 {partner}",
+ "cliente {partner}": "顧客 {partner}",
+ "Contenedor": "コンテナ",
+ "entrada||datos del comando": "入力"
 }

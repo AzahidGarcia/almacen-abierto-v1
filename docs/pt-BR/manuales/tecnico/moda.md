@@ -9,7 +9,7 @@ Como o almacen-abierto se adapta a um centro de e-commerce de roupas e calçados
 o que foi configurado sem programar, o que seria preciso programar (sobretudo tamanhos
 como variantes de um estilo) e como carregar e testar o cenário. Leia primeiro
 o [manual técnico padrão](estandar.md). O processo e suas fontes estão em
-[docs/procesos/nichos.md, seções 3.9 e 3.10](../../../procesos/nichos.md#39-moda-y-calzado).
+[docs/procesos/nichos.md, seções 3.9 e 3.10](../../procesos/nichos.md#39-moda-e-calçados).
 
 A marca **Paso Firme**, os clientes, os códigos de rastreio e as quantidades são fictícios; os
 produtos são reais (calçado Flexi e calça Levi's 501, com sua fonte em
@@ -199,7 +199,7 @@ registerCodeRule({
 
 Comece com `warn`; quando a equipe se acostumar, mude para `block`. O ideal,
 a médio prazo, é a cubagem automática que já existe por volume e
-peso (veja [docs/procesos/surtido.md](../../../procesos/surtido.md)) usando as
+peso (veja [docs/procesos/surtido.md](../../procesos/surtido.md)) usando as
 medidas de cada par.
 
 ### 3.3 O que falta no nicho
@@ -210,7 +210,7 @@ medidas de cada par.
   carrinho; falta o muro com posições por pedido e seu fluxo RF.
 - **Classificação de devoluções** (A, B, C) e motivo de catálogo: hoje o motivo
   é texto livre e a destinação é voltar ao estoque, avariado, destruição ou
-  devolução ao fornecedor (veja [docs/procesos/devoluciones-vas.md](../../../procesos/devoluciones-vas.md)).
+  devolução ao fornecedor (veja [docs/procesos/devoluciones-vas.md](../../procesos/devoluciones-vas.md)).
 
 ## 4. Carregar o cenário
 

@@ -205,7 +205,7 @@ flowchart LR
 
 纺织品会吸收地面的灰尘和湿气。
 
-1. **新建规则**，编码 `MOD-ROPA-PISO`，*移入某库位*。
+1. **新建规则**，编码 `MOD-ROPA-PISO`，*移往某库位*。
 2. **如果……**（全部满足）：`item.classes` 包含 `MOD-ROPA`；`location.level_num` 小于或等于 `1`。
 3. **那么……**：*拦截*，并给出消息。
    ```json
@@ -213,7 +213,7 @@ flowchart LR
                         { "field": "location.level_num", "op": "lte", "value": 1 } ] },
      "then": [ { "action": "block", "message": "{item.sku} es ropa y {location.code} está a nivel de piso: súbela al nivel 2 o más." } ] }
    ```
-4. 用最近的 **库存流水** **模拟**：会显示它本会拦下多少次 Levi's 501 的上架，以及在哪些货位。让它**测试中**运行一周，然后 **开启**（因为会拦截，所以要审批）。
+4. 用最近的 **移动记录** **模拟**：会显示它本会拦下多少次 Levi's 501 的上架，以及在哪些货位。让它**测试中**运行一周，然后 **开启**（因为会拦截，所以要审批）。
 
 ### 5.2 网店的订单没有运单号就不发
 

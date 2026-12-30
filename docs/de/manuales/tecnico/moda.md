@@ -10,7 +10,7 @@ Wie almacen-abierto an ein E-Commerce-Zentrum für Bekleidung und Schuhe angepas
 was ohne Programmieren konfiguriert wurde, was programmiert werden müsste (vor allem Größen
 als Varianten eines Modells) und wie man das Szenario sät und testet. Lies zuerst
 das [technische Standardhandbuch](estandar.md). Der Prozess und seine Quellen stehen in
-[docs/procesos/nichos.md, Abschnitte 3.9 und 3.10](../../../procesos/nichos.md#39-moda-y-calzado).
+[docs/procesos/nichos.md, Abschnitte 3.9 und 3.10](../../procesos/nichos.md#39-mode-und-schuhe).
 
 Die Marke **Paso Firme**, die Kunden, Sendungsnummern und Mengen sind erfunden; die
 Produkte sind echt (Schuhe von Flexi und Levi's-501-Hose, mit ihrer Quelle in
@@ -31,7 +31,7 @@ Produkte sind echt (Schuhe von Flexi und Levi's-501-Hose, mit ihrer Quelle in
 | Viele Aufträge mit einem oder zwei Stück | Welle pro Auftrag, Kommissionierung per Scan | Kern |
 | Packen ist Pflicht, jedes Stück wird gescannt | `outbound.require_packing = true`, `outbound.pack_scan_each = true` | Einstellung |
 | Versandkarton aus dem Katalog | `carton.type_set` ECO-ZAP (36×24×14 cm, 5 kg) und ECO-MED (40×30×25 cm, 10 kg) | Daten |
-| Leerer Lagerplatz beim Kommissionieren | `pick.location_empty`: verlangt eine Zählung und teilt von einem anderen Lagerplatz neu zu | Kern |
+| Lagerplatz beim Kommissionieren leer | `pick.location_empty`: verlangt eine Zählung und teilt von einem anderen Lagerplatz neu zu | Kern |
 | Falsche Größe beim Packen | `pack.add` lehnt ab, was nicht zum Auftrag gehört | Kern |
 | Viele Retouren | RMA (`rma.create`, `rma.receive_*`, `rma.inspect` mit `restock`) und `returns.window_days = 30` | Kern + Einstellung |
 | Modell als übergeordnetes Element der Matrix (Anlage einer Größenreihe, Bestand pro Modell) | Teilweise mit Warengruppen; Befehl und Abfrage fehlen (siehe 3.1) | zu programmieren |
@@ -200,7 +200,7 @@ registerCodeRule({
 
 Fang mit `warn` an; wenn sich das Team daran gewöhnt hat, stell auf `block` um. Mittelfristig
 ideal ist die automatische Kartonauswahl, die es nach Volumen und
-Gewicht schon gibt (siehe [docs/procesos/surtido.md](../../../procesos/surtido.md)), mit den
+Gewicht schon gibt (siehe [docs/procesos/surtido.md](../../procesos/surtido.md)), mit den
 Maßen jedes Paars.
 
 ### 3.3 Was in der Branche fehlt
@@ -211,7 +211,7 @@ Maßen jedes Paars.
   Wagen kommissioniert; es fehlen die Wand mit Fächern pro Auftrag und ihr RF-Ablauf.
 - **Klassifizierung von Retouren** (A, B, C) und Grund aus einem Katalog: Heute ist der Grund
   Freitext, und der Verwendungsentscheid ist wieder einlagern, beschädigt, Vernichtung oder
-  Rücksendung an den Lieferanten (siehe [docs/procesos/devoluciones-vas.md](../../../procesos/devoluciones-vas.md)).
+  Rücksendung an den Lieferanten (siehe [docs/procesos/devoluciones-vas.md](../../procesos/devoluciones-vas.md)).
 
 ## 4. Das Szenario säen
 

@@ -1,11 +1,11 @@
-<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 42d51ee56e88 -->
+<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 188320ad74a4 -->
 # 画面のテスト（Playwright）：詳細
 
 [Español](../../../manuales/tecnico/pruebas-de-pantallas.md) · [English](../../../en/manuales/tecnico/pruebas-de-pantallas.md) · [简体中文](../../../zh-CN/manuales/tecnico/pruebas-de-pantallas.md) · **日本語** · [Português](../../../pt-BR/manuales/tecnico/pruebas-de-pantallas.md) · [Deutsch](../../../de/manuales/tecnico/pruebas-de-pantallas.md)
 
 > スクリーンショットはスペイン語表示のアプリのものです。不自然な日本語を見つけたら、修正案を添えてissueでお知らせください。
 
-[apps/e2e](../../../../apps/e2e/README.md)の詳細です。`tests/…`、
+[apps/e2e](../../../../apps/e2e/README.ja.md)の詳細です。`tests/…`、
 `scripts/…`、`capturas/…`のようなパスは、フォルダー`apps/e2e/`からの相対パスです。
 
 テストは本物のブラウザーでalmacen-abiertoを開き、人と同じように使います：
@@ -141,13 +141,13 @@ pnpm --filter @almacen/e2e exec playwright test -c playwright.capturas.config.ts
 AIアシスタントとデザイナーの各機能のスクリーンショット
 （`capturas/asistente-disenador.capturas.ts`、`estandar`のみ）には、同じデータベースの上に
 もう2つ、テスト用と本番用のサーバーが必要です。設定がポート8093と8094で自動的に
-起動します（詳細と名前の一覧は[capturas/README.md](../../../../apps/e2e/capturas/README.md)）。
+起動します（詳細と名前の一覧は[capturas/README.md](../../../../apps/e2e/capturas/README.ja.md)）。
 
 `capturas/sesiones.setup.ts`は、デモの仮パスワード（`DEMO_SEED_OUTPUT`から読みます）で
 ログインし、ランダムな別のパスワードに変えて、セッションを保存します。データは架空の
 ものです。公開する前に画像を確認してください。
 
 `.gitignore`でリポジトリから外しているファイル：`.auth/`、`.camara/`、
-`.e2e-secrets.json`、`playwright-report/`、`test-results/`。注意：
-`.demo-passwords.json`はまだ`.gitignore`に**入っていません**。終わったら削除するか、
-リポジトリのフォルダーの外に保存してください（`DEMO_SEED_OUTPUT=/tmp/...`）。
+`.claves/`、`.demo-passwords.json`、`.e2e-secrets.json`、`playwright-report/`、
+`test-results/`。それでも`.demo-passwords.json`と`.claves/`には一時パスワードが入っています。
+終わったら削除するか、リポジトリのフォルダーの外に保存してください（`DEMO_SEED_OUTPUT=/tmp/...`）。

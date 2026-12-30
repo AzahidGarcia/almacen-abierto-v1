@@ -228,9 +228,16 @@ export async function resolvePalletLimits(tx: Db, orgId: string, p: {
     WHERE r.org_id = ${orgId} AND r.partner_id = ANY(${ids}) AND r.archived_at IS NULL` : [];
   const problems: string[] = [];
   for (const r of rules) {
-    const who = `${r.kind === 'carrier' ? 'transportista' : 'cliente'} ${r.partner_code}`;
+    // Frases completas para transportista y cliente: así cada idioma las arma a su modo.
+    const carrier = r.kind === 'carrier';
+    const who = carrier ? t('transportista {partner}', { partner: r.partner_code }) : t('cliente {partner}', { partner: r.partner_code });
     parts.push({ maxHeightCm: r.max_height_cm, maxWeightKg: r.max_weight_kg, source: who });
-    if (r.type_id && p.palletType && r.type_id !== p.palletType.id) problems.push(t('El {who} pide tarima {type_code}, no {code}.', { who, type_code: r.type_code, code: p.palletType.code }));
+    if (r.type_id && p.palletType && r.type_id !== p.palletType.id) {
+      const vars = { partner: r.partner_code, type_code: r.type_code, code: p.palletType.code };
+      problems.push(carrier
+        ? t('El transportista {partner} pide tarima {type_code}, no {code}.', vars)
+        : t('El cliente {partner} pide tarima {type_code}, no {code}.', vars));
+    }
   }
   return {
     limits: combineLimits(parts) as Limits,

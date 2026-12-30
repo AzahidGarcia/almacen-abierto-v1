@@ -392,7 +392,7 @@ cor, tamanho, coleção). Se quiser que o coletor peça para **escanear sempre**
 (sem digitar) nas telas do coletor, como Separar, a Administração ativa isso em
 **Personalizar → Telas RF**. Para regras como "as devoluções da
 coleção passada vão direto para liquidação", vá ao
-[manual de regras próprias](../../../manual-reglas-propias.md).
+[manual de regras próprias](../../manual-reglas-propias.md).
 
 ---
 

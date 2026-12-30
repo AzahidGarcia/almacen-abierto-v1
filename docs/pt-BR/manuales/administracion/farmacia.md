@@ -276,7 +276,7 @@ flowchart LR
   B -->|não| D(["Para qualquer operador"])
 ```
 
-Modelo **Controlados: só um perfil trabalha com eles**:
+Modelo **Controlados só um perfil trabalha**:
 
 ```json
 { "template": "controlado_solo_rol", "code": "FAR-CTRL-ROL", "params": { "role": "responsable_sanitario" },
@@ -367,7 +367,7 @@ momento; os existentes são completados com **Preencher ou corrigir valores**.
 
 **Relatório "Livro de controlados"**: fonte *Movimentações de estoque*;
 colunas Data e hora, Tipo, SKU, Lote, De, Para, Quantidade, Usuário;
-filtro *Classe do item* igual a `FAR-CTRL`; ordem por data. Compartilhe com
+filtro *Classe de item* igual a `FAR-CTRL`; ordem por data. Compartilhe com
 `responsable_sanitario` e baixe em Excel todo mês.
 
 **Relatório "Validades em 180 dias"**: fonte *Estoque*; filtro *Dias para

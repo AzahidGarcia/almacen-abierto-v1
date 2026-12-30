@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/frio.md b810011164b6 -->
+<!-- fuente: docs/manuales/tecnico/frio.md 5e110bfdd4c4 -->
 # 行业版技术手册 · 冷链（食品冷库）
 
 [Español](../../../manuales/tecnico/frio.md) · [English](../../../en/manuales/tecnico/frio.md) · **简体中文** · [日本語](../../../ja/manuales/tecnico/frio.md) · [Português](../../../pt-BR/manuales/tecnico/frio.md) · [Deutsch](../../../de/manuales/tecnico/frio.md)
@@ -6,7 +6,7 @@
 本手册说明 almacen-abierto 怎样适配一个有冷藏间和冷冻间的冷库：
 哪些不写代码就配置好了，需要什么集成和代码，以及怎样灌入并测试这个场景。
 请先读[标准技术手册](estandar.md)。流程、标准（墨西哥食品卫生规范 NOM-251-SSA1-2009）
-和资料来源见 [docs/procesos/nichos.md，第 3.2 节](../../../procesos/nichos.md#32-alimentos-refrigerados-y-congelados-cadena-fría)。
+和资料来源见 [docs/procesos/nichos.md，第 3.2 节](../../procesos/nichos.md#32-冷藏和冷冻食品冷链)。
 
 **Cumbre Fría** 这个品牌、客户、批次和数量都是虚构的；商品是真实的
 （品牌和规格都是公开信息，来源见
@@ -74,13 +74,13 @@ storage_group.create  { code: "CRUDO",  name: "Cárnico crudo",  category: "food
 storage_group.create  { code: "COCIDO", name: "Listo para comer", category: "food_safety" }
 storage_group.assign  { groupCode: "CRUDO",  targetKind: "item_class", targetCode: "CFR-CARNE" }
 storage_group.assign  { groupCode: "COCIDO", targetKind: "item", targetCode: "FRI-BACHOCO-NUGGETS-500" }
-storage_group.rule_set { groupA: "COCIDO", groupB: "CRUDO", separation: "below", warehouseCode: "CFR",
+storage_group.rule_set { groupA: "CRUDO", groupB: "COCIDO", separation: "below", warehouseCode: "CFR",
                          note: "Lo listo para comer siempre arriba de lo crudo (goteo)" }
 ```
 
 （CRUDO 为生肉，COCIDO 为即食品；备注的意思是“即食品永远放在生肉上方（防滴漏）”。）
 
-`separation` 接受 `location`、`adjacent`、`aisle`、`zone` 和 `below`。
+`separation` 接受 `location`、`adjacent`、`aisle`、`zone` 和 `below`（A 组永远在 B 组下方）。
 和温度一样，由 `applyMovement` 在每条流水上检查。
 
 ### 2.4 冷链里有用的自定义规则
@@ -188,7 +188,7 @@ flowchart LR
 
 每条流水的实际重量都记在 `actual_weight_kg` 里，但余额仍然按基本单位记件数或公斤数。
 对于按件卖的称重商品（整块奶酪、猪腿），还缺按余额累计的重量
-（见 [docs/procesos/ubicaciones.md](../../../procesos/ubicaciones.md)）。
+（见 [docs/procesos/ubicaciones.md](../../procesos/ubicaciones.md)）。
 
 ## 4. 灌入场景
 

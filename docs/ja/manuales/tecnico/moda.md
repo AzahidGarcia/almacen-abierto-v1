@@ -9,7 +9,7 @@ almacen-abiertoを、衣料品と靴のECセンターに合わせる方法です
 何を設定したか、何をプログラミングする必要があるか（特に、スタイルのバリエーションと
 してのサイズ）、シナリオをどう投入してテストするかを説明します。先に
 [標準の技術マニュアル](estandar.md)を読んでください。プロセスとその出典は
-[docs/procesos/nichos.md、3.9節と3.10節](../../../procesos/nichos.md#39-moda-y-calzado)にあります。
+[docs/procesos/nichos.md、3.9節と3.10節](../../procesos/nichos.md#39-ファッションと靴)にあります。
 
 ブランド**Paso Firme**、顧客、送り状番号、数量は架空のものです。商品は実在します
 （Flexiの靴とLevi's 501のパンツ。出典は`src/demo/nichos/productos.ts`にあります）。
@@ -196,7 +196,7 @@ registerCodeRule({
 
 `warn`から始め、チームが慣れたら`block`に変えてください。中期的に理想なのは、
 各足の寸法を使って、すでにある容積と重量による自動カートン割り
-（[docs/procesos/surtido.md](../../../procesos/surtido.md)を参照）を使うことです。
+（[docs/procesos/surtido.md](../../procesos/surtido.md)を参照）を使うことです。
 
 ### 3.3 この業種で足りないもの
 
@@ -205,7 +205,7 @@ registerCodeRule({
 - 複数点の出荷オーダー向けの**プットウォール**：現在は出荷オーダー単位かカートへの
   ピッキングです。出荷オーダーごとの区画を持つ棚と、そのRFフローがありません。
 - **返品のグレード分け**（A、B、C）とカタログの理由：現在、理由は自由記述で、処置は
-  再棚入れ、破損、廃棄、仕入先への返品です（[docs/procesos/devoluciones-vas.md](../../../procesos/devoluciones-vas.md)を参照）。
+  再棚入れ、破損、廃棄、仕入先への返品です（[docs/procesos/devoluciones-vas.md](../../procesos/devoluciones-vas.md)を参照）。
 
 ## 4. シナリオを投入する
 

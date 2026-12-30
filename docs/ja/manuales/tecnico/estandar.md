@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/estandar.md b8394679bb68 -->
+<!-- fuente: docs/manuales/tecnico/estandar.md 25f0ee85146f -->
 # 技術マニュアル：almacen-abierto（標準）
 
 [Español](../../../manuales/tecnico/estandar.md) · [English](../../../en/manuales/tecnico/estandar.md) · [简体中文](../../../zh-CN/manuales/tecnico/estandar.md) · **日本語** · [Português](../../../pt-BR/manuales/tecnico/estandar.md) · [Deutsch](../../../de/manuales/tecnico/estandar.md)
@@ -21,26 +21,26 @@ almacen-abiertoをインストール、保守、またはカスタマイズす�
 [薬局](farmacia.md)、[コールドチェーン](frio.md)、[ファッションとEC](moda.md)。
 ユーザーマニュアルと管理マニュアルは
 [docs/manuales/usuario](../usuario/estandar.md)と[docs/manuales/administracion](../administracion/estandar.md)にあります。
-ドキュメント全体の目次は[docs/README.md](../../../README.md)にあります。
+ドキュメント全体の目次は[docs/README.md](../../README.md)にあります。
 
 ## クイックガイド：どこから始めるか
 
 | やりたいこと | 読むところ |
 |---|---|
 | 10分でシステムを理解する | [1. アーキテクチャ](#1-1ページでわかるアーキテクチャ)と[3. コマンドバス](#32-コマンドの宣言のしかた) |
-| 本番環境にインストールして運用する | [README、インストール](../../../../README.ja.md#プログラミング不要のインストールdocker-compose)と[OPERACION.md](../../../OPERACION.md) |
+| 本番環境にインストールして運用する | [README、インストール](../../../../README.ja.md#プログラミング不要のインストールdocker-compose)と[OPERACION.md](../../OPERACION.md) |
 | コマンド、画面、ルールを追加する | [17. レシピ](#17-レシピ機能の追加のしかた) |
 | 標準のRFフローを追加する | [17.2 RFフロー](#172-rfフロー)（`apps/server/src/modules/ui.ts`の`BASE_FLOWS`） |
-| テストを実行する | [14. テスト](#20-環境変数)と[apps/server/README.md](../../../../apps/server/README.md#pruebas) |
-| ターミナルモード（SSH経由のVT100/VT220ハンディターミナル）を理解する | [13.10 ターミナルモード](#176-画面)と[apps/terminal](../../../../apps/terminal/README.md) |
+| テストを実行する | [14. テスト](#20-環境変数)と[apps/server/README.md](../../../../apps/server/README.ja.md#テスト) |
+| ターミナルモード（SSH経由のVT100/VT220ハンディターミナル）を理解する | [13.10 ターミナルモード](#176-画面)と[apps/terminal](../../../../apps/terminal/README.ja.md) |
 | コードを書かずにルールを調整する | [7. 多階層の設定](#13-webアプリpwa)と[8. 独自ルール](#131-画面) |
 | 重いものや背の高いものが上段に置かれないようにする仕組み（ロケーション別の安全基準）を知る | [6.5 ロケーション別の安全基準](#12-apiとopenapi) |
 | ハンディターミナルのフローを変える、画面からコマンドをつなげる | [13.8 フローデザイナー](#173-設定) |
-| ERPやEDIの取引先とつなぐ | [11. 外部連携](#137-アクセシビリティ)と[docs/integraciones.md](../../../integraciones.md) |
+| ERPやEDIの取引先とつなぐ | [11. 外部連携](#137-アクセシビリティ)と[docs/integraciones.md](../../integraciones.md) |
 | スキャナー、プリンター、はかり、RFID、ソーター、音声、ライト、ロボットをつなぐ | [11.1 外部機器](#138-フローデザイナーフォーマット検証バージョン) |
-| プリンター、スキャナー、はかり、RFID、MQTTをつなぐ（ゲートウェイとSDK） | [機器マニュアル](../../../manuales/equipos/README.md) |
+| プリンター、スキャナー、はかり、RFID、MQTTをつなぐ（ゲートウェイとSDK） | [機器マニュアル](../equipos/README.md) |
 | 何が失敗したかを見る、トレースコードを追う、ログとメトリクス | [16.2 オブザーバビリティ](#162-オブザーバビリティ) |
-| なぜそう作られたかを知る | [docs/DECISIONES.md](../../../DECISIONES.md)と[docs/adr](../../../adr/) |
+| なぜそう作られたかを知る | [docs/DECISIONES.md](../../DECISIONES.md)と[docs/adr](../../../adr/) |
 | AIに変更を頼む | [19. AIを使ったカスタマイズ](#19-aiを使ったカスタマイズ)と[AGENTS.md](../../../../AGENTS.md) |
 
 ---
@@ -51,7 +51,7 @@ almacen-abiertoは、**Postgres 16**の上で動くTypeScript（Node 22）の
 **モジュラーモノリス**です。1つのプロセスがAPI、Webアプリ、バックグラウンド処理を
 提供します。必須のインフラはPostgresだけで、データ、ジョブのキュー、公開待ちの
 イベント（outbox）を保存します。この判断とその影響は
-[ADR 0001](../../../adr/0001-monolito-modular-postgres.md)にあります。
+[ADR 0001](../../adr/0001-monolito-modular-postgres.md)にあります。
 
 ```mermaid
 flowchart LR
@@ -449,7 +449,7 @@ flowchart LR
 各トランザクションで`set_config('wms.org_id', …, true)`で設定します。コードの
 クエリが絞り込みを忘れても、データベースはほかの組織の行を返しません。組織を
 持たない内部処理（起動時、ワーカー）はすべてを見ます。顧客ごとのデータベースでは
-なく単一のスキーマにした理由は[ADR 0008](../../../adr/0008-esquema-unico-con-rls.md)にあります。
+なく単一のスキーマにした理由は[ADR 0008](../../adr/0008-esquema-unico-con-rls.md)にあります。
 
 新しいテーブルはすべて`011_import_column_maps.sql`のパターンをまねます：
 
@@ -822,7 +822,7 @@ flowchart LR
 `storage-snapshot`は1時間ごと、`edi-folder`は1分ごと）。登録済みのジョブ：
 `webhook.deliver`、`inbox.reprocess`、`import.validate`、`import.apply`。
 これらをRedisやブローカーではなくPostgresに置いている理由：
-[ADR 0007](../../../adr/0007-worker-de-trabajos-en-postgres.md)。
+[ADR 0007](../../adr/0007-worker-de-trabajos-en-postgres.md)。
 
 コマンドからキューに入れるには、`ctx.tx`で`wms.job`に挿入します。ジョブは
 コマンドがコミットされたときだけ存在します。
@@ -830,7 +830,7 @@ flowchart LR
 ## 11. 外部連携
 
 外部メッセージの全体の流れ（署名、重複、マッピング、確認、再処理）は
-[docs/diagramas.md、2](../../../diagramas.md#2-una-instrucción-externa)にあります。
+[docs/diagramas.md、2](../../diagramas.md#2-外部からの指示)にあります。
 要約すると：
 
 ```mermaid
@@ -843,7 +843,7 @@ flowchart LR
   R -->|直して再処理| C
 ```
 
-概要です。`curl`の例を含む詳細は[docs/integraciones.md](../../../integraciones.md)にあります。
+概要です。`curl`の例を含む詳細は[docs/integraciones.md](../../integraciones.md)にあります。
 
 - **封筒つきの受信トレイ**：`POST /api/integrations/<endpoint>/messages`に、
   `X-Almacen-Message-Id`（一意）、バージョンつきの`X-Almacen-Message-Type`
@@ -883,8 +883,8 @@ WMSは各機器のプロトコルを話しません。話すのは**契約**で�
 OPC UA、Modbus、VDA 5050との間を変換します。
 
 この節は**サーバー**側の話です。ゲートウェイのインストールと設定、SDK、ほかの
-言語向けの通信フォーマットは[機器マニュアル](../../../manuales/equipos/README.md)に、
-ロボット、PLC、ライト、音声は[自動化](../../../manuales/equipos/automatizacion.md)に、
+言語向けの通信フォーマットは[機器マニュアル](../equipos/README.md)に、
+ロボット、PLC、ライト、音声は[自動化](../equipos/automatizacion.md)に、
 画面からの登録とテストは管理マニュアル（13.3と13.4）にあります。
 
 - **イベント**（機器 → WMS）：`heartbeat`、`scan`、`weight`、`rfid_read`、
@@ -1177,7 +1177,7 @@ obra、mercado。追加するには：`themes.ts`にプリセットを、`themeS
 `apps/web/src/lib/themePackage.ts`に完全なコピー。CLIは
 `pnpm tema:validar archivo.json`）。最小サイズとフォーカスは保護されています。
 e2eテストはクラスではなく、ロールと名前で探します。フォーマット、ルール、AI向けの
-プロンプト：[テーマのマニュアル](../../../manuales/temas.md)。
+プロンプト：[テーマのマニュアル](../temas.md)。
 
 ### 13.6 デスクトップアプリ（任意）
 
@@ -1187,10 +1187,10 @@ PWAを読み込みます（インターフェース、更新、セッション�
 OS起動時の自動起動と単一インスタンスが加わります。サーバーのページはネイティブ
 機能にアクセスできません（`src-tauri/capabilities/default.json`）。pnpmの
 パッケージではなく、`cargo tauri build`でビルドし、各プラットフォームのシステム
-ライブラリが必要です（手順は[apps/desktop/README.md](../../../../apps/desktop/README.md)）。
+ライブラリが必要です（手順は[apps/desktop/README.md](../../../../apps/desktop/README.ja.md)）。
 インストールしたPWAと比べた利点（USBプリンター、シリアルポート、自動起動）と
 コスト（コード署名、プラットフォームごとのインストーラー）は
-[ADR 0009、第2部](../../../adr/0009-rust-rutas-calientes.md#parte-2-app-de-escritorio-con-tauri-2)にあります。
+[ADR 0009、第2部](../../adr/0009-rust-rutas-calientes.md#パート2tauri-2によるデスクトップアプリ)にあります。
 
 ### 13.7 アクセシビリティ
 
@@ -1201,7 +1201,7 @@ OS起動時の自動起動と単一インスタンスが加わります。サー
 `POST /api/auth/session/extend`を使います（絶対上限7日、`auth.session_extend`
 として監査）。テスト`apps/e2e/tests/accesibilidad.spec.ts`はaxe
 （`@axe-core/playwright`）を実行し、重大または致命的な違反があると失敗します。
-詳細は[../accesibilidad.md](../../../manuales/accesibilidad.md)にあります。
+詳細は[../accesibilidad.md](../accesibilidad.md)にあります。
 
 ### 13.8 フローデザイナー：フォーマット、検証、バージョン
 
@@ -1324,7 +1324,7 @@ flowchart TD
 スペイン語（`x_recibir_frio`）。マクロは動詞と目的語（`recibir_y_acomodar`）。
 1バージョンに1つの変更をメモつきで。testかdevでデザインと試し実行をし、
 パイロット倉庫で公開し、設定パッケージで本番に持っていきます
-（[環境のマニュアル](../../../manuales/ambientes.md)）。
+（[環境のマニュアル](../ambientes.md)）。
 
 ### 13.9 システムのプロセスデザイナー（ウェーブ8）
 
@@ -1371,11 +1371,11 @@ flowchart TD
 | プロセス | 要素 | 読む場所 | オフにすると |
 |---|---|---|---|
 | 入庫 | 段階「品質検査」（分類と荷主による条件を受け付けます） | `inbound-core.ts`、`qaPolicyFor` | `inbound.qa_inspection`や仕入先によって保留しません（温度、残存期限、`receive_to_quarantine`で保留されたものは保留のまま） |
-| 入庫 | トリガー「入庫時に棚入れを準備」 | `inbound-core.ts`、`createPutawayTask` | 棚入れのタスクは`receipt.release_putaway`まで止まった状態で作られます（`inbound.putaway_release = manual`と同じ） |
+| 入庫 | トリガー「入庫時に棚入れ準備完了」 | `inbound-core.ts`、`createPutawayTask` | 棚入れのタスクは`receipt.release_putaway`まで止まった状態で作られます（`inbound.putaway_release = manual`と同じ） |
 | 棚入れ | 段階「中間ゾーンへ運ぶ（2段階）」（分類と荷主） | `inbound-core.ts`、`createPutawayTask` | `inbound.putaway_two_step`が有効でも、最終ロケーションへ直接運びます |
 | 循環棚卸 | イベントによる4つのトリガー | `counts.ts`、`triggerCount` | `count.event_triggers`に含まれていても、そのイベントでは棚卸を作りません（手動の依頼は作ります） |
 | ピッキングと出荷 | 段階「積み込み完了時の封印」 | `loads.ts`、`load.close` | `load.require_seal`が有効でも封印なしで閉じます（入力された封印は引き続き確認します） |
-| ピッキングと出荷 | トリガー「ケースを閉じたらラベル」 | `devices-core.ts`、`printOnPackClose` | `devices.print_on_pack_close`が有効でも印刷しません |
+| ピッキングと出荷 | トリガー「箱を閉じるときのラベル」 | `devices-core.ts`、`printOnPackClose` | `devices.print_on_pack_close`が有効でも印刷しません |
 | 返品 | 段階「検品」（分類と荷主） | `returns.ts`、`rma.receive_line` | 良品で印のないものは、そのまま利用可能に戻ります |
 
 それ以外のすべて（実際の効果を持たない段階の順序、ロール、条件、承認、新しい段階と
@@ -1561,7 +1561,7 @@ PWAのようなオフライン動作はしません（ターミナル型のハ�
 | 対象 | 場所 | 実行方法 |
 |---|---|---|
 | サーバー（本物のPostgresに対する単体テストと結合テスト） | `apps/server/test/*.test.ts` | `pnpm test`（`TEST_ADMIN_DATABASE_URL`と`TEST_DATABASE_NAME`を使います） |
-| エンドツーエンド、5つの組み合わせ | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e`（[apps/e2e/README.md](../../../../apps/e2e/README.md)） |
+| エンドツーエンド、5つの組み合わせ | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e`（[apps/e2e/README.md](../../../../apps/e2e/README.ja.md)） |
 | 計画のパフォーマンス | `src/cli/bench.ts` | `pnpm bench`（短縮版は`BENCH_SCALE=0.1`） |
 | ハンディターミナルの各コマンドの速度 | `src/cli/bench-rf.ts`、予算は`src/cli/presupuestos-rf.json` | `pnpm bench -- --rf`（この部分だけ。`pnpm bench`の中でも実行されます） |
 | 業務の規模 | `src/cli/bench-escalas.ts` | `pnpm bench -- --escenario tienda\|plaza\|almacen` |
@@ -1590,7 +1590,7 @@ PWAのようなオフライン動作はしません（ターミナル型のハ�
 
 | ジョブ | 確認すること |
 |---|---|
-| `test` | `pnpm typecheck`、`pnpm lint`、生成されたドキュメント（`main`では`pnpm docs:check`、ブランチでは`pnpm docs:generate`。[15.3](#153-自動生成されるドキュメント)を参照）、`pnpm docs:lectura`（パッケージごとのREADME、AGENTS.md、llms.txtと要約。[docs/lectura.md](../../../lectura.md)を参照）、`pnpm docs:enlaces`、`pnpm docs:diagramas`、`pnpm test`、`pnpm build` |
+| `test` | `pnpm typecheck`、`pnpm lint`、生成されたドキュメント（`main`では`pnpm docs:check`、ブランチでは`pnpm docs:generate`。[15.3](#153-自動生成されるドキュメント)を参照）、`pnpm docs:lectura`（パッケージごとのREADME、AGENTS.md、llms.txtと要約。[docs/lectura.md](../../lectura.md)を参照）、`pnpm docs:enlaces`、`pnpm docs:diagramas`、`pnpm test`、`pnpm build` |
 | `e2e` | Chromium、WebKit、FirefoxでのPlaywright、スマホ、タブレット、PC。失敗したらレポートをアップロードします |
 | `security` | `pnpm audit --prod --audit-level high`、gitleaks（秘密情報）、semgrep（TypeScript、Node、秘密情報、SQLインジェクション） |
 | `rendimiento` | フルサイズでの`pnpm bench`。RFのレイテンシは報告するだけです（下を参照） |
@@ -1617,7 +1617,7 @@ pnpm bench   # BENCH_LATENCIA_INFORMATIVAなしで、すべての行を数える
 1回呼ぶものと比べるプロトタイプがあります。すべてがデータベースを同じ状態に
 することを求める一致テストつきです。結果：効いているのは言語ではなく往復の回数でした。
 往復が1回なら、NodeとRustの差はノイズの範囲に収まり、上限はPostgresのCPUになります。
-数値と判断は[ADR 0009](../../../adr/0009-rust-rutas-calientes.md)にあります。関数は
+数値と判断は[ADR 0009](../../adr/0009-rust-rutas-calientes.md)にあります。関数は
 すでにサーバーにつながっています（移行200、
 [15.2](#152-移動の高速パスデータベースへの1回の呼び出し)を参照）。プロトタイプは
 証拠として残してあります。測定を繰り返す方法は[native/README.md](../../../../native/README.md)にあります：
@@ -1823,7 +1823,7 @@ pnpm --filter @almacen/server bench -- --rf                          # オン
 ```
 
 詳細、各判断の理由、今後の候補：[ADR 0009、
-更新](../../../adr/0009-rust-rutas-calientes.md#actualización-ola-6-se-conectó-la-función-sql-de-mover)。
+更新](../../adr/0009-rust-rutas-calientes.md#更新ウェーブ6移動のsql関数を接続しました)。
 
 ### 15.3 自動生成されるドキュメント
 
@@ -1834,7 +1834,7 @@ pnpm --filter @almacen/server bench -- --rf                          # オン
 ロール。移行したばかりの一時データベースから読んだ、領域ごとのER図つきのテーブルと列。
 outboxのイベントと機器の契約）、`docs/CAMBIOS.md`（コミットメッセージから、日ごとに
 まとめたもの）、ユーザーマニュアルのハンディターミナルのステップ表、そしてルートの
-`MAPA-DEL-REPO.md`と`llms.txt`（すばやく読むためのもの。[docs/lectura.md](../../../lectura.md)を参照）。
+`MAPA-DEL-REPO.md`と`llms.txt`（すばやく読むためのもの。[docs/lectura.md](../../lectura.md)を参照）。
 すべてに「手で編集しない」という注意がつき、GitHubは生成物として表示します
 （`.gitattributes`）。`main`と`capturas`以外のブランチへのpushのたびに、フロー
 `.github/workflows/docs.yml`がこれを再生成し、変わっていれば同じブランチに
@@ -1876,7 +1876,7 @@ flowchart TD
 
 本番環境のこと（Docker Composeのプロファイル`backup`によるバックアップ、新しい
 データベースへの復元、更新、監視、キーとパスワードのローテーション、インシデントからの
-復旧）はすべて[docs/OPERACION.md](../../../OPERACION.md)にあります。コードを保守する人に
+復旧）はすべて[docs/OPERACION.md](../../OPERACION.md)にあります。コードを保守する人に
 とっての要点：
 
 - `pg_dump -Fc`は、データ、キュー、outbox、監査ログのすべてをバックアップします。
@@ -1903,7 +1903,7 @@ flowchart TD
   B -->|外部連携の署名を再利用| G(["使用済みの署名：拒否"])
 ```
 
-アクセスレベルごとの脅威モデルは[docs/seguridad.md](../../../seguridad.md)にあります。
+アクセスレベルごとの脅威モデルは[docs/seguridad.md](../../seguridad.md)にあります。
 コードを保守する人向けには：
 
 - **データベースでの最小権限。** `db/migrate.ts` › `grantAppRole`は、アプリのロール
@@ -2021,7 +2021,7 @@ debug、拒否はinfo、失敗はerror）、`comando_lento`（info。`LOG_SLOW_C
 最大1件で、内部IDだけを含めます。
 
 クエリとコマンド（`modules/observabilidad.ts`。権限`support.view`と
-`support.resolve`、既定のロールは`support`「Soporte técnico」（技術サポート）。
+`support.resolve`、既定のロールは`support`「テクニカルサポート」。
 技術的なメッセージは意図して`view.*`には開放していません）：
 
 - `view.errors`（{ level, source, search, includeResolved, sinceHours, limit }）
@@ -2089,7 +2089,7 @@ p95レイテンシ、コード別と発生元別のエラー、outbox、ジョ�
 
 AIアシスタント（チャットボット）はシステムへの入り口の1つなので、バスの鍵に加えて
 独自の鍵を持っています。ユーザー向けの詳細とロールごとの表は
-[チャットボットのマニュアル](../../../manuales/chatbot.md#seguridad-qué-puede-y-qué-no-por-rol)にあります。
+[チャットボットのマニュアル](../chatbot.md#セキュリティロールごとにできることできないこと)にあります。
 
 - **ブロックリストではなく許可リスト。** `apps/server/src/modules/ai-seguridad.ts`は
   `CHAT_COMMANDS`（各コマンドとその用途：`propone`、`ensayo`、`interno`）、
@@ -2133,9 +2133,9 @@ AIアシスタントが新しいコマンドを提案できるようにするに
 ## 17. レシピ：機能の追加のしかた
 
 どのレシピでもその前に：コードはシンプルにしてスペイン語でコメントをつけ、名前は英語、
-SQLは常にテンプレート`sql\`…\``, nada de `DELETE`は使わず、
-コマンドごとにテストを1つ書きます。
+`DELETE`は使わず、コマンドごとにテストを1つ書きます。
 全員向けではなく自分の倉庫向けのカスタマイズなら、`src/local/`で行ってください。
+SQLは常にテンプレート`` sql`…` ``で書きます。
 
 ### 17.1 コマンド
 
@@ -2260,7 +2260,7 @@ const max = (await resolveSetting<number | null>(ctx.tx, ctx.orgId, MI_AJUSTE.ke
 
 設定は**設定**画面と`GET /api/meta`に自動で表示されます。`scopes`は慎重に選んで
 ください。利用者がそれを指定できるレベルになります。既定値が現在のふるまいを変える
-なら、[DECISIONES.md](../../../DECISIONES.md)に記録してください。
+なら、[DECISIONES.md](../../DECISIONES.md)に記録してください。
 
 ### 17.4 コードで書くルール
 
@@ -2297,7 +2297,7 @@ flowchart LR
 ```
 
 1. 次の番号で新しいファイル`apps/server/src/db/migrations/NNN_nombre.sql`を作ります
-   （現在の最新は`130_administracion.sql`）。適用済みの移行は**決して**編集せず、
+   （現在の最新は`300_chatbot_bloqueos.sql`）。適用済みの移行は**決して**編集せず、
    別の移行を作ってください。
 2. 新しいテーブルにはそれぞれ：`org_id uuid NOT NULL REFERENCES wms.organization(id)`、
    `SELECT wms.protect_table('wms.x'::regclass);`、`org_isolation`によるRLS
@@ -2311,7 +2311,7 @@ flowchart LR
    権限を受け取ります。
 
 ```sql
--- 140_lecturas_camara.sql：冷蔵室の温度の読み取り値（例）
+-- 310_lecturas_camara.sql：冷蔵室の温度の読み取り値（例）
 CREATE TABLE wms.camera_reading (
   id          bigserial PRIMARY KEY,
   org_id      uuid NOT NULL REFERENCES wms.organization(id),
@@ -2430,7 +2430,7 @@ AIアシスタント（`chatbot-*`）とデザイナー（`disenador-*`）のも
 スクリーンショットのフローは`pnpm docs:enlaces`を厳格モードで実行します。マニュアルが
 存在しない画像にリンクしていれば、そのフローは`main`で赤になります。ローカルでは、
 `scripts/puerta-local.sh`も厳格に確認します（`git fetch`でブランチ`capturas`を
-取得した状態で）。手動での実行方法：[apps/e2e/README.md](../../../../apps/e2e/README.md)。
+取得した状態で）。手動での実行方法：[apps/e2e/README.md](../../../../apps/e2e/README.ja.md)。
 
 ## 19. AIを使ったカスタマイズ
 
@@ -2510,7 +2510,7 @@ build`とe2eも実行します。ブランチで、デモ（`pnpm db:seed`）を
 | `EDI_INBOX_DIR` | EDIの取引先用のSFTPフォルダー | 空 |
 | `WEBHOOK_ALLOW_PRIVATE` | ローカルネットワークへのWebhook | `false` |
 | `AI_PROVIDER`、`AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`ANTHROPIC_API_KEY` | 任意のAIアシスタント（`anthropic`、`openai-compatible`、`simulado`）。Anthropicの場合、既定のモデルは`claude-opus-5-5` | オフ |
-| `AI_KEY_<NOMBRE>`、`AI_URLS_PERMITIDAS`、`AI_HOSTS_LOCALES`、`AI_RATE_LIMIT_PER_MINUTE`、`DOCS_DIR` | チャットボット：組織ごとのキー、許可するアドレス、内部ネットワークとみなすもの、1分あたりの上限、マニュアルのフォルダー。[チャットボットのマニュアル](../../../manuales/chatbot.md#6-proveedores-cada-organización-elige-el-suyo)を参照 | 空、空、空、30、リポジトリの`docs/`（Dockerでは`/app/docs`） |
+| `AI_KEY_<NOMBRE>`、`AI_URLS_PERMITIDAS`、`AI_HOSTS_LOCALES`、`AI_RATE_LIMIT_PER_MINUTE`、`DOCS_DIR` | チャットボット：組織ごとのキー、許可するアドレス、内部ネットワークとみなすもの、1分あたりの上限、マニュアルのフォルダー。[チャットボットのマニュアル](../chatbot.md#6-プロバイダー組織ごとに選ぶ)を参照 | 空、空、空、30、リポジトリの`docs/`（Dockerでは`/app/docs`） |
 | `ADMIN_PASSWORD` | `create-org`で尋ねずに使う最初の管理者のパスワード | ターミナルで尋ねる |
 | `LOG_LEVEL`、`LOG_FORMAT` | ログのレベルと形式（[16.2](#162-オブザーバビリティ)） | `info`、`json` |
 | `METRICS_TOKEN`、`METRICS_ENABLED` | `GET /metrics`のトークン。`false`で無効 | 空（内部ネットワークのみ）、`true` |

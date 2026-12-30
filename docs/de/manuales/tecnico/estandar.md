@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/tecnico/estandar.md b8394679bb68 -->
+<!-- fuente: docs/manuales/tecnico/estandar.md 25f0ee85146f -->
 # Technisches Handbuch · almacen-abierto (Standard)
 
 [Español](../../../manuales/tecnico/estandar.md) · [English](../../../en/manuales/tecnico/estandar.md) · [简体中文](../../../zh-CN/manuales/tecnico/estandar.md) · [日本語](../../../ja/manuales/tecnico/estandar.md) · [Português](../../../pt-BR/manuales/tecnico/estandar.md) · **Deutsch**
@@ -22,26 +22,26 @@ zeigen, wie Code und Konfiguration an ein konkretes Lager angepasst werden:
 [Apotheke](farmacia.md), [Kühlkette](frio.md) und [Mode und E-Commerce](moda.md).
 Die Benutzer- und Administrationshandbücher liegen in
 [docs/manuales/usuario](../usuario/estandar.md) und [docs/manuales/administracion](../administracion/estandar.md);
-das vollständige Verzeichnis der Dokumentation steht in [docs/README.md](../../../README.md).
+das vollständige Verzeichnis der Dokumentation steht in [docs/README.md](../../README.md).
 
 ## Schnelleinstieg: Wo fange ich an?
 
 | Ich will … | Lies |
 |---|---|
 | Das System in zehn Minuten verstehen | [1. Architektur](#1-architektur-auf-einer-seite) und [3. Befehlsbus](#3-der-befehlsbus) |
-| Es installieren und produktiv betreiben | [README, Installation](../../../../README.de.md#installieren-ohne-programmieren-docker-compose) und [OPERACION.md](../../../OPERACION.md) |
+| Es installieren und produktiv betreiben | [README, Installation](../../../../README.de.md#installieren-ohne-programmieren-docker-compose) und [OPERACION.md](../../OPERACION.md) |
 | Einen Befehl, eine Seite oder eine Regel ergänzen | [17. Rezepte](#17-rezepte-wie-man-dinge-ergänzt) |
 | Einen mitgelieferten RF-Ablauf ergänzen | [17.2 Ein RF-Ablauf](#172-ein-rf-ablauf) (`BASE_FLOWS` in `apps/server/src/modules/ui.ts`) |
-| Die Tests ausführen | [14. Tests](#14-tests) und [apps/server/README.md](../../../../apps/server/README.md#pruebas) |
-| Den Terminalmodus verstehen (VT100/VT220-Handscanner über SSH) | [13.10 Terminalmodus](#1310-terminalmodus-vt100vt220-handscanner-ohne-browser) und [apps/terminal](../../../../apps/terminal/README.md) |
+| Die Tests ausführen | [14. Tests](#14-tests) und [apps/server/README.md](../../../../apps/server/README.de.md#tests) |
+| Den Terminalmodus verstehen (VT100/VT220-Handscanner über SSH) | [13.10 Terminalmodus](#1310-terminalmodus-vt100vt220-handscanner-ohne-browser) und [apps/terminal](../../../../apps/terminal/README.de.md) |
 | Eine Regel ohne Programmieren anpassen | [7. Mehrstufige Konfiguration](#7-mehrstufige-konfiguration) und [8. Eigene Regeln](#8-engine-für-eigene-regeln) |
 | Wissen, wie verhindert wird, dass Schweres oder Hohes oben landet (Sicherheitsnormen pro Lagerplatz) | [6.5 Sicherheitsnormen pro Lagerplatz](#65-sicherheitsnormen-pro-lagerplatz) |
 | Abläufe des Handscanners ändern oder Befehle von einer Seite aus verketten | [13.8 Ablauf-Designer](#138-ablauf-designer-format-prüfung-und-versionen) |
-| Ein ERP oder einen EDI-Partner anbinden | [11. Integrationen](#11-integrationen) und [docs/integraciones.md](../../../integraciones.md) |
+| Ein ERP oder einen EDI-Partner anbinden | [11. Integrationen](#11-integrationen) und [docs/integraciones.md](../../integraciones.md) |
 | Scanner, Drucker, Waagen, RFID, Sorter, Sprache, Lichter oder Roboter anbinden | [11.1 Externe Geräte](#111-externe-geräte-scanner-drucker-waagen-rfid-förderbänder-sprache-lichter-und-roboter) |
-| Drucker, Scanner, Waagen, RFID oder MQTT anbinden (Gateway und SDK) | [Gerätehandbuch](../../../manuales/equipos/README.md) |
+| Drucker, Scanner, Waagen, RFID oder MQTT anbinden (Gateway und SDK) | [Gerätehandbuch](../equipos/README.md) |
 | Sehen, was fehlgeschlagen ist, einem Trace-Code folgen, Logs und Metriken | [16.2 Observability](#162-observability) |
-| Wissen, warum etwas so gemacht wurde | [docs/DECISIONES.md](../../../DECISIONES.md) und [docs/adr](../../../adr/) |
+| Wissen, warum etwas so gemacht wurde | [docs/DECISIONES.md](../../DECISIONES.md) und [docs/adr](../../../adr/) |
 | Eine KI um Änderungen bitten | [19. Mit KI anpassen](#19-mit-hilfe-einer-ki-anpassen) und [AGENTS.md](../../../../AGENTS.md) |
 
 ---
@@ -52,7 +52,7 @@ almacen-abierto ist ein **modularer Monolith** in TypeScript (Node 22) auf
 **Postgres 16**. Ein einziger Prozess bedient die API, die Web-App und die
 Hintergrundarbeit. Postgres ist das einzige Pflichtstück der Infrastruktur: Es
 speichert die Daten, die Job-Warteschlange und die zu veröffentlichenden
-Ereignisse (Outbox). Die Entscheidung und ihre Folgen stehen in [ADR 0001](../../../adr/0001-monolito-modular-postgres.md).
+Ereignisse (Outbox). Die Entscheidung und ihre Folgen stehen in [ADR 0001](../../adr/0001-monolito-modular-postgres.md).
 
 ```mermaid
 flowchart LR
@@ -458,7 +458,7 @@ in jeder Transaktion mit `set_config('wms.org_id', …, true)` setzen. Selbst we
 Abfrage im Code das Filtern vergäße, liefert die Datenbank keine Zeilen einer anderen
 Organisation. Interne Prozesse ohne Organisation (Start, Worker) sehen alles.
 Warum ein einziges Schema statt einer Datenbank pro Kunde, steht in
-[ADR 0008](../../../adr/0008-esquema-unico-con-rls.md).
+[ADR 0008](../../adr/0008-esquema-unico-con-rls.md).
 
 Jede neue Tabelle übernimmt das Muster von `011_import_column_maps.sql`:
 
@@ -752,7 +752,7 @@ stateDiagram-v2
   active --> active: rule.update oder rule.revert legen Version an
 ```
 
-- Zustände: `draft` → `testing` (warnt nur „hätte blockiert“ und schreibt es ins
+- Zustände: `draft` → `testing` (warnt nur „hätte gesperrt“ und schreibt es ins
   Protokoll) → `active` → `paused` oder `archived`. Jede Änderung speichert eine Version
   in `custom_rule_version`; `rule.revert` kehrt in einem Schritt zu einer früheren zurück.
 - Eine blockierende Regel zu aktivieren verlangt die Freigabe einer anderen Person, wenn
@@ -851,7 +851,7 @@ Dazu kommen die periodischen Aufgaben, registriert mit `registerPeriodic`
 (`storage-snapshot` stündlich für die 3PL-Abrechnung, `edi-folder` jede Minute).
 Registrierte Jobs: `webhook.deliver`, `inbox.reprocess`, `import.validate`,
 `import.apply`. Warum das alles in Postgres lebt und nicht in Redis oder einem Broker:
-[ADR 0007](../../../adr/0007-worker-de-trabajos-en-postgres.md).
+[ADR 0007](../../adr/0007-worker-de-trabajos-en-postgres.md).
 
 Um aus einem Befehl einen Job einzureihen, füge mit `ctx.tx` in `wms.job` ein: Der Job
 existiert nur, wenn der Befehl bestätigt wird.
@@ -859,7 +859,7 @@ existiert nur, wenn der Befehl bestätigt wird.
 ## 11. Integrationen
 
 Der vollständige Weg einer externen Nachricht (Signatur, Duplikate, Zuordnung,
-Prüfung und Neuverarbeitung) steht in [docs/diagramas.md, 2](../../../diagramas.md#2-una-instrucción-externa).
+Prüfung und Neuverarbeitung) steht in [docs/diagramas.md, 2](../../diagramas.md#2-eine-externe-anweisung).
 Kurz:
 
 ```mermaid
@@ -873,7 +873,7 @@ flowchart LR
 ```
 
 Zusammenfassung; die Details mit `curl`-Beispielen stehen in
-[docs/integraciones.md](../../../integraciones.md).
+[docs/integraciones.md](../../integraciones.md).
 
 - **Eingangskorb mit Umschlag**: `POST /api/integrations/<endpoint>/messages` mit
   `X-Almacen-Message-Id` (eindeutig), `X-Almacen-Message-Type` mit Version
@@ -915,8 +915,8 @@ TCP, MQTT, OPC UA, Modbus oder VDA 5050.
 
 Dieser Abschnitt ist die **Serverseite**. Wie man Gateway, SDK installiert und konfiguriert
 und das Leitungsformat für andere Sprachen steht im
-[Gerätehandbuch](../../../manuales/equipos/README.md); Roboter, SPS, Lichter und Sprache in
-[Automatisierung](../../../manuales/equipos/automatizacion.md); Registrieren und Testen über die
+[Gerätehandbuch](../equipos/README.md); Roboter, SPS, Lichter und Sprache in
+[Automatisierung](../equipos/automatizacion.md); Registrieren und Testen über die
 Seite im Administrationshandbuch (13.3 und 13.4).
 
 - **Ereignisse** (Gerät → WMS): `heartbeat`, `scan`, `weight`, `rfid_read`,
@@ -1216,7 +1216,7 @@ CSS), das ohne Neukompilieren geladen wird und durch `validarPaqueteTema` läuft
 (`src/core/theme-package.ts`, exakte Kopie in `apps/web/src/lib/themePackage.ts`;
 CLI `pnpm tema:validar archivo.json`). Die Mindestgrößen und der Fokus sind
 geschützt. Die E2E-Tests suchen Rollen und Namen, keine Klassen. Format,
-Regeln und Prompt für eine KI: [Themenhandbuch](../../../manuales/temas.md).
+Regeln und Prompt für eine KI: [Themenhandbuch](../temas.md).
 
 ### 13.6 Desktop-App (optional)
 
@@ -1227,10 +1227,10 @@ Browser). Es ergänzt Autostart mit dem System und eine einzige Instanz. Die Sei
 des Servers haben keinen Zugriff auf native Funktionen
 (`src-tauri/capabilities/default.json`). Es ist kein pnpm-Paket: Es wird mit
 `cargo tauri build` kompiliert und braucht die Systembibliotheken jeder Plattform
-(Schritte in [apps/desktop/README.md](../../../../apps/desktop/README.md)). Vorteile
+(Schritte in [apps/desktop/README.md](../../../../apps/desktop/README.de.md)). Vorteile
 gegenüber der installierten PWA (USB-Drucker, serielle Ports, Autostart) und Kosten
 (Codesignatur, Installer pro Plattform) im
-[ADR 0009, Teil 2](../../../adr/0009-rust-rutas-calientes.md#parte-2-app-de-escritorio-con-tauri-2).
+[ADR 0009, Teil 2](../../adr/0009-rust-rutas-calientes.md#teil-2-desktop-app-mit-tauri-2).
 
 ### 13.7 Barrierefreiheit
 
@@ -1242,7 +1242,7 @@ mit `aria-live` in `lib/announce.ts`, Sprache in `lib/voice.ts` und
 7 Tagen, protokolliert als `auth.session_extend`). Der Test
 `apps/e2e/tests/accesibilidad.spec.ts` führt axe aus (`@axe-core/playwright`) und
 schlägt bei ernsten oder kritischen Verstößen fehl. Alles in
-[../accesibilidad.md](../../../manuales/accesibilidad.md).
+[../accesibilidad.md](../accesibilidad.md).
 
 ### 13.8 Ablauf-Designer: Format, Prüfung und Versionen
 
@@ -1370,7 +1370,7 @@ Kleinbuchstaben (`inventory.relabel_bulk`); Werksabläufe mit kurzer ID auf
 Englisch (`pick_cluster`); designte Abläufe `x_` auf Spanisch (`x_recibir_frio`);
 Makros mit Verb und Objekt (`recibir_y_acomodar`). Eine Änderung pro Version, mit
 Notiz; in Test oder Dev designen und proben, in einem Pilotlager veröffentlichen und mit
-dem Konfigurationspaket in die Produktion bringen ([Handbuch der Umgebungen](../../../manuales/ambientes.md)).
+dem Konfigurationspaket in die Produktion bringen ([Handbuch der Umgebungen](../ambientes.md)).
 
 ### 13.9 Designer für Systemprozesse (Welle 8)
 
@@ -1420,8 +1420,8 @@ Einstellung; ist es an, entscheidet wie immer die Einstellung über die Details:
 | Prozess | Element | Gelesen in | Beim Ausschalten |
 |---|---|---|---|
 | Wareneingang | Stufe „Qualitätsprüfung“ (akzeptiert Bedingung nach Klasse und Eigentümer) | `inbound-core.ts`, `qaPolicyFor` | Es wird weder wegen `inbound.qa_inspection` noch wegen des Lieferanten gesperrt (was wegen Temperatur, Restlaufzeit oder `receive_to_quarantine` gesperrt ist, bleibt gesperrt) |
-| Wareneingang | Auslöser „Einlagerung bereit beim Annehmen“ | `inbound-core.ts`, `createPutawayTask` | Die Einlagerungsaufgaben entstehen angehalten bis `receipt.release_putaway` (wie bei `inbound.putaway_release = manual`) |
-| Einlagerung | Stufe „In eine Zwischenzone bringen (zweistufig)“ (Klasse und Eigentümer) | `inbound-core.ts`, `createPutawayTask` | Geht direkt auf den endgültigen Lagerplatz, auch wenn `inbound.putaway_two_step` aktiv ist |
+| Wareneingang | Auslöser „Einlagerung schon beim Annehmen bereit“ | `inbound-core.ts`, `createPutawayTask` | Die Einlagerungsaufgaben entstehen angehalten bis `receipt.release_putaway` (wie bei `inbound.putaway_release = manual`) |
+| Einlagerung | Stufe „In die Zwischenzone bringen (zwei Schritte)“ (Klasse und Eigentümer) | `inbound-core.ts`, `createPutawayTask` | Geht direkt auf den endgültigen Lagerplatz, auch wenn `inbound.putaway_two_step` aktiv ist |
 | Permanente Inventur | Vier Auslöser pro Ereignis | `counts.ts`, `triggerCount` | Dieses Ereignis legt keine Zählungen an, auch wenn `count.event_triggers` es enthält (manuell angeforderte schon) |
 | Kommissionierung und Versand | Stufe „Plombe beim Abschließen der Beladung“ | `loads.ts`, `load.close` | Es wird ohne Plombe abgeschlossen, auch wenn `load.require_seal` aktiv ist (eine erfasste Plombe wird weiter geprüft) |
 | Kommissionierung und Versand | Auslöser „Etikett beim Schließen des Kartons“ | `devices-core.ts`, `printOnPackClose` | Es wird nicht gedruckt, auch wenn `devices.print_on_pack_close` aktiv ist |
@@ -1615,7 +1615,7 @@ Hardware (Handscanner, Emulatoren) ist **nur mit Simulator getestet**.
 | Was | Wo | Wie ausgeführt |
 |---|---|---|
 | Server (Unit- und Integrationstests gegen echtes Postgres) | `apps/server/test/*.test.ts` | `pnpm test` (nutzt `TEST_ADMIN_DATABASE_URL` und `TEST_DATABASE_NAME`) |
-| End-to-End, 5 Kombinationen | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e` ([apps/e2e/README.md](../../../../apps/e2e/README.md)) |
+| End-to-End, 5 Kombinationen | `apps/e2e/tests/` | `pnpm --filter @almacen/e2e e2e` ([apps/e2e/README.md](../../../../apps/e2e/README.de.md)) |
 | Leistung laut Plan | `src/cli/bench.ts` | `pnpm bench` (`BENCH_SCALE=0.1` für die Kurzversion) |
 | Geschwindigkeit jedes Befehls am RF-Handscanner | `src/cli/bench-rf.ts`, Budgets in `src/cli/presupuestos-rf.json` | `pnpm bench -- --rf` (nur dieser Teil; läuft auch innerhalb von `pnpm bench`) |
 | Betriebsgrößen | `src/cli/bench-escalas.ts` | `pnpm bench -- --escenario tienda\|plaza\|almacen` |
@@ -1646,7 +1646,7 @@ Hardware (Handscanner, Emulatoren) ist **nur mit Simulator getestet**.
 
 | Job | Was geprüft wird |
 |---|---|
-| `test` | `pnpm typecheck`, `pnpm lint`, generierte Dokumentation (auf `main` `pnpm docs:check`; auf Branches `pnpm docs:generate`, siehe [15.3](#153-dokumentation-die-sich-selbst-generiert)), `pnpm docs:lectura` (README pro Paket, AGENTS.md, llms.txt und Zusammenfassungen, siehe [docs/lectura.md](../../../lectura.md)), `pnpm docs:enlaces`, `pnpm docs:diagramas`, `pnpm test`, `pnpm build` |
+| `test` | `pnpm typecheck`, `pnpm lint`, generierte Dokumentation (auf `main` `pnpm docs:check`; auf Branches `pnpm docs:generate`, siehe [15.3](#153-dokumentation-die-sich-selbst-generiert)), `pnpm docs:lectura` (README pro Paket, AGENTS.md, llms.txt und Zusammenfassungen, siehe [docs/lectura.md](../../lectura.md)), `pnpm docs:enlaces`, `pnpm docs:diagramas`, `pnpm test`, `pnpm build` |
 | `e2e` | Playwright in Chromium, WebKit und Firefox, Handy, Tablet und Desktop; lädt den Bericht hoch, wenn es fehlschlägt |
 | `security` | `pnpm audit --prod --audit-level high`, gitleaks (Geheimnisse) und semgrep (TypeScript, Node, Geheimnisse, SQL-Injection) |
 | `rendimiento` | `pnpm bench` mit den vollen Größen; die RF-Latenz wird nur berichtet (siehe unten) |
@@ -1676,7 +1676,7 @@ Fall vergleicht, geschrieben in Rust und mit einem einzigen Aufruf einer PL/pgSQ
 Paritätstest, der verlangt, dass alle die Datenbank gleich hinterlassen. Ergebnis: Was
 zählt, sind die Wege, nicht die Sprache; mit einem einzigen Weg liegen Node und Rust
 im Rauschen, und die Grenze wird die CPU von Postgres. Zahlen und Entscheidung
-im [ADR 0009](../../../adr/0009-rust-rutas-calientes.md). Die Funktion ist schon
+im [ADR 0009](../../adr/0009-rust-rutas-calientes.md). Die Funktion ist schon
 an den Server angeschlossen (Migration 200, siehe
 [15.2](#152-schnellpfad-für-umlagern-ein-aufruf-an-die-datenbank)); der Prototyp bleibt
 als Beleg. Wie man seine Messung wiederholt, steht in
@@ -1897,7 +1897,7 @@ pnpm --filter @almacen/server bench -- --rf                          # an
 ```
 
 Details, die Begründung jeder Entscheidung und was als Nächstes kommen könnte: [ADR 0009,
-Aktualisierung](../../../adr/0009-rust-rutas-calientes.md#actualización-ola-6-se-conectó-la-función-sql-de-mover).
+Aktualisierung](../../adr/0009-rust-rutas-calientes.md#aktualisierung-welle-6-die-sql-funktion-für-umlagern-wurde-angebunden).
 
 ### 15.3 Dokumentation, die sich selbst generiert
 
@@ -1911,7 +1911,7 @@ ER-Diagrammen pro Bereich, gelesen aus einer frisch migrierten temporären Daten
 Ereignisse der Outbox und den Gerätevertrag), `docs/CAMBIOS.md` (aus den
 Commit-Nachrichten, nach Tag gruppiert) und die Schritttabelle des Handscanners im
 Benutzerhandbuch, dazu `MAPA-DEL-REPO.md` und `llms.txt` im Wurzelverzeichnis (zum schnellen
-Lesen, siehe [docs/lectura.md](../../../lectura.md)). Alles trägt den Hinweis „nicht von Hand bearbeiten“, und GitHub markiert es
+Lesen, siehe [docs/lectura.md](../../lectura.md)). Alles trägt den Hinweis „nicht von Hand bearbeiten“, und GitHub markiert es
 als generiert (`.gitattributes`). Bei jedem Push auf einen Branch, der weder `main` noch
 `capturas` ist, generiert der Workflow `.github/workflows/docs.yml` es neu und macht, wenn sich etwas geändert hat,
 den Commit `docs: regenerada` auf genau diesem Branch (mit dem Token des Workflows,
@@ -1955,7 +1955,7 @@ flowchart TD
 
 Alles zur Produktion (Backups mit dem Profil `backup` von Docker Compose,
 Wiederherstellung in eine neue Datenbank, Aktualisieren, Überwachen, Schlüssel und Passwörter rotieren
-und Erholung nach einem Vorfall) steht in [docs/OPERACION.md](../../../OPERACION.md).
+und Erholung nach einem Vorfall) steht in [docs/OPERACION.md](../../OPERACION.md).
 Das Wesentliche für alle, die den Code warten:
 
 - `pg_dump -Fc` sichert alles: Daten, Warteschlange, Outbox und Audit-Log.
@@ -1982,7 +1982,7 @@ flowchart TD
   B -->|eine Integrationssignatur wiederverwenden| G(["Signatur schon benutzt: wird abgelehnt"])
 ```
 
-Das Bedrohungsmodell nach Zugriffsebene steht in [docs/seguridad.md](../../../seguridad.md).
+Das Bedrohungsmodell nach Zugriffsebene steht in [docs/seguridad.md](../../seguridad.md).
 Für alle, die den Code warten:
 
 - **Minimale Rechte in der Datenbank.** `db/migrate.ts` › `grantAppRole` lässt der
@@ -2107,7 +2107,7 @@ dasselbe Format nutzt) werden die der Stufe `error` auch dorthin geschickt, höc
 pro Fingerabdruck und Minute, nur mit internen IDs.
 
 Abfragen und Befehl (`modules/observabilidad.ts`; Berechtigungen `support.view` und
-`support.resolve`, Standardrolle `support` „Soporte técnico“ (technischer Support); die technischen
+`support.resolve`, Standardrolle `support` „Technischer Support“; die technischen
 Meldungen werden absichtlich nicht für `view.*` geöffnet):
 
 - `view.errors` ({ level, source, search, includeResolved, sinceHours, limit })
@@ -2176,7 +2176,7 @@ liegen in `apps/server/test/observabilidad.test.ts`.
 
 Der Assistent (Chatbot) ist eine weitere Tür ins System, deshalb hat er
 eigene Schlösser zusätzlich zu denen des Busses. Details für Benutzer und Tabelle pro
-Rolle im [Handbuch des Chatbots](../../../manuales/chatbot.md#seguridad-qué-puede-y-qué-no-por-rol).
+Rolle im [Handbuch des Chatbots](../chatbot.md#sicherheit-was-er-darf-und-was-nicht-nach-rolle).
 
 - **Positivliste, keine Sperrliste.** `apps/server/src/modules/ai-seguridad.ts`
   deklariert `CHAT_COMMANDS` (jeder Befehl mit seiner Nutzung: `propone`, `ensayo` oder
@@ -2225,9 +2225,9 @@ rückgängig machen, die Person bestätigt ihn), in `CHAT_COMMANDS` auf, ergänz
 ## 17. Rezepte: wie man Dinge ergänzt
 
 Vor jedem Rezept: einfacher Code, auf Spanisch kommentiert, Namen auf
-Englisch, SQL immer mit Templates `sql\`…\``, nada de `DELETE` (also kein DELETE), und ein Test
-pro Befehl. Ist es eine Anpassung für dein Lager und nichts für alle,
-mach es in `src/local/`.
+Englisch, kein `DELETE` und ein Test pro Befehl. Ist es eine Anpassung für dein
+Lager und nichts für alle, mach es in `src/local/`. SQL schreibst du immer mit
+Templates `` sql`…` ``.
 
 ### 17.1 Ein Befehl
 
@@ -2356,7 +2356,7 @@ const max = (await resolveSetting<number | null>(ctx.tx, ctx.orgId, MI_AJUSTE.ke
 
 Die Einstellung erscheint von selbst unter **Einstellungen** und in `GET /api/meta`. Wähle `scopes`
 mit Bedacht: Das sind die Ebenen, auf denen man sie setzen kann. Ändert der Standardwert
-das aktuelle Verhalten, vermerke es in [DECISIONES.md](../../../DECISIONES.md).
+das aktuelle Verhalten, vermerke es in [DECISIONES.md](../../DECISIONES.md).
 
 ### 17.4 Eine Regel im Code
 
@@ -2393,7 +2393,7 @@ flowchart LR
 ```
 
 1. Neue Datei `apps/server/src/db/migrations/NNN_nombre.sql` mit der nächsten
-   Nummer (heute ist die letzte `130_administracion.sql`). Bearbeite **nie** eine
+   Nummer (heute ist die letzte `300_chatbot_bloqueos.sql`). Bearbeite **nie** eine
    bereits angewandte Migration: Leg eine neue an.
 2. Jede neue Tabelle: `org_id uuid NOT NULL REFERENCES wms.organization(id)`,
    `SELECT wms.protect_table('wms.x'::regclass);`, RLS mit `org_isolation`
@@ -2407,7 +2407,7 @@ flowchart LR
    Löschen.
 
 ```sql
--- 140_lecturas_camara.sql: Temperaturmessungen der Kühlräume (Beispiel)
+-- 310_lecturas_camara.sql: Temperaturmessungen der Kühlräume (Beispiel)
 CREATE TABLE wms.camera_reading (
   id          bigserial PRIMARY KEY,
   org_id      uuid NOT NULL REFERENCES wms.organization(id),
@@ -2529,7 +2529,7 @@ führt der Screenshot-Workflow `pnpm docs:enlaces` im strengen Modus aus: Verlin
 ein Bild, das es nicht gibt, wird dieser Workflow auf `main` rot. Lokal
 prüft `scripts/puerta-local.sh` es ebenfalls streng (mit dem Branch `capturas`,
 geholt mit `git fetch`).
-Wie man sie von Hand ausführt: [apps/e2e/README.md](../../../../apps/e2e/README.md).
+Wie man sie von Hand ausführt: [apps/e2e/README.md](../../../../apps/e2e/README.de.md).
 
 ## 19. Mit Hilfe einer KI anpassen
 
@@ -2608,7 +2608,7 @@ Alle in `.env.example`. Kein Geheimnis gehört ins Repository oder ins Audit-Log
 | `EDI_INBOX_DIR` | SFTP-Ordner der EDI-Partner | leer |
 | `WEBHOOK_ALLOW_PRIVATE` | Webhooks ins lokale Netz | `false` |
 | `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `ANTHROPIC_API_KEY` | Optionaler Assistent (`anthropic`, `openai-compatible`, `simulado`); mit Anthropic ist das Standardmodell `claude-opus-5-5` | aus |
-| `AI_KEY_<NOMBRE>`, `AI_URLS_PERMITIDAS`, `AI_HOSTS_LOCALES`, `AI_RATE_LIMIT_PER_MINUTE`, `DOCS_DIR` | Chatbot: Schlüssel pro Organisation, erlaubte Adressen, was als internes Netz gilt, Obergrenze pro Minute und Ordner der Handbücher. Siehe [Handbuch des Chatbots](../../../manuales/chatbot.md#6-proveedores-cada-organización-elige-el-suyo) | leer, leer, leer, 30, `docs/` des Repos (`/app/docs` in Docker) |
+| `AI_KEY_<NOMBRE>`, `AI_URLS_PERMITIDAS`, `AI_HOSTS_LOCALES`, `AI_RATE_LIMIT_PER_MINUTE`, `DOCS_DIR` | Chatbot: Schlüssel pro Organisation, erlaubte Adressen, was als internes Netz gilt, Obergrenze pro Minute und Ordner der Handbücher. Siehe [Handbuch des Chatbots](../chatbot.md#6-anbieter-jede-organisation-wählt-ihren-eigenen) | leer, leer, leer, 30, `docs/` des Repos (`/app/docs` in Docker) |
 | `ADMIN_PASSWORD` | Passwort des ersten Administrators bei `create-org` ohne Rückfrage | wird im Terminal abgefragt |
 | `LOG_LEVEL`, `LOG_FORMAT` | Stufe und Format des Logs ([16.2](#162-observability)) | `info`, `json` |
 | `METRICS_TOKEN`, `METRICS_ENABLED` | Token für `GET /metrics`; `false` schaltet es ab | leer (nur internes Netz), `true` |

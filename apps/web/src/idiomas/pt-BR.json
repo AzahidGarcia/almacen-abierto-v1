@@ -232,7 +232,7 @@
  "Banda transportadora": "Esteira transportadora",
  "Bloquea": "Bloqueia",
  "Bloqueada": "Bloqueada",
- "Bloquear": "Bloquear",
+ "Bloquear||ubicación": "Bloquear",
  "Bloquear o liberar puerta": "Bloquear ou liberar doca",
  "Bloqueos": "Bloqueios",
  "Bloqueos activos": "Bloqueios ativos",
@@ -1563,7 +1563,7 @@
   "one": "Verificação: {n} erro.",
   "other": "Verificação: {n} erros."
  },
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
   "one": "Revisei o aviso e estou de acordo",
   "other": "Revisei os {n} avisos e estou de acordo"
  },
@@ -2867,5 +2867,6 @@
  "↑ Subir": "↑ Subir",
  "↑ arriba de {b}": "↑ acima de {b}",
  "↓ Bajar": "↓ Descer",
- "↓ abajo de {b}": "↓ abaixo de {b}"
+ "↓ abajo de {b}": "↓ abaixo de {b}",
+ "Bloquear||puerta": "Bloquear"
 }

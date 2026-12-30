@@ -1,9 +1,9 @@
-<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 42d51ee56e88 -->
+<!-- fuente: docs/manuales/tecnico/pruebas-de-pantallas.md 188320ad74a4 -->
 # Testes de telas (Playwright): detalhes
 
 [Español](../../../manuales/tecnico/pruebas-de-pantallas.md) · [English](../../../en/manuales/tecnico/pruebas-de-pantallas.md) · [简体中文](../../../zh-CN/manuales/tecnico/pruebas-de-pantallas.md) · [日本語](../../../ja/manuales/tecnico/pruebas-de-pantallas.md) · **Português** · [Deutsch](../../../de/manuales/tecnico/pruebas-de-pantallas.md)
 
-Detalhes de [apps/e2e](../../../../apps/e2e/README.md). As rotas como `tests/…`,
+Detalhes de [apps/e2e](../../../../apps/e2e/README.pt-BR.md). As rotas como `tests/…`,
 `scripts/…` e `capturas/…` são relativas à pasta `apps/e2e/`.
 
 Abrem o almacen-abierto em navegadores reais e o usam como uma
@@ -145,13 +145,14 @@ As capturas de cada função do assistente e do editor
 (`capturas/asistente-disenador.capturas.ts`, só em `estandar`) precisam de
 mais dois servidores sobre o mesmo banco, um em testes e outro em produção:
 a configuração os sobe sozinha nas portas 8093 e 8094 (detalhes e
-lista de nomes em [capturas/README.md](../../../../apps/e2e/capturas/README.md)).
+lista de nomes em [capturas/README.md](../../../../apps/e2e/capturas/README.pt-BR.md)).
 
 `capturas/sesiones.setup.ts` entra com as senhas temporárias da demo
 (lidas de `DEMO_SEED_OUTPUT`), troca-as por outras aleatórias e guarda as
 sessões. Os dados são inventados; revise as imagens antes de publicá-las.
 
 Arquivos que o `.gitignore` deixa fora do repositório: `.auth/`, `.camara/`,
-`.e2e-secrets.json`, `playwright-report/` e `test-results/`. Atenção:
-`.demo-passwords.json` **ainda não** está no `.gitignore`; apague-o ao terminar
-ou guarde-o fora da pasta do repositório (`DEMO_SEED_OUTPUT=/tmp/...`).
+`.claves/`, `.demo-passwords.json`, `.e2e-secrets.json`, `playwright-report/` e
+`test-results/`. Mesmo assim, `.demo-passwords.json` e `.claves/` guardam senhas
+temporárias: apague-os ao terminar ou guarde-os fora da pasta do repositório
+(`DEMO_SEED_OUTPUT=/tmp/...`).

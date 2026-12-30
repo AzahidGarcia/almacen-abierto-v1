@@ -6,7 +6,7 @@
 本手册说明 almacen-abierto 怎样适配一个药品配送中心：
 哪些不改代码就配置好了，哪些需要编程，以及怎样灌入并测试这个场景。
 请先读[标准技术手册](estandar.md)；这里只讲这个行业特有的内容。
-业务流程、法规和资料来源见 [docs/procesos/nichos.md，第 3.4 节](../../../procesos/nichos.md#34-farmacia-y-dispositivos-médicos-distribuidor-o-cedis-de-cadena)。
+业务流程、法规和资料来源见 [docs/procesos/nichos.md，第 3.4 节](../../procesos/nichos.md#34-医药和医疗器械分销商或连锁配送中心)。
 
 **Botica Alameda** 这个品牌和所有数据（客户、批次、数量）都是虚构的。
 商品是真实的（品牌和规格都是公开信息，来源见
@@ -208,7 +208,7 @@ flowchart LR
 数据都有（`wms.allocation` 关联批次和订单行；`ship` 流水记录了什么时候出库）。
 还缺一个查询 `view.lot_trace { sku, lotCode }`，把 `inventory_movement`（类型为 `pick` 和
 `ship`）、`allocation`、`outbound_order` 和 `partner` 关联起来，以及“库存”页面上的按钮。
-它在 [nichos.md，第 7 节](../../../procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado) 里是优先级 1。
+它在 [nichos.md，第 7 节](../../procesos/nichos.md#7-各行业还缺什么所有行业按优先级) 里是优先级 1。
 
 ### 3.4 冷链的温度监控
 

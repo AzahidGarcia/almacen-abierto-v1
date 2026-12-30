@@ -71,7 +71,7 @@ What the highlighted notes mean:
 The screenshots come in three sizes: computer (1366 × 860), tablet (iPad Mini)
 and phone (Pixel 7). When a task is done on the RF scanner or on a phone, you'll
 see both side by side. They display when you open the manual on GitHub; to see
-them offline, run `pnpm capturas:bajar` ([where they are](../../../README.md#dónde-están-las-capturas)).
+them offline, run `pnpm capturas:bajar` ([where they are](../../README.md#where-the-screenshots-are)).
 
 Each process starts with its **flowchart**: boxes are steps, diamonds are
 questions, and arrows that are dotted or carry text are the exceptions
@@ -226,7 +226,7 @@ How to enter a code:
 | A phone without a scanner | Tap the **camera** button next to the field and point it at the code. |
 | A keyboard | Type the code and press **Enter** or tap **Next**. |
 | A scanner with a terminal screen (text only, no browser) | You sign in with the same username and password and work the same way: you scan, and the scanner presses Enter by itself. The keys are different (F1 help, F3 back, F4 exit): see [6.4](#64-scanners-with-a-terminal-screen-text-mode). |
-| A USB or ring scanner, a USB scale | In **Floor**, open **Connect a scanner or scale to this screen** and choose the device (Chrome or Edge). At the top you'll see *USB scanner: connected* or the weight on the scale. Whatever it reads goes into the same field, just like the RF scanner. Step by step: [Connect a device](../../../manuales/equipos/conectar-un-equipo.md#7-escáner-o-báscula-directo-a-la-pistola-o-computadora). |
+| A USB or ring scanner, a USB scale | In **Floor**, open **Connect a scanner or scale to this screen** and choose the device (Chrome or Edge). At the top you'll see *USB scanner: connected* or the weight on the scale. Whatever it reads goes into the same field, just like the RF scanner. Step by step: [Connect a device](../equipos/conectar-un-equipo.md#7-scanner-or-scale-straight-to-the-rf-scanner-or-computer). |
 
 On a phone the menu is hidden: tap the three lines (**Open menu**) at the top
 left.
@@ -242,7 +242,7 @@ or dark **High contrast** (useful in direct sun in the yard or in cold rooms tha
 up), use larger text, turn off or adjust the beep and the vibration, have the scanner
 **read each instruction aloud** and, if your browser can listen, **confirm by speaking**
 (the location's check digit or "ready"). All of that, plus the keyboard shortcuts, is in
-the [accessibility manual](../../../manuales/accesibilidad.md).
+the [accessibility manual](../accesibilidad.md).
 
 ---
 
@@ -344,7 +344,7 @@ and save it with a name so you don't have to do it again every day:
 | Click a heading | Sorts by that column; another click reverses the order. |
 | **Save as…** | Saves what you see (columns, sort order, filters and search) with a name. Check *Always open with this view* if you want it to open first. |
 | **Save changes** | Appears when you've changed something in one of your views. *Discard changes* goes back to the saved version. |
-| **Always open with this one** / **Stop opening first** | Chooses which view opens when you go to that table. If you choose one from your role, a copy is saved as yours. |
+| **Always open with this one** / **Stop opening with this one** | Chooses which view opens when you go to that table. If you choose one from your role, a copy is saved as yours. |
 | **Archive** | Removes one of your views from the list. It isn't deleted: it stays in the audit log. |
 
 When you go to a table, this is what opens, in order: **your opening view**; if you
@@ -2097,7 +2097,7 @@ flowchart TD
 
 **Receive return**: *Scan the returns table* → *Scan the RMA* (if there is one) → for
 each piece: item, quantity, lot, expiration date, serial number, *What condition is it
-in?* (**Good condition**, **Open**, **Damaged**) and note → when you finish, **Close
+in?* (**Good condition**, **Opened**, **Damaged**) and note → when you finish, **Close
 receiving**. Everything stays in quarantine until it's inspected.
 
 **Inspect return**: RMA → item → lot → serial number → quantity → *Destination*
@@ -3264,8 +3264,8 @@ save.
 **Rules.** What varies between warehouses (FIFO or FEFO, minimum shelf life per customer,
 tolerances, temperature, what's stored next to what) is set up in **Settings**, **Storage
 rules** and **Custom rules**, without coding. How to create, test and turn on a custom rule
-is in the [custom rules manual](../../../manual-reglas-propias.md); users, settings and backups
-are in the [administration manual](../../../manual-administracion.md).
+is in the [custom rules manual](../../manual-reglas-propias.md); users, settings and backups
+are in the [administration manual](../../manual-administracion.md).
 
 ---
 
@@ -3301,10 +3301,10 @@ rules** before you turn them on. The **Assistant** in the Analysis menu also ans
 questions about your data (*Which lots expire this month?*) and, if it suggests a change, it
 only does a dry run: you decide. The **Assistant** button in the top bar opens the same
 assistant as a chat on any screen: it also walks you through this manual step by step and
-helps you understand an error (see [the chatbot manual](../../../manuales/chatbot.md), which has a
-[guide with screenshots of each feature](../../../manuales/chatbot.md#guía-con-capturas-cada-función-paso-a-paso)).
+helps you understand an error (see [the chatbot manual](../chatbot.md), which has a
+[guide with screenshots of each feature](../chatbot.md#guide-with-screenshots-each-feature-step-by-step)).
 Administrators change the scanner flows and the system processes in the
-[Designer](../../../manuales/disenador.md): if you see a change on your scanner, that's where it came from,
+[Designer](../disenador.md): if you see a change on your scanner, that's where it came from,
 and it can be rolled back.
 
 > [!WARNING]

@@ -294,7 +294,7 @@ geral com **Mover**:
 > Se o seu armazém quer uma **segunda leitura** ao separar
 > controlados, ela é montada como regra própria (modelo **Controlados com leitura dupla ao separar**); o
 > coletor vai pedir o dado extra na tela. Veja o
-> [manual de regras próprias](../../../manual-reglas-propias.md), exemplo de farmácia.
+> [manual de regras próprias](../../manual-reglas-propias.md), exemplo de farmácia.
 
 ---
 
@@ -436,7 +436,7 @@ Administração, em **Configurações** (nível armazém ou família) e **Endere
 Os endereços foram gerados por intervalos com "um item por posição" e os da
 gaiola, marcados como **controlados**. Para acrescentar suas próprias regras (por
 exemplo, "um controlado só é separado para clientes com licença vigente"), vá ao
-[manual de regras próprias](../../../manual-reglas-propias.md).
+[manual de regras próprias](../../manual-reglas-propias.md).
 
 ---
 

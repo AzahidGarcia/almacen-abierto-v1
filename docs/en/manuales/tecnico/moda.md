@@ -9,7 +9,7 @@ How almacen-abierto is adapted to an apparel and footwear e-commerce center:
 what was configured without programming, what would need to be programmed (above all sizes
 as variants of a style) and how to seed and test the scenario. Read
 the [standard technical manual](estandar.md) first. The process and its sources are in
-[docs/procesos/nichos.md, sections 3.9 and 3.10](../../../procesos/nichos.md#39-moda-y-calzado).
+[docs/procesos/nichos.md, sections 3.9 and 3.10](../../procesos/nichos.md#39-apparel-and-footwear).
 
 The **Paso Firme** brand, the customers, tracking numbers and quantities are fictional; the
 products are real (Flexi footwear and Levi's 501 jeans, with their source in
@@ -199,7 +199,7 @@ registerCodeRule({
 
 Start with `warn`; once the team gets used to it, switch to `block`. The ideal
 in the medium term is the automatic cartonization that already exists by volume and
-weight (see [docs/procesos/surtido.md](../../../procesos/surtido.md)) using the
+weight (see [docs/procesos/surtido.md](../../procesos/surtido.md)) using the
 dimensions of each pair.
 
 ### 3.3 What's missing for this industry
@@ -210,7 +210,7 @@ dimensions of each pair.
   a cart; the wall with a slot per order and its RF flow are missing.
 - **Grading of returns** (A, B, C) and a reason from a catalog: today the reason
   is free text and the disposition is restock, damaged, destruction or
-  return to supplier (see [docs/procesos/devoluciones-vas.md](../../../procesos/devoluciones-vas.md)).
+  return to supplier (see [docs/procesos/devoluciones-vas.md](../../procesos/devoluciones-vas.md)).
 
 ## 4. Seed the scenario
 

@@ -617,7 +617,7 @@
  "Revisando…": "A verificar…",
  "Revisar y guardar": "Rever e guardar",
  "Revisar, guardar y correr": "Verificar, guardar e executar",
- "Revisé los {n} avisos y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
+ "Revisé el aviso y estoy de acuerdo|Revisé los {n} avisos y estoy de acuerdo": {
   "one": "Revi o aviso e concordo",
   "other": "Revi os {n} avisos e concordo"
  },
