@@ -558,7 +558,7 @@ export function registerReturns(r: Registry) {
       if (direct) {
         // Sin inspección: se registra la decisión "reacomodar" y se crea el acomodo.
         await ctx.tx`INSERT INTO wms.return_inspection (org_id, receipt_line_id, qty, disposition, reason, movement_id, created_by)
-                     VALUES (${ctx.orgId}, ${line!.id}, ${units}, 'restock', 'Sin inspección (ajuste del almacén)', ${movementId}, ${ctx.actor.id})`;
+                     VALUES (${ctx.orgId}, ${line!.id}, ${units}, 'restock', ${t('Sin inspección (ajuste del almacén)')}, ${movementId}, ${ctx.actor.id})`;
         putawayTaskId = await createReturnPutaway(ctx, {
           warehouseId: rma.warehouse_id, itemId: item.id, ownerId: rma.owner_id, lotId: lot?.id ?? null, serial: i.serial ?? null,
           fromLocationId: rec.location_id, qty: units, rmaId: rma.id,

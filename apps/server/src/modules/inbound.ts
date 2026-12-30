@@ -114,7 +114,7 @@ async function ensurePlaceholderItem(ctx: CommandContext, ownerId: string): Prom
   if (found) return found.id;
   const [created] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.item (org_id, owner_id, sku, description, attributes, created_by)
-    VALUES (${ctx.orgId}, ${ownerId}, 'DESCONOCIDO', 'Mercancía sin alta en el maestro (en investigación)', ${ctx.tx.json({ placeholder: true })}, ${ctx.actor.id})
+    VALUES (${ctx.orgId}, ${ownerId}, 'DESCONOCIDO', ${t('Mercancía sin alta en el maestro (en investigación)')}, ${ctx.tx.json({ placeholder: true })}, ${ctx.actor.id})
     RETURNING id`;
   return created!.id;
 }

@@ -893,7 +893,7 @@ export function registerLoads(r: Registry) {
       // Pedidos cancelados que no tienen nada arriba: se quitan solos.
       for (const c of check.cancelledEmpty) {
         await ctx.tx`UPDATE wms.load_order SET status = 'removed', removed_at = now(), removed_by = ${ctx.actor.id},
-                     remove_reason = 'El pedido se canceló' WHERE id = ${c.load_order_id}`;
+                     remove_reason = ${t('El pedido se canceló')} WHERE id = ${c.load_order_id}`;
         removedOrders.push(c.order_number);
       }
 

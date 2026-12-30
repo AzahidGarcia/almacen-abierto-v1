@@ -49,24 +49,39 @@ const whCode = z.string().trim().min(1).max(64).optional();
 // Contexto de validación (lo que hay en la base)
 // ---------------------------------------------------------------------
 
+/** Nivel de un ajuste para mostrarlo: "almacén WH1", "clase ALIMENTO"... */
+function nivelEnPalabras(kind: string, code: string): string {
+  switch (kind) {
+    case 'org': return t('organización');
+    case 'warehouse': return t('almacén {code}', { code });
+    case 'zone': return t('zona {code}', { code });
+    case 'location': return t('ubicación {code}', { code });
+    case 'location_type': return t('tipo de ubicación {code}', { code });
+    case 'item_class': return t('clase {code}', { code });
+    case 'item_family': return t('familia {code}', { code });
+    case 'item': return t('artículo {code}', { code });
+    case 'owner': return t('dueño {code}', { code });
+    case 'item_warehouse': return t('artículo {code} en su almacén', { code });
+    default: return kind;
+  }
+}
+
 /** Filas de ajustes con su nivel en palabras y su almacén (si el nivel es de un almacén). */
 async function settingLevels(db: Tx, orgId: string, keys: string[]) {
   if (!keys.length) return [];
-  return db<{ key: string; value: unknown; nivel: string; warehouse_id: string | null }[]>`
-    SELECT s.key, s.value,
+  const rows = await db<{ key: string; value: unknown; scope_kind: string; codigo: string | null; warehouse_id: string | null }[]>`
+    SELECT s.key, s.value, s.scope_kind,
       CASE s.scope_kind
-        WHEN 'org' THEN 'organización'
-        WHEN 'warehouse' THEN 'almacén ' || (SELECT code FROM wms.warehouse WHERE id = s.scope_id)
-        WHEN 'zone' THEN 'zona ' || (SELECT code FROM wms.zone WHERE id = s.scope_id)
-        WHEN 'location' THEN 'ubicación ' || (SELECT code FROM wms.location WHERE id = s.scope_id)
-        WHEN 'location_type' THEN 'tipo de ubicación ' || (SELECT code FROM wms.location_type WHERE id = s.scope_id)
-        WHEN 'item_class' THEN 'clase ' || (SELECT code FROM wms.item_class WHERE id = s.scope_id)
-        WHEN 'item_family' THEN 'familia ' || (SELECT code FROM wms.item_family WHERE id = s.scope_id)
-        WHEN 'item' THEN 'artículo ' || (SELECT sku FROM wms.item WHERE id = s.scope_id)
-        WHEN 'owner' THEN 'dueño ' || (SELECT code FROM wms.owner WHERE id = s.scope_id)
-        WHEN 'item_warehouse' THEN 'artículo ' || (SELECT it.sku FROM wms.item_warehouse iw JOIN wms.item it ON it.id = iw.item_id WHERE iw.id = s.scope_id) || ' en su almacén'
-        ELSE s.scope_kind
-      END AS nivel,
+        WHEN 'warehouse' THEN (SELECT code FROM wms.warehouse WHERE id = s.scope_id)
+        WHEN 'zone' THEN (SELECT code FROM wms.zone WHERE id = s.scope_id)
+        WHEN 'location' THEN (SELECT code FROM wms.location WHERE id = s.scope_id)
+        WHEN 'location_type' THEN (SELECT code FROM wms.location_type WHERE id = s.scope_id)
+        WHEN 'item_class' THEN (SELECT code FROM wms.item_class WHERE id = s.scope_id)
+        WHEN 'item_family' THEN (SELECT code FROM wms.item_family WHERE id = s.scope_id)
+        WHEN 'item' THEN (SELECT sku FROM wms.item WHERE id = s.scope_id)
+        WHEN 'owner' THEN (SELECT code FROM wms.owner WHERE id = s.scope_id)
+        WHEN 'item_warehouse' THEN (SELECT it.sku FROM wms.item_warehouse iw JOIN wms.item it ON it.id = iw.item_id WHERE iw.id = s.scope_id)
+      END AS codigo,
       CASE s.scope_kind
         WHEN 'warehouse' THEN s.scope_id
         WHEN 'zone' THEN (SELECT warehouse_id FROM wms.zone WHERE id = s.scope_id)
@@ -76,6 +91,7 @@ async function settingLevels(db: Tx, orgId: string, keys: string[]) {
     FROM wms.setting s
     WHERE s.org_id = ${orgId} AND s.archived_at IS NULL AND s.key = ANY(${keys})
     ORDER BY s.key, 3`;
+  return rows.map((x) => ({ key: x.key, value: x.value, warehouse_id: x.warehouse_id, nivel: nivelEnPalabras(x.scope_kind, x.codigo ?? '') }));
 }
 
 /**

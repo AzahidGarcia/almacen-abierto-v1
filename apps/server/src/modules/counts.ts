@@ -770,7 +770,7 @@ export function registerCounts(r: Registry) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
       // Solo el resultado final de cada conteo: el intento que pidió reconteo no cuenta dos veces.
       const rows = await ctx.db<{ grp: string; item_id: string; system_qty: number; variance: number; unit_cost: number }[]>`
-        SELECT CASE ${i.groupBy}::text WHEN 'zone' THEN z.code WHEN 'counter' THEN coalesce(u.display_name, 'sin nombre') ELSE ${w.code}::text END AS grp,
+        SELECT CASE ${i.groupBy}::text WHEN 'zone' THEN z.code WHEN 'counter' THEN coalesce(u.display_name, ${t('sin nombre')}::text) ELSE ${w.code}::text END AS grp,
                c.item_id, c.system_qty::float, c.variance::float, c.unit_cost::float
         FROM wms.count_result c JOIN wms.location l ON l.id = c.location_id JOIN wms.zone z ON z.id = l.zone_id
         LEFT JOIN wms.app_user u ON u.id = c.counted_by

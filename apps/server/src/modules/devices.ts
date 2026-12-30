@@ -406,7 +406,7 @@ export function registerDevices(r: Registry) {
       const d = await deviceByCode(ctx.tx, ctx.orgId, i.code);
       await ctx.tx`UPDATE wms.device SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${d.id}`;
       const cancelled = await ctx.tx<{ id: string; type: string }[]>`
-        UPDATE wms.device_command SET status = 'cancelled', done_at = now(), result_reason = 'Equipo archivado'
+        UPDATE wms.device_command SET status = 'cancelled', done_at = now(), result_reason = ${t('Equipo archivado')}
         WHERE device_id = ${d.id} AND status IN ('queued','sent') RETURNING id, type`;
       for (const c of cancelled) {
         await journal(ctx.tx, ctx.orgId, { deviceId: d.id, direction: 'out', kind: c.type, messageId: c.id, status: 'cancelled', detail: { why: 'equipo archivado' }, commandLogId: ctx.commandLogId });

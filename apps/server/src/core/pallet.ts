@@ -7,7 +7,7 @@
 //   Tarima completa = TI × HI cajas.
 // La altura de una tarima cargada es la altura de la tarima vacía más la
 // altura de cada cama. El peso es el de la tarima vacía más el de las cajas.
-import { t } from '../idiomas/index.js';
+import { m, t } from '../idiomas/index.js';
 
 export interface PalletSpec {
   code: string;
@@ -67,7 +67,7 @@ export function casesPerLayer(c: CaseSpec, p: PalletSpec) {
  * altura, el peso ni lo que aguanta la caja encima.
  */
 export function palletPattern(c: CaseSpec, p: PalletSpec, limits: Limits = { maxHeightCm: null, maxWeightKg: null, sources: [] }) {
-  const source = c.ti && c.hi ? 'maestro' : 'calculado';
+  const source = c.ti && c.hi ? m('maestro') : m('calculado');
   const maxH = minOf(limits.maxHeightCm, p.maxLoadHeightCm);
   const maxW = minOf(limits.maxWeightKg, p.maxWeightKg);
   const upright = casesPerLayer(c, p);

@@ -820,7 +820,7 @@ export function registerPatio(r: Registry) {
           INSERT INTO wms.yard_move (org_id, warehouse_id, equipment_id, from_slot_id, from_door_id, to_slot_id, to_door_id, status,
             assigned_to, started_at, finished_at, final_slot_id, final_door_id, note, created_by)
           VALUES (${ctx.orgId}, ${w.id}, ${e.id}, ${e.slot_id}, ${e.door_id}, ${slotId}, ${doorId}, 'done',
-            ${ctx.actor.id}, now(), now(), ${slotId}, ${doorId}, 'Movimiento sin tarea', ${ctx.actor.id}) RETURNING id`;
+            ${ctx.actor.id}, now(), now(), ${slotId}, ${doorId}, ${t('Movimiento sin tarea')}, ${ctx.actor.id}) RETURNING id`;
         moveId = n!.id;
       }
       await logEvent(ctx, e, 'move', where, dest.code, { moveId, exception, warnings });
@@ -888,7 +888,7 @@ export function registerPatio(r: Registry) {
         }
       }
       // Lo que estaba pendiente para este equipo ya no aplica.
-      const cancelled = await ctx.tx`UPDATE wms.yard_move SET status = 'cancelled', finished_at = now(), exception = 'El equipo salió'
+      const cancelled = await ctx.tx`UPDATE wms.yard_move SET status = 'cancelled', finished_at = now(), exception = ${t('El equipo salió')}
                                      WHERE equipment_id = ${e.id} AND status IN ('open','assigned') RETURNING id`;
       await ctx.tx`UPDATE wms.yard_equipment SET status = 'departed', departed_at = now(), slot_id = NULL, door_id = NULL,
                    seal_departure = ${i.sealNumber ?? null}, driver_name = coalesce(${i.driverName ?? null}, driver_name), plate = coalesce(${i.plate ?? null}, plate),
@@ -911,7 +911,7 @@ export function registerPatio(r: Registry) {
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const late = await setting<number>(ctx.tx, ctx.orgId, APPT_LATE_MIN.key, w.id);
       const rows = await ctx.tx<{ id: string; reference: string | null }[]>`
-        UPDATE wms.dock_appointment SET status = 'no_show', note = concat_ws(' · ', note, 'No se presentó')
+        UPDATE wms.dock_appointment SET status = 'no_show', note = concat_ws(' · ', note, ${t('No se presentó')}::text)
         WHERE warehouse_id = ${w.id} AND status = 'scheduled' AND starts_at + make_interval(mins => ${late}) < now()
         RETURNING id, reference`;
       for (const a of rows) await ctx.emit('yard.no_show', { appointmentId: a.id, reference: a.reference });
@@ -1038,7 +1038,7 @@ export function registerPatio(r: Registry) {
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
       // "sku" y "description" se reusan para que la pantalla RF muestre el equipo.
-      return ctx.db`SELECT x.*, x.number AS sku, concat_ws(' · ', x.carrier, CASE x.load_state WHEN 'loaded' THEN 'cargado' ELSE 'vacío' END) AS description
+      return ctx.db`SELECT x.*, x.number AS sku, concat_ws(' · ', x.carrier, CASE x.load_state WHEN 'loaded' THEN ${t('cargado')}::text ELSE ${t('vacío')}::text END) AS description
         FROM (${moveSelect(ctx.db)} WHERE m.warehouse_id = ${w.id} AND m.status IN ('open','assigned')
           AND (m.assigned_to IS NULL OR m.assigned_to = ${ctx.actor.id})) x
         ORDER BY (x.assigned_to = ${ctx.actor.id}) DESC NULLS LAST, x.priority, x.created_at`;

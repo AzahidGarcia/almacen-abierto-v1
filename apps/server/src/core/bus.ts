@@ -28,6 +28,7 @@ import { currentTraceId, recordSpan, span, withTrace } from '../obs/trace.js';
 import { commandFailed, commandFinished } from '../obs/comandos.js';
 import { logger } from '../obs/log.js';
 import { guardandoEnEspanol, mensajesZod, t } from '../idiomas/index.js';
+import { traducirMotivos } from '../idiomas/respuestas.js';
 
 export interface ExecuteOptions {
   /** Repetir con la misma llave devuelve el resultado original sin re-ejecutar. */
@@ -65,7 +66,9 @@ export class CommandBus {
    */
   async execute<T = unknown>(actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions = {}): Promise<ExecuteResult<T>> {
     // Todo lo que el comando guarda va en español; la respuesta sale en el idioma de la petición (src/idiomas/).
-    return guardandoEnEspanol(() => withTrace(null, () => span(`comando ${name}`, { 'wms.command': name, 'wms.dry_run': !!opts.dryRun }, () => this.executeTraced<T>(actor, name, rawInput, opts))));
+    const out = await guardandoEnEspanol(() => withTrace(null, () => span(`comando ${name}`, { 'wms.command': name, 'wms.dry_run': !!opts.dryRun }, () => this.executeTraced<T>(actor, name, rawInput, opts))));
+    // Una repetición (misma llave) regresa lo que se guardó en español: se traducen sus avisos.
+    return out.status === 'done' && out.replayed ? { ...out, result: traducirMotivos(out.result) as T } : out;
   }
 
   private async executeTraced<T>(actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions): Promise<ExecuteResult<T>> {
@@ -115,7 +118,11 @@ export class CommandBus {
    * Ejecuta dentro de una transacción ya abierta. Lo usan la importación
    * (un savepoint por fila) y approval.decide.
    */
-  async executeInTx(tx: Tx, actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions & { idempotencyKey: string }): Promise<ExecuteResult> {
+  executeInTx(tx: Tx, actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions & { idempotencyKey: string }): Promise<ExecuteResult> {
+    return guardandoEnEspanol(() => this.runInTx(tx, actor, name, rawInput, opts));
+  }
+
+  private async runInTx(tx: Tx, actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions & { idempotencyKey: string }): Promise<ExecuteResult> {
     const tPrep = performance.now();
     const entry = this.registry.getCommand(name);
     if (!entry) throw new AppError('unknown_command', t('No existe el comando "{name}".', { name }), 404);

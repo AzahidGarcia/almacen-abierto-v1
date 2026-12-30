@@ -14,6 +14,7 @@ import { span } from '../obs/trace.js';
 import { metrics } from '../obs/metricas.js';
 import { log } from '../obs/log.js';
 import { t } from '../idiomas/index.js';
+import { traducirConsulta } from '../idiomas/respuestas.js';
 
 export async function runQuery(sql: Sql, registry: Registry, actor: Actor, name: string, rawInput: unknown): Promise<unknown> {
   // Cada consulta se mide (métrica wms_query_duration_seconds y un paso en la
@@ -24,7 +25,7 @@ export async function runQuery(sql: Sql, registry: Registry, actor: Actor, name:
   try {
     const out = await span(`consulta ${name}`, { 'wms.query': name }, () => runQueryInner(sql, registry, actor, name, rawInput));
     ok = true;
-    return out;
+    return traducirConsulta(name, out);
   } finally {
     const ms = performance.now() - t0;
     metrics.queryDuration.observe({ query: label, result: ok ? 'ok' : 'error' }, ms / 1000);

@@ -1014,8 +1014,8 @@ export function registerReglas(r: Registry) {
     input: z.object({ warehouseCode: code, by: z.enum(['zone', 'aisle', 'rack']).default('zone') }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
-      const key = i.by === 'zone' ? ctx.db`z.code` : i.by === 'aisle' ? ctx.db`z.code || ' / ' || coalesce(l.aisle, '(sin pasillo)')`
-        : ctx.db`coalesce(r.aisle_code || '-' || r.code, '(sin rack)')`;
+      const key = i.by === 'zone' ? ctx.db`z.code` : i.by === 'aisle' ? ctx.db`z.code || ' / ' || coalesce(l.aisle, ${t('(sin pasillo)')}::text)`
+        : ctx.db`coalesce(r.aisle_code || '-' || r.code, ${t('(sin rack)')}::text)`;
       const rows = await ctx.db<{ grp: string; positions: number; occupied: number; capacity_m3: number | null; used_m3: number | null;
         capacity_kg: number | null; used_kg: number | null }[]>`
         WITH used AS (
