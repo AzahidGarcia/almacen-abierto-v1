@@ -32,6 +32,7 @@ import { registerContainers } from './containers.js';
 import { registerAdmin } from './admin.js';
 import { registerReports } from './reports.js';
 import { registerAccessibility } from './accessibility.js';
+import { registerIdioma } from './idioma.js';
 import { registerDevices } from './devices.js';
 import { registerEnvironment } from './environment.js';
 import { registerObservabilidad } from './observabilidad.js';
@@ -77,6 +78,8 @@ export const coreModules: ModuleRegistrar[] = [
   (r) => registerAdmin(r),
   (r) => registerReports(r),
   (r) => registerAccessibility(r),
+  // Idioma de cada persona y de la plataforma (Mi perfil, Ajustes → Idioma).
+  (r) => registerIdioma(r),
   // Equipos externos: escáneres, impresoras, básculas, RFID, sorters, voz, luces y robots.
   (r) => registerDevices(r),
   (r) => registerEnvironment(r),

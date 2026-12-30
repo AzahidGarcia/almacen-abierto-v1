@@ -339,6 +339,9 @@
   "apps/server/src/docs/base-de-datos.ts",
   "apps/server/src/modules/security.ts"
  ],
+ "Administración fijó tu idioma: pídele que lo cambie.": [
+  "apps/server/src/modules/idioma.ts"
+ ],
  "Administración y seguridad": [
   "apps/server/src/modules/admin.ts"
  ],
@@ -4405,6 +4408,9 @@
  "Fija el estándar de un tipo de tarea en un almacén: segundos fijos por tarea, por unidad y por ubicación visitada. El anterior se conserva para la historia.": [
   "apps/server/src/modules/labor.ts"
  ],
+ "Fija el idioma de una persona (null = que siga el de la plataforma). Con bloquear = true, ella ya no lo puede cambiar.": [
+  "apps/server/src/modules/idioma.ts"
+ ],
  "Fija la compatibilidad entre dos grupos: none (permitido), location (no en la misma ubicación), adjacent (ni contiguas), aisle (no en el mismo pasillo), zone (no en la misma zona) o below (el grupo A siempre abajo del B). Puede ser de toda la organización, de un almacén o de una zona; gana la más específica.": [
   "apps/server/src/modules/reglas.ts"
  ],
@@ -4538,6 +4544,9 @@
  ],
  "Guarda este token ahora: no se vuelve a mostrar.": [
   "apps/server/src/modules/devices.ts"
+ ],
+ "Guarda tu idioma en tu cuenta: te sigue a cualquier equipo, web o pistola. null = usar el de la plataforma. No se puede si administración te lo fijó.": [
+  "apps/server/src/modules/idioma.ts"
  ],
  "Guarda tus preferencias de accesibilidad (contraste, letra, sonido, vibración, voz y aviso de sesión). Solo cambia cómo se ve y se oye tu pantalla.": [
   "apps/server/src/modules/accessibility.ts"
@@ -4684,6 +4693,12 @@
  ],
  "Identificado como {sku}: {resolution}": [
   "apps/server/src/modules/inbound.ts"
+ ],
+ "Idioma de las pantallas para quien no ha elegido uno en su perfil: es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR, pt-PT o de. null = el de la instalación (VITE_IDIOMA en la web, TERMINAL_IDIOMA en las pistolas). Cada persona puede elegir el suyo, salvo que administración se lo haya fijado.": [
+  "apps/server/src/modules/idioma.ts"
+ ],
+ "Idioma por defecto de la plataforma": [
+  "apps/server/src/modules/idioma.ts"
  ],
  "Igual": [
   "apps/server/src/entorno/paquete.ts"
@@ -6623,6 +6638,7 @@
   "apps/server/src/modules/transfers.ts"
  ],
  "No encontré el usuario \"{name}\".": [
+  "apps/server/src/modules/idioma.ts",
   "apps/server/src/modules/security.ts"
  ],
  "No encontré el usuario \"{username}\".": [
@@ -9024,6 +9040,7 @@
   "apps/server/src/http/devices.ts",
   "apps/server/src/modules/accessibility.ts",
   "apps/server/src/modules/ai-registro.ts",
+  "apps/server/src/modules/idioma.ts",
   "apps/server/src/modules/security.ts"
  ],
  "Solo quedan {pending} piezas por inspeccionar en esa línea.": [

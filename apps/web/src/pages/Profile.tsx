@@ -92,6 +92,8 @@ export function Profile() {
           <div>
             <label htmlFor="lang">{t('Idioma')}</label>
             <SelectorIdioma id="lang" />
+            {/* Se guarda en tu cuenta: te sigue a cualquier equipo, web o pistola. */}
+            <p className="small muted">{me?.idioma?.bloqueado ? t('Administración fijó tu idioma: pídele que lo cambie.') : t('Se guarda en tu cuenta y te sigue a cualquier equipo.')}</p>
           </div>
         </div>
       </div>

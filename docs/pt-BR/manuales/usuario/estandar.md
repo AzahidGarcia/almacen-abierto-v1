@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 480c3c7f888b -->
+<!-- fuente: docs/manuales/usuario/estandar.md 0ae44a4bb572 -->
 # Manual do usuário · almacen-abierto (produto padrão)
 
 [Español](../../../manuales/usuario/estandar.md) · [English](../../../en/manuales/usuario/estandar.md) · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · **Português** · [Deutsch](../../../de/manuales/usuario/estandar.md)
@@ -233,8 +233,11 @@ no canto superior esquerdo.
 ![Menu aberto no celular](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
 O idioma se muda ao entrar, no fim do menu ou em **Minha conta → Idioma**:
-cada idioma aparece com o nome no próprio idioma. Ele fica guardado nesse
-navegador. O que as pessoas escreveram (produtos, observações) não é traduzido.
+cada idioma aparece com o nome no próprio idioma. Ele fica guardado na sua
+conta e acompanha você em qualquer aparelho: outro navegador, outro celular ou um
+coletor compartilhado. Se a administração definiu o seu idioma, o seletor aparece
+desativado com um aviso; peça à administração que o mude. O que as pessoas
+escreveram (produtos, observações) não é traduzido.
 
 Para o seu conforto, em **Minha conta → Acessibilidade** você pode ativar o **Alto contraste** claro ou
 escuro (útil com sol forte no pátio ou em câmaras frias com a tela embaçada), aumentar a
@@ -671,7 +674,7 @@ estão valendo.
 | F4 | Ctrl-E | Sair: do passo para a lista de tarefas (solta a tarefa), da lista para o menu, do menu encerra a sua sessão. |
 | F5 | Ctrl-D | **Mais dados**: mostra os passos de exceção (avaria, unidade, palete, observações) nesta linha. |
 | F6 | Ctrl-O | **Exceções** da tarefa: informar falta, endereço cheio, deixar pela metade, origem sem saldo. |
-| F7 | Ctrl-G | **Idioma** do coletor: na entrada, na lista de armazéns e no menu. Fica guardado para a próxima vez que você entrar. |
+| F7 | Ctrl-G | **Idioma** do coletor: na entrada, na lista de armazéns e no menu. Fica guardado na sua conta: na próxima vez que você entrar, neste ou em outro coletor, ele aparece no seu idioma. Se a administração definiu o seu idioma, ele avisa e não o muda. |
 | F9 | Ctrl-T | **Concluir**: envia a contagem com suas linhas, ou fecha o recebimento. |
 | | Ctrl-X | Cancelar: apaga o que foi digitado. Se não havia nada, cancela a linha (nada é enviado). |
 | | Ctrl-L | Redesenha a tela se ela ficar estranha. |
@@ -3366,7 +3369,7 @@ precisa confirmar.
 Tecnicamente, sim; se a sua empresa permitir, use a câmera para escanear.
 
 **Como mudo o idioma ou aumento a letra?**
-Em **Minha conta** para o idioma e o alto contraste. O tamanho da letra quem muda é a
+Em **Minha conta** para o idioma (fica guardado na sua conta) e o alto contraste. O tamanho da letra quem muda é a
 Administração, em **Personalizar**.
 
 **Quem vê o que eu faço?**

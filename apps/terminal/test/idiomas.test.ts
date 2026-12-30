@@ -96,6 +96,74 @@ describe('selector de idioma', () => {
     expect(vistos.at(-1)).toBe('de');
   });
 
+  // Servidor de mentiras: guarda lo que llega a me.set_language y regresa el idioma de la cuenta en view.me.
+  const servidor = (cuenta: { usuario: string | null; plataforma: string | null; bloqueado: boolean }) => {
+    const res = (o: unknown) => new Response(JSON.stringify(o), { status: 200 });
+    const guardados: unknown[] = [];
+    const hacerFetch = (async (url: string, init: RequestInit) => {
+      if (url.endsWith('/api/auth/login')) return res({ token: 't', mustChangePassword: false });
+      if (url.endsWith('/api/meta')) return res({ commands: [], queries: [] });
+      if (url.endsWith('view.me')) return res({ result: { permissions: ['*'], idioma: cuenta } });
+      if (url.endsWith('view.warehouses')) return res({ result: [{ code: 'A', name: 'A' }, { code: 'B', name: 'B' }] });
+      if (url.endsWith('me.set_language')) {
+        const idioma = (JSON.parse(String(init.body)) as { input: { idioma: string } }).input.idioma;
+        guardados.push(idioma);
+        cuenta.usuario = idioma;
+        return res({ status: 'done', result: { idioma } });
+      }
+      return res({ result: [] });
+    }) as unknown as typeof fetch;
+    return { hacerFetch, guardados };
+  };
+
+  it('al entrar toma el idioma de la cuenta, luego el de la plataforma (no el de quien usó antes la pistola)', async () => {
+    const conCuenta = servidor({ usuario: 'ja', plataforma: 'de', bloqueado: false });
+    const s = new SesionRf(new ClienteApi('http://x', undefined, conCuenta.hacerFetch), { teclas: TECLAS_DE_FABRICA, idioma: 'en' });
+    await teclear(s, 'ana');
+    await teclear(s, 'clave');
+    expect(s.idioma).toBe('ja');
+    const sinPropio = servidor({ usuario: null, plataforma: 'de', bloqueado: false });
+    const s2 = new SesionRf(new ClienteApi('http://x', undefined, sinPropio.hacerFetch), { teclas: TECLAS_DE_FABRICA, idioma: 'en' });
+    await teclear(s2, 'beto');
+    await teclear(s2, 'clave');
+    expect(s2.idioma).toBe('de');
+    const nada = servidor({ usuario: null, plataforma: null, bloqueado: false });
+    const s3 = new SesionRf(new ClienteApi('http://x', undefined, nada.hacerFetch), { teclas: TECLAS_DE_FABRICA, idioma: 'en' });
+    await teclear(s3, 'caro');
+    await teclear(s3, 'clave');
+    expect(s3.idioma).toBe('en'); // TERMINAL_IDIOMA
+  });
+
+  it('lo que elige con F7 antes de entrar y después de entrar se guarda en su cuenta', async () => {
+    const srv = servidor({ usuario: 'de', plataforma: null, bloqueado: false });
+    const s = new SesionRf(new ClienteApi('http://x', undefined, srv.hacerFetch), { teclas: TECLAS_DE_FABRICA });
+    await s.atender({ tipo: 'accion', accion: 'idioma' });
+    await teclear(s, '3'); // English
+    await teclear(s, 'ana');
+    await teclear(s, 'clave');
+    expect(s.idioma).toBe('en');
+    expect(srv.guardados).toEqual(['en']);
+    // Ya adentro (lista de almacenes): F7 cambia y guarda.
+    await s.atender({ tipo: 'accion', accion: 'idioma' });
+    await teclear(s, '7'); // Português (Brasil)
+    expect(s.idioma).toBe('pt-BR');
+    expect(srv.guardados).toEqual(['en', 'pt-BR']);
+  });
+
+  it('si administración fijó su idioma, se aplica al entrar y F7 solo avisa', async () => {
+    const srv = servidor({ usuario: 'de', plataforma: 'en', bloqueado: true });
+    const s = new SesionRf(new ClienteApi('http://x', undefined, srv.hacerFetch), { teclas: TECLAS_DE_FABRICA });
+    await s.atender({ tipo: 'accion', accion: 'idioma' });
+    await teclear(s, '3'); // eligió English en la entrada, pero administración lo fijó
+    await teclear(s, 'ana');
+    await teclear(s, 'clave');
+    expect(s.idioma).toBe('de');
+    expect(srv.guardados).toEqual([]);
+    await s.atender({ tipo: 'accion', accion: 'idioma' });
+    expect(s.modo).toBe('almacen');
+    expect(s.vista(40, 8).mensaje?.texto).toBeTruthy();
+  });
+
   it('una instalación que ya usaba F7 para otra cosa sigue arrancando', () => {
     const k = mapaDeTeclas('ayuda=F7');
     expect(k.ayuda).toEqual(['F7']);

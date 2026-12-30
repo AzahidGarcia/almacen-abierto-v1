@@ -8,8 +8,8 @@
 
 | ページ | 内容 |
 |---|---|
-| [comandos/](comandos/README.md) | コマンド308件と照会158件。モジュールごとに1ページ：型と例付きの入力、権限、承認、破壊的かどうか、既知のエラー |
-| [ajustes.md](ajustes.md) | 多階層の設定152件：キー、設定できるレベル、既定値、説明 |
+| [comandos/](comandos/README.md) | コマンド310件と照会158件。モジュールごとに1ページ：型と例付きの入力、権限、承認、破壊的かどうか、既知のエラー |
+| [ajustes.md](ajustes.md) | 多階層の設定153件：キー、設定できるレベル、既定値、説明 |
 | [permisos.md](permisos.md) | 標準の権限とロール、各権限を持つロール |
 | [base-de-datos.md](base-de-datos.md) | 移行後のデータベースのテーブルと列、領域ごとのER図付き |
 | [eventos.md](eventos.md) | webhook に届く outbox のイベントと、外部機器の契約 |

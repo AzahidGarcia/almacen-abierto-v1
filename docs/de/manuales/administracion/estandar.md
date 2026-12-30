@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/estandar.md 50d4689cf27b -->
+<!-- fuente: docs/manuales/administracion/estandar.md 0e8f484189df -->
 # Handbuch für Administration und Konfiguration: Standardprodukt
 
 [Español](../../../manuales/administracion/estandar.md) · [English](../../../en/manuales/administracion/estandar.md) · [简体中文](../../../zh-CN/manuales/administracion/estandar.md) · [日本語](../../../ja/manuales/administracion/estandar.md) · [Português](../../../pt-BR/manuales/administracion/estandar.md) · **Deutsch**
@@ -1055,6 +1055,78 @@ im Audit-Log; jede Tabelle erlaubt bis zu 30 Ansichten pro Person oder Rolle.
   "config": { "order": ["order_number", "status", "lines"], "hidden": ["created_at"],
               "filters": { "status": "released" }, "search": "", "sort": { "col": "priority", "dir": 1 } } }
 ```
+
+### 5.7 Sprache der Plattform und jeder Person
+
+```mermaid
+flowchart TD
+  A(["In welcher Sprache erscheint der Bildschirm?"]) --> B{"Hat die Person eine<br/>Sprache im Konto?"}
+  B -->|ja| Z(["Die gilt"])
+  B -->|nein| C{"Hat die Organisation die<br/>Einstellung ui.language?"}
+  C -->|ja| Z
+  C -->|nein| D{"Gibt die Installation<br/>eine Sprache vor?"}
+  D -->|ja| Z
+  D -->|nein| E(["Spanisch aus Mexiko"])
+  B -.->|von der Administration gesperrt| X["Die Person kann sie nicht ändern"]
+```
+
+Die App gibt es in sechs Sprachen mit neun Varianten: `es-MX` (Spanisch aus
+Mexiko), `es-419` (Spanisch aus Lateinamerika), `en`, `en-GB`, `zh-CN`, `ja`,
+`pt-BR`, `pt-PT` und `de`. Es gilt die genaueste Sprache, in dieser Reihenfolge:
+
+1. **Die der Person.** Sie wählt sie auf dem Anmeldebildschirm, in der Auswahl ganz
+   unten im Menü oder unter **Mein Profil → Sprache**; am Handscanner über SSH mit F7
+   (oder Strg-G). Die Sprache wird in ihrem Konto gespeichert und begleitet sie auf
+   jedes Gerät: einen anderen Browser, ein anderes Handy oder einen geteilten
+   Handscanner. Der übernimmt bei der Anmeldung die Sprache der Person, die sich
+   anmeldet, und nicht die der Person davor. Was sie vor der Anmeldung auf dem
+   Anmeldebildschirm gewählt hat, wird bei der Anmeldung in ihrem Konto gespeichert.
+2. **Die der Plattform**, die die Administration für alle festlegt, die noch keine
+   Sprache gewählt haben.
+3. **Die der Installation**: `VITE_IDIOMA` beim Bauen der Web-App,
+   `TERMINAL_IDIOMA` an Handscannern über SSH und `IDIOMA_POR_DEFECTO` auf dem
+   Server.
+4. **Spanisch aus Mexiko**, wenn nichts davon gesetzt ist.
+
+Vor der Anmeldung gibt es noch kein Konto: Dann zählt, was auf diesem Gerät gewählt
+wurde, und danach die Sprache der Installation. Die App errät die Sprache nicht
+anhand des Browsers.
+
+**Sprache der Plattform.** Unter **Administration → Einstellungen** steht der Block
+**Sprache** ganz oben auf der Seite. Wähle die Standardsprache: Sie wird als
+Einstellung `ui.language` auf Ebene der Organisation gespeichert (dieselbe, die du
+auch mit `setting.set` setzen kannst). Um zur Sprache der Installation
+zurückzukehren, entferne sie mit `setting.clear`. Du brauchst die Berechtigung
+`setting.set`. Sie gilt nur für Personen, die keine Sprache gewählt haben.
+
+**Sprache einer Person.** Im selben Block unter **Sprache einer Person**:
+
+1. Wähle die Person und die Sprache. **Der Plattform folgen** entfernt die Sprache,
+   die für sie festgelegt war.
+2. Wenn sie die Sprache nicht ändern soll, setze den Haken bei **Ändern nicht
+   erlauben**. Die Person sieht dann die Sprachauswahl deaktiviert, mit dem Hinweis,
+   dass die Administration ihre Sprache festgelegt hat, und der Handscanner weist sie
+   darauf hin, wenn sie F7 drückt.
+3. Speichere. Ohne Sperre kann die Person ihre Sprache später ändern.
+
+Dasselbe per Befehl, mit `user.set_language` (`null` in `idioma` = der Plattform
+folgen):
+
+```json
+{ "username": "ana.cliente1", "idioma": "en", "bloquear": true }
+```
+
+| Befehl | Wofür | Berechtigung |
+|---|---|---|
+| `me.set_language` | Die Person speichert ihre Sprache in ihrem Konto. Wird abgelehnt, wenn die Administration sie gesperrt hat. | `me.set_language` (in `me.*` enthalten) |
+| `user.set_language` | Legt die Sprache einer Person fest und sperrt sie auf Wunsch. | `user.set_language`: Die Werksrolle `admin` hat sie, `supervisor` nicht |
+| `setting.set` und `setting.clear` mit `ui.language` | Setzt oder entfernt die Standardsprache der Plattform. | `setting.set` |
+
+Damit eine Schichtleitung die Sprache ihres Teams festlegen kann, füge
+`user.set_language` ihrer Rolle unter **Rollen und Berechtigungen** hinzu. Jede
+Sprachänderung landet im Audit-Log. Was gespeichert wird (Audit-Log, Ereignisse),
+bleibt auf Spanisch, und der feste Text auf ZPL-Etiketten erscheint in der Sprache
+der Installation, nicht in der der Person.
 
 ---
 
@@ -2470,7 +2542,7 @@ einzigen:
 | `TERMINAL_SSH_PUERTO` | 2222 | SSH-Port |
 | `TERMINAL_PERFIL` | auto | `auto`, `20x16`, `16x8`, `40x8` oder `80x24` |
 | `TERMINAL_ACENTOS` | false | `true` überträgt Akzente und ñ (UTF-8); ab Werk nur ASCII |
-| `TERMINAL_IDIOMA` | es-MX | Sprache, mit der der Handscanner startet: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` oder `de`. Jede Person ändert sie mit F7. Auf Chinesisch und Japanisch wird der Bildschirm in UTF-8 übertragen, auch wenn `TERMINAL_ACENTOS` aus ist |
+| `TERMINAL_IDIOMA` | es-MX | Sprache, mit der der Handscanner startet, bevor sich jemand anmeldet: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` oder `de`. Bei der Anmeldung übernimmt er die Sprache aus dem Konto der Person (oder die der Plattform, siehe [5.7](#57-sprache-der-plattform-und-jeder-person)). Jede Person ändert sie mit F7, und sie wird in ihrem Konto gespeichert. Auf Chinesisch und Japanisch wird der Bildschirm in UTF-8 übertragen, auch wenn `TERMINAL_ACENTOS` aus ist |
 | `TERMINAL_SONIDO` | true | Piepton (BEL) bei Fehlern und Warnungen |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | Minuten ohne Tastendruck, bevor die Verbindung getrennt wird (0 = nie) |
 | `TERMINAL_RETOMA_MIN` | 30 | Minuten, die die laufende Aufgabe gespeichert bleibt, wenn das Signal abbricht; danach wird die Aufgabe freigegeben und die Sitzung beendet |

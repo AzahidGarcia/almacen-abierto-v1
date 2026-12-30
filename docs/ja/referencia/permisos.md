@@ -13,13 +13,13 @@
 
 | ロール | 名前 | 使えるコマンド | 使える照会 | 権限（パターン） |
 |---|---|---|---|---|
-| `admin` | 管理 | 308／308 | 158／158 | `*` |
-| `supervisor` | 監督者 | 202／308 | 152／158 | `me.*` `view.*` `asn.*` `receipt.*` `putaway.*` `inventory.*` `movement.*` `lot.*` `count.*` `order.*` `wave.*` `pick.*` `pack.*` `shipment.*` `return.*` `task.*` `approval.decide` `dock.*` `crossdock.*` `load.*` `replenish.*` `import.*` `report.*` `integration.reprocess` `billing.run` `ai.ask` `ai.propose` `yard.*` `labor.*` `rma.*` `rtv.*` `kit.*` `vas.*` `disposal.*` `lpn.*` `pallet.*` `safety_exception.*` `custom_field.set_values` `device.view` `device.resolve` |
-| `operator` | 現場作業者 | 71／308 | 48／158 | `me.*` `view.inventory` `view.items` `view.locations` `view.tasks` `view.my_tasks` `view.receipts` `view.asns` `view.orders` `view.order` `view.label` `view.warehouses` `view.lookup` `view.packing_list` `receipt.receive_line` `receipt.open` `receipt.close` `putaway.confirm` `putaway.suggest` `inventory.move` `movement.correct` `pick.confirm` `pick.short` `pick.substitute` `pick.location_empty` `pick.damaged` `pick.from_alternate` `pick.undo` `pack.*` `count.submit` `replenish.confirm` `replenish.short` `task.claim` `task.release` `return.receive` `inventory.transfer_receipt_start` `inventory.transfer_receive` `load.start` `load.scan` `load.unload_container` `view.loads` `view.load` `view.load_documents` `labor.indirect_start` `labor.indirect_stop` `rma.receive_open` `rma.receive_line` `rma.receive_close` `rma.inspect` `view.rmas` `view.rma` `view.return_pending` `rtv.pick` `view.rtvs` `kit.stage` `kit.unstage` `kit.build` `kit.unbuild` `view.work_orders` `view.work_order` `vas.task_start` `vas.task_complete` `view.vas_tasks` `lpn.create` `lpn.nest` `lpn.unnest` `lpn.move` `lpn.build` `lpn.close` `lpn.reopen` `lpn.dismantle` `lpn.empty` `lpn.print` `view.lpn` `view.lpns` `view.lpn_label` `view.pallet_pattern` `view.station_weight` |
-| `yard` | ヤード（受付ゲートと構内ドライバー） | 14／308 | 17／158 | `me.*` `view.yard` `view.yard_equipment` `view.yard_moves` `view.yard_alerts` `view.yard_history` `view.dock_schedule` `yard.check_in` `yard.check_out` `yard.move_claim` `yard.move_confirm` `yard.seal_record` `yard.correct_location` `labor.indirect_start` `labor.indirect_stop` |
-| `auditor` | 監査（閲覧のみ） | 8／308 | 139／158 | `me.*` `view.*` `audit.verify` `report.*` `ai.ask` |
-| `support` | テクニカルサポート | 7／308 | 14／158 | `me.*` `support.*` `view.audit` `view.warehouses` |
-| `integration` | 外部連携（外部システム） | 6／308 | 5／158 | `order.create` `order.cancel` `asn.create` `asn.cancel` `item.create` `view.inventory` `view.orders` `view.order` `view.asns` `view.warehouses` |
+| `admin` | 管理 | 310／310 | 158／158 | `*` |
+| `supervisor` | 監督者 | 203／310 | 152／158 | `me.*` `view.*` `asn.*` `receipt.*` `putaway.*` `inventory.*` `movement.*` `lot.*` `count.*` `order.*` `wave.*` `pick.*` `pack.*` `shipment.*` `return.*` `task.*` `approval.decide` `dock.*` `crossdock.*` `load.*` `replenish.*` `import.*` `report.*` `integration.reprocess` `billing.run` `ai.ask` `ai.propose` `yard.*` `labor.*` `rma.*` `rtv.*` `kit.*` `vas.*` `disposal.*` `lpn.*` `pallet.*` `safety_exception.*` `custom_field.set_values` `device.view` `device.resolve` |
+| `operator` | 現場作業者 | 72／310 | 48／158 | `me.*` `view.inventory` `view.items` `view.locations` `view.tasks` `view.my_tasks` `view.receipts` `view.asns` `view.orders` `view.order` `view.label` `view.warehouses` `view.lookup` `view.packing_list` `receipt.receive_line` `receipt.open` `receipt.close` `putaway.confirm` `putaway.suggest` `inventory.move` `movement.correct` `pick.confirm` `pick.short` `pick.substitute` `pick.location_empty` `pick.damaged` `pick.from_alternate` `pick.undo` `pack.*` `count.submit` `replenish.confirm` `replenish.short` `task.claim` `task.release` `return.receive` `inventory.transfer_receipt_start` `inventory.transfer_receive` `load.start` `load.scan` `load.unload_container` `view.loads` `view.load` `view.load_documents` `labor.indirect_start` `labor.indirect_stop` `rma.receive_open` `rma.receive_line` `rma.receive_close` `rma.inspect` `view.rmas` `view.rma` `view.return_pending` `rtv.pick` `view.rtvs` `kit.stage` `kit.unstage` `kit.build` `kit.unbuild` `view.work_orders` `view.work_order` `vas.task_start` `vas.task_complete` `view.vas_tasks` `lpn.create` `lpn.nest` `lpn.unnest` `lpn.move` `lpn.build` `lpn.close` `lpn.reopen` `lpn.dismantle` `lpn.empty` `lpn.print` `view.lpn` `view.lpns` `view.lpn_label` `view.pallet_pattern` `view.station_weight` |
+| `yard` | ヤード（受付ゲートと構内ドライバー） | 15／310 | 17／158 | `me.*` `view.yard` `view.yard_equipment` `view.yard_moves` `view.yard_alerts` `view.yard_history` `view.dock_schedule` `yard.check_in` `yard.check_out` `yard.move_claim` `yard.move_confirm` `yard.seal_record` `yard.correct_location` `labor.indirect_start` `labor.indirect_stop` |
+| `auditor` | 監査（閲覧のみ） | 9／310 | 139／158 | `me.*` `view.*` `audit.verify` `report.*` `ai.ask` |
+| `support` | テクニカルサポート | 8／310 | 14／158 | `me.*` `support.*` `view.audit` `view.warehouses` |
+| `integration` | 外部連携（外部システム） | 6／310 | 5／158 | `order.create` `order.cancel` `asn.create` `asn.cancel` `item.create` `view.inventory` `view.orders` `view.order` `view.asns` `view.warehouses` |
 
 ## すべての権限
 
@@ -285,6 +285,7 @@
 | `me.mfa_confirm` | コマンド | アプリのコードで2段階認証を確認します。 | はい | はい | はい | はい | はい | はい |  |
 | `me.set_accessibility` | コマンド | アクセシビリティの設定（コントラスト、文字、音、振動、音声、セッションの警告）を保存します。変わるのは自分の画面の見え方と聞こえ方だけです。 | はい | はい | はい | はい | はい | はい |  |
 | `me.set_ai_provider` | コマンド | アシスタントのAIプロバイダーとモデルを選びます（組織が許可している場合のみ）。空欄＝組織の設定。 | はい | はい | はい | はい | はい | はい |  |
+| `me.set_language` | コマンド | あなたの言語をアカウントに保存します。Web でもハンディターミナルでも、どの端末でも使われます。null = プラットフォームの言語を使う。管理者が設定している場合は変更できません。 | はい | はい | はい | はい | はい | はい |  |
 | `me.view` | クエリ | あなたのユーザー、権限、範囲。 (対象：`view.me`, `view.view_prefs`, `view.rf_speed`, `view.theme`, `view.rf_flows`, `view.command_texts`, `view.my_accessibility`, `view.my_command_failures`) | はい | はい | はい | はい | はい | はい |  |
 | `me.view_pref` | コマンド | 保存したビューをアーカイブします（表示されなくなりますが、削除はしません）。ロールのビューは管理者だけがアーカイブできます。 (対象：`view_pref.archive`, `view_pref.save`) | はい | はい | はい | はい | はい | はい |  |
 | `role.upsert` | コマンド | 使われなくなったロールをアーカイブします。まだユーザーがいる場合はできません。 (対象：`role.archive`, `role.copy`, `role.upsert`) | はい |  |  |  |  |  |  |
@@ -294,6 +295,7 @@
 | `user.archive` | コマンド | ユーザーを無効にし、セッションを終了します。承認が必要です。 | はい |  |  |  |  |  |  |
 | `user.create` | コマンド | ロールと範囲（倉庫と荷主）付きでユーザーを作成します。 | はい |  |  |  |  |  |  |
 | `user.reset_password` | コマンド | 仮のパスワードを設定します。ユーザーはログイン時に変更する必要があります。 | はい |  |  |  |  |  |  |
+| `user.set_language` | コマンド | 特定のユーザーの言語を設定します（null = プラットフォームの言語に従う）。bloquear = true にすると、本人は変更できなくなります。 | はい |  |  |  |  |  |  |
 | `user.set_roles` | コマンド | ユーザーのロールを置き換えます。 | はい |  |  |  |  |  |  |
 | `user.set_scope` | コマンド | ユーザーがアクセスできる倉庫と荷主を指定します。 | はい |  |  |  |  |  |  |
 | `user.unfreeze` | コマンド | アラートを確認したあと、セキュリティで凍結されたユーザーを解除します。 | はい |  |  |  |  |  |  |

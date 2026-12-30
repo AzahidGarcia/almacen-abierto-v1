@@ -230,8 +230,11 @@ arriba a la izquierda.
 ![Menú abierto en celular](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
 El idioma se cambia al entrar, al final del menú o en **Mi perfil → Idioma**:
-cada idioma aparece con su nombre en su propio idioma. Se recuerda en ese
-navegador. Lo que escribió la gente (productos, notas) no se traduce.
+cada idioma aparece con su nombre en su propio idioma. Se guarda en tu cuenta y
+te sigue a cualquier equipo: otro navegador, otro celular o una pistola
+compartida. Si administración fijó tu idioma, el selector aparece desactivado
+con un aviso; pídele a administración que lo cambie. Lo que escribió la gente
+(productos, notas) no se traduce.
 
 Para tu comodidad, en **Mi perfil → Accesibilidad** puedes activar **Alto contraste** claro u
 oscuro (útil con sol directo en el patio o en cámaras de frío con vaho), letra
@@ -667,7 +670,7 @@ están vigentes.
 | F4 | Ctrl-E | Salir: del paso a la lista de tareas (suelta la tarea), de la lista al menú, del menú cierra tu sesión. |
 | F5 | Ctrl-D | **Más datos**: muestra los pasos de excepción (daño, unidad, tarima, notas) en esta línea. |
 | F6 | Ctrl-O | **Excepciones** de la tarea: reportar faltante, ubicación llena, dejar a medias, origen sin saldo. |
-| F7 | Ctrl-G | **Idioma** de la pistola: en la entrada, en la lista de almacenes y en el menú. Se recuerda para la próxima vez que entres. |
+| F7 | Ctrl-G | **Idioma** de la pistola: en la entrada, en la lista de almacenes y en el menú. Se guarda en tu cuenta: la próxima vez que entres, en esta o en otra pistola, sale en tu idioma. Si administración fijó tu idioma, te avisa y no lo cambia. |
 | F9 | Ctrl-T | **Terminar**: manda el conteo con sus líneas, o cierra el recibo. |
 | | Ctrl-X | Cancelar: borra lo tecleado. Si no había nada, cancela la línea (no se manda nada). |
 | | Ctrl-L | Vuelve a dibujar la pantalla si se ve rara. |
@@ -3359,7 +3362,7 @@ debe confirmar.
 Técnicamente sí; si tu empresa lo permite, usa la cámara para escanear.
 
 **¿Cómo cambio el idioma o hago la letra más grande?**
-**Mi perfil** para el idioma y alto contraste. El tamaño de letra lo cambia
+**Mi perfil** para el idioma (se guarda en tu cuenta) y alto contraste. El tamaño de letra lo cambia
 Administración en **Personalizar**.
 
 **¿Quién ve lo que hago?**

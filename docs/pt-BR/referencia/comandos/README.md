@@ -23,6 +23,7 @@ Resumo em uma tabela: [MAPA.md](../../../MAPA.md). API completa: [openapi.json](
 | [Equipamentos externos](devices.md) | `modules/devices.ts` | 13 | 6 |
 | [environment](environment.md) | `modules/environment.ts` | 0 | 2 |
 | [flows](flows.md) | `modules/flows.ts` | 5 | 5 |
+| [idioma](idioma.md) | `modules/idioma.ts` | 2 | 0 |
 | [Carga em massa (Excel e CSV)](imports.md) | `modules/imports.ts` | 5 | 5 |
 | [Entradas: avisos e recebimento](inbound.md) | `modules/inbound.ts` | 14 | 7 |
 | [Endereçamento](inbound-putaway.md) | `modules/inbound-putaway.ts` | 5 | 1 |

@@ -17,6 +17,7 @@ import type { Actor } from '../core/types.js';
 import { detectAnomalies, securityActivity } from '../core/anomalias.js';
 import { registerPeriodic } from '../worker.js';
 import { m, t } from '../idiomas/index.js';
+import { idiomaDeCuenta, idiomaPlataforma } from './idioma.js';
 
 /** Roles base que trae cada organización nueva. Se pueden editar. */
 export const DEFAULT_ROLES: { code: string; name: string; permissions: string[] }[] = [
@@ -462,6 +463,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
     async handler(ctx) {
       return ctx.db`
         SELECT u.id, u.username, u.display_name, u.mfa_enabled, u.frozen_at, u.frozen_reason, u.archived_at, u.locked_until,
+               u.locale AS idioma, u.locale_locked AS idioma_bloqueado,
                coalesce(array_agg(r.code) FILTER (WHERE r.code IS NOT NULL), '{}') AS roles
         FROM wms.app_user u LEFT JOIN wms.user_role ur ON ur.user_id = u.id AND ur.revoked_at IS NULL
         LEFT JOIN wms.role r ON r.id = ur.role_id
@@ -534,7 +536,9 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
     async handler(ctx) {
       const [u] = await ctx.db`SELECT id, username, display_name, mfa_enabled, must_change_password, locale FROM wms.app_user WHERE id = ${ctx.actor.id}`;
       const [org] = await ctx.db`SELECT code, name FROM wms.organization WHERE id = ${ctx.orgId}`;
-      return { user: u ?? null, organization: org, permissions: ctx.actor.permissions, scope: ctx.actor.scope, kind: ctx.actor.kind };
+      // Idioma: el de la persona, el de la plataforma y si administración se lo fijó (modules/idioma.ts).
+      const idioma = u && ctx.actor.id ? await idiomaDeCuenta(ctx.db, ctx.orgId, ctx.actor.id) : { usuario: null, plataforma: await idiomaPlataforma(ctx.db, ctx.orgId), bloqueado: false };
+      return { user: u ?? null, organization: org, permissions: ctx.actor.permissions, scope: ctx.actor.scope, kind: ctx.actor.kind, idioma };
     },
   });
 }

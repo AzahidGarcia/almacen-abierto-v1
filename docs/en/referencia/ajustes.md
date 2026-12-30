@@ -6,7 +6,7 @@
 >
 > Translated with the server catalog (`apps/server/src/idiomas/`). Anything not yet translated appears in Spanish.
 
-Settings: 152. Each one has a default value and can be changed at the levels it supports. When resolving, the most specific level with a value wins, in this order: item in the warehouse → item → class → family → location → location type → zone → owner → warehouse → organization → default value. They're changed with the `setting.set` command (Configuration screen) and every change is recorded in the audit log.
+Settings: 153. Each one has a default value and can be changed at the levels it supports. When resolving, the most specific level with a value wins, in this order: item in the warehouse → item → class → family → location → location type → zone → owner → warehouse → organization → default value. They're changed with the `setting.set` command (Configuration screen) and every change is recorded in the audit log.
 How it's used: [administration manual](../manuales/administracion/estandar.md); how to add one: [technical manual, 17.3](../../manuales/tecnico/estandar.md#173-un-ajuste).
 
 ## ai
@@ -245,6 +245,7 @@ How it's used: [administration manual](../manuales/administracion/estandar.md); 
 
 | Key | Name | Type | Default | Allowed levels | Description |
 |---|---|---|---|---|---|
+| `ui.language` | Platform default language | one of: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT`, `de` or empty (null) | `null` | organization | Screen language for anyone who hasn't chosen one in their profile: es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR, pt-PT or de. null = the installation's (VITE_IDIOMA on the web, TERMINAL_IDIOMA on RF guns). Each person can choose their own unless an administrator set it for them. |
 | `ui.rf_speed` | RF scanner shortcuts | object | `{"skipIrrelevant":true,"extrasOnDemand":true,"gs1":true,"qtyOneAuto":true,"skip…` | warehouse, organization | Which steps the RF scanner skips on its own: lot, expiration date, serial number, weight and temperature only if the item uses them (skipIrrelevant); exception data behind "More details" (extrasOnDemand); GS1-128 labels that fill several values from one scan (gs1); the task's quantity of 1 without asking (qtyOneAuto); the task's quantity without a screen (skipPrefilledQty); choices with a single option (autoSingleChoice); taking the next task automatically (chainNextTask). It can be changed per flow in "flows". |
 | `ui.rf_variants` | RF screen variants | list of objects (maximum 50) | `[]` | warehouse, organization | Changes the order, text, default values and visible steps of RF screens without breaking the flow. |
 | `ui.theme` | Visual theme | object | `{"preset":"grafito","brandName":"almacen-abierto","primary":"#1f3a4d","accent":…` | warehouse, organization | The app's colors, name, font size and density. |

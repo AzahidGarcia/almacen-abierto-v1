@@ -8,8 +8,8 @@
 
 | 页 | 内容 |
 |---|---|
-| [comandos/](comandos/README.md) | 308 条命令和 158 个查询，每个模块一页：带类型和示例的输入、权限、审批、是否破坏性以及已知错误 |
-| [ajustes.md](ajustes.md) | 多级配置的 152 项设置：键、允许的层级、默认值和说明 |
+| [comandos/](comandos/README.md) | 310 条命令和 158 个查询，每个模块一页：带类型和示例的输入、权限、审批、是否破坏性以及已知错误 |
+| [ajustes.md](ajustes.md) | 多级配置的 153 项设置：键、允许的层级、默认值和说明 |
 | [permisos.md](permisos.md) | 权限和默认角色，以及每个权限属于哪个角色 |
 | [base-de-datos.md](base-de-datos.md) | 迁移后数据库的表和列，按领域附实体关系图 |
 | [eventos.md](eventos.md) | outbox 发往 webhook 的事件和外部设备协议 |

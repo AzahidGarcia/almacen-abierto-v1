@@ -662,7 +662,7 @@ Usuarios que entran a la app, con contraseña cifrada (hash) y MFA opcional.
 | `password_hash` | text | não |  |  |
 | `mfa_secret` | text | sim |  |  |
 | `mfa_enabled` | boolean | não | `false` |  |
-| `locale` | text | não | `'es'::text` |  |
+| `locale` | text | sim |  | Idioma que eligió la persona (o que le fijó administración): es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR, pt-PT o de. NULL = sigue el idioma por defecto de la plataforma. |
 | `failed_logins` | integer | não | `0` |  |
 | `locked_until` | timestamp with time zone | sim |  |  |
 | `frozen_at` | timestamp with time zone | sim |  |  |
@@ -676,6 +676,7 @@ Usuarios que entran a la app, con contraseña cifrada (hash) y MFA opcional.
 | `row_version` | integer | não | `1` |  |
 | `mfa_last_step` | bigint | sim |  |  |
 | `a11y_prefs` | jsonb | não | `'{}'::jsonb` | Preferencias de accesibilidad de la persona (contraste, letra, sonido, vibración, voz, aviso de sesión). Ver docs/manuales/accesibilidad.md. |
+| `locale_locked` | boolean | não | `false` | true = administración fijó el idioma de esta persona y ella no lo puede cambiar. |
 
 ### `approval_request`
 

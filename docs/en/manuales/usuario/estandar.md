@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 480c3c7f888b -->
+<!-- fuente: docs/manuales/usuario/estandar.md 0ae44a4bb572 -->
 # User manual · almacen-abierto (standard product)
 
 [Español](../../../manuales/usuario/estandar.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · [Português](../../../pt-BR/manuales/usuario/estandar.md) · [Deutsch](../../../de/manuales/usuario/estandar.md)
@@ -234,8 +234,11 @@ left.
 ![Menu open on a phone](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
 You change the language when you sign in, at the bottom of the menu or in **My profile →
-Language**: each language appears with its name in that language. It's remembered in
-that browser. What people typed (products, notes) isn't translated.
+Language**: each language appears with its name in that language. It's saved to your
+account and follows you to any device: another browser, another phone or a shared
+scanner. If administration set your language, the selector is disabled and shows a
+notice; ask administration to change it. What people typed (products, notes) isn't
+translated.
 
 To make things more comfortable, in **My profile → Accessibility** you can turn on light
 or dark **High contrast** (useful in direct sun in the yard or in cold rooms that fog
@@ -668,7 +671,7 @@ company can change them; the **F1** key always shows the ones currently in use.
 | F4 | Ctrl-E | Exit: from the step to the task list (lets go of the task), from the list to the menu, and from the menu it closes your session. |
 | F5 | Ctrl-D | **More details**: shows the exception steps (damage, unit, pallet, notes) for this line. |
 | F6 | Ctrl-O | The task's **exceptions**: report shortage, location full, leave unfinished, source out of stock. |
-| F7 | Ctrl-G | Scanner **language**: at sign-in, in the warehouse list and in the menu. It's remembered for the next time you sign in. |
+| F7 | Ctrl-G | Scanner **language**: at sign-in, in the warehouse list and in the menu. It's saved to your account: next time you sign in, on this scanner or another one, it comes up in your language. If administration set your language, it tells you so and doesn't change it. |
 | F9 | Ctrl-T | **Finish**: sends the count with its lines, or closes the receipt. |
 | | Ctrl-X | Cancel: clears what you typed. If there was nothing, it cancels the line (nothing is sent). |
 | | Ctrl-L | Redraws the screen if it looks strange. |
@@ -3345,7 +3348,7 @@ confirm it.
 Technically, yes; if your company allows it, use the camera to scan.
 
 **How do I change the language or make the text larger?**
-**My profile** for the language and high contrast. Administration changes the font size in
+**My profile** for the language (it's saved to your account) and high contrast. Administration changes the font size in
 **Customize**.
 
 **Who sees what I do?**

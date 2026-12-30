@@ -5,7 +5,7 @@ Generado del registro de comandos con `pnpm docs:generate`. No lo edites a mano:
 Cada escritura del sistema (pantallas, API, migración, integraciones, IA) pasa por uno de estos comandos.
 Para personalizar uno sin tocar el núcleo, extiéndelo en la capa `local` (ver docs/manual-tecnico.md).
 
-Comandos: 308 · Consultas: 158
+Comandos: 310 · Consultas: 158
 
 ## Comandos
 
@@ -169,6 +169,7 @@ Comandos: 308 · Consultas: 158
 | `me.mfa_confirm` | Confirma el segundo factor con el código de la app. | `me.mfa_confirm` |  |  |  | core |
 | `me.set_accessibility` | Guarda tus preferencias de accesibilidad (contraste, letra, sonido, vibración, voz y aviso de sesión). Solo cambia cómo se ve y se oye tu pantalla. | `me.set_accessibility` |  |  |  | core |
 | `me.set_ai_provider` | Elige tu proveedor y modelo de IA para el asistente (solo si tu organización lo permite). Vacío = el de la organización. | `me.set_ai_provider` |  |  |  | core |
+| `me.set_language` | Guarda tu idioma en tu cuenta: te sigue a cualquier equipo, web o pistola. null = usar el de la plataforma. No se puede si administración te lo fijó. | `me.set_language` |  |  |  | core |
 | `movement.correct` | Corrige un error de captura: revierte el movimiento original y, si se indica, registra el correcto. Se reporta como error humano, no como faltante. Fuera de la ventana de corrección o sobre el umbral pide aprobación. | `movement.correct` | sí | sí |  | core |
 | `order.allocate` | Reserva inventario para un pedido según la estrategia configurada. | `order.allocate` |  |  |  | core |
 | `order.cancel` | Cancela un pedido no embarcado: libera reservas y tareas; lo ya surtido regresa a su ubicación con tareas de reacomodo. | `order.cancel` |  |  |  | core |
@@ -277,6 +278,7 @@ Comandos: 308 · Consultas: 158
 | `user.archive` | Desactiva un usuario y cierra sus sesiones. Requiere aprobación. | `user.archive` | sí | sí |  | core |
 | `user.create` | Crea un usuario con sus roles y su alcance (almacenes y dueños). | `user.create` |  |  |  | core |
 | `user.reset_password` | Asigna una contraseña temporal; el usuario debe cambiarla al entrar. | `user.reset_password` |  |  |  | core |
+| `user.set_language` | Fija el idioma de una persona (null = que siga el de la plataforma). Con bloquear = true, ella ya no lo puede cambiar. | `user.set_language` |  |  |  | core |
 | `user.set_roles` | Reemplaza los roles de un usuario. | `user.set_roles` |  |  |  | core |
 | `user.set_scope` | Define a qué almacenes y dueños tiene acceso un usuario. | `user.set_scope` |  |  |  | core |
 | `user.unfreeze` | Libera un usuario congelado por seguridad, después de revisar la alerta. | `user.unfreeze` |  |  |  | core |

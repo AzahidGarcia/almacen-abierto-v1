@@ -8,8 +8,8 @@
 
 | Seite | Inhalt |
 |---|---|
-| [comandos/](comandos/README.md) | Die 308 Befehle und 158 Abfragen, eine Seite pro Modul: Eingabe mit Typen und Beispiel, Berechtigung, Freigabe, ob destruktiv, und bekannte Fehler |
-| [ajustes.md](ajustes.md) | Die 152 Einstellungen der mehrstufigen Konfiguration: Schlüssel, erlaubte Ebenen, Standardwert und Beschreibung |
+| [comandos/](comandos/README.md) | Die 310 Befehle und 158 Abfragen, eine Seite pro Modul: Eingabe mit Typen und Beispiel, Berechtigung, Freigabe, ob destruktiv, und bekannte Fehler |
+| [ajustes.md](ajustes.md) | Die 153 Einstellungen der mehrstufigen Konfiguration: Schlüssel, erlaubte Ebenen, Standardwert und Beschreibung |
 | [permisos.md](permisos.md) | Berechtigungen und Standardrollen, mit der Rolle, die jede Berechtigung hat |
 | [base-de-datos.md](base-de-datos.md) | Tabellen und Spalten der migrierten Datenbank, mit Entity-Relationship-Diagrammen pro Bereich |
 | [eventos.md](eventos.md) | Ereignisse der Outbox, die an die Webhooks gehen, und der Vertrag für externe Geräte |

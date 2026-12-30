@@ -4,7 +4,7 @@
 
 > **Generado desde el código** (`defineSetting(...)` en `apps/server/src`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
-Ajustes: 152. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que admite. Al resolver gana el nivel más específico que tenga valor, en este orden: artículo en el almacén → artículo → clase → familia → ubicación → tipo de ubicación → zona → dueño → almacén → organización → valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda en la auditoría.
+Ajustes: 153. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que admite. Al resolver gana el nivel más específico que tenga valor, en este orden: artículo en el almacén → artículo → clase → familia → ubicación → tipo de ubicación → zona → dueño → almacén → organización → valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda en la auditoría.
 Cómo se usa: [manual de administración](../manuales/administracion/estandar.md); cómo se agrega uno: [manual técnico, 17.3](../manuales/tecnico/estandar.md#173-un-ajuste).
 
 ## ai
@@ -243,6 +243,7 @@ Cómo se usa: [manual de administración](../manuales/administracion/estandar.md
 
 | Llave | Nombre | Tipo | Por defecto | Niveles permitidos | Descripción |
 |---|---|---|---|---|---|
+| `ui.language` | Idioma por defecto de la plataforma | uno de: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT`, `de` o vacío (null) | `null` | organización | Idioma de las pantallas para quien no ha elegido uno en su perfil: es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR, pt-PT o de. null = el de la instalación (VITE_IDIOMA en la web, TERMINAL_IDIOMA en las pistolas). Cada persona puede elegir el suyo, salvo que administración se lo haya fijado. |
 | `ui.rf_speed` | Atajos de la pistola RF | objeto | `{"skipIrrelevant":true,"extrasOnDemand":true,"gs1":true,"qtyOneAuto":true,"skip…` | almacén, organización | Qué pasos se saltan solos en la pistola: lote, caducidad, serie, peso y temperatura solo si el artículo los maneja (skipIrrelevant); datos de excepción detrás de "Más datos" (extrasOnDemand); etiquetas GS1-128 que llenan varios datos de un escaneo (gs1); cantidad 1 de la tarea sin preguntar (qtyOneAuto); cantidad de la tarea sin pantalla (skipPrefilledQty); elecciones de una sola opción (autoSingleChoice); tomar sola la siguiente tarea (chainNextTask). Se puede cambiar por flujo en "flows". |
 | `ui.rf_variants` | Variantes de pantallas RF | lista de objetos (máximo 50) | `[]` | almacén, organización | Cambia orden, textos, valores por defecto y pasos visibles de las pantallas RF sin romper el flujo. |
 | `ui.theme` | Tema visual | objeto | `{"preset":"grafito","brandName":"almacen-abierto","primary":"#1f3a4d","accent":…` | almacén, organización | Colores, nombre, tamaño de letra y densidad de la app. |

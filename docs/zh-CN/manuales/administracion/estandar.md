@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/estandar.md 50d4689cf27b -->
+<!-- fuente: docs/manuales/administracion/estandar.md 0e8f484189df -->
 # 管理与配置手册：标准版
 
 [Español](../../../manuales/administracion/estandar.md) · [English](../../../en/manuales/administracion/estandar.md) · **简体中文** · [日本語](../../../ja/manuales/administracion/estandar.md) · [Português](../../../pt-BR/manuales/administracion/estandar.md) · [Deutsch](../../../de/manuales/administracion/estandar.md)
@@ -766,6 +766,51 @@ flowchart LR
   "config": { "order": ["order_number", "status", "lines"], "hidden": ["created_at"],
               "filters": { "status": "released" }, "search": "", "sort": { "col": "priority", "dir": 1 } } }
 ```
+
+### 5.7 平台语言与每个人的语言
+
+```mermaid
+flowchart TD
+  A(["屏幕用哪种语言显示？"]) --> B{"这个人的账户里<br/>有语言吗？"}
+  B -->|有| Z(["就用这个"])
+  B -->|没有| C{"组织设置了<br/>ui.language 吗？"}
+  C -->|有| Z
+  C -->|没有| D{"安装环境<br/>指定了语言吗？"}
+  D -->|有| Z
+  D -->|没有| E(["墨西哥西班牙语"])
+  B -.->|被管理员锁定| X["本人不能更改"]
+```
+
+应用支持六种语言、九个选项：`es-MX`（墨西哥西班牙语）、`es-419`（拉丁美洲西班牙语）、`en`、`en-GB`、`zh-CN`、`ja`、`pt-BR`、`pt-PT` 和 `de`。越具体的语言越优先，顺序如下：
+
+1. **个人的语言。** 可以在登录界面、菜单最下方的选择器或**个人资料 → 语言**里选择；在通过 SSH 连接的扫码枪上，按 F7（或 Ctrl-G）。语言保存在个人账户里，换任何设备都会跟着走：换个浏览器、换部手机，或者用共用的扫码枪都一样。共用的扫码枪会切换成登录者的语言，不会沿用上一个人的。登录前在登录界面选的语言，登录时会保存到账户里。
+2. **平台的语言**，由管理员为还没选语言的人设定。
+3. **安装环境的语言**：构建网页端时的 `VITE_IDIOMA`、SSH 扫码枪的 `TERMINAL_IDIOMA` 和服务器的 `IDIOMA_POR_DEFECTO`。
+4. 以上都没有时，使用**墨西哥西班牙语**。
+
+登录前还没有账户：先看这台设备上选过的语言，再看安装环境的语言。应用不会根据浏览器猜测语言。
+
+**平台语言。** **系统管理 → 设置**页面最上方有**语言**区块。选好默认语言后，会保存为组织级别的 `ui.language` 设置（和用 `setting.set` 设定的是同一个值）。要恢复为安装环境的语言，用 `setting.clear` 删除它。需要 `setting.set` 权限。只对还没选语言的人生效。
+
+**某个人的语言。** 在同一区块的**某个人的语言**里：
+
+1. 选择人员和语言。选**跟随平台语言**会清除此人原来设定的语言。
+2. 如果不想让本人更改，勾选**不允许本人更改**。本人会看到语言选择器不可用，并提示语言已由管理员设定；在扫码枪上按 F7 时也会收到提示。
+3. 保存。不锁定的话，本人以后可以自己更改语言。
+
+也可以用命令 `user.set_language` 完成（`idioma` 为 `null` 表示跟随平台语言）：
+
+```json
+{ "username": "ana.cliente1", "idioma": "en", "bloquear": true }
+```
+
+| 命令 | 用途 | 权限 |
+|---|---|---|
+| `me.set_language` | 本人把自己的语言保存到账户。如果已被管理员锁定，会被拒绝。 | `me.set_language`（包含在 `me.*` 中） |
+| `user.set_language` | 设定某个人的语言，并可选择锁定。 | `user.set_language`：出厂的 `admin` 角色有此权限，`supervisor` 没有 |
+| `setting.set` 和 `setting.clear`（配合 `ui.language`） | 设定或删除平台的默认语言。 | `setting.set` |
+
+如果想让主管设定自己团队的语言，在**角色与权限**里给其角色加上 `user.set_language`。每次更改语言都会记入审计记录。保存的内容（审计记录、事件）仍然是西班牙语；ZPL 标签上的固定文字使用安装环境的语言，而不是个人的语言。
 
 ---
 
@@ -1754,7 +1799,7 @@ TERMINAL_TELNET_PUBLICAR=0.0.0.0:2323   # 出厂设置只在本机监听
 | `TERMINAL_SSH_PUERTO` | 2222 | SSH 端口 |
 | `TERMINAL_PERFIL` | auto | `auto`、`20x16`、`16x8`、`40x8` 或 `80x24` |
 | `TERMINAL_ACENTOS` | false | `true` 时发送重音字符和 ñ（UTF-8）；出厂只发 ASCII |
-| `TERMINAL_IDIOMA` | es-MX | 扫码枪启动时的语言：`es-MX`、`es-419`、`en`、`en-GB`、`zh-CN`、`ja`、`pt-BR`、`pt-PT` 或 `de`。每个人都可以按 F7 切换。中文和日文即使关闭了 `TERMINAL_ACENTOS`，屏幕也按 UTF-8 发送 |
+| `TERMINAL_IDIOMA` | es-MX | 扫码枪启动时（还没有人登录前）的语言：`es-MX`、`es-419`、`en`、`en-GB`、`zh-CN`、`ja`、`pt-BR`、`pt-PT` 或 `de`。有人登录后，会切换成其账户里的语言（或平台语言，见 [5.7](#57-平台语言与每个人的语言)）。每个人都可以按 F7 切换，并保存到自己的账户。中文和日文即使关闭了 `TERMINAL_ACENTOS`，屏幕也按 UTF-8 发送 |
 | `TERMINAL_SONIDO` | true | 出错和提醒时蜂鸣（BEL） |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | 多少分钟不按键就断开连接（0 = 永不） |
 | `TERMINAL_RETOMA_MIN` | 30 | 信号中断时，进行中的任务保留多少分钟；超时后释放任务并关闭会话 |

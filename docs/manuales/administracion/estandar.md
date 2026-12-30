@@ -1023,6 +1023,76 @@ hasta 30 vistas por persona o rol.
               "filters": { "status": "released" }, "search": "", "sort": { "col": "priority", "dir": 1 } } }
 ```
 
+### 5.7 Idioma de la plataforma y de cada persona
+
+```mermaid
+flowchart TD
+  A(["¿En qué idioma se muestra la pantalla?"]) --> B{"¿La persona tiene<br/>idioma en su cuenta?"}
+  B -->|sí| Z(["Ese gana"])
+  B -->|no| C{"¿La organización tiene<br/>ajuste ui.language?"}
+  C -->|sí| Z
+  C -->|no| D{"¿La instalación<br/>trae idioma?"}
+  D -->|sí| Z
+  D -->|no| E(["Español de México"])
+  B -.->|bloqueado por administración| X["La persona no lo puede cambiar"]
+```
+
+La app se usa en seis lenguas, con nueve opciones: `es-MX` (español de
+México), `es-419` (español de Latinoamérica), `en`, `en-GB`, `zh-CN`, `ja`,
+`pt-BR`, `pt-PT` y `de`. Gana el idioma más específico, en este orden:
+
+1. **El de la persona.** Lo elige en la pantalla de entrada, en el selector al
+   final del menú o en **Mi perfil → Idioma**; en la pistola por SSH, con F7
+   (o Ctrl-G). Se guarda en su cuenta y la sigue a cualquier equipo: otro
+   navegador, otro celular o una pistola compartida, que al entrar toma el
+   idioma de quien entró y no hereda el de la persona anterior. Lo que eligió
+   en la pantalla de entrada antes de entrar se guarda en su cuenta al entrar.
+2. **El de la plataforma**, que fija administración para quien no ha elegido
+   idioma.
+3. **El de la instalación**: `VITE_IDIOMA` al construir la web,
+   `TERMINAL_IDIOMA` en las pistolas por SSH e `IDIOMA_POR_DEFECTO` en el
+   servidor.
+4. **Español de México**, si no hay ninguno de los anteriores.
+
+Antes de entrar todavía no hay cuenta: cuenta lo que se eligió en ese equipo y
+después el idioma de la instalación. La app no adivina el idioma por el
+navegador.
+
+**Idioma de la plataforma.** En **Administración → Ajustes**, el bloque
+**Idioma** está arriba de la página. Elige el idioma por defecto: se guarda
+como el ajuste `ui.language` a nivel organización (es el mismo que puedes fijar
+con `setting.set`). Para volver al idioma de la instalación, quítalo con
+`setting.clear`. Necesitas el permiso `setting.set`. Solo aplica a quien no ha
+elegido idioma.
+
+**Idioma de una persona.** En el mismo bloque, en **Idioma de una persona**:
+
+1. Elige a la persona y el idioma. **Que siga el de la plataforma** le quita el
+   idioma que tenga.
+2. Si no quieres que lo cambie, marca **No dejar que lo cambie**. La persona
+   verá el selector de idioma desactivado con el aviso de que administración
+   fijó su idioma, y la pistola le avisará cuando presione F7.
+3. Guarda. Sin bloqueo, la persona puede cambiar su idioma después.
+
+Lo mismo por comando, con `user.set_language` (`null` en `idioma` = que siga el
+de la plataforma):
+
+```json
+{ "username": "ana.cliente1", "idioma": "en", "bloquear": true }
+```
+
+| Comando | Para qué | Permiso |
+|---|---|---|
+| `me.set_language` | La persona guarda su idioma en su cuenta. Se rechaza si administración lo bloqueó. | `me.set_language` (incluido en `me.*`) |
+| `user.set_language` | Fija el idioma de una persona y, si quieres, lo bloquea. | `user.set_language`: lo tiene el rol de fábrica `admin`; `supervisor` no |
+| `setting.set` y `setting.clear` con `ui.language` | Fija o quita el idioma por defecto de la plataforma. | `setting.set` |
+
+Para que una supervisión fije el idioma de su equipo, agrega
+`user.set_language` a su rol en **Roles y permisos**. Cada cambio de idioma
+queda en la auditoría. Lo que se guarda (auditoría, eventos) sigue en español,
+y el texto fijo de las etiquetas ZPL sale en el idioma de la instalación, no en
+el de la persona.
+
 ---
 
 ## 6. Aprobaciones y cuatro ojos
@@ -2390,7 +2460,7 @@ desde la dirección del servicio terminal, así que el WMS las ve como una sola:
 | `TERMINAL_SSH_PUERTO` | 2222 | Puerto SSH |
 | `TERMINAL_PERFIL` | auto | `auto`, `20x16`, `16x8`, `40x8` u `80x24` |
 | `TERMINAL_ACENTOS` | false | `true` manda acentos y ñ (UTF-8); de fábrica solo ASCII |
-| `TERMINAL_IDIOMA` | es-MX | Idioma con el que empieza la pistola: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` o `de`. Cada persona lo cambia con F7. En chino y japonés la pantalla se manda en UTF-8 aunque `TERMINAL_ACENTOS` esté apagado |
+| `TERMINAL_IDIOMA` | es-MX | Idioma con el que empieza la pistola, antes de que alguien entre: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` o `de`. Al entrar, toma el de la cuenta de la persona (o el de la plataforma, ver [5.7](#57-idioma-de-la-plataforma-y-de-cada-persona)). Cada persona lo cambia con F7 y se guarda en su cuenta. En chino y japonés la pantalla se manda en UTF-8 aunque `TERMINAL_ACENTOS` esté apagado |
 | `TERMINAL_SONIDO` | true | Pitido (BEL) en errores y avisos |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | Minutos sin teclas antes de cerrar la conexión (0 = nunca) |
 | `TERMINAL_RETOMA_MIN` | 30 | Minutos que se guarda la tarea en curso si se corta la señal; después se suelta la tarea y se cierra la sesión |

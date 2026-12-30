@@ -13,13 +13,13 @@
 
 | 角色 | 名称 | 允许的命令 | 允许的查询 | 权限（模式） |
 |---|---|---|---|---|
-| `admin` | 系统管理 | 308 / 308 | 158 / 158 | `*` |
-| `supervisor` | 主管 | 202 / 308 | 152 / 158 | `me.*` `view.*` `asn.*` `receipt.*` `putaway.*` `inventory.*` `movement.*` `lot.*` `count.*` `order.*` `wave.*` `pick.*` `pack.*` `shipment.*` `return.*` `task.*` `approval.decide` `dock.*` `crossdock.*` `load.*` `replenish.*` `import.*` `report.*` `integration.reprocess` `billing.run` `ai.ask` `ai.propose` `yard.*` `labor.*` `rma.*` `rtv.*` `kit.*` `vas.*` `disposal.*` `lpn.*` `pallet.*` `safety_exception.*` `custom_field.set_values` `device.view` `device.resolve` |
-| `operator` | 现场作业 | 71 / 308 | 48 / 158 | `me.*` `view.inventory` `view.items` `view.locations` `view.tasks` `view.my_tasks` `view.receipts` `view.asns` `view.orders` `view.order` `view.label` `view.warehouses` `view.lookup` `view.packing_list` `receipt.receive_line` `receipt.open` `receipt.close` `putaway.confirm` `putaway.suggest` `inventory.move` `movement.correct` `pick.confirm` `pick.short` `pick.substitute` `pick.location_empty` `pick.damaged` `pick.from_alternate` `pick.undo` `pack.*` `count.submit` `replenish.confirm` `replenish.short` `task.claim` `task.release` `return.receive` `inventory.transfer_receipt_start` `inventory.transfer_receive` `load.start` `load.scan` `load.unload_container` `view.loads` `view.load` `view.load_documents` `labor.indirect_start` `labor.indirect_stop` `rma.receive_open` `rma.receive_line` `rma.receive_close` `rma.inspect` `view.rmas` `view.rma` `view.return_pending` `rtv.pick` `view.rtvs` `kit.stage` `kit.unstage` `kit.build` `kit.unbuild` `view.work_orders` `view.work_order` `vas.task_start` `vas.task_complete` `view.vas_tasks` `lpn.create` `lpn.nest` `lpn.unnest` `lpn.move` `lpn.build` `lpn.close` `lpn.reopen` `lpn.dismantle` `lpn.empty` `lpn.print` `view.lpn` `view.lpns` `view.lpn_label` `view.pallet_pattern` `view.station_weight` |
-| `yard` | 场院（门岗与挪车司机） | 14 / 308 | 17 / 158 | `me.*` `view.yard` `view.yard_equipment` `view.yard_moves` `view.yard_alerts` `view.yard_history` `view.dock_schedule` `yard.check_in` `yard.check_out` `yard.move_claim` `yard.move_confirm` `yard.seal_record` `yard.correct_location` `labor.indirect_start` `labor.indirect_stop` |
-| `auditor` | 审计（只读） | 8 / 308 | 139 / 158 | `me.*` `view.*` `audit.verify` `report.*` `ai.ask` |
-| `support` | 技术支持 | 7 / 308 | 14 / 158 | `me.*` `support.*` `view.audit` `view.warehouses` |
-| `integration` | 集成（外部系统） | 6 / 308 | 5 / 158 | `order.create` `order.cancel` `asn.create` `asn.cancel` `item.create` `view.inventory` `view.orders` `view.order` `view.asns` `view.warehouses` |
+| `admin` | 系统管理 | 310 / 310 | 158 / 158 | `*` |
+| `supervisor` | 主管 | 203 / 310 | 152 / 158 | `me.*` `view.*` `asn.*` `receipt.*` `putaway.*` `inventory.*` `movement.*` `lot.*` `count.*` `order.*` `wave.*` `pick.*` `pack.*` `shipment.*` `return.*` `task.*` `approval.decide` `dock.*` `crossdock.*` `load.*` `replenish.*` `import.*` `report.*` `integration.reprocess` `billing.run` `ai.ask` `ai.propose` `yard.*` `labor.*` `rma.*` `rtv.*` `kit.*` `vas.*` `disposal.*` `lpn.*` `pallet.*` `safety_exception.*` `custom_field.set_values` `device.view` `device.resolve` |
+| `operator` | 现场作业 | 72 / 310 | 48 / 158 | `me.*` `view.inventory` `view.items` `view.locations` `view.tasks` `view.my_tasks` `view.receipts` `view.asns` `view.orders` `view.order` `view.label` `view.warehouses` `view.lookup` `view.packing_list` `receipt.receive_line` `receipt.open` `receipt.close` `putaway.confirm` `putaway.suggest` `inventory.move` `movement.correct` `pick.confirm` `pick.short` `pick.substitute` `pick.location_empty` `pick.damaged` `pick.from_alternate` `pick.undo` `pack.*` `count.submit` `replenish.confirm` `replenish.short` `task.claim` `task.release` `return.receive` `inventory.transfer_receipt_start` `inventory.transfer_receive` `load.start` `load.scan` `load.unload_container` `view.loads` `view.load` `view.load_documents` `labor.indirect_start` `labor.indirect_stop` `rma.receive_open` `rma.receive_line` `rma.receive_close` `rma.inspect` `view.rmas` `view.rma` `view.return_pending` `rtv.pick` `view.rtvs` `kit.stage` `kit.unstage` `kit.build` `kit.unbuild` `view.work_orders` `view.work_order` `vas.task_start` `vas.task_complete` `view.vas_tasks` `lpn.create` `lpn.nest` `lpn.unnest` `lpn.move` `lpn.build` `lpn.close` `lpn.reopen` `lpn.dismantle` `lpn.empty` `lpn.print` `view.lpn` `view.lpns` `view.lpn_label` `view.pallet_pattern` `view.station_weight` |
+| `yard` | 场院（门岗与挪车司机） | 15 / 310 | 17 / 158 | `me.*` `view.yard` `view.yard_equipment` `view.yard_moves` `view.yard_alerts` `view.yard_history` `view.dock_schedule` `yard.check_in` `yard.check_out` `yard.move_claim` `yard.move_confirm` `yard.seal_record` `yard.correct_location` `labor.indirect_start` `labor.indirect_stop` |
+| `auditor` | 审计（只读） | 9 / 310 | 139 / 158 | `me.*` `view.*` `audit.verify` `report.*` `ai.ask` |
+| `support` | 技术支持 | 8 / 310 | 14 / 158 | `me.*` `support.*` `view.audit` `view.warehouses` |
+| `integration` | 集成（外部系统） | 6 / 310 | 5 / 158 | `order.create` `order.cancel` `asn.create` `asn.cancel` `item.create` `view.inventory` `view.orders` `view.order` `view.asns` `view.warehouses` |
 
 ## 全部权限
 
@@ -285,6 +285,7 @@
 | `me.mfa_confirm` | 命令 | 用应用里的验证码确认两步验证。 | 是 | 是 | 是 | 是 | 是 | 是 |  |
 | `me.set_accessibility` | 命令 | 保存你的无障碍偏好（对比度、字体、声音、振动、语音和会话提醒）。只改变你屏幕的显示和声音。 | 是 | 是 | 是 | 是 | 是 | 是 |  |
 | `me.set_ai_provider` | 命令 | 为助手选择你的 AI 提供方和模型（仅在组织允许时）。留空 = 使用组织的。 | 是 | 是 | 是 | 是 | 是 | 是 |  |
+| `me.set_language` | 命令 | 把你的语言保存在你的账户中：在任何设备（网页或扫描枪）上都会使用。null = 使用平台语言。如果管理员已为你设定，则不能更改。 | 是 | 是 | 是 | 是 | 是 | 是 |  |
 | `me.view` | 查询 | 你的用户、权限和访问范围。 (涵盖：`view.me`, `view.view_prefs`, `view.rf_speed`, `view.theme`, `view.rf_flows`, `view.command_texts`, `view.my_accessibility`, `view.my_command_failures`) | 是 | 是 | 是 | 是 | 是 | 是 |  |
 | `me.view_pref` | 命令 | 归档一个已保存的视图（不再显示；不删除）。角色的视图只能由管理员归档。 (涵盖：`view_pref.archive`, `view_pref.save`) | 是 | 是 | 是 | 是 | 是 | 是 |  |
 | `role.upsert` | 命令 | 归档一个已没人使用的角色。仍有用户时不能归档。 (涵盖：`role.archive`, `role.copy`, `role.upsert`) | 是 |  |  |  |  |  |  |
@@ -294,6 +295,7 @@
 | `user.archive` | 命令 | 停用用户并关闭其会话。需要审批。 | 是 |  |  |  |  |  |  |
 | `user.create` | 命令 | 创建用户及其角色和访问范围（仓库和货主）。 | 是 |  |  |  |  |  |  |
 | `user.reset_password` | 命令 | 设置临时密码；用户登录时必须修改。 | 是 |  |  |  |  |  |  |
+| `user.set_language` | 命令 | 设定某个人的语言（null = 跟随平台语言）。bloquear = true 时，本人不能再更改。 | 是 |  |  |  |  |  |  |
 | `user.set_roles` | 命令 | 替换用户的角色。 | 是 |  |  |  |  |  |  |
 | `user.set_scope` | 命令 | 设置用户可以访问哪些仓库和货主。 | 是 |  |  |  |  |  |  |
 | `user.unfreeze` | 命令 | 查看提醒后，解除因安全原因被冻结的用户。 | 是 |  |  |  |  |  |  |

@@ -39,7 +39,8 @@ import { appEnv } from '../core/ambiente.js';
 import { observeHttp, registerObservabilityRoutes } from '../obs/http.js';
 import { trackError, wasTracked } from '../obs/errores.js';
 import { currentTraceId } from '../obs/trace.js';
-import { conIdioma, guardandoEnEspanol, idiomaActual, idiomaDePeticion, t } from '../idiomas/index.js';
+import { conIdioma, encabezadoEligeIdioma, guardandoEnEspanol, idiomaActual, idiomaDePeticion, t } from '../idiomas/index.js';
+import { idiomaPlataforma } from '../modules/idioma.js';
 
 type Env = { Variables: { actor: Actor | null; viaCookie: boolean; sessionId: string | null } };
 
@@ -77,6 +78,7 @@ export function createApp(services: Services, options: AppOptions = {}) {
     c.set('actor', null);
     c.set('viaCookie', false);
     c.set('sessionId', null);
+    let idiomaUsuario: string | null = null; // el idioma guardado en la cuenta, si entró una persona
     const auth = c.req.header('authorization');
     const bearer = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : null;
     const cookie = getCookie(c, SESSION_COOKIE);
@@ -87,14 +89,15 @@ export function createApp(services: Services, options: AppOptions = {}) {
     } else {
       const token = bearer ?? cookie;
       if (token) {
-        const [s] = await sql<{ id: string; user_id: string; mfa_verified: boolean }[]>`
+        const [s] = await sql<{ id: string; user_id: string; mfa_verified: boolean; locale: string | null }[]>`
           UPDATE wms.session SET last_seen_at = now()
           WHERE token_hash = ${sha256(token)} AND revoked_at IS NULL AND expires_at > now()
-          RETURNING id, user_id, mfa_verified`;
+          RETURNING id, user_id, mfa_verified, (SELECT u.locale FROM wms.app_user u WHERE u.id = user_id) AS locale`;
         if (s) {
           c.set('actor', await loadUserActor(sql, s.user_id, s.mfa_verified));
           c.set('viaCookie', !bearer);
           c.set('sessionId', s.id);
+          idiomaUsuario = s.locale;
         }
       }
     }
@@ -102,6 +105,14 @@ export function createApp(services: Services, options: AppOptions = {}) {
     // sitio ajeno no puede mandar sin permiso CORS.
     if (c.get('viaCookie') && c.req.method !== 'GET' && c.req.header('x-almacen-csrf') !== '1') {
       return c.json({ error: { code: 'csrf', message: t('Falta la cabecera de protección CSRF.') } }, 403);
+    }
+    // Ya se sabe quién es: si la petición no trae su idioma en el encabezado,
+    // contesta en el de su cuenta o en el de su plataforma (modules/idioma.ts).
+    const actor = c.get('actor');
+    const encabezado = c.req.header('accept-language');
+    if (actor && !encabezadoEligeIdioma(encabezado)) {
+      const plataforma = idiomaUsuario ? null : await idiomaPlataforma(sql, actor.orgId);
+      return conIdioma(idiomaDePeticion(encabezado, getCookie(c, 'idioma'), { usuario: idiomaUsuario, plataforma }), next);
     }
     await next();
   });

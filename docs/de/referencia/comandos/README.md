@@ -23,6 +23,7 @@ Gemeinsame Fehler aller: `400` ungültige Eingabe (die Meldung sagt, welches Fel
 | [Externe Geräte](devices.md) | `modules/devices.ts` | 13 | 6 |
 | [environment](environment.md) | `modules/environment.ts` | 0 | 2 |
 | [flows](flows.md) | `modules/flows.ts` | 5 | 5 |
+| [idioma](idioma.md) | `modules/idioma.ts` | 2 | 0 |
 | [Massenimport (Excel und CSV)](imports.md) | `modules/imports.ts` | 5 | 5 |
 | [Eingänge: Lieferavise und Annahme](inbound.md) | `modules/inbound.ts` | 14 | 7 |
 | [Einlagerung](inbound-putaway.md) | `modules/inbound-putaway.ts` | 5 | 1 |

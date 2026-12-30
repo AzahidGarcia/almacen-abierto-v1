@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/estandar.md 50d4689cf27b -->
+<!-- fuente: docs/manuales/administracion/estandar.md 0e8f484189df -->
 # 管理・設定マニュアル：標準版
 
 [Español](../../../manuales/administracion/estandar.md) · [English](../../../en/manuales/administracion/estandar.md) · [简体中文](../../../zh-CN/manuales/administracion/estandar.md) · **日本語** · [Português](../../../pt-BR/manuales/administracion/estandar.md) · [Deutsch](../../../de/manuales/administracion/estandar.md)
@@ -766,6 +766,51 @@ flowchart LR
   "config": { "order": ["order_number", "status", "lines"], "hidden": ["created_at"],
               "filters": { "status": "released" }, "search": "", "sort": { "col": "priority", "dir": 1 } } }
 ```
+
+### 5.7 プラットフォームの言語と各ユーザーの言語
+
+```mermaid
+flowchart TD
+  A(["画面は何語で表示される？"]) --> B{"本人のアカウントに<br/>言語がある？"}
+  B -->|はい| Z(["それが優先"])
+  B -->|いいえ| C{"組織にui.language<br/>の設定がある？"}
+  C -->|はい| Z
+  C -->|いいえ| D{"インストールで<br/>言語を指定している？"}
+  D -->|はい| Z
+  D -->|いいえ| E(["メキシコのスペイン語"])
+  B -.->|管理者がロック| X["本人は変更できない"]
+```
+
+アプリは6言語・9種類から選べます：`es-MX`（メキシコのスペイン語）、`es-419`（中南米のスペイン語）、`en`、`en-GB`、`zh-CN`、`ja`、`pt-BR`、`pt-PT`、`de`。より個別の言語が優先され、順番は次のとおりです。
+
+1. **本人の言語。** ログイン画面、メニューのいちばん下の言語の切り替え、または**マイプロフィール → 言語**で選びます。SSHでつなぐハンディでは、F7（またはCtrl-G）で選びます。選んだ言語はアカウントに保存され、どの端末でも引き継がれます。別のブラウザー、別のスマートフォン、共用のハンディでも同じです。共用のハンディはログインした人の言語に切り替わり、前の人の言語は引き継ぎません。ログイン前にログイン画面で選んだ言語は、ログインした時点でアカウントに保存されます。
+2. **プラットフォームの言語。** まだ言語を選んでいない人のために、管理者が決めます。
+3. **インストールの言語。** Webを構築するときの`VITE_IDIOMA`、SSHのハンディの`TERMINAL_IDIOMA`、サーバーの`IDIOMA_POR_DEFECTO`です。
+4. 上のどれもなければ、**メキシコのスペイン語**です。
+
+ログイン前はまだアカウントがないので、その端末で選んだ言語、次にインストールの言語が使われます。ブラウザーの言語から推測することはありません。
+
+**プラットフォームの言語。** **管理 → 設定**のページのいちばん上に**言語**のブロックがあります。既定の言語を選ぶと、組織レベルの設定`ui.language`として保存されます（`setting.set`で設定するのと同じものです）。インストールの言語に戻すには、`setting.clear`で削除します。`setting.set`の権限が必要です。まだ言語を選んでいない人にだけ適用されます。
+
+**特定のユーザーの言語。** 同じブロックの**特定のユーザーの言語**で、次のように操作します。
+
+1. ユーザーと言語を選びます。**プラットフォームの言語に従う**を選ぶと、そのユーザーに設定されていた言語が外れます。
+2. 本人に変えさせたくない場合は、**本人に変更させない**にチェックを入れます。本人の画面では言語の切り替えが無効になり、管理者が言語を固定したことが表示されます。ハンディでも、F7を押したときにそのことが知らされます。
+3. 保存します。ロックしなければ、本人があとから言語を変えられます。
+
+コマンドでは、`user.set_language`で同じことができます（`idioma`が`null`ならプラットフォームの言語に従います）。
+
+```json
+{ "username": "ana.cliente1", "idioma": "en", "bloquear": true }
+```
+
+| コマンド | 用途 | 権限 |
+|---|---|---|
+| `me.set_language` | 本人が自分の言語をアカウントに保存します。管理者がロックしている場合は拒否されます。 | `me.set_language`（`me.*`に含まれます） |
+| `user.set_language` | 特定のユーザーの言語を決め、必要ならロックします。 | `user.set_language`：初期設定の`admin`ロールにはあり、`supervisor`にはありません |
+| `ui.language`を指定した`setting.set`と`setting.clear` | プラットフォームの既定の言語を設定または削除します。 | `setting.set` |
+
+監督者がチームの言語を決められるようにするには、**ロールと権限**でそのロールに`user.set_language`を追加します。言語の変更はすべて監査ログに残ります。保存される内容（監査ログ、イベント）はスペイン語のままです。ZPLラベルの固定の文字は、ユーザーの言語ではなくインストールの言語で印刷されます。
 
 ---
 
@@ -1754,7 +1799,7 @@ telnetを有効にして起動すると、ログに*ATENCION: telnet esta ENCEND
 | `TERMINAL_SSH_PUERTO` | 2222 | SSHのポート |
 | `TERMINAL_PERFIL` | auto | `auto`、`20x16`、`16x8`、`40x8`、`80x24` |
 | `TERMINAL_ACENTOS` | false | `true`でアクセント記号とñを送ります（UTF-8）。出荷時はASCIIのみ |
-| `TERMINAL_IDIOMA` | es-MX | 端末が最初に使う言語：`es-MX`、`es-419`、`en`、`en-GB`、`zh-CN`、`ja`、`pt-BR`、`pt-PT`、`de`。各自がF7で変えられます。中国語と日本語では、`TERMINAL_ACENTOS`がオフでも画面をUTF-8で送ります |
+| `TERMINAL_IDIOMA` | es-MX | だれかがログインする前に端末が使う言語：`es-MX`、`es-419`、`en`、`en-GB`、`zh-CN`、`ja`、`pt-BR`、`pt-PT`、`de`。ログインすると、その人のアカウントの言語（またはプラットフォームの言語。[5.7](#57-プラットフォームの言語と各ユーザーの言語)を参照）に切り替わります。各自がF7で変えられ、アカウントに保存されます。中国語と日本語では、`TERMINAL_ACENTOS`がオフでも画面をUTF-8で送ります |
 | `TERMINAL_SONIDO` | true | エラーと警告でビープ音（BEL） |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | キー操作がないまま接続を切るまでの分数（0 = 切らない） |
 | `TERMINAL_RETOMA_MIN` | 30 | 電波が切れたときに進行中の作業を保持する分数。過ぎると作業を手放し、セッションを閉じます |

@@ -44,7 +44,7 @@ node scripts/idiomas/sin-traducir.mjs                        # texto visible que
 
 Todas aceptan `--paquete web,terminal,desktop,server`. Lo que a propósito no se traduce está en `excepciones.json` con su razón.
 
-**Idioma por defecto:** `VITE_IDIOMA` al construir la web (`--build-arg VITE_IDIOMA=en` en Docker) y `TERMINAL_IDIOMA` en la terminal; sin ellos, `es-MX`. Lo que elige cada persona se guarda en la cookie `idioma`. No se usa el idioma del navegador.
+**Idioma por defecto:** gana el más específico. 1) El de la persona, guardado en su cuenta (`me.set_language`, o `user.set_language` si administración se lo fija y, si quiere, lo bloquea); 2) el ajuste `ui.language` de la organización (Ajustes → Idioma); 3) el de la instalación: `VITE_IDIOMA` al construir la web (`--build-arg VITE_IDIOMA=en` en Docker), `TERMINAL_IDIOMA` en la terminal e `IDIOMA_POR_DEFECTO` en el servidor; 4) `es-MX`. La cookie `idioma` solo cuenta antes de entrar, cuando aún no hay cuenta; al entrar, lo que se eligió ahí se guarda en la cuenta. No se usa el idioma del navegador. Para administración: [manual de administración, 5.7](../../docs/manuales/administracion/estandar.md#57-idioma-de-la-plataforma-y-de-cada-persona).
 
 **Modo de prueba:** con `pnpm dev`, elige "Pseudo" en el selector (o `TERMINAL_IDIOMA=pseudo`). Alarga los textos 35 % y los pone entre corchetes: lo que se vea sin corchetes no pasa por el catálogo.
 

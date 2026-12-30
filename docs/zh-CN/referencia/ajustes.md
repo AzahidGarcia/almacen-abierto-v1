@@ -6,7 +6,7 @@
 >
 > 使用服务器目录翻译（`apps/server/src/idiomas/`）。尚未翻译的内容以西班牙语显示。
 
-设置：152 项。每项都有默认值，可以在它支持的层级修改。取值时以有值的最具体层级为准，顺序为：仓库中的商品 → 商品 → 类别 → 品类 → 库位 → 库位类型 → 库区 → 货主 → 仓库 → 组织 → 默认值。通过命令 `setting.set`（“配置”页面）修改，每次修改都记入审计。
+设置：153 项。每项都有默认值，可以在它支持的层级修改。取值时以有值的最具体层级为准，顺序为：仓库中的商品 → 商品 → 类别 → 品类 → 库位 → 库位类型 → 库区 → 货主 → 仓库 → 组织 → 默认值。通过命令 `setting.set`（“配置”页面）修改，每次修改都记入审计。
 用法：[管理手册](../manuales/administracion/estandar.md)；如何新增：[技术手册 17.3](../../manuales/tecnico/estandar.md#173-un-ajuste)。
 
 ## ai
@@ -245,6 +245,7 @@
 
 | 密钥 | 名称 | 类型 | 默认 | 允许的层 | 描述 |
 |---|---|---|---|---|---|
+| `ui.language` | 平台默认语言 | 以下之一：`es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT`, `de` 或 空（null） | `null` | 组织 | 尚未在个人资料中选择语言的人所看到的界面语言：es-MX、es-419、en、en-GB、zh-CN、ja、pt-BR、pt-PT 或 de。null = 使用安装环境的语言（网页为 VITE_IDIOMA，扫描枪为 TERMINAL_IDIOMA）。每个人都可以选择自己的语言，除非管理员已为其设定。 |
 | `ui.rf_speed` | RF 扫码枪快捷方式 | 对象 | `{"skipIrrelevant":true,"extrasOnDemand":true,"gs1":true,"qtyOneAuto":true,"skip…` | 仓库, 组织 | 扫码枪自动跳过哪些步骤：批次、效期、序列号、重量和温度仅在商品需要时出现（skipIrrelevant）；异常数据收在"更多信息"后面（extrasOnDemand）；一次扫描填多项数据的 GS1-128 标签（gs1）；任务数量为 1 时不询问（qtyOneAuto）；任务数量不单独显示页面（skipPrefilledQty）；只有一个选项时自动选择（autoSingleChoice）；自动领取下一个任务（chainNextTask）。可在 "flows" 中按流程修改。 |
 | `ui.rf_variants` | RF 页面变体 | 对象数组 列表 (最多 50) | `[]` | 仓库, 组织 | 更改 RF 页面的顺序、文字、默认值和可见步骤，不破坏流程。 |
 | `ui.theme` | 视觉主题 | 对象 | `{"preset":"grafito","brandName":"almacen-abierto","primary":"#1f3a4d","accent":…` | 仓库, 组织 | 应用的颜色、名称、字号和疏密。 |

@@ -1,10 +1,10 @@
-<!-- fuente: README.md 57a58b6df22e -->
+<!-- fuente: README.md b19fe9443688 -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · **Deutsch**
 
-> Die Benutzerhandbücher gibt es bereits auf Deutsch. Die übrigen Handbücher,
-> die App selbst und die Screenshots sind vorerst noch auf Spanisch. Klingt hier etwas schief? Dann eröffne bitte ein
+> Diese README, die Handbücher und die App gibt es auf Deutsch. Die Screenshots
+> sind vorerst noch auf Spanisch. Klingt hier etwas schief? Dann eröffne bitte ein
 > Issue mit deinem Korrekturvorschlag.
 
 ![Ein Lager mit Gabelstapler und Regalen, daneben die Bestandsansicht mit dem Assistenten, der eine Bewegung vorschlägt und sie ohne Speichern durchspielt](docs/portada.png)
@@ -270,6 +270,27 @@ flowchart TB
    Datenbank ab.
 
 Mehr dazu im [technischen Handbuch](docs/de/manuales/tecnico/estandar.md#1-architektur-auf-einer-seite).
+
+---
+
+## Sprachen
+
+Die App gibt es in sechs Sprachen mit neun Varianten: Spanisch aus Mexiko (`es-MX`)
+und aus Lateinamerika (`es-419`), Englisch (`en`, `en-GB`), vereinfachtes Chinesisch
+(`zh-CN`), Japanisch (`ja`), Portugiesisch (`pt-BR`, `pt-PT`) und Deutsch (`de`). Die
+Sprache wird auf drei Ebenen festgelegt, und die genaueste gewinnt:
+
+1. **Jede Person** wählt ihre eigene bei der Anmeldung, im Menü, unter Mein Profil
+   oder mit F7 am Handscanner; sie wird in ihrem Konto gespeichert und begleitet sie
+   auf jedes Gerät.
+2. **Die Administration** legt die Sprache der Plattform unter Einstellungen →
+   Sprache fest. Sie kann auch die Sprache einer einzelnen Person festlegen und auf
+   Wunsch sperren, damit die Person sie nicht ändert.
+3. **Die Installation** bringt eine Standardsprache mit (`VITE_IDIOMA`,
+   `TERMINAL_IDIOMA`, `IDIOMA_POR_DEFECTO`); ist nichts davon gesetzt, gilt Spanisch
+   aus Mexiko.
+
+Details und Berechtigungen im [Administrationshandbuch](docs/de/manuales/administracion/estandar.md#57-sprache-der-plattform-und-jeder-person).
 
 ---
 

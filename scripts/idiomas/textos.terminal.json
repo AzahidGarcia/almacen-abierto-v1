@@ -2,6 +2,9 @@
  "Acomodo de {sku} dejado a medias: lo que falta quedó libre.": [
   "apps/terminal/src/sesion.ts"
  ],
+ "Administración fijó tu idioma.": [
+  "apps/terminal/src/sesion.ts"
+ ],
  "Almacén": [
   "apps/terminal/src/sesion.ts"
  ],

@@ -8,8 +8,8 @@
 
 | Page | What it includes |
 |---|---|
-| [comandos/](comandos/README.md) | The 308 commands and 158 queries, one page per module: input with types and example, permission, approval, whether it's destructive and known errors |
-| [ajustes.md](ajustes.md) | The 152 settings of the multilevel configuration: key, allowed levels, default value and description |
+| [comandos/](comandos/README.md) | The 310 commands and 158 queries, one page per module: input with types and example, permission, approval, whether it's destructive and known errors |
+| [ajustes.md](ajustes.md) | The 153 settings of the multilevel configuration: key, allowed levels, default value and description |
 | [permisos.md](permisos.md) | Default permissions and roles, with which role has each permission |
 | [base-de-datos.md](base-de-datos.md) | Tables and columns of the migrated database, with entity-relationship diagrams by area |
 | [eventos.md](eventos.md) | Outbox events that reach the webhooks, and the external device contract |

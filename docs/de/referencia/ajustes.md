@@ -6,7 +6,7 @@
 >
 > Übersetzt mit dem Katalog des Servers (`apps/server/src/idiomas/`). Was noch keine Übersetzung hat, erscheint auf Spanisch.
 
-Einstellungen: 152. Jede hat einen Standardwert und kann auf den Ebenen geändert werden, die sie zulässt. Beim Auflösen gewinnt die spezifischste Ebene mit Wert, in dieser Reihenfolge: Artikel im Lager → Artikel → Klasse → Warengruppe → Lagerplatz → Lagerplatztyp → Zone → Mandant → Lager → Organisation → Standardwert. Geändert werden sie mit dem Befehl `setting.set` (Seite Konfiguration), und jede Änderung steht im Audit-Log.
+Einstellungen: 153. Jede hat einen Standardwert und kann auf den Ebenen geändert werden, die sie zulässt. Beim Auflösen gewinnt die spezifischste Ebene mit Wert, in dieser Reihenfolge: Artikel im Lager → Artikel → Klasse → Warengruppe → Lagerplatz → Lagerplatztyp → Zone → Mandant → Lager → Organisation → Standardwert. Geändert werden sie mit dem Befehl `setting.set` (Seite Konfiguration), und jede Änderung steht im Audit-Log.
 Wie es genutzt wird: [Administrationshandbuch](../manuales/administracion/estandar.md); wie man eine hinzufügt: [technisches Handbuch, 17.3](../../manuales/tecnico/estandar.md#173-un-ajuste).
 
 ## ai
@@ -245,6 +245,7 @@ Wie es genutzt wird: [Administrationshandbuch](../manuales/administracion/estand
 
 | Schlüssel | Name | Art | Standard | Zulässige Ebenen | Beschreibung |
 |---|---|---|---|---|---|
+| `ui.language` | Standardsprache der Plattform | eines von: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT`, `de` oder leer (null) | `null` | Organisation | Sprache der Bildschirme für alle, die in ihrem Profil keine gewählt haben: es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR, pt-PT oder de. null = die der Installation (VITE_IDIOMA im Web, TERMINAL_IDIOMA auf den Handscannern). Jede Person kann ihre eigene wählen, außer die Administration hat sie festgelegt. |
 | `ui.rf_speed` | Abkürzungen am RF-Handscanner | Objekt | `{"skipIrrelevant":true,"extrasOnDemand":true,"gs1":true,"qtyOneAuto":true,"skip…` | Lager, Organisation | Welche Schritte der Handscanner von selbst überspringt: Charge, MHD, Seriennummer, Gewicht und Temperatur nur, wenn der Artikel sie führt (skipIrrelevant); Ausnahmedaten hinter „Mehr Angaben“ (extrasOnDemand); GS1-128-Etiketten, die mit einem Scan mehrere Angaben füllen (gs1); Menge 1 der Aufgabe ohne Nachfrage (qtyOneAuto); Menge der Aufgabe ohne eigene Seite (skipPrefilledQty); Auswahl mit nur einer Option (autoSingleChoice); die nächste Aufgabe automatisch übernehmen (chainNextTask). Lässt sich pro Ablauf in „flows“ ändern. |
 | `ui.rf_variants` | Varianten der RF-Seiten | Liste von Objekte (maximal 50) | `[]` | Lager, Organisation | Ändert Reihenfolge, Texte, Standardwerte und sichtbare Schritte der RF-Seiten, ohne den Ablauf zu brechen. |
 | `ui.theme` | Design | Objekt | `{"preset":"grafito","brandName":"almacen-abierto","primary":"#1f3a4d","accent":…` | Lager, Organisation | Farben, Name, Schriftgröße und Dichte der App. |

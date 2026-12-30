@@ -257,6 +257,24 @@ Detalle en el [manual técnico](docs/manuales/tecnico/estandar.md#1-arquitectura
 
 ---
 
+## Idiomas
+
+La app se usa en seis lenguas, con nueve opciones: español de México (`es-MX`)
+y de Latinoamérica (`es-419`), inglés (`en`, `en-GB`), chino simplificado
+(`zh-CN`), japonés (`ja`), portugués (`pt-BR`, `pt-PT`) y alemán (`de`). El
+idioma se decide en tres niveles y gana el más específico:
+
+1. **Cada persona** elige el suyo al entrar, en el menú, en Mi perfil o con F7
+   en la pistola; se guarda en su cuenta y la sigue a cualquier equipo.
+2. **Administración** fija el de la plataforma en Ajustes → Idioma, y puede
+   fijar el de una persona y, si quiere, bloquearlo para que no lo cambie.
+3. **La instalación** trae uno de fábrica (`VITE_IDIOMA`, `TERMINAL_IDIOMA`,
+   `IDIOMA_POR_DEFECTO`); sin ninguno, español de México.
+
+Detalle y permisos en el [manual de administración](docs/manuales/administracion/estandar.md#57-idioma-de-la-plataforma-y-de-cada-persona).
+
+---
+
 ## Manuales
 
 Hay una versión estándar de cada manual y cuatro de nicho (el técnico no tiene

@@ -241,6 +241,12 @@
  "Administración": [
   "apps/web/src/App.tsx"
  ],
+ "Administración fijó tu idioma.": [
+  "apps/web/src/components/SelectorIdioma.tsx"
+ ],
+ "Administración fijó tu idioma: pídele que lo cambie.": [
+  "apps/web/src/pages/Profile.tsx"
+ ],
  "Advierte": [
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
@@ -1980,6 +1986,9 @@
  "Elegir…": [
   "apps/web/src/pages/Reportes.tsx"
  ],
+ "Elige a una persona": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
+ ],
  "Elige de dónde salen los datos, qué columnas, filtros y totales. Guárdalo con nombre, compártelo con un rol y bájalo a Excel.": [
   "apps/web/src/pages/Reportes.tsx"
  ],
@@ -2575,6 +2584,9 @@
  "Fuente: {sources}": [
   "apps/web/src/pages/Chatbot.tsx"
  ],
+ "Gana el más específico: el de la persona, luego el de la plataforma y luego el de la instalación.": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
+ ],
  "Gana el nivel más específico: artículo en este almacén → artículo → clase → ubicación → tipo de ubicación → zona → dueño → almacén → organización.": [
   "apps/web/src/pages/Admin.tsx"
  ],
@@ -2680,6 +2692,12 @@
  ],
  "Guardar estándar": [
   "apps/web/src/pages/Labor.tsx"
+ ],
+ "Guardar idioma de la persona": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
+ ],
+ "Guardar idioma de la plataforma": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
  ],
  "Guardar medidas": [
   "apps/web/src/pages/Reglas.tsx"
@@ -2814,9 +2832,16 @@
   "apps/web/src/pages/Recepcion.tsx"
  ],
  "Idioma": [
+  "apps/web/src/components/IdiomaAjustes.tsx",
   "apps/web/src/components/SelectorIdioma.tsx",
   "apps/web/src/pages/Login.tsx",
   "apps/web/src/pages/Profile.tsx"
+ ],
+ "Idioma de una persona": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
+ ],
+ "Idioma por defecto de la plataforma": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
  ],
  "Ignorarla y seguir (queda registrado)": [
   "apps/web/src/pages/ReglasPropias.tsx"
@@ -3174,6 +3199,9 @@
  ],
  "Lo publicado para un almacén manda sobre lo de la organización, y lo de la organización sobre lo de fábrica. Los cambios que hiciste en Personalizar (variantes) dejan de aplicar al flujo que publiques aquí.": [
   "apps/web/src/pages/Disenador.tsx"
+ ],
+ "Lo puede cambiar": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
  ],
  "Lo que capturaste sin señal. Se envía solo al reconectar y nunca se duplica.": [
   "apps/web/src/pages/Admin.tsx"
@@ -3553,6 +3581,7 @@
  ],
  "No": [
   "apps/web/src/components/CustomFields.tsx",
+  "apps/web/src/components/IdiomaAjustes.tsx",
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
  "No acepta": [
@@ -3575,6 +3604,9 @@
  ],
  "No corresponde a ningún pedido": [
   "apps/web/src/pages/Recepcion.tsx"
+ ],
+ "No dejar que lo cambie": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
  ],
  "No elegiste ningún escáner.": [
   "apps/web/src/lib/devices.ts"
@@ -4113,12 +4145,18 @@
  "Permitido (anula una regla general)": [
   "apps/web/src/pages/Reglas.tsx"
  ],
+ "Persona": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
+ ],
  "Personalizar": [
   "apps/web/src/App.tsx",
   "apps/web/src/pages/Customize.tsx"
  ],
  "Personas": [
   "apps/web/src/pages/Insights.tsx"
+ ],
+ "Personas con idioma propio": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
  ],
  "Pesa cajas o producto.": [
   "apps/web/src/lib/deviceApi.ts"
@@ -4523,6 +4561,9 @@
  ],
  "Que sea la que se abre para el rol (cada quien puede cambiarla para sí)": [
   "apps/web/src/components/ViewBar.tsx"
+ ],
+ "Que siga el de la plataforma": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
  ],
  "Queda un minuto de sesión.": [
   "apps/web/src/components/SessionTimer.tsx"
@@ -5052,6 +5093,9 @@
  "Se guarda como borrador: la pistola no cambia hasta que lo publiques desde el editor.": [
   "apps/web/src/pages/Disenador.tsx"
  ],
+ "Se guarda en tu cuenta y te sigue a cualquier equipo.": [
+  "apps/web/src/pages/Profile.tsx"
+ ],
  "Se muestran las primeras {limit} filas. El archivo de Excel trae hasta el tope configurado; agrega filtros si necesitas menos.": [
   "apps/web/src/pages/Reportes.tsx"
  ],
@@ -5249,6 +5293,9 @@
  "Sin fallas": [
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
+ "Sin fijar: el de la instalación": [
+  "apps/web/src/components/IdiomaAjustes.tsx"
+ ],
  "Sin indicar": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
@@ -5380,6 +5427,7 @@
  ],
  "Sí": [
   "apps/web/src/components/CustomFields.tsx",
+  "apps/web/src/components/IdiomaAjustes.tsx",
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
  "Sí / no||tipo de dato": [

@@ -1,9 +1,9 @@
-<!-- fuente: README.md 57a58b6df22e -->
+<!-- fuente: README.md b19fe9443688 -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · **简体中文** · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md)
 
-> almacen-abierto 是西班牙语，意思是“开放仓库”。用户手册已有中文版；其他手册、应用界面和截图目前仍是西班牙语。如果哪里读起来别扭，欢迎提 issue 告诉我们怎么改。
+> almacen-abierto 是西班牙语，意思是“开放仓库”。本 README、各本手册和应用界面都已有中文版；截图目前仍是西班牙语。如果哪里读起来别扭，欢迎提 issue 告诉我们怎么改。
 
 ![仓库里的叉车和货架，旁边是带助手的库存页面：助手提出一次移库建议，并在不保存的情况下试运行](docs/portada.png)
 
@@ -208,6 +208,18 @@ flowchart TB
 4. **定制不会破坏流程**：`plugin` 层、`local` 层和自定义规则可以增加校验，但都关不掉权限、审批、审计和数据库里的规则。
 
 细节见[技术手册](docs/zh-CN/manuales/tecnico/estandar.md#1-一页看懂架构)。
+
+---
+
+## 语言
+
+应用支持六种语言、九个选项：墨西哥西班牙语（`es-MX`）和拉丁美洲西班牙语（`es-419`）、英语（`en`、`en-GB`）、简体中文（`zh-CN`）、日语（`ja`）、葡萄牙语（`pt-BR`、`pt-PT`）和德语（`de`）。语言分三级设定，越具体的越优先：
+
+1. **每个人**可以在登录时、菜单里、个人资料里，或在扫码枪上按 F7 选择自己的语言；选择会保存在自己的账户里，换任何设备都会跟着走。
+2. **管理员**在“设置 → 语言”里设定平台的语言，也可以为某个人指定语言，并可选择锁定，不让本人更改。
+3. **安装环境**自带默认语言（`VITE_IDIOMA`、`TERMINAL_IDIOMA`、`IDIOMA_POR_DEFECTO`）；都没有设置时，使用墨西哥西班牙语。
+
+详细说明和权限见[管理手册](docs/zh-CN/manuales/administracion/estandar.md#57-平台语言与每个人的语言)。
 
 ---
 

@@ -21,6 +21,7 @@ Resumen en una tabla: [MAPA.md](../../MAPA.md). API completa: [openapi.json](../
 | [Equipos externos](devices.md) | `modules/devices.ts` | 13 | 6 |
 | [environment](environment.md) | `modules/environment.ts` | 0 | 2 |
 | [flows](flows.md) | `modules/flows.ts` | 5 | 5 |
+| [idioma](idioma.md) | `modules/idioma.ts` | 2 | 0 |
 | [Carga masiva (Excel y CSV)](imports.md) | `modules/imports.ts` | 5 | 5 |
 | [Entradas: avisos y recepción](inbound.md) | `modules/inbound.ts` | 14 | 7 |
 | [Acomodo](inbound-putaway.md) | `modules/inbound-putaway.ts` | 5 | 1 |

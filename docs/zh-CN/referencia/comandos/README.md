@@ -23,6 +23,7 @@
 | [外部设备](devices.md) | `modules/devices.ts` | 13 | 6 |
 | [environment](environment.md) | `modules/environment.ts` | 0 | 2 |
 | [flows](flows.md) | `modules/flows.ts` | 5 | 5 |
+| [idioma](idioma.md) | `modules/idioma.ts` | 2 | 0 |
 | [批量导入（Excel 和 CSV）](imports.md) | `modules/imports.ts` | 5 | 5 |
 | [入库：到货通知与收货](inbound.md) | `modules/inbound.ts` | 14 | 7 |
 | [上架](inbound-putaway.md) | `modules/inbound-putaway.ts` | 5 | 1 |

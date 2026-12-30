@@ -35,15 +35,27 @@ export const locale = (): string => (idiomaActual() === 'pseudo' ? IDIOMA_BASE :
 export const conIdioma = <T>(idioma: Idioma, fn: () => T): T => peticion.run({ idioma, recuerdo: null }, fn);
 
 /**
- * Idioma de una petición HTTP: el encabezado Accept-Language que mandan la web
- * y la terminal, la cookie "idioma" (descargas por enlace), el de la
- * instalación (IDIOMA_POR_DEFECTO) o español. El encabezado solo cuenta si
- * trae UN idioma: la lista que manda sola el navegador ("en-US,en;q=0.9") no
- * es una elección de la persona.
+ * Idioma de una petición HTTP, en este orden:
+ *   1. el encabezado Accept-Language que mandan la web y la terminal (ya con
+ *      el idioma de la persona);
+ *   2. el idioma guardado en la cuenta de quien entró (modules/idioma.ts);
+ *   3. la cookie "idioma" (descargas por enlace, antes de entrar);
+ *   4. el idioma por defecto de la plataforma (ajuste ui.language);
+ *   5. el de la instalación (IDIOMA_POR_DEFECTO) o español.
+ * El encabezado solo cuenta si trae UN idioma: la lista que manda sola el
+ * navegador ("en-US,en;q=0.9") no es una elección de la persona. Antes de
+ * saber quién entra solo hay encabezado, cookie e instalación.
  */
-export function idiomaDePeticion(encabezado: string | undefined, cookie: string | undefined): Idioma {
-  return idiomaValido(encabezado) ?? idiomaValido(cookie) ?? idiomaInstalacion();
+export function idiomaDePeticion(
+  encabezado: string | undefined,
+  cookie: string | undefined,
+  cuenta: { usuario?: string | null; plataforma?: string | null } = {},
+): Idioma {
+  return idiomaValido(encabezado) ?? idiomaValido(cuenta.usuario) ?? idiomaValido(cookie) ?? idiomaValido(cuenta.plataforma) ?? idiomaInstalacion();
 }
+
+/** ¿El encabezado ya trae una elección? (entonces no hace falta leer la cuenta ni la plataforma) */
+export const encabezadoEligeIdioma = (encabezado: string | undefined): boolean => idiomaValido(encabezado) !== null;
 
 /** Idioma de la instalación (IDIOMA_POR_DEFECTO) o español. */
 export const idiomaInstalacion = (): Idioma => idiomaValido(process.env.IDIOMA_POR_DEFECTO) ?? IDIOMA_BASE;

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 480c3c7f888b -->
+<!-- fuente: docs/manuales/usuario/estandar.md 0ae44a4bb572 -->
 # Benutzerhandbuch · almacen-abierto (Standardprodukt)
 
 [Español](../../../manuales/usuario/estandar.md) · [English](../../../en/manuales/usuario/estandar.md) · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · [Português](../../../pt-BR/manuales/usuario/estandar.md) · **Deutsch**
@@ -236,8 +236,12 @@ Am Handy ist das Menü eingeklappt: Tippe oben links auf die drei Striche
 ![Geöffnetes Menü am Handy](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
 Die Sprache wechselst du bei der Anmeldung, ganz unten im Menü oder unter **Mein Profil →
-Sprache**: Jede Sprache steht mit ihrem eigenen Namen da. Die Wahl merkt sich dieser
-Browser. Was Leute selbst eingegeben haben (Produkte, Notizen), wird nicht übersetzt.
+Sprache**: Jede Sprache steht mit ihrem eigenen Namen da. Die Wahl wird in deinem
+Konto gespeichert und begleitet dich auf jedes Gerät: einen anderen Browser, ein
+anderes Handy oder einen geteilten Handscanner. Hat die Administration deine Sprache
+festgelegt, ist die Auswahl deaktiviert und zeigt einen Hinweis; bitte dann die
+Administration, sie zu ändern. Was Leute selbst eingegeben haben (Produkte, Notizen),
+wird nicht übersetzt.
 
 Damit du bequemer arbeitest, kannst du unter **Mein Profil → Barrierefreiheit**
 Folgendes einstellen: **Hoher Kontrast** in Hell oder Dunkel (praktisch bei
@@ -684,7 +688,7 @@ gültigen.
 | F4 | Strg-E | Beenden: vom Schritt zur Aufgabenliste (die Aufgabe wird frei), von der Liste zum Menü, im Menü meldet es dich ab. |
 | F5 | Strg-D | **Mehr Angaben**: zeigt für diese Position die Schritte für Ausnahmen (Schaden, Einheit, Palette, Notizen). |
 | F6 | Strg-O | **Ausnahmen** der Aufgabe: Fehlmenge melden, Lagerplatz voll, unterbrechen, Quelle ohne Bestand. |
-| F7 | Strg-G | **Sprache** des Handscanners: bei der Anmeldung, in der Lagerliste und im Menü. Sie wird für die nächste Anmeldung gemerkt. |
+| F7 | Strg-G | **Sprache** des Handscanners: bei der Anmeldung, in der Lagerliste und im Menü. Sie wird in deinem Konto gespeichert: Bei der nächsten Anmeldung, an diesem oder einem anderen Handscanner, erscheint deine Sprache. Hat die Administration deine Sprache festgelegt, weist er dich darauf hin und ändert sie nicht. |
 | F9 | Strg-T | **Beenden**: sendet die Zählung mit ihren Positionen oder schließt den Wareneingang ab. |
 | | Strg-X | Abbrechen: löscht das Getippte. War nichts da, bricht es die Position ab (es wird nichts gesendet). |
 | | Strg-L | Baut den Bildschirm neu auf, wenn er seltsam aussieht. |
@@ -3371,7 +3375,7 @@ Nicht unbedingt. Die Differenz lag über der Toleranz, und eine andere Person mu
 Technisch ja; wenn deine Firma es erlaubt, scannst du mit der Kamera.
 
 **Wie ändere ich die Sprache oder mache die Schrift größer?**
-Sprache und hohen Kontrast unter **Mein Profil**. Die Schriftgröße ändert die Administration unter **Anpassen**.
+Sprache (sie wird in deinem Konto gespeichert) und hohen Kontrast unter **Mein Profil**. Die Schriftgröße ändert die Administration unter **Anpassen**.
 
 **Wer sieht, was ich mache?**
 Deine Schichtleitung sieht deine Aufgaben und Zeiten, und wer die Rolle Audit hat, sieht jede Änderung an den Daten, mit Uhrzeit und Benutzer.

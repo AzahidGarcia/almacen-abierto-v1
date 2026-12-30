@@ -23,6 +23,7 @@
 | [外部機器](devices.md) | `modules/devices.ts` | 13 | 6 |
 | [environment](environment.md) | `modules/environment.ts` | 0 | 2 |
 | [flows](flows.md) | `modules/flows.ts` | 5 | 5 |
+| [idioma](idioma.md) | `modules/idioma.ts` | 2 | 0 |
 | [一括取り込み（ExcelとCSV）](imports.md) | `modules/imports.ts` | 5 | 5 |
 | [入庫：入荷予定と受け入れ](inbound.md) | `modules/inbound.ts` | 14 | 7 |
 | [棚入れ](inbound-putaway.md) | `modules/inbound-putaway.ts` | 5 | 1 |

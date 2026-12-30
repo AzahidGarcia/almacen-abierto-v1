@@ -9,6 +9,7 @@ import { useSession } from '../lib/session';
 import { fechaHora, t } from '../lib/i18n';
 import { DataTable, Notice, ResultNotice, PageHead } from '../components/ui';
 import { SchemaForm } from '../components/SchemaForm';
+import { IdiomaAjustes } from '../components/IdiomaAjustes';
 import { nombreValor } from '../lib/palabras';
 
 export function Approvals() {
@@ -64,6 +65,8 @@ export function Settings() {
   return (
     <div>
       <PageHead icon="sliders" title={t('Ajustes')}>{t('Reglas del almacén por nivel, de la organización al artículo. Cada valor dice de qué nivel salió.')}</PageHead>
+      {/* Idioma por defecto de la plataforma y el de cada persona. */}
+      <IdiomaAjustes />
       <p className="muted">{t('Gana el nivel más específico: artículo en este almacén → artículo → clase → ubicación → tipo de ubicación → zona → dueño → almacén → organización.')}</p>
       <div className="row card">
         <div><label htmlFor="ssku">{t('Ver para el artículo')}</label><input id="ssku" value={sku} onChange={(e) => setSku(e.target.value)} /></div>

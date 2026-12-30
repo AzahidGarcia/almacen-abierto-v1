@@ -8,10 +8,11 @@ Lo que ha cambiado, día por día, tomado de la primera línea de cada mensaje d
 más viejo). Si un mismo mensaje se repite el mismo día se muestra una vez con cuántas veces fue.
 Para saber qué cambió en detalle, abre el commit con su código en GitHub o con `git show <código>`.
 
-Commits: 32.
+Commits: 33.
 
 ## 2026-12-30
 
+- Pasa los idiomas a main: Almacén en seis idiomas [skip ci] · `23d5bf73`
 - Idiomas: errores del español corregidos en operación, decisiones, procesos, cumplimiento y equipos [skip ci] · `d037ca62`
 - Idiomas: documentación de Almacén en cinco idiomas, referencia generada y arreglos [skip ci] · `ca6aca3c`
 - Idiomas: servidor en cinco idiomas, manuales técnicos y relecturas [skip ci] · `f69f2572`

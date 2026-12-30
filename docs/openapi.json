@@ -18352,6 +18352,99 @@
         }
       }
     },
+    "/api/commands/me.set_language": {
+      "post": {
+        "operationId": "me_set_language",
+        "summary": "Guarda tu idioma en tu cuenta: te sigue a cualquier equipo, web o pistola. null = usar el de la plataforma. No se puede si administración te lo fijó.",
+        "tags": [
+          "me"
+        ],
+        "description": "Permiso: `me.set_language`. Manda `Idempotency-Key` para que un reintento no duplique el efecto; `dryRun: true` ensaya sin guardar.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "type": "object",
+                    "properties": {
+                      "idioma": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "es-MX",
+                              "es-419",
+                              "en",
+                              "en-GB",
+                              "zh-CN",
+                              "ja",
+                              "pt-BR",
+                              "pt-PT",
+                              "de"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "idioma"
+                    ]
+                  },
+                  "dryRun": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "input"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hecho, ensayado o pendiente de aprobación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (el mensaje dice qué campo y por qué)."
+          },
+          "401": {
+            "description": "Sin sesión o llave inválida."
+          },
+          "403": {
+            "description": "Sin permiso o fuera de tu alcance."
+          },
+          "409": {
+            "description": "Conflicto con el estado actual (por ejemplo, saldo insuficiente)."
+          }
+        }
+      }
+    },
     "/api/commands/movement.correct": {
       "post": {
         "operationId": "movement_correct",
@@ -29475,6 +29568,108 @@
                     "required": [
                       "username",
                       "password"
+                    ]
+                  },
+                  "dryRun": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "input"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hecho, ensayado o pendiente de aprobación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (el mensaje dice qué campo y por qué)."
+          },
+          "401": {
+            "description": "Sin sesión o llave inválida."
+          },
+          "403": {
+            "description": "Sin permiso o fuera de tu alcance."
+          },
+          "409": {
+            "description": "Conflicto con el estado actual (por ejemplo, saldo insuficiente)."
+          }
+        }
+      }
+    },
+    "/api/commands/user.set_language": {
+      "post": {
+        "operationId": "user_set_language",
+        "summary": "Fija el idioma de una persona (null = que siga el de la plataforma). Con bloquear = true, ella ya no lo puede cambiar.",
+        "tags": [
+          "user"
+        ],
+        "description": "Permiso: `user.set_language`. Manda `Idempotency-Key` para que un reintento no duplique el efecto; `dryRun: true` ensaya sin guardar.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "type": "object",
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "idioma": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "es-MX",
+                              "es-419",
+                              "en",
+                              "en-GB",
+                              "zh-CN",
+                              "ja",
+                              "pt-BR",
+                              "pt-PT",
+                              "de"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bloquear": {
+                        "default": false,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "username",
+                      "idioma"
                     ]
                   },
                   "dryRun": {

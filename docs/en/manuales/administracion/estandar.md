@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/estandar.md 50d4689cf27b -->
+<!-- fuente: docs/manuales/administracion/estandar.md 0e8f484189df -->
 # Administration and configuration manual: standard product
 
 [Español](../../../manuales/administracion/estandar.md) · **English** · [简体中文](../../../zh-CN/manuales/administracion/estandar.md) · [日本語](../../../ja/manuales/administracion/estandar.md) · [Português](../../../pt-BR/manuales/administracion/estandar.md) · [Deutsch](../../../de/manuales/administracion/estandar.md)
@@ -1027,6 +1027,73 @@ up to 30 views per person or role.
   "config": { "order": ["order_number", "status", "lines"], "hidden": ["created_at"],
               "filters": { "status": "released" }, "search": "", "sort": { "col": "priority", "dir": 1 } } }
 ```
+
+### 5.7 Platform language and each person's language
+
+```mermaid
+flowchart TD
+  A(["Which language does the screen use?"]) --> B{"Does the person have a<br/>language in their account?"}
+  B -->|yes| Z(["That one wins"])
+  B -->|no| C{"Does the organization have<br/>the ui.language setting?"}
+  C -->|yes| Z
+  C -->|no| D{"Does the installation<br/>set a language?"}
+  D -->|yes| Z
+  D -->|no| E(["Mexican Spanish"])
+  B -.->|locked by administration| X["The person can't change it"]
+```
+
+The app works in six languages, with nine options: `es-MX` (Mexican Spanish),
+`es-419` (Latin American Spanish), `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT`
+and `de`. The most specific language wins, in this order:
+
+1. **The person's own.** They pick it on the sign-in screen, in the selector at the
+   bottom of the menu or in **My profile → Language**; on an SSH scanner, with F7
+   (or Ctrl-G). It's saved to their account and follows them to any device: another
+   browser, another phone or a shared scanner, which switches to the language of
+   whoever signs in instead of keeping the previous person's. What they picked on the
+   sign-in screen before signing in is saved to their account when they sign in.
+2. **The platform's**, which administration sets for anyone who hasn't picked a
+   language.
+3. **The installation's**: `VITE_IDIOMA` when building the web app,
+   `TERMINAL_IDIOMA` on SSH scanners and `IDIOMA_POR_DEFECTO` on the server.
+4. **Mexican Spanish**, if none of the above is set.
+
+Before signing in there's no account yet: what was picked on that device counts
+first, then the installation's language. The app doesn't guess the language from the
+browser.
+
+**Platform language.** In **Administration → Settings**, the **Language** block is at
+the top of the page. Pick the default language: it's saved as the `ui.language`
+setting at the organization level (the same one you can set with `setting.set`). To
+go back to the installation's language, remove it with `setting.clear`. You need the
+`setting.set` permission. It only applies to people who haven't picked a language.
+
+**One person's language.** In the same block, under **One person's language**:
+
+1. Pick the person and the language. **Follow the platform's** removes whatever
+   language they had.
+2. If you don't want them to change it, tick **Don't let them change it**. The person
+   will see the language selector disabled, with a notice that administration set
+   their language, and the scanner will tell them when they press F7.
+3. Save. Without the lock, the person can change their language later.
+
+The same thing by command, with `user.set_language` (`null` in `idioma` = follow the
+platform's):
+
+```json
+{ "username": "ana.cliente1", "idioma": "en", "bloquear": true }
+```
+
+| Command | What it's for | Permission |
+|---|---|---|
+| `me.set_language` | The person saves their language to their account. It's rejected if administration locked it. | `me.set_language` (included in `me.*`) |
+| `user.set_language` | Sets one person's language and, if you want, locks it. | `user.set_language`: the factory `admin` role has it; `supervisor` doesn't |
+| `setting.set` and `setting.clear` with `ui.language` | Sets or removes the platform's default language. | `setting.set` |
+
+For a supervisor to set their team's language, add `user.set_language` to their role
+in **Roles and permissions**. Every language change goes into the audit log. What gets
+stored (audit log, events) stays in Spanish, and the fixed text on ZPL labels comes
+out in the installation's language, not the person's.
 
 ---
 
@@ -2395,7 +2462,7 @@ from the terminal service's address, so the WMS sees them as one:
 | `TERMINAL_SSH_PUERTO` | 2222 | SSH port |
 | `TERMINAL_PERFIL` | auto | `auto`, `20x16`, `16x8`, `40x8` or `80x24` |
 | `TERMINAL_ACENTOS` | false | `true` sends accents and ñ (UTF-8); ASCII only by default |
-| `TERMINAL_IDIOMA` | es-MX | Language the scanner starts in: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` or `de`. Each person changes it with F7. In Chinese and Japanese the screen is sent in UTF-8 even if `TERMINAL_ACENTOS` is off |
+| `TERMINAL_IDIOMA` | es-MX | Language the scanner starts in, before anyone signs in: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` or `de`. When someone signs in, it switches to the language in their account (or the platform's, see [5.7](#57-platform-language-and-each-persons-language)). Each person changes it with F7, and it's saved to their account. In Chinese and Japanese the screen is sent in UTF-8 even if `TERMINAL_ACENTOS` is off |
 | `TERMINAL_SONIDO` | true | Beep (BEL) on errors and warnings |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | Minutes without keystrokes before closing the connection (0 = never) |
 | `TERMINAL_RETOMA_MIN` | 30 | Minutes the task in progress is kept if the signal drops; after that the task is released and the session is closed |

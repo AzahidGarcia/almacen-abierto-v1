@@ -6,8 +6,8 @@
 
 | Página | Qué trae |
 |---|---|
-| [comandos/](comandos/README.md) | Los 308 comandos y 158 consultas, una página por módulo: entrada con tipos y ejemplo, permiso, aprobación, si es destructivo y errores conocidos |
-| [ajustes.md](ajustes.md) | Los 152 ajustes de la configuración multinivel: llave, niveles permitidos, valor por defecto y descripción |
+| [comandos/](comandos/README.md) | Los 310 comandos y 158 consultas, una página por módulo: entrada con tipos y ejemplo, permiso, aprobación, si es destructivo y errores conocidos |
+| [ajustes.md](ajustes.md) | Los 153 ajustes de la configuración multinivel: llave, niveles permitidos, valor por defecto y descripción |
 | [permisos.md](permisos.md) | Permisos y roles por defecto, con qué rol tiene cada permiso |
 | [base-de-datos.md](base-de-datos.md) | Tablas y columnas de la base migrada, con diagramas entidad-relación por área |
 | [eventos.md](eventos.md) | Eventos de la outbox que llegan a los webhooks y el contrato de equipos externos |

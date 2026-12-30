@@ -1,6 +1,7 @@
 // Estado de la sesión: quién soy, qué puedo hacer, en qué almacén estoy.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { ApiError, meta as loadMeta, query, type Meta } from './api';
+import { ApiError, command, meta as loadMeta, query, type Meta } from './api';
+import { aplicarIdiomaDeCuenta, registrarGuardadoDeIdioma, type IdiomaDeCuenta } from './i18n';
 import { applyTheme, setThemePackage, type Theme } from './theme';
 import type { PaqueteTema } from './themePackage';
 import { loadA11yFromServer } from './a11y';
@@ -9,7 +10,12 @@ export interface Me {
   user: { id: string; username: string; display_name: string; mfa_enabled: boolean; must_change_password: boolean } | null;
   organization: { code: string; name: string };
   permissions: string[];
+  /** Idioma de la cuenta, el de la plataforma y si administración lo fijó (lib/i18n.ts). */
+  idioma?: IdiomaDeCuenta;
 }
+
+// El selector de idioma guarda la elección en la cuenta de quien entró.
+registrarGuardadoDeIdioma((idioma) => command('me.set_language', { idioma }));
 
 interface Session {
   me: Me | null;
@@ -54,6 +60,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const m = await query<Me>('view.me');
+      // Primero el idioma de la cuenta: así la app no se pinta en el idioma de quien usó antes el equipo.
+      await aplicarIdiomaDeCuenta(m.idioma ?? { usuario: null, plataforma: null, bloqueado: false });
       setMe(m);
       // Preferencias de accesibilidad de la persona (contraste, letra, voz...): la siguen a cualquier dispositivo.
       void loadA11yFromServer();
@@ -78,7 +86,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         else throw e;
       }
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setMe(null);
+      if (e instanceof ApiError && e.status === 401) {
+        setMe(null);
+        void aplicarIdiomaDeCuenta(null);
+      }
       else if (e instanceof ApiError && (e.details as { mustChangePassword?: boolean })?.mustChangePassword) setGate('change_password');
       else console.error(e);
     } finally {

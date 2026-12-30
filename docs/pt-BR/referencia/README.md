@@ -8,8 +8,8 @@
 
 | Página | O que contém |
 |---|---|
-| [comandos/](comandos/README.md) | Os 308 comandos e 158 consultas, uma página por módulo: entrada com tipos e exemplo, permissão, aprovação, se é destrutivo e erros conhecidos |
-| [ajustes.md](ajustes.md) | As 152 configurações da configuração em vários níveis: chave, níveis permitidos, valor padrão e descrição |
+| [comandos/](comandos/README.md) | Os 310 comandos e 158 consultas, uma página por módulo: entrada com tipos e exemplo, permissão, aprovação, se é destrutivo e erros conhecidos |
+| [ajustes.md](ajustes.md) | As 153 configurações da configuração em vários níveis: chave, níveis permitidos, valor padrão e descrição |
 | [permisos.md](permisos.md) | Permissões e perfis padrão, com qual perfil tem cada permissão |
 | [base-de-datos.md](base-de-datos.md) | Tabelas e colunas do banco migrado, com diagramas entidade-relacionamento por área |
 | [eventos.md](eventos.md) | Eventos da outbox que chegam aos webhooks e o contrato de equipamentos externos |

@@ -1,9 +1,9 @@
-<!-- fuente: README.md 57a58b6df22e -->
+<!-- fuente: README.md b19fe9443688 -->
 # almacen-abierto
 
 [Español](README.md) · **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Português](README.pt-BR.md) · [Deutsch](README.de.md)
 
-> The user manuals are available in English. For now, the other manuals, the app screens and the screenshots are still in Spanish. If something reads oddly, open an issue with your correction.
+> This README, the manuals and the app screens are available in English. For now, the screenshots are still in Spanish. If something reads oddly, open an issue with your correction.
 
 ![A warehouse with forklifts and racks, next to the inventory screen with the assistant, which proposes a movement and does a dry run without saving](docs/portada.png)
 
@@ -255,6 +255,24 @@ flowchart TB
    or the database rules.
 
 Details in the [technical manual](docs/en/manuales/tecnico/estandar.md#1-architecture-on-one-page).
+
+---
+
+## Languages
+
+The app works in six languages, with nine options: Mexican Spanish (`es-MX`) and
+Latin American Spanish (`es-419`), English (`en`, `en-GB`), Simplified Chinese
+(`zh-CN`), Japanese (`ja`), Portuguese (`pt-BR`, `pt-PT`) and German (`de`). The
+language is set at three levels, and the most specific one wins:
+
+1. **Each person** picks their own at sign-in, in the menu, in My profile or with F7
+   on the scanner; it's saved to their account and follows them to any device.
+2. **Administration** sets the platform's language in Settings → Language, and can
+   set one person's language and, if it wants, lock it so they can't change it.
+3. **The installation** comes with a default (`VITE_IDIOMA`, `TERMINAL_IDIOMA`,
+   `IDIOMA_POR_DEFECTO`); with none of them, Mexican Spanish.
+
+Details and permissions in the [administration manual](docs/en/manuales/administracion/estandar.md#57-platform-language-and-each-persons-language).
 
 ---
 

@@ -20,7 +20,7 @@ import {
 import { pasosTraducidos, traduceRevision } from '../../web/src/rf/textos-motor.js';
 import { ClienteApi, ErrorApi, nuevaLlave, type ResultadoComando } from './api.js';
 import type { Vista } from './pantalla.js';
-import { IDIOMAS, IDIOMA_BASE, m, nombreIdioma, pideUnicode, traductorDe, type Idioma, type Traductor } from './textos.js';
+import { IDIOMAS, IDIOMA_BASE, idiomaValido, m, nombreIdioma, pideUnicode, traductorDe, type Idioma, type Traductor } from './textos.js';
 import { NOMBRE_ACCION, teclaDe, type Accion, type MapaTeclas, type Tecla } from './teclas.js';
 
 /** Un flujo como lo regresa view.rf_flows (igual que RfFlow de RfRunner.tsx). */
@@ -136,6 +136,8 @@ export class SesionRf {
   private tr: Traductor = traductorDe(IDIOMA_BASE);
   /** true si la persona lo eligió en esta conexión (entonces no se cambia por el que tenía guardado). */
   private idiomaElegido = false;
+  /** Administración fijó el idioma de quien entró: F7 no lo cambia. */
+  private idiomaBloqueado = false;
   private modoAntesDeIdioma: Modo = 'usuario';
   private pasosCache: { de: EngineStep[]; idioma: Idioma; pasos: EngineStep[] } | null = null;
 
@@ -281,11 +283,14 @@ export class SesionRf {
         if (i === 'pagina') return;
         if (!i) return this.aviso(this.t('Escribe el número del idioma.'));
         this.ponerIdioma(i.codigo);
-        this.idiomaElegido = true;
         this.mensaje = null;
         this.pagina = 0;
         this.modo = this.modoAntesDeIdioma;
-        if (this.usuario && this.modo !== 'usuario') this.opciones.idiomaDe?.guardar(this.usuario, i.codigo);
+        if (this.usuario && this.modo !== 'usuario') {
+          // Ya entró: se guarda en su cuenta y la sigue a cualquier equipo (web o pistola).
+          this.opciones.idiomaDe?.guardar(this.usuario, i.codigo);
+          await this.guardarIdiomaEnCuenta(i.codigo);
+        } else this.idiomaElegido = true; // aún no entra: se guarda en su cuenta al entrar
         // Los nombres de los flujos vienen del servidor: se piden otra vez en el idioma nuevo.
         if (this.modo === 'menu') return this.irAlMenu();
         return;
@@ -313,6 +318,8 @@ export class SesionRf {
       case 'idioma':
         // Solo donde no hay una captura a medias: en la entrada, los almacenes y el menú.
         if (this.modo === 'usuario' || this.modo === 'almacen' || this.modo === 'menu') {
+          // Ya entró y administración le fijó el idioma: se avisa y no cambia.
+          if (this.modo !== 'usuario' && this.idiomaBloqueado) return this.aviso(this.t('Administración fijó tu idioma.'));
           this.modoAntesDeIdioma = this.modo;
           this.modo = 'idioma';
           this.entrada = '';
@@ -406,9 +413,7 @@ export class SesionRf {
     }
     this.clave = ''; // la contraseña no se guarda
     this.mensaje = null;
-    // Idioma: el que acaba de elegir o, si no eligió, el que usó la última vez.
-    if (this.idiomaElegido) this.opciones.idiomaDe?.guardar(this.usuario, this.idioma);
-    else this.ponerIdioma(this.opciones.idiomaDe?.leer(this.usuario) ?? this.idioma);
+    await this.idiomaAlEntrar();
     if (this.modoAntesDeExpirar && this.usuarioExpirado === this.usuario) {
       // Volvió a entrar después de que expiró la sesión del servidor: sigue donde iba.
       this.modo = this.modoAntesDeExpirar;
@@ -434,6 +439,39 @@ export class SesionRf {
       return;
     }
     await this.cargarDatosDeSesion();
+  }
+
+  /**
+   * Idioma al entrar, el mismo orden que la web (servidor: modules/idioma.ts):
+   *   1. el que eligió con F7 en la entrada, justo antes de entrar (se guarda en
+   *      su cuenta), salvo que administración le haya fijado uno;
+   *   2. el de su cuenta; 3. el de la plataforma; 4. el de la pistola
+   *      (TERMINAL_IDIOMA) o español.
+   * Así una pistola compartida no hereda el idioma de quien la usó antes.
+   */
+  private async idiomaAlEntrar() {
+    type Cuenta = { usuario: string | null; plataforma: string | null; bloqueado: boolean };
+    const cuenta = await this.api.consulta<{ idioma?: Cuenta }>('view.me').then((me) => me.idioma ?? null).catch(() => null);
+    const elegido = this.idiomaElegido;
+    this.idiomaElegido = false; // la elección de la entrada es de esta persona, no de la siguiente
+    if (!cuenta) {
+      // Servidor sin idioma en la cuenta (o sin red): el que eligió o el que usó la última vez en esta terminal.
+      if (elegido) this.opciones.idiomaDe?.guardar(this.usuario, this.idioma);
+      else this.ponerIdioma(this.opciones.idiomaDe?.leer(this.usuario) ?? this.idioma);
+      return;
+    }
+    this.idiomaBloqueado = cuenta.bloqueado;
+    if (elegido && !cuenta.bloqueado) {
+      if (this.idioma !== cuenta.usuario) await this.guardarIdiomaEnCuenta(this.idioma);
+      return;
+    }
+    this.ponerIdioma(idiomaValido(cuenta.usuario) ?? idiomaValido(cuenta.plataforma) ?? this.opciones.idioma ?? IDIOMA_BASE);
+  }
+
+  /** Guarda el idioma en la cuenta de quien entró. Si falla (sin red), se queda solo en esta pistola. */
+  private async guardarIdiomaEnCuenta(idioma: Idioma) {
+    if (idioma === 'pseudo') return;
+    await this.api.comando('me.set_language', { idioma }, `idioma-${this.usuario}-${Date.now()}`).catch(() => undefined);
   }
 
   /** Lo que se lee una vez al entrar: permisos, comandos y almacenes. */

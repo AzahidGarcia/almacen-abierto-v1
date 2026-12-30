@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/administracion/estandar.md 50d4689cf27b -->
+<!-- fuente: docs/manuales/administracion/estandar.md 0e8f484189df -->
 # Manual de administração e configuração: produto padrão
 
 [Español](../../../manuales/administracion/estandar.md) · [English](../../../en/manuales/administracion/estandar.md) · [简体中文](../../../zh-CN/manuales/administracion/estandar.md) · [日本語](../../../ja/manuales/administracion/estandar.md) · **Português** · [Deutsch](../../../de/manuales/administracion/estandar.md)
@@ -1027,6 +1027,73 @@ até 30 visões por pessoa ou perfil.
   "config": { "order": ["order_number", "status", "lines"], "hidden": ["created_at"],
               "filters": { "status": "released" }, "search": "", "sort": { "col": "priority", "dir": 1 } } }
 ```
+
+### 5.7 Idioma da plataforma e de cada pessoa
+
+```mermaid
+flowchart TD
+  A(["Em que idioma a tela aparece?"]) --> B{"A pessoa tem idioma<br/>na conta dela?"}
+  B -->|sim| Z(["Esse vale"])
+  B -->|não| C{"A organização tem a<br/>configuração ui.language?"}
+  C -->|sim| Z
+  C -->|não| D{"A instalação<br/>define um idioma?"}
+  D -->|sim| Z
+  D -->|não| E(["Espanhol do México"])
+  B -.->|bloqueado pela administração| X["A pessoa não pode mudá-lo"]
+```
+
+O aplicativo funciona em seis línguas, com nove opções: `es-MX` (espanhol do
+México), `es-419` (espanhol da América Latina), `en`, `en-GB`, `zh-CN`, `ja`,
+`pt-BR`, `pt-PT` e `de`. Vale o idioma mais específico, nesta ordem:
+
+1. **O da pessoa.** Ela o escolhe na tela de entrada, no seletor no fim do menu ou
+   em **Minha conta → Idioma**; no coletor por SSH, com F7 (ou Ctrl-G). Ele fica
+   guardado na conta dela e a acompanha em qualquer aparelho: outro navegador, outro
+   celular ou um coletor compartilhado, que ao entrar assume o idioma de quem entrou
+   e não herda o da pessoa anterior. O que ela escolheu na tela de entrada antes de
+   entrar é guardado na conta dela ao entrar.
+2. **O da plataforma**, que a administração define para quem ainda não escolheu um
+   idioma.
+3. **O da instalação**: `VITE_IDIOMA` ao gerar o build da web, `TERMINAL_IDIOMA`
+   nos coletores por SSH e `IDIOMA_POR_DEFECTO` no servidor.
+4. **Espanhol do México**, se não houver nenhum dos anteriores.
+
+Antes de entrar ainda não há conta: vale o que foi escolhido naquele aparelho e,
+depois, o idioma da instalação. O aplicativo não tenta adivinhar o idioma pelo
+navegador.
+
+**Idioma da plataforma.** Em **Administração → Configurações**, o bloco **Idioma**
+fica no alto da página. Escolha o idioma padrão: ele é guardado como a configuração
+`ui.language` no nível da organização (é a mesma que você pode definir com
+`setting.set`). Para voltar ao idioma da instalação, remova-a com `setting.clear`.
+Você precisa da permissão `setting.set`. Só vale para quem não escolheu um idioma.
+
+**Idioma de uma pessoa.** No mesmo bloco, em **Idioma de uma pessoa**:
+
+1. Escolha a pessoa e o idioma. **Seguir o da plataforma** remove o idioma que ela
+   tiver.
+2. Se não quiser que ela o mude, marque **Não deixar que mude**. A pessoa verá o
+   seletor de idioma desativado, com o aviso de que a administração definiu o idioma
+   dela, e o coletor a avisará quando ela pressionar F7.
+3. Salve. Sem bloqueio, a pessoa pode mudar o idioma depois.
+
+O mesmo por comando, com `user.set_language` (`null` em `idioma` = seguir o da
+plataforma):
+
+```json
+{ "username": "ana.cliente1", "idioma": "en", "bloquear": true }
+```
+
+| Comando | Para quê | Permissão |
+|---|---|---|
+| `me.set_language` | A pessoa guarda o idioma na conta dela. É recusado se a administração o bloqueou. | `me.set_language` (incluída em `me.*`) |
+| `user.set_language` | Define o idioma de uma pessoa e, se você quiser, o bloqueia. | `user.set_language`: o perfil de fábrica `admin` tem; `supervisor` não |
+| `setting.set` e `setting.clear` com `ui.language` | Define ou remove o idioma padrão da plataforma. | `setting.set` |
+
+Para que a supervisão defina o idioma da equipe, adicione `user.set_language` ao
+perfil dela em **Perfis e permissões**. Cada mudança de idioma fica na auditoria. O
+que é guardado (auditoria, eventos) continua em espanhol, e o texto fixo das
+etiquetas ZPL sai no idioma da instalação, não no da pessoa.
 
 ---
 
@@ -2395,7 +2462,7 @@ pelo endereço do serviço terminal, então o WMS os vê como um só:
 | `TERMINAL_SSH_PUERTO` | 2222 | Porta SSH |
 | `TERMINAL_PERFIL` | auto | `auto`, `20x16`, `16x8`, `40x8` ou `80x24` |
 | `TERMINAL_ACENTOS` | false | `true` manda acentos e ñ (UTF-8); de fábrica, só ASCII |
-| `TERMINAL_IDIOMA` | es-MX | Idioma com que o coletor começa: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` ou `de`. Cada pessoa o muda com F7. Em chinês e japonês a tela é enviada em UTF-8 mesmo com `TERMINAL_ACENTOS` desativado |
+| `TERMINAL_IDIOMA` | es-MX | Idioma com que o coletor começa, antes de alguém entrar: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT` ou `de`. Ao entrar, ele assume o da conta da pessoa (ou o da plataforma, veja [5.7](#57-idioma-da-plataforma-e-de-cada-pessoa)). Cada pessoa o muda com F7, e ele fica guardado na conta dela. Em chinês e japonês a tela é enviada em UTF-8 mesmo com `TERMINAL_ACENTOS` desativado |
 | `TERMINAL_SONIDO` | true | Bipe (BEL) em erros e avisos |
 | `TERMINAL_INACTIVIDAD_MIN` | 10 | Minutos sem teclas antes de fechar a conexão (0 = nunca) |
 | `TERMINAL_RETOMA_MIN` | 30 | Minutos em que a tarefa em andamento fica guardada se o sinal cair; depois a tarefa é liberada e a sessão é encerrada |

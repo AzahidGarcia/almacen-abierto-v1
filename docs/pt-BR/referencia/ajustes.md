@@ -6,7 +6,7 @@
 >
 > Traduzido com o catálogo do servidor (`apps/server/src/idiomas/`). O que ainda não tem tradução aparece em espanhol.
 
-Configurações: 152. Cada uma tem um valor padrão e pode ser mudada nos níveis que admite. Ao resolver, vale o nível mais específico que tiver valor, nesta ordem: item no armazém → item → classe → família → endereço → tipo de endereço → zona → depositante → armazém → organização → valor padrão. São mudadas com o comando `setting.set` (tela Configurações) e cada mudança fica na auditoria.
+Configurações: 153. Cada uma tem um valor padrão e pode ser mudada nos níveis que admite. Ao resolver, vale o nível mais específico que tiver valor, nesta ordem: item no armazém → item → classe → família → endereço → tipo de endereço → zona → depositante → armazém → organização → valor padrão. São mudadas com o comando `setting.set` (tela Configurações) e cada mudança fica na auditoria.
 Como é usado: [manual de administração](../manuales/administracion/estandar.md); como adicionar um: [manual técnico, 17.3](../../manuales/tecnico/estandar.md#173-un-ajuste).
 
 ## ai
@@ -245,6 +245,7 @@ Como é usado: [manual de administração](../manuales/administracion/estandar.m
 
 | Chave | Nome | Tipo | Padrão | Níveis permitidos | Descrição |
 |---|---|---|---|---|---|
+| `ui.language` | Idioma padrão da plataforma | um de: `es-MX`, `es-419`, `en`, `en-GB`, `zh-CN`, `ja`, `pt-BR`, `pt-PT`, `de` ou vazio (null) | `null` | organização | Idioma das telas para quem não escolheu um no perfil: es-MX, es-419, en, en-GB, zh-CN, ja, pt-BR, pt-PT ou de. null = o da instalação (VITE_IDIOMA na web, TERMINAL_IDIOMA nos coletores). Cada pessoa pode escolher o seu, a menos que a administração o tenha definido. |
 | `ui.rf_speed` | Atalhos do coletor RF | objeto | `{"skipIrrelevant":true,"extrasOnDemand":true,"gs1":true,"qtyOneAuto":true,"skip…` | armazém, organização | Quais passos o coletor pula sozinho: lote, validade, série, peso e temperatura só se o item os controla (skipIrrelevant); dados de exceção atrás de "Mais dados" (extrasOnDemand); etiquetas GS1-128 que preenchem vários dados em uma leitura (gs1); quantidade 1 da tarefa sem perguntar (qtyOneAuto); quantidade da tarefa sem tela (skipPrefilledQty); escolhas com uma só opção (autoSingleChoice); pegar sozinho a próxima tarefa (chainNextTask). Pode ser alterado por fluxo em "flows". |
 | `ui.rf_variants` | Variantes de telas RF | lista de objetos (máximo 50) | `[]` | armazém, organização | Muda ordem, textos, valores padrão e passos visíveis das telas RF sem quebrar o fluxo. |
 | `ui.theme` | Tema visual | objeto | `{"preset":"grafito","brandName":"almacen-abierto","primary":"#1f3a4d","accent":…` | armazém, organização | Cores, nome, tamanho da letra e densidade do app. |

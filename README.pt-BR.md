@@ -1,9 +1,9 @@
-<!-- fuente: README.md 57a58b6df22e -->
+<!-- fuente: README.md b19fe9443688 -->
 # almacen-abierto
 
 [Español](README.md) · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Português** · [Deutsch](README.de.md)
 
-> Os manuais do usuário já estão em português. Por enquanto, os demais manuais, as telas do aplicativo e as capturas continuam em espanhol. Se alguma frase soar estranha, abra uma issue com a correção.
+> Este README, os manuais e as telas do aplicativo já estão em português. Por enquanto, as capturas continuam em espanhol. Se alguma frase soar estranha, abra uma issue com a correção.
 
 ![Um armazém com empilhadeira e estantes, ao lado da tela de estoque com o assistente, que propõe uma movimentação e a simula sem salvar](docs/portada.png)
 
@@ -259,6 +259,24 @@ flowchart TB
    auditoria nem as regras do banco.
 
 Mais detalhes no [manual técnico](docs/pt-BR/manuales/tecnico/estandar.md#1-arquitetura-em-uma-página).
+
+---
+
+## Idiomas
+
+O aplicativo funciona em seis línguas, com nove opções: espanhol do México (`es-MX`)
+e da América Latina (`es-419`), inglês (`en`, `en-GB`), chinês simplificado
+(`zh-CN`), japonês (`ja`), português (`pt-BR`, `pt-PT`) e alemão (`de`). O idioma é
+definido em três níveis, e vale o mais específico:
+
+1. **Cada pessoa** escolhe o seu ao entrar, no menu, em Minha conta ou com F7 no
+   coletor; ele fica guardado na conta dela e a acompanha em qualquer aparelho.
+2. **A administração** define o da plataforma em Configurações → Idioma e pode
+   definir o de uma pessoa e, se quiser, bloqueá-lo para que ela não o mude.
+3. **A instalação** traz um padrão (`VITE_IDIOMA`, `TERMINAL_IDIOMA`,
+   `IDIOMA_POR_DEFECTO`); sem nenhum deles, espanhol do México.
+
+Detalhes e permissões no [manual de administração](docs/pt-BR/manuales/administracion/estandar.md#57-idioma-da-plataforma-e-de-cada-pessoa).
 
 ---
 
