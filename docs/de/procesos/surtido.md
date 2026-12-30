@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/surtido.md fc6ab69ebc47 -->
+<!-- fuente: docs/procesos/surtido.md 68641c33087b -->
 # Kommissionierung und Packen
 
 [Español](../../procesos/surtido.md) · [English](../../en/procesos/surtido.md) · [简体中文](../../zh-CN/procesos/surtido.md) · [日本語](../../ja/procesos/surtido.md) · [Português](../../pt-BR/procesos/surtido.md) · **Deutsch**
@@ -177,7 +177,7 @@ Ehrlich gesagt, nach Wirkung sortiert:
 3. **Cluster mit einem Besuch pro Lagerplatz.** Heute gibt es eine Aufgabe pro Auftrag. Brauchen zwei Aufträge auf dem Wagen dasselbe vom selben Lagerplatz, sind es zwei aufeinanderfolgende Aufgaben an diesem Lagerplatz, nicht eine mit „2 auf Position 1 und 3 auf Position 4“. Put-Wall oder Lichter gibt es auch nicht.
 4. **Route der Staffel nach Zonen.** Die Reihenfolge ist alphabetisch nach Zonencode. Es fehlt eine konfigurierbare Zonenfolge.
 5. **Rückgängig machen am Terminal.** Der RF-Ablauf sieht nur aktive Aufgaben. Eine abgeschlossene Aufgabe wird unter Befehle rückgängig gemacht (Schichtleitung). Es fehlt eine Suche nach Lagerplatz und Artikel.
-6. **3D-Kartonauswahl.** Sie arbeitet nach Volumen, längster Seite gegen längste Seite und Gewicht. Sie ordnet Stücke nicht im Raum an und nutzt keine Artikel- und Kartongruppen (zum Beispiel Chemikalien getrennt). Die Maße des Artikels werden aus `item.attributes` gelesen (`lengthCm`, `widthCm`, `heightCm` oder `volumeL`), solange der Block Lagerplätze und Artikel sie nicht als Spalten hat.
+6. **3D-Kartonauswahl.** Sie arbeitet nach Volumen, längster Seite gegen längste Seite und Gewicht und verteilt schon auf getrennte Kartons, was nicht zusammen darf (Temperatur oder unverträgliche Gefahrklassen) und was im eigenen Karton versendet wird. Sie ordnet Stücke nicht im Raum an und weist Kartontypen nicht pro Artikelgruppe zu. Die Maße des Artikels kommen aus seinen Spalten (`length_cm`, `width_cm`, `height_cm`); `item.attributes` (`lengthCm`, `widthCm`, `heightCm`) dient nur als Ersatz. Hat der Artikel `volumeL` in seinen Attributen, wird dieses Volumen vor dem aus den Spalten genommen.
 7. **Ganze Palette per LPN.** Die Aufteilung nach Mengeneinheit nutzt die Rolle des Lagerplatzes (Reserve für ganze Einheiten). Es gibt keine Rolle „Kartonkommissionierung“, und eine ganze LPN wird nicht per Scan ihres Codes kommissioniert.
 8. **Überkommissionierung in Sammelaufgaben.** Mit mehreren Aufträgen in der Aufgabe geht der Überschuss immer zurück, weil es niemanden gibt, dem er zugeteilt werden könnte.
 9. **Ersatz in Sammelaufgaben.** Ersetzt wird nur in Aufgaben mit einem Auftrag.

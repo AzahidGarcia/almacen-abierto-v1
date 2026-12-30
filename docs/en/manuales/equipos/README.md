@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/README.md 69615c6958ef -->
+<!-- fuente: docs/manuales/equipos/README.md 351ca530b14a -->
 # Devices manual: gateway and SDK
 
 [Español](../../../manuales/equipos/README.md) · **English** · [简体中文](../../../zh-CN/manuales/equipos/README.md) · [日本語](../../../ja/manuales/equipos/README.md) · [Português](../../../pt-BR/manuales/equipos/README.md) · [Deutsch](../../../de/manuales/equipos/README.md)
@@ -100,7 +100,7 @@ flowchart TD
   J --> K(["Test command from the WMS"])
 ```
 
-1. **Register the device** in the WMS (Administration → Devices or the wizard).
+1. **Register the device** in the WMS (Data → Devices or the wizard).
    Write down the **code** (for example `BASC-RECIBO-1`) and copy the **token**.
 2. **Install the gateway** on a warehouse computer that can reach the device on the
    network or has the USB/serial cable connected ([section 3](#3-installing-the-gateway-as-a-service)).

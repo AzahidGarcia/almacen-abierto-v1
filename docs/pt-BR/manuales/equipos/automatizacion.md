@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/automatizacion.md 9539d1b227aa -->
+<!-- fuente: docs/manuales/equipos/automatizacion.md ebe3cb06e1e9 -->
 # Equipamentos de automação: robôs, esteiras, luzes e voz
 
 [Español](../../../manuales/equipos/automatizacion.md) · [English](../../../en/manuales/equipos/automatizacion.md) · [简体中文](../../../zh-CN/manuales/equipos/automatizacion.md) · [日本語](../../../ja/manuales/equipos/automatizacion.md) · **Português** · [Deutsch](../../../de/manuales/equipos/automatizacion.md)
@@ -54,10 +54,10 @@ flowchart TD
    **usuário**. A senha nunca é escrita na tela: o técnico a
    guarda no computador do gateway.
 2. No assistente de equipamentos do WMS, escolha o tipo:
-   - "Robôs" para uma frota de robôs.
+   - "Robôs de armazém" para uma frota de robôs.
    - "Esteira ou sorter" para um CLP.
-   - "Luzes" para módulos de pick/put-to-light.
-   - "Voz" para um sistema de voz.
+   - "Luzes (pick ou put to light)" para módulos de pick/put-to-light.
+   - "Separação por voz" para um sistema de voz.
 3. Escreva um **código** fácil de reconhecer (por exemplo, `SORTER-01`) e os dados
    do passo 1.
 4. Pressione **Testar**. O WMS envia uma ordem de teste e diz se ele respondeu.

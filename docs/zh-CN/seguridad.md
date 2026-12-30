@@ -1,4 +1,4 @@
-<!-- fuente: docs/seguridad.md 3ae11f3d552b -->
+<!-- fuente: docs/seguridad.md cacd9cfc5478 -->
 # almacen-abierto 的安全
 
 [Español](../seguridad.md) · [English](../en/seguridad.md) · **简体中文** · [日本語](../ja/seguridad.md) · [Português](../pt-BR/seguridad.md) · [Deutsch](../de/seguridad.md)

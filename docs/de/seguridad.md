@@ -1,4 +1,4 @@
-<!-- fuente: docs/seguridad.md 3ae11f3d552b -->
+<!-- fuente: docs/seguridad.md cacd9cfc5478 -->
 # Sicherheit in almacen-abierto
 
 [Español](../seguridad.md) · [English](../en/seguridad.md) · [简体中文](../zh-CN/seguridad.md) · [日本語](../ja/seguridad.md) · [Português](../pt-BR/seguridad.md) · **Deutsch**
@@ -103,7 +103,7 @@ außerdem unveränderlich und mit einem Schlüssel verschlüsselt, den der Serve
 ## Härtungsleitfaden für die Installation
 
 1. Nutze lange, unterschiedliche Passwörter in `.env` für `POSTGRES_PASSWORD` und `WMS_APP_PASSWORD`.
-2. Die App muss sich als `wms_app` verbinden. Prüfe unter **Sicherheit → Diagnose** (`GET /api/doctor`), dass dort steht, dass sie nicht löschen kann.
+2. Die App muss sich als `wms_app` verbinden. Prüfe unter **Sicherheit → Diagnose der Installation** (`GET /api/doctor`), dass dort steht, dass sie nicht löschen kann.
 3. Lege die Organisation über die Konsole an (`pnpm org:create`); lass `SETUP_TOKEN` leer.
 4. Stell die App hinter HTTPS (Caddy, Nginx oder den Proxy deines Hostings) und aktiviere `TRUST_PROXY=true` nur in diesem Fall.
 5. Aktiviere das verschlüsselte externe Backup mit Object Lock (`--profile backup-externo`) und, wenn möglich, PITR (`docker-compose.pitr.yml`). Prüfe die Wiederherstellung jeden Monat von einem anderen Rechner aus (`scripts/verificar-respaldo-externo.sh`).

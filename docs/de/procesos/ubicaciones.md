@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/ubicaciones.md 9ae424c3f0fd -->
+<!-- fuente: docs/procesos/ubicaciones.md 08b89ed46b21 -->
 # Lagerplätze und Artikel: Recherche, Lücken und Stand
 
 [Español](../../procesos/ubicaciones.md) · [English](../../en/procesos/ubicaciones.md) · [简体中文](../../zh-CN/procesos/ubicaciones.md) · [日本語](../../ja/procesos/ubicaciones.md) · [Português](../../pt-BR/procesos/ubicaciones.md) · **Deutsch**
@@ -208,6 +208,5 @@ Stand „vorher“ gegen den Basis-Branch (Commit 4703d90). „Nachher“ mit Na
 - **Kapazität nach LPN/physischer Palette** (Paletten nach LPN zählen statt nach Verpackungsfaktor): Es wird der Faktor der Mengeneinheit genutzt.
 - **Warnungen beim Ändern der Artikelstammdaten** (zum Beispiel einen Artikel auf tiefgekühlt umstellen, wenn Bestand bei Umgebungstemperatur liegt): `location.update` warnt, `item.update` noch nicht.
 - **Standard-Trennungsmatrix.** Es wird keine geladen: Der Betrieb muss sie mit den Sicherheitsdatenblättern und der geltenden Vorschrift festlegen. Eine Standardvorgabe könnte falsch und gefährlich sein.
-- **`inventory.adjust` multipliziert nicht mit dem Faktor des Barcodes** (wird bei einer Korrektur ein Karton gescannt, zählt er 1 Stück). Das gehört zum Bestandsblock; es ist hier dokumentiert, weil es beim Testen der Codes pro Ebene auffiel.
 - **Demo und Handbücher.** Die fünf Branchen der Demo nutzen noch keine Temperatur, kein Kontrollpflichtiges, keine festen Plätze und keine Sperren; und das Administrationshandbuch beschreibt die neue Seite nicht.
 - **Seitentests auf Handy, Tablet und Desktop.** Die Route `/ubicaciones` wurde in `apps/e2e/tests/pantallas.spec.ts` aufgenommen, aber Playwright wurde in dieser Umgebung nicht ausgeführt.

@@ -1,4 +1,4 @@
-<!-- fuente: docs/README.md e74b633923a1 -->
+<!-- fuente: docs/README.md 60bd331e72b1 -->
 # almacen-abierto documentation
 
 [Español](../README.md) · **English** · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · [Português](../pt-BR/README.md) · [Deutsch](../de/README.md)
@@ -20,6 +20,10 @@ that show how the same system adapts to another kind of warehouse.
 | Technical | Whoever installs, maintains or codes | [standard](manuales/tecnico/estandar.md) | [pharma](manuales/tecnico/farmacia.md) | [cold](manuales/tecnico/frio.md) | [fashion](manuales/tecnico/moda.md) |
 
 **Accessibility (WCAG 2.2 AA target):** [manuales/accesibilidad.md](manuales/accesibilidad.md)
+explains how to turn on high contrast, large text, sound, vibration and voice on the
+RF scanner (reading instructions aloud and confirming by speaking) and the session warning; the
+keyboard shortcuts; which screen readers were checked and which still need testing
+on a real device; and how testing with axe works.
 
 **Changing the look without breaking anything (themes, theme packages, asking an AI to do it):** [manuales/temas.md](manuales/temas.md)
 
@@ -29,10 +33,6 @@ that show how the same system adapts to another kind of warehouse.
 **Good practices for making changes without breaking operations (the path of a change, rolling back, who approves, naming commands, settings and codes, checklist):** [manuales/buenas-practicas.md](manuales/buenas-practicas.md)
 **Assistant (chatbot): every feature with its screenshot, who can do what, choosing an AI provider or your own model:** [manuales/chatbot.md](manuales/chatbot.md)
 **Designer for RF scanner flows and system processes, with one screenshot per feature:** [manuales/disenador.md](manuales/disenador.md)
-explains how to turn on high contrast, large text, sound, vibration and voice on the
-RF scanner (reading instructions aloud and confirming by speaking) and the session warning; the
-keyboard shortcuts; which screen readers were checked and which still need testing
-on a real device; and how testing with axe works.
 
 Each industry's scenarios are seeded with `pnpm seed:nicho <farmacia|frio|moda|refacciones>`
 and each manual's screenshots come from them, with their visual theme
@@ -54,7 +54,7 @@ turn on custom rules, with examples per industry) and
 | [OPERACION.md](OPERACION.md) | Backups, restoring, upgrading, monitoring, rotating keys, recovering from incidents |
 | [infraestructura.md](infraestructura.md) | Infrastructure budget in three tiers (low, medium, high): servers, network, floor equipment, backups, monitoring, security, support; upfront and monthly cost in USD and MXN with sources, and how to save |
 | [DECISIONES.md](DECISIONES.md) | Why it's built and configured this way, and the open decisions for the project owner |
-| [adr/](../adr/) | Architecture decision records: [0001 modular monolith](adr/0001-monolito-modular-postgres.md), [0002 command registry](adr/0002-registro-de-comandos.md), [0003 license](adr/0003-licencia-apache.md), [0004 security as the core](adr/0004-seguridad-como-eje.md), [0005 web framework](adr/0005-framework-web.md), [0006 hosting](adr/0006-hospedaje.md), [0007 worker in Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 single schema with RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust on hot paths and desktop app](adr/0009-rust-rutas-calientes.md) |
+| [adr/](../adr/) | Architecture decision records: [0001 modular monolith](adr/0001-monolito-modular-postgres.md), [0002 command registry](adr/0002-registro-de-comandos.md), [0003 license](adr/0003-licencia-apache.md), [0004 security as the core](adr/0004-seguridad-como-eje.md), [0005 web framework](adr/0005-framework-web.md), [0006 hosting](adr/0006-hospedaje.md), [0007 worker in Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 single schema with RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust on hot paths and desktop app](adr/0009-rust-rutas-calientes.md), [0010 external equipment](adr/0010-equipos-externos.md) |
 
 ## Warehouse processes (research and status)
 

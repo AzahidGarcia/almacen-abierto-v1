@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/administracion.md 80acdb07acd8 -->
+<!-- fuente: docs/procesos/administracion.md 39981cfaa40c -->
 # プログラミングなしの管理：レポート、ロール、独自の項目、オフラインでの運用
 
 [Español](../../procesos/administracion.md) · [English](../../en/procesos/administracion.md) · [简体中文](../../zh-CN/procesos/administracion.md) · **日本語** · [Português](../../pt-BR/procesos/administracion.md) · [Deutsch](../../de/procesos/administracion.md)

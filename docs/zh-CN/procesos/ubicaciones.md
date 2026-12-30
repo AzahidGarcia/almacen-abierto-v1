@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/ubicaciones.md 9ae424c3f0fd -->
+<!-- fuente: docs/procesos/ubicaciones.md 08b89ed46b21 -->
 # 库位与商品：调研、差距和现状
 
 [Español](../../procesos/ubicaciones.md) · [English](../../en/procesos/ubicaciones.md) · **简体中文** · [日本語](../../ja/procesos/ubicaciones.md) · [Português](../../pt-BR/procesos/ubicaciones.md) · [Deutsch](../../de/procesos/ubicaciones.md)
@@ -209,6 +209,5 @@
 - **按 LPN/实物托盘计算的容量**（按 LPN 数托盘，而不是按包装系数）：用的是计量单位的系数。
 - **修改商品主数据时的提醒**（例如商品在常温库位有库存时把它改成冷冻）：`location.update` 会提醒，`item.update` 还不会。
 - **默认的隔离矩阵。**没有预置任何矩阵：要由运营方根据安全数据表和适用的法规来定义。给一个默认的可能是错的，而且很危险。
-- **`inventory.adjust` 不会乘以条码的系数**（在调整中扫一个箱码只算 1 件）。这属于库存模块；之所以记在这里，是因为测试每一层的条码时发现了。
 - **演示和手册。**演示的五个行业还没有用到温度、管控品、固定库位和锁定；管理手册也没有介绍新页面。
 - **手机、平板和桌面的页面测试。**路由 `/ubicaciones` 已加到 `apps/e2e/tests/pantallas.spec.ts`，但没有在这个环境里运行 Playwright。

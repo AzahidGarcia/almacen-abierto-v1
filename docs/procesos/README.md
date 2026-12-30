@@ -73,8 +73,9 @@ Desde que se escribió esa ficha, la integración cerró una de sus brechas de
 prioridad 1: **familias que no se mezclan** (húmedo con seco, alimento con
 químico, crudo con cocido) ya existen (`reglas.test.ts` › "misma ubicación:
 seco y húmedo no se juntan…", "siempre abajo: lo crudo nunca encima de lo
-listo para comer…"). La etiqueta GS1-128 ya se genera, pero **leerla** (lote,
-caducidad y peso dentro del código escaneado) sigue pendiente.
+listo para comer…"). La etiqueta GS1-128 ya se genera y también se lee: al
+escanearla, `parseGs1` llena artículo, lote, caducidad, serie, cantidad y SSCC;
+solo falta el peso dentro del código (AI 310n), que quedó en prioridad 2.
 
 ### 2.2 Pendientes de los bloques, agrupados por tema
 
@@ -85,8 +86,8 @@ riesgo; 3 es mejora. Donde algo ya se cerró después, se dice.
 | Prio | Tema | Qué falta | Documento |
 |---|---|---|---|
 | 1 | Trazabilidad | Lote hacia adelante: a qué clientes, pedidos y embarques salió un lote, en una consulta exportable (retiro de producto) | [nichos](nichos.md) |
-| 1 | Lectura de códigos | Leer GS1-128 al escanear (lote, caducidad, peso, SSCC) | [nichos](nichos.md), [contenedores](contenedores.md) |
 | 1 | Voluminosos | Pieza de varias cajas (juego que se recibe, guarda, surte y embarca completo) | [nichos](nichos.md) |
+| 2 | Lectura de códigos | Leer el peso dentro de la etiqueta GS1-128 al escanear (AI 310n); lote, caducidad, serie, cantidad y SSCC ya se leen | [nichos](nichos.md) |
 | 2 | Peso variable | Saldo en peso además de piezas, diferencias de peso en conteo, recepción por peso | [ubicaciones](ubicaciones.md), [entradas](entradas.md) |
 | 2 | Contenedores y surtido | Surtir un LPN completo sin desarmarlo; contar dentro de un LPN; cargar una tarima sube sus cajas; tarima mixta sin pedido único | [contenedores](contenedores.md), [surtido](surtido.md), [inventario](inventario.md) |
 | 2 | Disparos automáticos | Conteo por evento y reabasto urgente llamados solos desde `pick.confirm`; reabasto por demanda de ola | [inventario](inventario.md) |
@@ -129,8 +130,9 @@ Agrupadas por tema. Entre paréntesis, el documento que la dejó.
 5. Orden de los siguientes escenarios de nicho. Propuesta: abarrotes y tienda
    mixta, luego muebles (cuando exista la pieza de varias cajas), luego
    construcción. ([nichos](nichos.md))
-6. Orden de las brechas grandes. Propuesta: trazabilidad de lote y lectura
-   GS1-128 primero (tocan cinco nichos), luego pieza de varias cajas. ([nichos](nichos.md))
+6. Orden de las brechas grandes. Propuesta: trazabilidad de lote primero (toca
+   seis nichos), luego pieza de varias cajas. La lectura GS1-128 ya existe; solo
+   le falta el peso. ([nichos](nichos.md))
 
 ### Diseño del sistema
 

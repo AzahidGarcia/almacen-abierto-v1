@@ -11,7 +11,7 @@ Depende de **cómo** se cambie:
 |---|---|---|
 | Personalizar → Apariencia (colores, letra, logo, redondeo, densidad) | No | Solo cambia variables CSS. El servidor rechaza colores que no se leen (`ui.theme`, contraste 4.5:1). |
 | Un **paquete de tema** (.json) hecho por un diseñador o una IA, cargado en la misma pantalla | No, si pasa la revisión | El paquete solo puede cambiar variables y CSS acotado. El validador (`lib/themePackage.ts`, el mismo en servidor, app y `pnpm tema:validar`) rechaza lo que rompe contraste, foco, tamaños de la pistola o avisos. |
-| Un desarrollador o una IA **edita el código** de la app (componentes, `styles.css`) | Puede afectar | Puede quitar etiquetas o roles, achicar botones, esconder avisos o poner colores sin contraste. La red de seguridad son las pruebas (sección 6); conviene preferir un paquete de tema. |
+| Un desarrollador o una IA **edita el código** de la app (componentes, `styles.css`) | Puede afectar | Puede quitar etiquetas o roles, achicar botones, esconder avisos o poner colores sin contraste. La red de seguridad son las pruebas (sección 7); conviene preferir un paquete de tema. |
 
 La regla de oro: **un tema cambia cómo se ve la app, nunca qué hace**. Los
 flujos (qué pide cada pantalla, qué comando corre, qué se valida) viven en el
@@ -141,7 +141,7 @@ Un archivo JSON. Ejemplos listos en [docs/temas/](../temas/):
 | `descripcion` | no | Hasta 300 letras |
 | `tema` | no | Lo mismo que el editor: `primary`, `accent`, `background`, `surface`, `text`, `nav` (`#rrggbb`), `brandName`, `font` (`sistema`, `humanista`, `geometrica`, `condensada`, `serif`), `radius` (0 a 24), `density` (`comfortable` o `compact`), `fontScale` (0.85 a 1.6) |
 | `variables` | no | Solo las libres (tabla de abajo) |
-| `css` | no | CSS de decoración, hasta 20 000 caracteres, con las reglas de la sección 5 |
+| `css` | no | CSS de decoración, hasta 20 000 caracteres, con las reglas de la sección 4 |
 
 ### Lo que se puede cambiar libremente
 

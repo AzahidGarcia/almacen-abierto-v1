@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/nichos.md 5133fb0dd7bc -->
+<!-- fuente: docs/procesos/nichos.md 9f09d1496dd1 -->
 # Nichos: como opera cada tipo de armazém e o que o almacen-abierto cobre
 
 [Español](../../procesos/nichos.md) · [English](../../en/procesos/nichos.md) · [简体中文](../../zh-CN/procesos/nichos.md) · [日本語](../../ja/procesos/nichos.md) · **Português** · [Deutsch](../../de/procesos/nichos.md)
@@ -122,7 +122,7 @@ Cada nicho tem: como opera, processos particulares, exceções típicas (o que d
 - Perda por validade com motivo: atende (`inventory.adjust` categoria shrinkage).
 - Registro contínuo de temperatura das câmaras (sensores) e alerta: **falta**.
 - Tempo máximo fora do frio entre a doca e a câmara: **falta**.
-- Leitura de GS1-128 (lote, validade e peso no código da caixa): **falta**.
+- Leitura de GS1-128 (lote, validade e peso no código da caixa): **parcial** (`parseGs1` no coletor RF preenche item, lote, validade, série, quantidade e SSCC em uma leitura; falta o peso, AI 310n).
 - Falha de câmara: bloquear tudo de uma zona de uma vez: **parcial** (`inventory.hold_place` por endereço; não por zona em um único passo).
 
 **Quando os outros blocos forem integrados.** "regras": famílias Laticínios, Carnes e Congelados com segregação cru/cozido. "motor": regra "se a temperatura do caminhão passou de X por mais de Y minutos, tudo para quarentena". "admin": relatório de temperaturas por recebimento.
@@ -643,7 +643,7 @@ Prioridade 1 é o que impede operar o nicho ou o deixa sem um controle obrigató
 | 1 | **Rastreabilidade de lote para frente** (para quais clientes, pedidos e expedições um lote saiu) em uma consulta e exportável | farmácia, hospital, alimentos, cosméticos, bebidas, agrícola | Um recall é respondido em horas; hoje se reconstrói com movimentações e pedidos |
 | 1 | **Unidade de várias caixas** (conjunto que se recebe, guarda, separa e expede completo) | móveis, eletrodomésticos, autopeças grandes | Sem isso, expedem-se conjuntos incompletos |
 | 1 | **Famílias que não se misturam** fora das classes de risco (úmido com seco, alimento com químico, cru com cozido) | mercearia, frio, pets, agrícola, loja mista | A NOM-251 exige; hoje só se consegue separando zonas de endereçamento (bloco "regras") |
-| 1 | **Leitura GS1-128** (lote, validade, peso e SSCC dentro do código) | alimentos, farmácia, bebidas, 3PL | Sem isso, digitam-se o lote e a validade, que é onde nascem os erros |
+| 2 | **Peso dentro da etiqueta GS1-128** (AI 310n; lote, validade, série, quantidade e SSCC já são lidos) | frio, alimentos, 3PL | Sem isso, o peso real de cada caixa de peso variável é digitado |
 | 2 | Livro de controle de controlados (relatório com formato) e validação do cliente para vender controlados | farmácia, hospital | Controle sanitário especial |
 | 2 | Registro contínuo de temperatura das câmaras e tempo fora do frio | frio, farmácia | Hoje só se mede ao receber |
 | 2 | Vasilhame retornável com saldo por cliente | bebidas, gás, químicos em tambor | É dinheiro que se perde |
@@ -703,7 +703,7 @@ Os nomes dos testes ficam em espanhol, como estão no código.
 1. Mantêm-se marcas reais nos produtos da demonstração e nos manuais (marca e apresentação são públicas; os códigos de barras não são os reais)? Alternativa: a mesma ficha com marca genérica ("Bateria 24F AGM 12 V 70 Ah").
 2. As marcas fictícias dos temas (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa) ficam assim? São genéricas; convém buscá-las no IMPI antes de publicar.
 3. Ordem para os próximos cenários: proposta mercearia/loja mista (usa `mercado`), móveis (quando existir "unidade de várias caixas") e construção.
-4. Prioridade das lacunas da seção 7: proposta rastreabilidade de lote e GS1-128 primeiro (afetam cinco nichos), depois unidade de várias caixas.
+4. Prioridade das lacunas da seção 7: proposta rastreabilidade de lote primeiro (afeta seis nichos), depois unidade de várias caixas. A leitura GS1-128 já existe; só falta o peso.
 
 ---
 

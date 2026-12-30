@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/administracion.md 80acdb07acd8 -->
+<!-- fuente: docs/procesos/administracion.md 39981cfaa40c -->
 # 不写代码的系统管理：报表、角色、自定义字段和无网络作业
 
 [Español](../../procesos/administracion.md) · [English](../../en/procesos/administracion.md) · **简体中文** · [日本語](../../ja/procesos/administracion.md) · [Português](../../pt-BR/procesos/administracion.md) · [Deutsch](../../de/procesos/administracion.md)

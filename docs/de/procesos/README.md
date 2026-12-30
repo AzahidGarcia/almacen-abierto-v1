@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/README.md 407a3ad1f756 -->
+<!-- fuente: docs/procesos/README.md 633952877956 -->
 # Lagerprozesse: Index der Recherche und Lücken
 
 [Español](../../procesos/README.md) · [English](../../en/procesos/README.md) · [简体中文](../../zh-CN/procesos/README.md) · [日本語](../../ja/procesos/README.md) · [Português](../../pt-BR/procesos/README.md) · **Deutsch**
@@ -79,8 +79,9 @@ mit Priorität 1 geschlossen: **Warengruppen, die nicht gemischt werden** (feuch
 mit trocken, Lebensmittel mit Chemie, roh mit gegart), gibt es jetzt
 (`reglas.test.ts` › "misma ubicación: seco y húmedo no se juntan…", "siempre
 abajo: lo crudo nunca encima de lo listo para comer…"). Das GS1-128-Etikett wird
-schon erzeugt, aber das **Lesen** (Charge, MHD und Gewicht im gescannten Code)
-ist weiter offen.
+schon erzeugt und auch gelesen: Beim Scannen füllt `parseGs1` Artikel, Charge,
+MHD, Seriennummer, Menge und SSCC; es fehlt nur das Gewicht im Code (AI 310n),
+das jetzt Priorität 2 hat.
 
 ### 2.2 Offene Punkte der Blöcke, nach Thema gruppiert
 
@@ -92,8 +93,8 @@ geschlossen wurde, steht es dabei.
 | Prio | Thema | Was fehlt | Dokument |
 |---|---|---|---|
 | 1 | Rückverfolgbarkeit | Charge vorwärts: an welche Kunden, Aufträge und Sendungen eine Charge ging, in einer exportierbaren Abfrage (Produktrückruf) | [nichos](nichos.md) |
-| 1 | Code-Lesen | GS1-128 beim Scannen lesen (Charge, MHD, Gewicht, SSCC) | [nichos](nichos.md), [contenedores](contenedores.md) |
 | 1 | Sperrgut | Stück aus mehreren Kartons (Satz, der vollständig angenommen, gelagert, kommissioniert und versendet wird) | [nichos](nichos.md) |
+| 2 | Code-Lesen | Beim Scannen das Gewicht im GS1-128-Etikett lesen (AI 310n); Charge, MHD, Seriennummer, Menge und SSCC werden schon gelesen | [nichos](nichos.md) |
 | 2 | Variables Gewicht | Bestandssaldo in Gewicht zusätzlich zu Stück, Gewichtsdifferenzen bei der Zählung, Annahme nach Gewicht | [ubicaciones](ubicaciones.md), [entradas](entradas.md) |
 | 2 | Ladeeinheiten und Kommissionierung | Eine ganze LPN kommissionieren, ohne sie aufzulösen; innerhalb einer LPN zählen; das Aufladen einer Palette lädt ihre Kartons mit; Mischpalette ohne einzelnen Auftrag | [contenedores](contenedores.md), [surtido](surtido.md), [inventario](inventario.md) |
 | 2 | Automatische Auslöser | Ereignisbasierte Zählung und dringender Nachschub, die `pick.confirm` von selbst aufruft; Nachschub nach Wellenbedarf | [inventario](inventario.md) |
@@ -137,8 +138,9 @@ Nach Thema gruppiert. In Klammern das Dokument, aus dem sie stammt.
 5. Reihenfolge der nächsten Branchenszenarien. Vorschlag: Lebensmittel und
    gemischter Laden, dann Möbel (sobald es das Stück aus mehreren Kartons gibt),
    dann Baustoffe. ([nichos](nichos.md))
-6. Reihenfolge der großen Lücken. Vorschlag: zuerst Chargenrückverfolgung und
-   GS1-128-Lesen (betreffen fünf Branchen), dann das Stück aus mehreren Kartons. ([nichos](nichos.md))
+6. Reihenfolge der großen Lücken. Vorschlag: zuerst Chargenrückverfolgung
+   (betrifft sechs Branchen), dann das Stück aus mehreren Kartons. GS1-128 lesen
+   gibt es schon; es fehlt nur das Gewicht. ([nichos](nichos.md))
 
 ### Systemdesign
 

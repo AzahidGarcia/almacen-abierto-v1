@@ -1,4 +1,4 @@
-<!-- fuente: docs/OPERACION.md d0451f09efe3 -->
+<!-- fuente: docs/OPERACION.md 394c5566ff5a -->
 # Running in production
 
 [Español](../OPERACION.md) · **English** · [简体中文](../zh-CN/OPERACION.md) · [日本語](../ja/OPERACION.md) · [Português](../pt-BR/OPERACION.md) · [Deutsch](../de/OPERACION.md)
@@ -248,7 +248,7 @@ is usually a screen or an integration sending a bad value.
 
 Verify the chain from the **Audit** screen or with
 `POST /api/audit/verify`. If it says a row doesn't match its hash, someone
-changed the database outside the app: treat it as a security incident (5.4).
+changed the database outside the app: treat it as a security incident (section 8).
 
 ### 3.4 Logs
 

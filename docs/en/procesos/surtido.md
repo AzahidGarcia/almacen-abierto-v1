@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/surtido.md fc6ab69ebc47 -->
+<!-- fuente: docs/procesos/surtido.md 68641c33087b -->
 # Picking and packing
 
 [Español](../../procesos/surtido.md) · **English** · [简体中文](../../zh-CN/procesos/surtido.md) · [日本語](../../ja/procesos/surtido.md) · [Português](../../pt-BR/procesos/surtido.md) · [Deutsch](../../de/procesos/surtido.md)
@@ -179,7 +179,7 @@ Said honestly, in order of impact:
 3. **Cluster with one visit per location.** Today there's one task per order. If two orders on the cart take the same thing from the same location, that's two consecutive tasks at that location, not one with "2 in position 1 and 3 in position 4". There's no put wall or pick-to-light either.
 4. **Pick-and-pass zone route.** The order is alphabetical by zone code. A configurable zone sequence is missing.
 5. **Undo from the terminal.** The RF flow only sees active tasks. A task that's already finished is undone from Commands (supervisor). A lookup by location and item is missing.
-6. **3D cartonization.** It's by volume, longest side against longest side and weight. It doesn't arrange pieces in space or use item and box groups (for example, chemicals packed separately). Item dimensions are read from `item.attributes` (`lengthCm`, `widthCm`, `heightCm` or `volumeL`) until the locations and items block has them as columns.
+6. **3D cartonization.** It's by volume, longest side against longest side and weight, and it already puts what can't go together (temperature or incompatible hazard classes) and what ships in its own carton into separate boxes. It doesn't arrange pieces in space or assign box types per item group. Item dimensions come from the item's columns (`length_cm`, `width_cm`, `height_cm`); `item.attributes` (`lengthCm`, `widthCm`, `heightCm`) is only a fallback. If the item has `volumeL` in its attributes, that volume is used before the one from the columns.
 7. **Full pallet by LPN.** The unit-of-measure split uses the location's role (storage for full units). There's no "case picking" role, and a full LPN isn't picked by scanning its code.
 8. **Over-pick in batch tasks.** With several orders in the task, the excess is always returned, because there's nobody to assign it to.
 9. **Substitution in batch tasks.** Substitution only works in single-order tasks.

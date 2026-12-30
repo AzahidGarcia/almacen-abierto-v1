@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/ubicaciones.md 9ae424c3f0fd -->
+<!-- fuente: docs/procesos/ubicaciones.md 08b89ed46b21 -->
 # Locations and items: research, gaps and status
 
 [Español](../../procesos/ubicaciones.md) · **English** · [简体中文](../../zh-CN/procesos/ubicaciones.md) · [日本語](../../ja/procesos/ubicaciones.md) · [Português](../../pt-BR/procesos/ubicaciones.md) · [Deutsch](../../de/procesos/ubicaciones.md)
@@ -210,6 +210,5 @@ Test names are written in Spanish in the code; they are quoted here in English.
 - **Capacity by physical LPN/pallet** (counting pallets by LPN instead of by packaging factor): the unit of measure factor is used.
 - **Warnings when changing the item master** (for example, making it frozen when there's stock in ambient): `location.update` warns, `item.update` doesn't yet.
 - **Default segregation matrix.** None is loaded: whoever operates the warehouse has to define it with the safety data sheets and the regulations that apply to them. A default one could be wrong and dangerous.
-- **`inventory.adjust` doesn't multiply by the barcode factor** (if a case is scanned in an adjustment it counts 1 piece). It belongs to the inventory block; it was documented here because it was noticed while testing codes per level.
 - **Demo and manuals.** The demo's five industries don't use temperature, controlled substances, slots or locks yet; and the administration manual doesn't describe the new screen.
 - **Screen test on phone, tablet and desktop.** The `/ubicaciones` route was added to `apps/e2e/tests/pantallas.spec.ts`, but Playwright wasn't run in this environment.

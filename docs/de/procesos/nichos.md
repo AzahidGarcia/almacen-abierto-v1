@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/nichos.md 5133fb0dd7bc -->
+<!-- fuente: docs/procesos/nichos.md 9f09d1496dd1 -->
 # Branchen: wie jede Art von Lager arbeitet und was almacen-abierto abdeckt
 
 [Español](../../procesos/nichos.md) · [English](../../en/procesos/nichos.md) · [简体中文](../../zh-CN/procesos/nichos.md) · [日本語](../../ja/procesos/nichos.md) · [Português](../../pt-BR/procesos/nichos.md) · **Deutsch**
@@ -122,7 +122,7 @@ Jede Branche hat: wie sie arbeitet, besondere Prozesse, typische Ausnahmen (was 
 - Schwund durch Ablauf mit Grund: erfüllt (`inventory.adjust` Kategorie shrinkage).
 - Laufende Temperaturerfassung der Kammern (Sensoren) und Warnung: **fehlt**.
 - Höchstzeit außerhalb der Kühlung zwischen Tor und Kammer: **fehlt**.
-- GS1-128 lesen (Charge, MHD und Gewicht im Code des Kartons): **fehlt**.
+- GS1-128 lesen (Charge, MHD und Gewicht im Code des Kartons): **teilweise** (`parseGs1` am Handscanner füllt Artikel, Charge, MHD, Seriennummer, Menge und SSCC mit einem Scan; es fehlt das Gewicht, AI 310n).
 - Ausfall einer Kammer: alles einer Zone auf einen Schlag sperren: **teilweise** (`inventory.hold_place` pro Lagerplatz; nicht pro Zone in einem Schritt).
 
 **Sobald die anderen Blöcke integriert sind.** „reglas“: Warengruppen Molkerei, Fleisch und Tiefkühl mit Trennung roh/gegart. „motor“: Regel „wenn die Temperatur des Lkw länger als Y Minuten über X lag, alles in Quarantäne“. „admin“: Temperaturbericht pro Wareneingang.
@@ -643,7 +643,7 @@ Priorität 1 ist, was den Betrieb der Branche verhindert oder ihr eine Pflichtko
 | 1 | **Vorwärts-Rückverfolgung von Chargen** (an welche Kunden, Aufträge und Sendungen eine Charge ging) in einer Abfrage und exportierbar | Apotheke, Krankenhaus, Lebensmittel, Kosmetik, Getränke, Agrar | Ein Rückruf wird in Stunden beantwortet; heute wird er aus Bewegungen und Aufträgen rekonstruiert |
 | 1 | **Stück aus mehreren Kartons** (Set, das vollständig angenommen, gelagert, kommissioniert und versendet wird) | Möbel, Haushaltsgeräte, große Autoteile | Ohne das gehen unvollständige Sets hinaus |
 | 1 | **Gruppen, die sich nicht mischen** außerhalb der Gefahrenklassen (feucht mit trocken, Lebensmittel mit Chemikalie, roh mit gegart) | Lebensmittelgroßhandel, Kühlung, Tierbedarf, Agrar, gemischter Laden | Die NOM-251 verlangt es; heute geht es nur über getrennte Einlagerungszonen (Block „reglas“) |
-| 1 | **GS1-128 lesen** (Charge, MHD, Gewicht und SSCC im Code) | Lebensmittel, Apotheke, Getränke, 3PL | Ohne das werden Charge und MHD getippt, und genau dort entstehen die Fehler |
+| 2 | **Gewicht im GS1-128-Etikett** (AI 310n; Charge, MHD, Seriennummer, Menge und SSCC werden schon gelesen) | Kühlung, Lebensmittel, 3PL | Ohne das wird das echte Gewicht jedes Kartons mit variablem Gewicht getippt |
 | 2 | Kontrollbuch für Kontrollpflichtiges (Bericht mit Format) und Prüfung des Kunden beim Verkauf von Kontrollpflichtigem | Apotheke, Krankenhaus | Besondere Gesundheitskontrolle |
 | 2 | Laufende Temperaturerfassung der Kammern und Zeit außerhalb der Kühlung | Kühlung, Apotheke | Heute wird nur bei der Annahme gemessen |
 | 2 | Mehrweggut mit Saldo pro Kunde | Getränke, Gas, Chemie in Fässern | Es ist Geld, das verloren geht |
@@ -701,7 +701,7 @@ Die Szenarien nutzen nur, was im Basis-Branch existiert. Bei der Integration:
 1. Bleiben echte Marken bei den Produkten der Demo und in den Handbüchern (Marke und Gebinde sind öffentlich; die Barcodes sind nicht die echten)? Alternative: dasselbe Datenblatt mit generischer Marke („Batterie 24F AGM 12 V 70 Ah“).
 2. Bleiben die erfundenen Marken der Themen (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa) so? Sie sind generisch; vor der Veröffentlichung sollte man sie beim IMPI suchen.
 3. Reihenfolge der nächsten Szenarien: Vorschlag Lebensmittelhandel/gemischter Laden (nutzt `mercado`), Möbel (sobald es „Stück aus mehreren Kartons“ gibt) und Baustoffe.
-4. Priorität der Lücken aus Abschnitt 7: Vorschlag zuerst Chargenrückverfolgung und GS1-128 (betreffen fünf Branchen), danach Stück aus mehreren Kartons.
+4. Priorität der Lücken aus Abschnitt 7: Vorschlag zuerst Chargenrückverfolgung (betrifft sechs Branchen), danach Stück aus mehreren Kartons. GS1-128 lesen gibt es schon; es fehlt nur das Gewicht.
 
 ---
 

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/temas.md e05f99157811 -->
+<!-- fuente: docs/manuales/temas.md 24a1f8d55cc5 -->
 # Das Erscheinungsbild ändern, ohne etwas kaputt zu machen (Themen und Themenpakete)
 
 [Español](../../manuales/temas.md) · [English](../../en/manuales/temas.md) · [简体中文](../../zh-CN/manuales/temas.md) · [日本語](../../ja/manuales/temas.md) · [Português](../../pt-BR/manuales/temas.md) · **Deutsch**
@@ -16,7 +16,7 @@ Das hängt davon ab, **wie** es geändert wird:
 |---|---|---|
 | Anpassen → Erscheinungsbild (Farben, Schrift, Logo, Rundung, Dichte) | Nein | Ändert nur CSS-Variablen. Der Server lehnt Farben ab, die nicht lesbar sind (`ui.theme`, Kontrast 4.5:1). |
 | Ein **Themenpaket** (.json), von einer Designerin, einem Designer oder einer KI erstellt und auf derselben Seite geladen | Nein, wenn es die Prüfung besteht | Das Paket kann nur Variablen und begrenztes CSS ändern. Der Validator (`lib/themePackage.ts`, derselbe in Server, App und `pnpm tema:validar`) lehnt ab, was Kontrast, Fokus, Größen am Handscanner oder Hinweise kaputt macht. |
-| Jemand aus der Entwicklung oder eine KI **bearbeitet den Code** der App (Komponenten, `styles.css`) | Kann sich auswirken | Kann Beschriftungen oder Rollen entfernen, Buttons verkleinern, Hinweise verstecken oder Farben ohne Kontrast setzen. Das Sicherheitsnetz sind die Tests (Abschnitt 6); ein Themenpaket ist vorzuziehen. |
+| Jemand aus der Entwicklung oder eine KI **bearbeitet den Code** der App (Komponenten, `styles.css`) | Kann sich auswirken | Kann Beschriftungen oder Rollen entfernen, Buttons verkleinern, Hinweise verstecken oder Farben ohne Kontrast setzen. Das Sicherheitsnetz sind die Tests (Abschnitt 7); ein Themenpaket ist vorzuziehen. |
 
 Die goldene Regel: **Ein Thema ändert, wie die App aussieht, nie, was sie
 tut.** Die Abläufe (was jede Seite abfragt, welcher Befehl läuft, was geprüft
@@ -157,7 +157,7 @@ aus dem Test).
 | `descripcion` | nein | Bis 300 Zeichen |
 | `tema` | nein | Dasselbe wie im Editor: `primary`, `accent`, `background`, `surface`, `text`, `nav` (`#rrggbb`), `brandName`, `font` (`sistema`, `humanista`, `geometrica`, `condensada`, `serif`), `radius` (0 bis 24), `density` (`comfortable` oder `compact`), `fontScale` (0.85 bis 1.6) |
 | `variables` | nein | Nur die freien (Tabelle unten) |
-| `css` | nein | Deko-CSS, bis 20.000 Zeichen, mit den Regeln aus Abschnitt 5 |
+| `css` | nein | Deko-CSS, bis 20.000 Zeichen, mit den Regeln aus Abschnitt 4 |
 
 ### Was frei geändert werden darf
 

@@ -1,4 +1,4 @@
-<!-- fuente: docs/DECISIONES.md 2624ff13fcca -->
+<!-- fuente: docs/DECISIONES.md 5323116b6814 -->
 # Decisões de design
 
 [Español](../DECISIONES.md) · [English](../en/DECISIONES.md) · [简体中文](../zh-CN/DECISIONES.md) · [日本語](../ja/DECISIONES.md) · **Português** · [Deutsch](../de/DECISIONES.md)
@@ -126,7 +126,7 @@ uma diz de onde vem e o que se propõe.
 | D6 | Marcas reais nos produtos da demo e nos manuais, ou fichas com marca genérica? | Manter as marcas reais com fonte (são públicas) e códigos de barras fictícios | [procesos/nichos.md, 11](procesos/nichos.md#11-decisões-para-o-dono-do-projeto) |
 | D7 | Ficam as marcas fictícias dos temas (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa)? | Procurá-las no registro de marcas (IMPI, o instituto mexicano de propriedade industrial) antes da publicação | [procesos/nichos.md, 11](procesos/nichos.md#11-decisões-para-o-dono-do-projeto) |
 | D8 | Ordem dos próximos cenários de nicho | Mercearia/loja mista, depois móveis, depois construção | [procesos/nichos.md, 11](procesos/nichos.md#11-decisões-para-o-dono-do-projeto) |
-| D9 | Prioridade das lacunas de nicho | Rastreabilidade de lote e GS1-128 primeiro (afetam cinco nichos), depois item de vários volumes | [procesos/nichos.md, 7](procesos/nichos.md#7-o-que-falta-para-este-nicho-todos-os-nichos-priorizado) |
+| D9 | Prioridade das lacunas de nicho | Rastreabilidade de lote primeiro (afeta seis nichos), depois item de vários volumes; a leitura GS1-128 já existe e só falta o peso (AI 310n) | [procesos/nichos.md, 7](procesos/nichos.md#7-o-que-falta-para-este-nicho-todos-os-nichos-priorizado) |
 | D10 | Qual palete é o "padrão mexicano" na demo? | 1200×1000 mm enquanto não houver uma norma ou associação que o defina | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pendente-dito-com-honestidade-e-decisões-abertas) |
 | D11 | Bloquear ao fechar palete fora do limite e caixa acima do peso, e só avisar "pesado embaixo", em todos os nichos? | Sim como valor padrão; cada armazém ajusta | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pendente-dito-com-honestidade-e-decisões-abertas) |
 | D12 | Fichas logísticas mexicanas em vez de marcas dos EUA no catálogo de contêineres? | Substituí-las se houver fichas públicas de redes de varejo ou fabricantes | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pendente-dito-com-honestidade-e-decisões-abertas) |
@@ -143,7 +143,7 @@ Não são decisões abertas, mas trabalho identificado; cada documento de
 processo tem a sua seção "Pendente" com os detalhes. As de maior impacto:
 
 - Rastreabilidade de lote para a frente em uma consulta (recall em horas).
-- Leitura GS1-128 (lote, validade, peso e SSCC dentro do código).
+- Leitura do peso (AI 310n) do GS1-128; lote, validade, número de série, quantidade e SSCC já são lidos.
 - Item de vários volumes (móveis, eletrodomésticos).
 - Contagem de saldos com LPN, número de série ou estados diferentes de disponível.
 - Ressuprimento urgente e contagem disparados sozinhos a partir de `pick.confirm`.

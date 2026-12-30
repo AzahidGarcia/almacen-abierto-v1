@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/README.md 69615c6958ef -->
+<!-- fuente: docs/manuales/equipos/README.md 351ca530b14a -->
 # 设备手册：网关与 SDK
 
 [Español](../../../manuales/equipos/README.md) · [English](../../../en/manuales/equipos/README.md) · **简体中文** · [日本語](../../../ja/manuales/equipos/README.md) · [Português](../../../pt-BR/manuales/equipos/README.md) · [Deutsch](../../../de/manuales/equipos/README.md)
@@ -87,7 +87,7 @@ flowchart TD
   J --> K(["从 WMS 发一条测试指令"])
 ```
 
-1. 在 WMS 中**登记设备**（系统管理 → 设备，或用向导）。记下**编码**（例如 `BASC-RECIBO-1`），并复制**令牌**。
+1. 在 WMS 中**登记设备**（数据 → 设备，或用向导）。记下**编码**（例如 `BASC-RECIBO-1`），并复制**令牌**。
 2. 在仓库里一台能通过网络连到设备、或接着 USB/串口线的电脑上**安装网关**（[第 3 节](#3-把网关装成服务)）。
 3. **编写配置**：网页向导（第 4 步）已经给出了这台设备的 `gateway.yaml` 配置段，带有它的 `codigo`、`token_env` 和适配器（[连接设备](conectar-un-equipo.md#5-第-4-步登记并保存令牌)）。如果有多台设备或情况比较复杂，就复制 `apps/gateway/examples/gateway.ejemplo.yaml`，只留下你的设备，再改 IP、端口和编码（[第 4 节](#4-配置文件)）。
 4. 把**令牌放进**环境变量（绝不写进文件）。

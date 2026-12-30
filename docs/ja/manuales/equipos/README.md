@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/README.md 69615c6958ef -->
+<!-- fuente: docs/manuales/equipos/README.md 351ca530b14a -->
 # 機器マニュアル：ゲートウェイとSDK
 
 [Español](../../../manuales/equipos/README.md) · [English](../../../en/manuales/equipos/README.md) · [简体中文](../../../zh-CN/manuales/equipos/README.md) · **日本語** · [Português](../../../pt-BR/manuales/equipos/README.md) · [Deutsch](../../../de/manuales/equipos/README.md)

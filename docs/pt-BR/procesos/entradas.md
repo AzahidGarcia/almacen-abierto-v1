@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/entradas.md b9df2dda7a47 -->
+<!-- fuente: docs/procesos/entradas.md 11d0ae567a04 -->
 # Entradas: recebimento, qualidade e endereçamento
 
 [Español](../../procesos/entradas.md) · [English](../../en/procesos/entradas.md) · [简体中文](../../zh-CN/procesos/entradas.md) · [日本語](../../ja/procesos/entradas.md) · **Português** · [Deutsch](../../de/procesos/entradas.md)
@@ -262,9 +262,13 @@ em contrário), comando ou tela. Os nomes dos testes ficam em espanhol, como est
 
 ## 8. Pendente para outra rodada (com honestidade)
 
-- **Peso variável (catch weight)** e recebimento por peso: não existe.
-- **Capacidade por volume e peso** na sugestão: o motor só mede
-  unidades (`max_units`). É do bloco de endereços (`core/putaway.ts`).
+- **Peso variável (catch weight)**: o peso real já é registrado ao receber
+  (`actualWeightKg` em `receipt.receive_line`) e validado contra o peso
+  nominal com sua tolerância. Falta lê-lo da etiqueta GS1-128 (AI 310n).
+- **Capacidade com o peso real**: a sugestão já valida peso e volume do
+  destino (`core/location-rules.ts`, a partir de `core/putaway.ts`), mas com o
+  peso e as medidas do cadastro: um item de peso variável conta com seu peso
+  nominal, não com o registrado.
 - **"Mais próximo" de verdade**, por distância ou coordenadas: hoje é a ordem de
   percurso (`pick_sequence`).
 - **Amostragem estatística** (tabelas AQL, níveis de inspeção, pular lotes

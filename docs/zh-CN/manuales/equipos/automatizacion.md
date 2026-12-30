@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/automatizacion.md 9539d1b227aa -->
+<!-- fuente: docs/manuales/equipos/automatizacion.md ebe3cb06e1e9 -->
 # 自动化设备：机器人、输送线、灯光和语音
 
 [Español](../../../manuales/equipos/automatizacion.md) · [English](../../../en/manuales/equipos/automatizacion.md) · **简体中文** · [日本語](../../../ja/manuales/equipos/automatizacion.md) · [Português](../../../pt-BR/manuales/equipos/automatizacion.md) · [Deutsch](../../../de/manuales/equipos/automatizacion.md)
@@ -48,8 +48,8 @@ flowchart TD
 2. 在 WMS 的设备向导中选择类型：
    - “仓库机器人”用于机器人车队。
    - “输送线或分拣机”用于 PLC。
-   - “灯光指引”用于 pick/put-to-light 模块。
-   - “语音”用于语音系统。
+   - “灯光指引（pick to light 或 put to light）”用于 pick/put-to-light 模块。
+   - “语音拣货”用于语音系统。
 3. 写一个容易辨认的**编码**（例如 `SORTER-01`），以及第 1 步拿到的信息。
 4. 点 **测试**。WMS 会发一条测试指令，并告诉你设备有没有响应。
 5. 如果显示“没有连接”：检查网关电脑是否开机并连在车间网络上，以及地址和端口是否正确。

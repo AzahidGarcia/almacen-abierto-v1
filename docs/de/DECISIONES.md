@@ -1,4 +1,4 @@
-<!-- fuente: docs/DECISIONES.md 2624ff13fcca -->
+<!-- fuente: docs/DECISIONES.md 5323116b6814 -->
 # Designentscheidungen
 
 [Español](../DECISIONES.md) · [English](../en/DECISIONES.md) · [简体中文](../zh-CN/DECISIONES.md) · [日本語](../ja/DECISIONES.md) · [Português](../pt-BR/DECISIONES.md) · **Deutsch**
@@ -126,7 +126,7 @@ sagt, woher sie stammt und was vorgeschlagen wird.
 | D6 | Echte Marken in den Produkten von Demo und Handbüchern oder Datenblätter mit generischer Marke? | Echte Marken mit Quelle beibehalten (sie sind öffentlich) und erfundene Barcodes | [procesos/nichos.md, 11](procesos/nichos.md#11-entscheidungen-für-den-projektinhaber) |
 | D7 | Bleiben die erfundenen Marken der Designs (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa)? | Vor der Veröffentlichung im Markenregister (IMPI, mexikanisches Patent- und Markenamt) suchen | [procesos/nichos.md, 11](procesos/nichos.md#11-entscheidungen-für-den-projektinhaber) |
 | D8 | Reihenfolge der nächsten Branchenszenarien | Lebensmittelladen/gemischter Laden, dann Möbel, dann Baustoffe | [procesos/nichos.md, 11](procesos/nichos.md#11-entscheidungen-für-den-projektinhaber) |
-| D9 | Priorität der Branchenlücken | Chargenrückverfolgung und GS1-128 zuerst (betreffen fünf Branchen), dann Stücke aus mehreren Kartons | [procesos/nichos.md, 7](procesos/nichos.md#7-was-für-diese-branche-fehlt-alle-branchen-priorisiert) |
+| D9 | Priorität der Branchenlücken | Chargenrückverfolgung zuerst (betrifft sechs Branchen), dann Stücke aus mehreren Kartons; GS1-128 wird schon gelesen, nur das Gewicht (AI 310n) fehlt noch | [procesos/nichos.md, 7](procesos/nichos.md#7-was-für-diese-branche-fehlt-alle-branchen-priorisiert) |
 | D10 | Welche Palette ist in der Demo die „mexikanische Standardpalette“? | 1200×1000 mm, solange keine Norm oder kein Verband sie festlegt | [procesos/contenedores.md, 10](procesos/contenedores.md#10-offen-ehrlich-gesagt-und-offene-entscheidungen) |
 | D11 | Beim Abschluss einer Palette außerhalb der Grenzen und bei zu schweren Kartons blockieren und bei „schwer nach unten“ nur warnen, in allen Branchen? | Ja als Standardwert; jedes Lager passt es an | [procesos/contenedores.md, 10](procesos/contenedores.md#10-offen-ehrlich-gesagt-und-offene-entscheidungen) |
 | D12 | Mexikanische Logistikdatenblätter statt US-Marken im Katalog der Ladungsträger? | Ersetzen, falls es öffentliche Datenblätter des Einzelhandels oder der Hersteller gibt | [procesos/contenedores.md, 10](procesos/contenedores.md#10-offen-ehrlich-gesagt-und-offene-entscheidungen) |
@@ -143,7 +143,7 @@ Das sind keine offenen Entscheidungen, sondern erkannte Arbeit; jedes Prozessdok
 hat seinen Abschnitt „Pendiente“ (offen) mit den Details. Die mit der größten Wirkung:
 
 - Vorwärts-Chargenrückverfolgung in einer Abfrage (Rückruf in Stunden).
-- GS1-128 lesen (Charge, MHD, Gewicht und SSCC im Code).
+- Gewicht (AI 310n) aus GS1-128 lesen; Charge, MHD, Seriennummer, Menge und SSCC werden schon gelesen.
 - Stücke aus mehreren Kartons (Möbel, Haushaltsgeräte).
 - Zählung von Salden mit LPN, Seriennummer oder anderen Status als verfügbar.
 - Dringender Nachschub und Zählung, automatisch ausgelöst aus `pick.confirm`.

@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/surtido.md fc6ab69ebc47 -->
+<!-- fuente: docs/procesos/surtido.md 68641c33087b -->
 # Separação e embalagem
 
 [Español](../../procesos/surtido.md) · [English](../../en/procesos/surtido.md) · [简体中文](../../zh-CN/procesos/surtido.md) · [日本語](../../ja/procesos/surtido.md) · **Português** · [Deutsch](../../de/procesos/surtido.md)
@@ -177,7 +177,7 @@ Com honestidade, em ordem de impacto:
 3. **Cluster com uma visita por endereço.** Hoje há uma tarefa por pedido. Se dois pedidos do carrinho levam o mesmo item do mesmo endereço, são duas tarefas seguidas nesse endereço, não uma com "2 na posição 1 e 3 na 4". Também não há put-wall nem luzes.
 4. **Rota das zonas em revezamento.** A ordem é alfabética pelo código de zona. Falta uma sequência de zonas configurável.
 5. **Desfazer pelo coletor.** O fluxo RF só vê tarefas ativas. Uma tarefa já concluída é desfeita em Comandos (supervisor). Falta uma busca por endereço e item.
-6. **Cubagem 3D.** É por volume, lado maior contra lado maior e peso. Não acomoda unidades no espaço nem usa grupos de itens e caixas (por exemplo, químicos à parte). As medidas do item são lidas de `item.attributes` (`lengthCm`, `widthCm`, `heightCm` ou `volumeL`) enquanto o bloco de endereços e itens não as tiver como colunas.
+6. **Cubagem 3D.** É por volume, lado maior contra lado maior e peso, e já separa em caixas diferentes o que não pode ir junto (temperatura ou classes de risco incompatíveis) e o que é enviado em caixa própria. Não acomoda unidades no espaço nem atribui tipos de caixa por grupo de itens. As medidas do item vêm das colunas do item (`length_cm`, `width_cm`, `height_cm`); `item.attributes` (`lengthCm`, `widthCm`, `heightCm`) fica só como reserva. Se o item tiver `volumeL` nos atributos, esse volume é usado antes do calculado pelas colunas.
 7. **Palete completo por LPN.** A divisão por unidade de medida usa o papel do endereço (armazenagem para unidades completas). Não há um papel de "separação de caixas" nem se separa um LPN completo escaneando o código dele.
 8. **Separação a mais em tarefas por lote.** Com vários pedidos na tarefa, o excedente sempre volta, porque não há a quem alocá-lo.
 9. **Substituição em tarefas por lote.** Só se substitui em tarefas de um pedido.

@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/README.md 407a3ad1f756 -->
+<!-- fuente: docs/procesos/README.md 633952877956 -->
 # Processos de armazém: índice da pesquisa e lacunas
 
 [Español](../../procesos/README.md) · [English](../../en/procesos/README.md) · [简体中文](../../zh-CN/procesos/README.md) · [日本語](../../ja/procesos/README.md) · **Português** · [Deutsch](../../de/procesos/README.md)
@@ -76,8 +76,9 @@ Desde que essa ficha foi escrita, a integração fechou uma das suas lacunas de
 prioridade 1: **famílias que não se misturam** (úmido com seco, alimento com
 químico, cru com cozido) já existem (`reglas.test.ts` › "misma ubicación:
 seco y húmedo no se juntan…", "siempre abajo: lo crudo nunca encima de lo
-listo para comer…"). A etiqueta GS1-128 já é gerada, mas **lê-la** (lote,
-validade e peso dentro do código escaneado) continua pendente.
+listo para comer…"). A etiqueta GS1-128 já é gerada e também lida: ao
+escaneá-la, `parseGs1` preenche item, lote, validade, série, quantidade e SSCC;
+só falta o peso dentro do código (AI 310n), que passou para a prioridade 2.
 
 ### 2.2 Pendências dos blocos, agrupadas por tema
 
@@ -88,8 +89,8 @@ um nicho ou deixa um controle obrigatório manual; 2 é feito à mão com risco;
 | Prio | Tema | O que falta | Documento |
 |---|---|---|---|
 | 1 | Rastreabilidade | Lote para a frente: para quais clientes, pedidos e expedições um lote saiu, em uma consulta exportável (recall de produto) | [nichos](nichos.md) |
-| 1 | Leitura de códigos | Ler GS1-128 ao escanear (lote, validade, peso, SSCC) | [nichos](nichos.md), [contenedores](contenedores.md) |
 | 1 | Volumosos | Item de várias caixas (conjunto que é recebido, guardado, separado e expedido completo) | [nichos](nichos.md) |
+| 2 | Leitura de códigos | Ler o peso dentro da etiqueta GS1-128 ao escanear (AI 310n); lote, validade, série, quantidade e SSCC já são lidos | [nichos](nichos.md) |
 | 2 | Peso variável | Saldo em peso além de unidades, diferenças de peso na contagem, recebimento por peso | [ubicaciones](ubicaciones.md), [entradas](entradas.md) |
 | 2 | Contêineres e separação | Separar um LPN completo sem desmontá-lo; contar dentro de um LPN; carregar um palete carrega suas caixas; palete misto sem pedido único | [contenedores](contenedores.md), [surtido](surtido.md), [inventario](inventario.md) |
 | 2 | Disparos automáticos | Contagem por evento e ressuprimento urgente chamados sozinhos a partir de `pick.confirm`; ressuprimento por demanda de onda | [inventario](inventario.md) |
@@ -132,8 +133,9 @@ Agrupadas por tema. Entre parênteses, o documento que a deixou.
 5. Ordem dos próximos cenários de nicho. Proposta: mercearia e loja mista,
    depois móveis (quando existir o item de várias caixas), depois
    construção. ([nichos](nichos.md))
-6. Ordem das lacunas grandes. Proposta: rastreabilidade de lote e leitura
-   GS1-128 primeiro (afetam cinco nichos), depois item de várias caixas. ([nichos](nichos.md))
+6. Ordem das lacunas grandes. Proposta: rastreabilidade de lote primeiro (afeta
+   seis nichos), depois item de várias caixas. A leitura GS1-128 já existe; só
+   falta o peso. ([nichos](nichos.md))
 
 ### Desenho do sistema
 

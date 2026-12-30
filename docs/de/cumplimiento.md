@@ -1,4 +1,4 @@
-<!-- fuente: docs/cumplimiento.md 37d3cd73bc7a -->
+<!-- fuente: docs/cumplimiento.md 4f7504b24417 -->
 # Erfüllung des Plans „WMS libre: research y plan de trabajo“
 
 [Español](../cumplimiento.md) · [English](../en/cumplimiento.md) · [简体中文](../zh-CN/cumplimiento.md) · [日本語](../ja/cumplimiento.md) · [Português](../pt-BR/cumplimiento.md) · **Deutsch**
@@ -50,10 +50,10 @@ in `apps/server/test/`, sofern nicht anders angegeben.
 | Phasen 0 bis 8: Abnahmekriterien (Abschnitt 2) | 13 | 9 | 2 | 0 | 2 |
 | Unterscheidungsmerkmale gegenüber kommerziellen WMS (Abschnitt 3) | 9 | 6 | 2 | 0 | 1 |
 | Sicherheit: Bedrohungen, Kontrollen und Löschungen (Abschnitt 4) | 32 | 31 | 1 | 0 | 0 |
-| Architektur, Daten, Integrationen, Migration und Stack (5.1 bis 5.5) | 40 | 33 | 4 | 2 | 1 |
-| Übernommene Feinheiten, Risiken und Entscheidungen (5.6 und 5.7) | 26 | 17 | 7 | 0 | 2 |
+| Architektur, Daten, Integrationen, Migration und Stack (5.1 bis 5.5) | 40 | 34 | 3 | 2 | 1 |
+| Übernommene Feinheiten, Risiken und Entscheidungen (5.6 und 5.7) | 27 | 19 | 6 | 0 | 2 |
 | Konfiguration, Anpassung, Korrekturen und KI, einschließlich Chatbot (6.1 bis 6.4) | 37 | 30 | 6 | 0 | 1 |
-| *Zwischensumme des ursprünglichen Plans* | *224* | *184* | *29* | *2* | *9* |
+| *Zwischensumme des ursprünglichen Plans* | *225* | *187* | *27* | *2* | *9* |
 | Nach dem Plan innerhalb der Phasen verlangt: Geschwindigkeit pro RF-Befehl (Welle 4), Umlagern in SQL (Welle 6) und Themenpaket (Welle 6) | 3 | 2 | 1 | 0 | 0 |
 | Barrierefreiheit WCAG 2.2 AA (5.8, Welle 4) | 15 | 12 | 2 | 1 | 0 |
 | Externe Geräte: Server, Gateway und SDK, Seiten (5.9 bis 5.11, Welle 5) | 46 | 33 | 1 | 0 | 12 |
@@ -66,7 +66,7 @@ in `apps/server/test/`, sofern nicht anders angegeben.
 | Sicherheitsnormen pro Lagerplatz: hohe Regale, Gewicht und Maße (6.8, Welle 8) | 9 | 8 | 1 | 0 | 0 |
 | Terminalmodus: VT100/VT220-Handscanner über SSH oder Telnet (5.15, Welle 8) | 9 | 8 | 0 | 0 | 1 |
 | Sicherheit des KI-Assistenten: Positivliste, Token und Sperren (6.9, Welle 8) | 9 | 9 | 0 | 0 | 0 |
-| **Gesamt** | **368** | **303** | **40** | **3** | **22** |
+| **Gesamt** | **369** | **306** | **38** | **3** | **22** |
 
 Die drei „fehlt“ sind die fertigen Konnektoren für Shopify, WooCommerce und Odoo
 (der Plan hat sie auf nach der v1 verschoben), die Migration von Datenbank zu
@@ -87,8 +87,12 @@ Was vom Unvollständigen am schwersten wiegt:
    Branch `capturas` veröffentlicht; die Handbücher und das README verlinken sie
    mit absoluter Adresse (Welle 7). Es fehlt eine Sichtprüfung, ob jeder
    Screenshot zeigt, was sein Text sagt.
-3. **Englisch**: Die Navigation und die Grundmeldungen sind auf Englisch; die
-   Seiten und die Servermeldungen sind weiterhin nur auf Spanisch.
+3. **Übersetzungen ohne muttersprachliche Lektüre**: Die Seiten, die
+   Servermeldungen und die Dokumentation gibt es jetzt auf Englisch,
+   vereinfachtem Chinesisch, Japanisch, brasilianischem Portugiesisch und
+   Deutsch (vollständige Kataloge in `apps/web/src/idiomas/` und
+   `apps/server/src/idiomas/`, Dokumente in `docs/<idioma>/`), aber noch keine
+   Muttersprachlerin und kein Muttersprachler hat sie gelesen.
 4. **Migration von Datenbank zu Datenbank** (Staging-Tabellen oder direkte
    Verbindung) existiert nicht; nur per Datei.
 5. **Docker auf macOS und Windows** wurde nicht getestet; die CI installiert nur
@@ -113,7 +117,7 @@ führte dazu, dass die Person „unerwarteter Fehler“ statt der eigenen Meldun
 | CI mit geschütztem Branch | teilweise | `.github/workflows/ci.yml`: Jobs test, e2e, security, rendimiento, respaldo, respaldo-externo, pitr, sbom, instalacion, docker | Die CI existiert und blockiert bei Rot. Der Branch-Schutz ist eine GitHub-Einstellung, die ich von hier aus nicht sehen kann. |
 | ADR zur Lizenz | erfüllt | `docs/adr/0003-licencia-apache.md` | |
 | ADR zum Framework | teilweise | `docs/adr/0001-monolito-modular-postgres.md`, `0002-registro-de-comandos.md` | Es gibt kein ADR, das Hono + postgres.js + zod festlegt. Der Plan schlug Drizzle vor, „in Phase 0 festzulegen“; verwendet wurde SQL mit postgres.js, und es wurde nicht aufgeschrieben, warum. |
-| ADR zu kostenlosem Hosting | teilweise | `docs/manual-administracion.md` (Absatz „plan gratuito“, Neon) | Es gibt kein ADR und keine erwarteten Kosten; siehe übernommene Feinheiten. |
+| ADR zu kostenlosem Hosting | teilweise | `docs/manual-administracion.md` (Absatz „plan gratuito“, Neon) | Es gibt kein ADR. Die erwarteten Kosten stehen im README („Dónde hospedarlo y cuánto cuesta“) und in `docs/infraestructura.md`; siehe übernommene Feinheiten. |
 | `CLAUDE.md` des Projekts | erfüllt | `CLAUDE.md` (importiert `AGENTS.md`), Prompts in `docs/ia.md` | Die Beispielprompts kamen durch den Abschnitt „Übernommene Feinheiten“ hinzu; seit Welle 8 liegen sie in `docs/ia.md` und die Regeln in `AGENTS.md`. |
 | **Abnahme:** `docker compose up` startet alles unter Linux, macOS und Windows, und die CI läuft grün | teilweise | Jobs `instalacion` (`scripts/probar-instalacion.sh`) und `docker` der CI | Linux ja, in der CI. macOS und Windows wurden nicht getestet (Abschnitt 7). Lokal: Typen, Lint, 422 Tests und Build grün. |
 
@@ -361,7 +365,7 @@ führte dazu, dass die Person „unerwarteter Fehler“ statt der eigenen Meldun
 | Scanner: Keyboard-Wedge und Kamera mit BarcodeDetector oder ZXing | erfüllt | `scanner.ts`; `escaner.spec.ts` (CI) | Mit einem echten Codeleser getestet: `labels.test.ts` › "lo que dibujamos lo lee un lector real" (ZXing). |
 | Ohne Netz: Warteschlange in IndexedDB mit Schlüssel und Aufgaben-Cache | erfüllt | `offline.ts`; `sin-red.spec.ts` (CI) | |
 | PDF-Etiketten aus dem Browser und ZPL an Zebra über das Netz | simuliert | `printer.register`, `label.print`; `labels.test.ts` › "imprime la etiqueta de una caja de principio a fin" gegen `src/labels/printer-sim.ts` | Simulierter Drucker (Port 9100); ein echter Zebra fehlt. |
-| Spanisch und Englisch vom ersten Tag an | teilweise | `apps/web/src/lib/i18n.ts` | Englisch nur in Navigation und Grundmeldungen; Seiten und Servermeldungen auf Spanisch. |
+| Spanisch und Englisch vom ersten Tag an | erfüllt | `apps/web/src/lib/i18n.ts`; Kataloge in `apps/web/src/idiomas/` und `apps/server/src/idiomas/`; `node scripts/idiomas/revisa-textos.mjs` (0 fehlend); Dokumentation in `docs/<idioma>/` und `README.<idioma>.md` | Seiten, Servermeldungen und Dokumentation auf Spanisch, Englisch, vereinfachtem Chinesisch, Japanisch, brasilianischem Portugiesisch und Deutsch, dazu die Varianten es-419, en-GB und pt-PT nur mit dem, was sich ändert. Noch keine Muttersprachlerin und kein Muttersprachler hat die Übersetzungen gelesen. |
 | Docker Compose (App + Worker + Postgres) | erfüllt | siehe Phase 0 | |
 | Vitest und Playwright in drei Engines und drei Größen | erfüllt | `apps/e2e/playwright.config.ts` (5 Projekte), Job `e2e` | |
 | Self-Hosting empfohlen | erfüllt | README, `docker-compose.yml` | |
@@ -373,7 +377,7 @@ führte dazu, dass die Person „unerwarteter Fehler“ statt der eigenen Meldun
 |---|---|---|---|
 | Fast fertig: Demo für fünf Branchen mit vorkonfigurierten Regeln | erfüllt | `demo.test.ts`; `nichos.test.ts` (Szenarien mit ihren Regeln und Themen) | |
 | Nutzbar mit oder ohne Programmierkenntnisse | erfüllt | Seiten für Lagerplätze, Regeln, eigene Regeln, Rollen, Felder, Erscheinungsbild, Mappings; Schicht `local` für Code | |
-| Docker Compose und Rezept für einen kostenlosen Tarif im README, mit erwarteten Kosten | teilweise | README › "Arranque con Docker" | Das kostenlose Rezept steht im Administrationshandbuch, ohne Kosten. |
+| Docker Compose und Rezept für einen kostenlosen Tarif im README, mit erwarteten Kosten | erfüllt | README › „Instalar sin programar (Docker Compose)“ und „Dónde hospedarlo y cuánto cuesta“ (Rezept mit kostenloser und günstiger Stufe, mit Preisen und Quellen) | Es ist dasselbe Rezept wie in der Zeile „Rezept für einen kostenlosen Tarif (Neon)“ in 5.5. |
 | Flexible Attribute pro Artikel und Lagerplatz mit bearbeitbarem Schema; Charge und MHD aktivierbar; mehrere Mandanten | erfüllt | Eigene Felder (`administracion.test.ts`); `lotControlled`/`expiryControlled` pro Artikel; Mandanten | |
 | Doku: Handbuch pro Rolle, technisch, Integrationen und Migration, Screenshots per Playwright, Diagramme pro Prozess | erfüllt | `docs/manuales/` mit 209 Mermaid-Ablaufdiagrammen (Normalfall und Ausnahmen, eines pro Prozess; die Branchendiagramme verlinken das des Standards und zeichnen nur, was sich ändert); `capturas.yml`; `pnpm docs:enlaces` | Die Syntax der Diagramme wurde mit dem Mermaid-Parser außerhalb des Repositorys geprüft; die CI prüft nur, dass jeder Block mit einem bekannten Diagrammtyp beginnt. |
 | Getestet auf Handy, Tablet und Computer, plus manueller Test auf RF-Terminal und iPhone | teilweise | Playwright in den drei Größen (CI) | Der manuelle Test auf einem Gerät wurde nicht gemacht. |
@@ -761,8 +765,8 @@ schlimmste Fall): Gemessen wird, dass der Server ihn bremst.
 | Priorität | Lücke | Warum es wichtig ist |
 |---|---|---|
 | 1 | Prüfung mit Personen und echten Geräten (Abschnitt 7) | Das sind die Abnahmekriterien der Phasen 2, 5 und 8; ohne das heißt „funktioniert“ „funktioniert im Emulator“. |
-| 1 | Handbücher mit Screenshots pro Rolle und pro Branche | Der Projektinhaber hat es verlangt; läuft in der dritten Welle. |
-| 2 | Vollständiges Englisch in Seiten und Servermeldungen | Der Plan verlangte es „vom ersten Tag an“, und die freie Community erwartet es. |
+| 1 | Sichtprüfung der Screenshots in den Handbüchern | Der Projektinhaber hat es verlangt. Sie werden in der CI erzeugt und die Handbücher verlinken sie (Welle 7); es fehlt die Prüfung, ob jeder Screenshot zeigt, was sein Text sagt. |
+| 2 | Muttersprachliche Lektüre der Übersetzungen | Seiten, Servermeldungen und Dokumentation gibt es jetzt in sechs Sprachen, aber noch keine Muttersprachlerin und kein Muttersprachler hat sie gelesen. |
 | 2 | Docker auf macOS und Windows getestet | Ist ein Kriterium der Phase 0. Es reicht, das Installationsskript auf beiden Plattformen auszuführen. |
 | 2 | Migration von Datenbank zu Datenbank (Staging oder direkte Verbindung) | Der Plan versprach sie, um aus einem anderen WMS oder ERP zu migrieren, ohne über Dateien zu gehen. |
 | 2 | Den Kopf des Audit-Logs außerhalb des Servers verankern | Ein Angreifer mit dem Eigentümerbenutzer der Datenbank kann die Kette neu berechnen; heute ist das unveränderliche Backup die verlässliche Referenz. |
@@ -770,10 +774,9 @@ schlimmste Fall): Gemessen wird, dass der Server ihn bremst.
 | 3 | Dokumentierte SQL-Views für BI | Unterscheidungsmerkmal „starre Berichte“. |
 | 3 | Welle und Makroplanung in der Jobwarteschlange | Heute wird die Zeit innerhalb des Befehls eingehalten; bei Wellen mit Zehntausenden Positionen ist die Warteschlange ratsam. |
 | 3 | Ratenbegrenzung pro Benutzer | Der Plan verlangte IP und Benutzer. |
-| 3 | Markierung „von der KI vorgeschlagen, freigegeben von“ bei der bestätigten Ausführung | Rückverfolgbarkeit der KI. |
 | 3 | Auffälligkeiten, die Sicherheitswarnungen speisen; gelernte Kommissionierzeiten | ML-Anwendungen des Plans. |
 | 3 | `row_version` als allgemeine optimistische Sperre und Zeitangaben in der Zeitzone des Lagers auf allen Seiten | Konventionen des Datenmodells. |
-| 3 | ADR zum Framework und zum kostenlosen Hosting mit Kosten | Lieferumfang der Phase 0. |
+| 3 | ADR zum Framework und zum kostenlosen Hosting | Lieferumfang der Phase 0. |
 | 3 | Testumgebung für RF-Varianten gegen Demodaten | Anpassung. |
 | 3 | Echte Entfernungen („nächster Lagerplatz“) mit Koordinaten | Zuteilung und Einlagerung; auch die Trennregeln in Metern verlangen es. |
 

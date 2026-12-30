@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/README.md 69615c6958ef -->
+<!-- fuente: docs/manuales/equipos/README.md 351ca530b14a -->
 # Manual de equipamentos: gateway e SDK
 
 [Español](../../../manuales/equipos/README.md) · [English](../../../en/manuales/equipos/README.md) · [简体中文](../../../zh-CN/manuales/equipos/README.md) · [日本語](../../../ja/manuales/equipos/README.md) · **Português** · [Deutsch](../../../de/manuales/equipos/README.md)
@@ -100,7 +100,7 @@ flowchart TD
   J --> K(["Ordem de teste a partir do WMS"])
 ```
 
-1. **Cadastre o equipamento** no WMS (Administração → Equipamentos ou o assistente).
+1. **Cadastre o equipamento** no WMS (Dados → Equipamentos ou o assistente).
    Anote o **código** (por exemplo, `BASC-RECIBO-1`) e copie o **token**.
 2. **Instale o gateway** em um computador do armazém que enxergue o equipamento na
    rede ou tenha o cabo USB/serial conectado ([seção 3](#3-instalar-o-gateway-como-serviço)).

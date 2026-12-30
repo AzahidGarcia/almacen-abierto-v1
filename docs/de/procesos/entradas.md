@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/entradas.md b9df2dda7a47 -->
+<!-- fuente: docs/procesos/entradas.md 11d0ae567a04 -->
 # Wareneingang: Annahme, Qualität und Einlagerung
 
 [Español](../../procesos/entradas.md) · [English](../../en/procesos/entradas.md) · [简体中文](../../zh-CN/procesos/entradas.md) · [日本語](../../ja/procesos/entradas.md) · [Português](../../pt-BR/procesos/entradas.md) · **Deutsch**
@@ -262,9 +262,14 @@ angegeben), Befehl oder Seite.
 
 ## 8. Offen für eine nächste Runde (ehrlich gesagt)
 
-- **Variables Gewicht (Catch Weight)** und Annahme nach Gewicht: gibt es nicht.
-- **Kapazität nach Volumen und Gewicht** im Vorschlag: Die Engine misst nur
-  Einheiten (`max_units`). Das gehört zum Block Lagerplätze (`core/putaway.ts`).
+- **Variables Gewicht (Catch Weight)**: Das tatsächliche Gewicht wird schon bei
+  der Annahme erfasst (`actualWeightKg` in `receipt.receive_line`) und gegen das
+  Nenngewicht mit seiner Toleranz geprüft. Es fehlt, es aus dem GS1-128-Etikett
+  (AI 310n) zu lesen.
+- **Kapazität mit dem tatsächlichen Gewicht**: Der Vorschlag prüft schon
+  Gewicht und Volumen des Ziels (`core/location-rules.ts`, aufgerufen aus
+  `core/putaway.ts`), aber mit Gewicht und Maßen aus den Stammdaten: Ein Artikel
+  mit variablem Gewicht zählt mit seinem Nenngewicht, nicht mit dem erfassten.
 - **Echtes „nächstgelegen“** nach Entfernung oder Koordinaten: Heute ist es die
   Wegreihenfolge (`pick_sequence`).
 - **Statistische Stichproben** (AQL-Tabellen, Prüfniveaus, Skip-Lot

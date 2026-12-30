@@ -205,6 +205,5 @@ Estado "antes" contra la rama base (commit 4703d90). "Después" con la evidencia
 - **Capacidad por LPN/tarima física** (contar tarimas por LPN en vez de por factor de empaque): se usa el factor de la unidad de medida.
 - **Avisos al cambiar el maestro de artículo** (por ejemplo, volverlo congelado cuando hay existencias en ambiente): `location.update` avisa, `item.update` todavía no.
 - **Matriz de segregación por defecto.** No se carga ninguna: la debe definir quien opera con las hojas de seguridad y la norma que le aplique. Dar una por defecto podría ser incorrecta y peligrosa.
-- **`inventory.adjust` no multiplica por el factor del código de barras** (si se escanea una caja en un ajuste cuenta 1 pieza). Es del bloque de inventario; se dejó documentado aquí porque se notó al probar códigos por nivel.
 - **Demo y manuales.** Los cinco nichos de la demo no usan todavía temperatura, controlados, slots ni bloqueos; y el manual de administración no describe la pantalla nueva.
 - **Prueba de pantallas en celular, tableta y escritorio.** La ruta `/ubicaciones` se agregó a `apps/e2e/tests/pantallas.spec.ts`, pero no se corrió Playwright en este entorno.

@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/ubicaciones.md 9ae424c3f0fd -->
+<!-- fuente: docs/procesos/ubicaciones.md 08b89ed46b21 -->
 # Endereços e itens: pesquisa, lacunas e estado
 
 [Español](../../procesos/ubicaciones.md) · [English](../../en/procesos/ubicaciones.md) · [简体中文](../../zh-CN/procesos/ubicaciones.md) · [日本語](../../ja/procesos/ubicaciones.md) · **Português** · [Deutsch](../../de/procesos/ubicaciones.md)
@@ -208,6 +208,5 @@ Estado "antes" contra a branch base (commit 4703d90). "Depois" com a evidência.
 - **Capacidade por LPN/palete físico** (contar paletes por LPN em vez de pelo fator de embalagem): usa-se o fator da unidade de medida.
 - **Avisos ao alterar o cadastro mestre de itens** (por exemplo, torná-lo congelado quando há estoque em ambiente): `location.update` avisa, `item.update` ainda não.
 - **Matriz de segregação padrão.** Nenhuma é carregada: deve ser definida por quem opera, com as fichas de segurança e a norma que se aplique. Dar uma padrão poderia ser incorreto e perigoso.
-- **`inventory.adjust` não multiplica pelo fator do código de barras** (se uma caixa for escaneada em um ajuste, conta 1 unidade). É do bloco de estoque; ficou documentado aqui porque foi notado ao testar códigos por nível.
 - **Demonstração e manuais.** Os cinco nichos da demonstração ainda não usam temperatura, controlados, slots nem bloqueios; e o manual de administração não descreve a tela nova.
 - **Teste de telas em celular, tablet e desktop.** A rota `/ubicaciones` foi acrescentada a `apps/e2e/tests/pantallas.spec.ts`, mas o Playwright não foi rodado neste ambiente.

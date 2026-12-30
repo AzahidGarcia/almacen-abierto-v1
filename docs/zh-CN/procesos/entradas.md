@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/entradas.md b9df2dda7a47 -->
+<!-- fuente: docs/procesos/entradas.md 11d0ae567a04 -->
 # 入库：收货、质检与上架
 
 [Español](../../procesos/entradas.md) · [English](../../en/procesos/entradas.md) · **简体中文** · [日本語](../../ja/procesos/entradas.md) · [Português](../../pt-BR/procesos/entradas.md) · [Deutsch](../../de/procesos/entradas.md)
@@ -242,8 +242,8 @@
 
 ## 8. 留待下一轮（实话实说）
 
-- **变重（catch weight）**和按重量收货：没有。
-- 建议库位时按**体积和重量算容量**：引擎只算件数（`max_units`）。这属于库位模块（`core/putaway.ts`）。
+- **变重（catch weight）**：收货时已经录入实际重量（`receipt.receive_line` 中的 `actualWeightKg`），并按标称重量和容差校验。还不能从 GS1-128 标签（AI 310n）读取重量。
+- **按实际重量算容量**：建议库位时已经校验目标库位的重量和体积（`core/location-rules.ts`，由 `core/putaway.ts` 调用），但用的是主数据里的重量和尺寸：变重商品按标称重量计算，而不是录入的实际重量。
 - 按距离或坐标算的**真正“最近”**：目前用的是行走顺序（`pick_sequence`）。
 - **统计抽样**（AQL 表、检验水平、根据供应商历史跳批）：目前只有百分比或固定数量。
 - 破损或未知商品的**照片和证据**：没有附件。

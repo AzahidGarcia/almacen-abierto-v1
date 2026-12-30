@@ -259,9 +259,13 @@ otra cosa), comando o pantalla.
 
 ## 8. Pendiente para otra pasada (dicho con honestidad)
 
-- **Peso variable (catch weight)** y recepción por peso: no existe.
-- **Capacidad por volumen y peso** en la sugerencia: el motor solo mide
-  unidades (`max_units`). Es del bloque de ubicaciones (`core/putaway.ts`).
+- **Peso variable (catch weight)**: el peso real ya se captura al recibir
+  (`actualWeightKg` en `receipt.receive_line`) y se valida contra el peso
+  nominal con su tolerancia. Falta leerlo de la etiqueta GS1-128 (AI 310n).
+- **Capacidad con el peso real**: la sugerencia ya valida peso y volumen del
+  destino (`core/location-rules.ts`, desde `core/putaway.ts`), pero con el peso
+  y las medidas del maestro: un artículo de peso variable cuenta con su peso
+  nominal, no con el que se capturó.
 - **"Más cercana" real** por distancia o coordenadas: hoy es el orden de
   recorrido (`pick_sequence`).
 - **Muestreo estadístico** (tablas AQL, niveles de inspección, saltar lotes

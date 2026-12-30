@@ -1,4 +1,4 @@
-<!-- fuente: docs/cumplimiento.md 37d3cd73bc7a -->
+<!-- fuente: docs/cumplimiento.md 4f7504b24417 -->
 # 计划“WMS libre: research y plan de trabajo”的落实情况
 
 [Español](../cumplimiento.md) · [English](../en/cumplimiento.md) · **简体中文** · [日本語](../ja/cumplimiento.md) · [Português](../pt-BR/cumplimiento.md) · [Deutsch](../de/cumplimiento.md)
@@ -35,10 +35,10 @@
 | 阶段 0 到 8：完成标准（第 2 节） | 13 | 9 | 2 | 0 | 2 |
 | 相对商业 WMS 的差异化（第 3 节） | 9 | 6 | 2 | 0 | 1 |
 | 安全：威胁、控制和删除（第 4 节） | 32 | 31 | 1 | 0 | 0 |
-| 架构、数据、集成、迁移和技术栈（5.1 到 5.5） | 40 | 33 | 4 | 2 | 1 |
-| 继承的细节、风险和决策（5.6 和 5.7） | 26 | 17 | 7 | 0 | 2 |
+| 架构、数据、集成、迁移和技术栈（5.1 到 5.5） | 40 | 34 | 3 | 2 | 1 |
+| 继承的细节、风险和决策（5.6 和 5.7） | 27 | 19 | 6 | 0 | 2 |
 | 配置、个性化、更正和 AI，含聊天机器人（6.1 到 6.4） | 37 | 30 | 6 | 0 | 1 |
-| *原计划小计* | *224* | *184* | *29* | *2* | *9* |
+| *原计划小计* | *225* | *187* | *27* | *2* | *9* |
 | 计划之后在各阶段内提出的需求：每条 RF 命令的速度（第 4 波）、在 SQL 中移库（第 6 波）和主题包（第 6 波） | 3 | 2 | 1 | 0 | 0 |
 | 无障碍 WCAG 2.2 AA（5.8，第 4 波） | 15 | 12 | 2 | 1 | 0 |
 | 外部设备：服务器、gateway 和 SDK、页面（5.9 到 5.11，第 5 波） | 46 | 33 | 1 | 0 | 12 |
@@ -51,7 +51,7 @@
 | 按库位的安全规范：高货架、重量和尺寸（6.8，第 8 波） | 9 | 8 | 1 | 0 | 0 |
 | 终端模式：通过 SSH 或 telnet 连接 VT100/VT220 扫码枪（5.15，第 8 波） | 9 | 8 | 0 | 0 | 1 |
 | AI 助手的安全：允许列表、令牌和拦截（6.9，第 8 波） | 9 | 9 | 0 | 0 | 0 |
-| **合计** | **368** | **303** | **40** | **3** | **22** |
+| **合计** | **369** | **306** | **38** | **3** | **22** |
 
 三个“缺失”是：Shopify、WooCommerce 和 Odoo 的现成连接器（计划把它们放在 v1 之后）、库对库的迁移，以及在真实设备上用读屏软件测试（5.8）。外部设备的 12 个“模拟”是用模拟器测过、还没有真正连接的设备：Zebra 打印机、串口和 TCP 的扫描器与电子秤、RFID、MQTT、VDA 5050 机器人、通过 OPC UA 和 Modbus TCP 连接的 PLC、灯光拣选、语音，以及直连浏览器的扫描器和电子秤。
 
@@ -59,7 +59,7 @@
 
 1. **用真人和真实设备验证**（阶段 2、5 和 8 的标准）：让没受过培训的人测试、实体 RF 终端、真实的 iPhone、真实的 Zebra 打印机，以及由外人完成的一次安装。全部都是模拟的（第 7 节）。
 2. **手册中的截图**：在 CI 中生成，发布到 `capturas` 分支；手册和 README 用绝对地址链接它们（第 7 波）。还需要人工检查每张截图是否显示了文字所说的内容。
-3. **英语**：导航和基础提示是英语的；页面和服务器的提示仍然只有西班牙语。
+3. **译文还没有母语者读过**：页面、服务器提示和文档已经有英语、简体中文、日语、巴西葡萄牙语和德语版本（完整的词条目录在 `apps/web/src/idiomas/` 和 `apps/server/src/idiomas/`，文档在 `docs/<idioma>/`），但还没有任何母语者读过。
 4. **库对库的迁移**（staging 表或直连）不存在；只能通过文件。
 5. **macOS 和 Windows 上的 Docker** 没有测试过；CI 只在 Linux 上安装。
 
@@ -78,7 +78,7 @@
 | 带受保护分支的 CI | 部分 | `.github/workflows/ci.yml`：作业 test、e2e、security、rendimiento、respaldo、respaldo-externo、pitr、sbom、instalacion、docker | CI 存在，变红就拦截。分支保护是 GitHub 上的设置，从这里看不到。 |
 | 许可证 ADR | 满足 | `docs/adr/0003-licencia-apache.md` | |
 | 框架 ADR | 部分 | `docs/adr/0001-monolito-modular-postgres.md`、`0002-registro-de-comandos.md` | 没有确定 Hono + postgres.js + zod 的 ADR。计划提议 Drizzle“在阶段 0 定下来”；实际用了 postgres.js 写 SQL，没有记录原因。 |
-| 免费托管 ADR | 部分 | `docs/manual-administracion.md`（“免费套餐”一段，Neon） | 没有 ADR，也没有预期成本；见继承的细节。 |
+| 免费托管 ADR | 部分 | `docs/manual-administracion.md`（“免费套餐”一段，Neon） | 没有 ADR。预期成本写在 README（“部署在哪里，要花多少钱”）和 `docs/infraestructura.md` 里；见继承的细节。 |
 | 项目的 `CLAUDE.md` | 满足 | `CLAUDE.md`（引入 `AGENTS.md`），提示词在 `docs/ia.md` | 示例提示词是因“继承的细节”一节而加的；从第 8 波起放在 `docs/ia.md`，规则放在 `AGENTS.md`。 |
 | **完成标准：** `docker compose up` 在 Linux、macOS 和 Windows 上能把一切跑起来，CI 全绿 | 部分 | CI 的 `instalacion`（`scripts/probar-instalacion.sh`）和 `docker` 作业 | Linux 可以，在 CI 中。macOS 和 Windows 没有测试过（第 7 节）。本地：类型、lint、422 个测试和构建全部通过。 |
 
@@ -323,7 +323,7 @@
 | 扫码：keyboard-wedge 和用 BarcodeDetector 或 ZXing 的摄像头 | 满足 | `scanner.ts`；`escaner.spec.ts`（CI） | 用真实的条码读取器测过：`labels.test.ts` › "lo que dibujamos lo lee un lector real"（ZXing）。 |
 | 无网络：IndexedDB 中带键的队列和任务缓存 | 满足 | `offline.ts`；`sin-red.spec.ts`（CI） | |
 | 从浏览器出 PDF 标签，通过网络向 Zebra 发 ZPL | 模拟 | `printer.register`、`label.print`；`labels.test.ts` › "imprime la etiqueta de una caja de principio a fin"，对接 `src/labels/printer-sim.ts` | 打印机是模拟的（9100 端口）；还缺一台真实的 Zebra。 |
-| 从第一天起就支持西班牙语和英语 | 部分 | `apps/web/src/lib/i18n.ts` | 英语只覆盖导航和基础提示；页面和服务器提示是西班牙语。 |
+| 从第一天起就支持西班牙语和英语 | 满足 | `apps/web/src/lib/i18n.ts`；词条目录在 `apps/web/src/idiomas/` 和 `apps/server/src/idiomas/`；`node scripts/idiomas/revisa-textos.mjs`（缺 0 条）；文档在 `docs/<idioma>/` 和 `README.<idioma>.md` | 页面、服务器提示和文档都有西班牙语、英语、简体中文、日语、巴西葡萄牙语和德语版本，另有 es-419、en-GB 和 pt-PT 变体，只收不同的部分。还没有任何母语者读过这些译文。 |
 | Docker Compose（应用 + worker + Postgres） | 满足 | 见阶段 0 | |
 | Vitest 和 Playwright，三个引擎、三种尺寸 | 满足 | `apps/e2e/playwright.config.ts`（5 个项目），`e2e` 作业 | |
 | 推荐自托管 | 满足 | README、`docker-compose.yml` | |
@@ -335,7 +335,7 @@
 |---|---|---|---|
 | 几乎开箱即用：五个行业的演示，规则已预配置 | 满足 | `demo.test.ts`；`nichos.test.ts`（场景及其规则和主题） | |
 | 程序员和不写代码的人都能用 | 满足 | 库位、规则、自定义规则、角色、字段、外观、映射的页面；代码用 `local` 层 | |
-| README 里有 Docker Compose 和免费套餐方案，附预期成本 | 部分 | README › “用 Docker 启动”（Arranque con Docker） | 免费方案在管理手册里，没有成本。 |
+| README 里有 Docker Compose 和免费套餐方案，附预期成本 | 满足 | README › “无需编程即可安装（Docker Compose）”和“部署在哪里，要花多少钱”（免费层和低成本方案，附价格和来源） | 和 5.5 里“免费套餐方案（Neon）”那一行是同一个方案。 |
 | 按商品和库位的灵活属性，模式可编辑；批次和效期可开启；多货主 | 满足 | 自定义字段（`administracion.test.ts`）；按商品的 `lotControlled`/`expiryControlled`；货主 | |
 | 文档：按角色的手册、技术手册、集成和迁移、用 Playwright 截图、按流程的图表 | 满足 | `docs/manuales/` 中有 209 张 Mermaid 流程图（正常路径和例外，每个流程一张；行业版链接到标准版的图，只画有变化的部分）；`capturas.yml`；`pnpm docs:enlaces` | 图表语法在仓库外用 Mermaid 解析器验证过；CI 只检查每个图块是否以已知的图表类型开头。 |
 | 在手机、平板和电脑上测过，另加在 RF 终端和 iPhone 上手工测试 | 部分 | Playwright 三种尺寸（CI） | 还没有在设备上手工测试。 |
@@ -704,8 +704,8 @@
 | 优先级 | 差距 | 为什么重要 |
 |---|---|---|
 | 1 | 用真人和真实设备验证（第 7 节） | 这是阶段 2、5 和 8 的完成标准；没有它，“能用”的意思只是“在模拟器里能用”。 |
-| 1 | 按角色和按行业、带截图的手册 | 所有者要求的；第三波正在做。 |
-| 2 | 页面和服务器提示完整的英语版 | 计划要求“从第一天起”就有，开源社区也在等。 |
+| 1 | 人工检查手册里的截图 | 所有者要求的。截图在 CI 中生成，手册已经链接它们（第 7 波）；还需要检查每张截图是否显示了文字所说的内容。 |
+| 2 | 请母语者通读译文 | 页面、服务器提示和文档已经有六种语言，但还没有任何母语者读过。 |
 | 2 | 在 macOS 和 Windows 上测试 Docker | 这是阶段 0 的标准。在两个平台上运行一下安装脚本就够了。 |
 | 2 | 库对库的迁移（staging 或直连） | 计划承诺过，让人可以不经过文件就从别的 WMS 或 ERP 迁移过来。 |
 | 2 | 把审计链的头部锚定在服务器之外 | 拿到数据库所有者账号的攻击者可以重新计算整条链；目前可信的参照是不可变的备份。 |
@@ -713,10 +713,9 @@
 | 3 | 给 BI 用的有文档的 SQL 视图 | 差异化中的“报表死板”。 |
 | 3 | 把波次和宏观规划放进作业队列 | 目前在命令内部就能满足时间要求；波次达到几万行时最好用队列。 |
 | 3 | 按用户的速率限制 | 计划要求按 IP 和按用户。 |
-| 3 | 在确认执行时标记“由 AI 提议，由某人批准” | AI 的可追溯性。 |
 | 3 | 把异常接入安全提醒；学习得出的拣货时间 | 计划中 ML 的用途。 |
 | 3 | 把 `row_version` 作为通用的乐观锁，所有页面都按仓库时区显示日期 | 数据模型的约定。 |
-| 3 | 框架 ADR 和带成本的免费托管 ADR | 阶段 0 的交付物。 |
+| 3 | 框架 ADR 和免费托管 ADR | 阶段 0 的交付物。 |
 | 3 | 用演示数据测试 RF 变体的测试台 | 个性化。 |
 | 3 | 用坐标计算真实距离（“最近的库位”） | 分配和上架；按米计算的隔离规则也需要它。 |
 

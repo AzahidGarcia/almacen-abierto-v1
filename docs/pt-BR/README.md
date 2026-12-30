@@ -1,4 +1,4 @@
-<!-- fuente: docs/README.md e74b633923a1 -->
+<!-- fuente: docs/README.md 60bd331e72b1 -->
 # Documentação do almacen-abierto
 
 [Español](../README.md) · [English](../en/README.md) · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · **Português** · [Deutsch](../de/README.md)
@@ -20,6 +20,10 @@ nicho que mostram como o mesmo sistema se adapta a outro tipo de armazém.
 | Técnico | Quem instala, mantém ou programa | [padrão](manuales/tecnico/estandar.md) | [farmácia](manuales/tecnico/farmacia.md) | [frio](manuales/tecnico/frio.md) | [moda](manuales/tecnico/moda.md) |
 
 **Acessibilidade (meta WCAG 2.2 AA):** [manuales/accesibilidad.md](manuales/accesibilidad.md)
+explica como ativar alto contraste, letra grande, som, vibração, voz no
+coletor (ler instruções e confirmar falando) e o aviso de sessão; os
+atalhos de teclado; quais leitores de tela foram revisados e quais faltam testar
+em dispositivo real; e como se testa com axe.
 
 **Mudar a aparência sem quebrar nada (temas, pacotes de tema, pedir a uma IA):** [manuales/temas.md](manuales/temas.md)
 
@@ -29,10 +33,6 @@ nicho que mostram como o mesmo sistema se adapta a outro tipo de armazém.
 **Boas práticas para fazer mudanças sem quebrar a operação (caminho da mudança, volta atrás, quem aprova, nomes de comandos, configurações e códigos, checklist):** [manuales/buenas-practicas.md](manuales/buenas-practicas.md)
 **Assistente (chatbot): cada função com a sua captura, quem pode o quê, escolher o provedor de IA ou um modelo próprio:** [manuales/chatbot.md](manuales/chatbot.md)
 **Editor de fluxos do coletor e de processos do sistema, com uma captura por função:** [manuales/disenador.md](manuales/disenador.md)
-explica como ativar alto contraste, letra grande, som, vibração, voz no
-coletor (ler instruções e confirmar falando) e o aviso de sessão; os
-atalhos de teclado; quais leitores de tela foram revisados e quais faltam testar
-em dispositivo real; e como se testa com axe.
 
 Os cenários de cada nicho são populados com `pnpm seed:nicho <farmacia|frio|moda|refacciones>`
 e as capturas de tela de cada manual saem deles, com o seu tema visual
@@ -54,7 +54,7 @@ ativar regras próprias, com exemplos por nicho) e
 | [OPERACION.md](OPERACION.md) | Backups, restaurar, atualizar, monitorar, rotacionar chaves, recuperar-se de incidentes |
 | [infraestructura.md](infraestructura.md) | Orçamento de infraestrutura em três níveis (baixo, médio, alto): servidores, rede, equipamentos do galpão, backups, monitoramento, segurança, suporte; custo inicial e mensal em USD e MXN com fontes, e como economizar |
 | [DECISIONES.md](DECISIONES.md) | Por que é feito e configurado assim, e as decisões abertas para o dono do projeto |
-| [adr/](../adr/) | Registros de decisões de arquitetura: [0001 monolito modular](adr/0001-monolito-modular-postgres.md), [0002 registro de comandos](adr/0002-registro-de-comandos.md), [0003 licença](adr/0003-licencia-apache.md), [0004 segurança como eixo](adr/0004-seguridad-como-eje.md), [0005 framework web](adr/0005-framework-web.md), [0006 hospedagem](adr/0006-hospedaje.md), [0007 worker no Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 esquema único com RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust em rotas quentes e app desktop](adr/0009-rust-rutas-calientes.md) |
+| [adr/](../adr/) | Registros de decisões de arquitetura: [0001 monolito modular](adr/0001-monolito-modular-postgres.md), [0002 registro de comandos](adr/0002-registro-de-comandos.md), [0003 licença](adr/0003-licencia-apache.md), [0004 segurança como eixo](adr/0004-seguridad-como-eje.md), [0005 framework web](adr/0005-framework-web.md), [0006 hospedagem](adr/0006-hospedaje.md), [0007 worker no Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 esquema único com RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust em rotas quentes e app desktop](adr/0009-rust-rutas-calientes.md), [0010 equipamentos externos](adr/0010-equipos-externos.md) |
 
 ## Processos de armazém (pesquisa e status)
 

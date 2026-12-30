@@ -1,4 +1,4 @@
-<!-- fuente: docs/DECISIONES.md 2624ff13fcca -->
+<!-- fuente: docs/DECISIONES.md 5323116b6814 -->
 # 設計上の決定
 
 [Español](../DECISIONES.md) · [English](../en/DECISIONES.md) · [简体中文](../zh-CN/DECISIONES.md) · **日本語** · [Português](../pt-BR/DECISIONES.md) · [Deutsch](../de/DECISIONES.md)
@@ -125,7 +125,7 @@ LPNは1つのロケーションにしかありません。詳しくは[procesos/
 | D6 | デモとマニュアルの商品に実在のブランドを使うか、汎用ブランドのデータにするか | 出典つきで実在のブランドを維持し（公開情報なので）、バーコードは架空にする | [procesos/nichos.md, 11](procesos/nichos.md#11-プロジェクトのオーナーが判断すること) |
 | D7 | テーマの架空ブランド（Botica Alameda、Cumbre Fría、Paso Firme、El Pistón、La Cimbra、La Milpa）を残すか | 公開前に商標登録（メキシコ産業財産庁IMPI）で調べる | [procesos/nichos.md, 11](procesos/nichos.md#11-プロジェクトのオーナーが判断すること) |
 | D8 | 次の業種別シナリオの順序 | 食料品・日用品／混在型の店舗、次に家具、次に建設 | [procesos/nichos.md, 11](procesos/nichos.md#11-プロジェクトのオーナーが判断すること) |
-| D9 | 業種ごとのギャップの優先順位 | ロットのトレーサビリティとGS1-128が最初（5つの業種に関わる）、次に複数の箱からなる品物 | [procesos/nichos.md, 7](procesos/nichos.md#7-この業種に足りないもの全業種優先度順) |
+| D9 | 業種ごとのギャップの優先順位 | ロットのトレーサビリティが最初（6つの業種に関わる）、次に複数の箱からなる品物。GS1-128の読み取りはすでにあり、足りないのは重量（AI 310n）だけ | [procesos/nichos.md, 7](procesos/nichos.md#7-この業種に足りないもの全業種優先度順) |
 | D10 | デモで「メキシコの標準」とするパレットはどれか | 規格や業界団体が定めるまでは1200×1000 mm | [procesos/contenedores.md, 10](procesos/contenedores.md#10-未対応正直にと未決の判断) |
 | D11 | すべての業種で、上限を超えたパレットの確定と重量超過の箱はブロックし、「重いものは下」は通知だけにするか | 既定値としてはそうする。各倉庫が調整する | [procesos/contenedores.md, 10](procesos/contenedores.md#10-未対応正直にと未決の判断) |
 | D12 | コンテナのカタログで、米国のブランドの代わりにメキシコの物流データを使うか | 量販店やメーカーの公開データがあれば置き換える | [procesos/contenedores.md, 10](procesos/contenedores.md#10-未対応正直にと未決の判断) |
@@ -142,7 +142,7 @@ LPNは1つのロケーションにしかありません。詳しくは[procesos/
 「残っていること」のセクションがあります。影響の大きいもの：
 
 - 1つのクエリでのロットの前方トレーサビリティ（数時間でのリコール）。
-- GS1-128の読み取り（コードの中のロット、期限、重量、SSCC）。
+- GS1-128の重量（AI 310n）の読み取り（ロット、期限、シリアル番号、数量、SSCCは読み取り済み）。
 - 複数の箱からなる品物（家具、家電）。
 - LPN、シリアル、または引当可能以外の状態を持つ残高の棚卸。
 - `pick.confirm`から自動で起動する緊急補充と棚卸。

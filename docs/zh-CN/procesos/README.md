@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/README.md 407a3ad1f756 -->
+<!-- fuente: docs/procesos/README.md 633952877956 -->
 # 仓库流程：调研索引与差距
 
 [Español](../../procesos/README.md) · [English](../../en/procesos/README.md) · **简体中文** · [日本語](../../ja/procesos/README.md) · [Português](../../pt-BR/procesos/README.md) · [Deutsch](../../de/procesos/README.md)
@@ -61,7 +61,7 @@
 | 部分 | 杂货、饮料、医院、化学品、电子产品、建材、化妆品、图书、农业、宠物 |
 | 缺少核心功能 | 家具和大件（缺少多箱一件的商品） |
 
-那份概况写成之后，集成已经补上了其中一个优先级 1 的差距：**不能混放的品类**（湿与干、食品与化学品、生与熟）已经实现（`reglas.test.ts` › "misma ubicación: seco y húmedo no se juntan…"、"siempre abajo: lo crudo nunca encima de lo listo para comer…"）。GS1-128 标签已经能生成，但**读取**它（扫到的条码里包含的批次、效期和重量）仍是待办。
+那份概况写成之后，集成已经补上了其中一个优先级 1 的差距：**不能混放的品类**（湿与干、食品与化学品、生与熟）已经实现（`reglas.test.ts` › "misma ubicación: seco y húmedo no se juntan…"、"siempre abajo: lo crudo nunca encima de lo listo para comer…"）。GS1-128 标签已经能生成，也能读取：扫码时 `parseGs1` 会填入商品、批次、效期、序列号、数量和 SSCC；只差条码里的重量（AI 310n），已降为优先级 2。
 
 ### 2.2 各模块的待办，按主题分组
 
@@ -70,8 +70,8 @@
 | 优先级 | 主题 | 缺什么 | 文档 |
 |---|---|---|---|
 | 1 | 追溯 | 正向批次追溯：一个批次发给了哪些客户、订单和发运，用一个可导出的查询给出（产品召回） | [nichos](nichos.md) |
-| 1 | 条码读取 | 扫码时读取 GS1-128（批次、效期、重量、SSCC） | [nichos](nichos.md), [contenedores](contenedores.md) |
 | 1 | 大件 | 多箱一件的商品（整套收货、存放、拣货和发运） | [nichos](nichos.md) |
+| 2 | 条码读取 | 扫码时读取 GS1-128 标签中的重量（AI 310n）；批次、效期、序列号、数量和 SSCC 已能读取 | [nichos](nichos.md) |
 | 2 | 变重商品 | 除件数外还按重量记库存、盘点时的重量差异、按重量收货 | [ubicaciones](ubicaciones.md), [entradas](entradas.md) |
 | 2 | 容器与拣货 | 整个 LPN 拣货而不拆开；在 LPN 内盘点；托盘装车时其箱子一起装车；不属于单一订单的混装托盘 | [contenedores](contenedores.md), [surtido](surtido.md), [inventario](inventario.md) |
 | 2 | 自动触发 | 由 `pick.confirm` 自动调用按事件盘点和紧急补货；按波次需求补货 | [inventario](inventario.md) |
@@ -104,7 +104,7 @@
 ### 优先级
 
 5. 接下来各行业场景的顺序。建议：先杂货和综合门店，然后家具（等有了多箱一件的商品），然后建材。（[nichos](nichos.md)）
-6. 大差距的顺序。建议：先做批次追溯和 GS1-128 读取（涉及五个行业），然后是多箱一件的商品。（[nichos](nichos.md)）
+6. 大差距的顺序。建议：先做批次追溯（涉及六个行业），然后是多箱一件的商品。GS1-128 读取已经有了，只差重量。（[nichos](nichos.md)）
 
 ### 系统设计
 

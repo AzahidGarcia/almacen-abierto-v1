@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/temas.md e05f99157811 -->
+<!-- fuente: docs/manuales/temas.md 24a1f8d55cc5 -->
 # Mudar a aparência sem quebrar nada (temas e pacotes de tema)
 
 [Español](../../manuales/temas.md) · [English](../../en/manuales/temas.md) · [简体中文](../../zh-CN/manuales/temas.md) · [日本語](../../ja/manuales/temas.md) · **Português** · [Deutsch](../../de/manuales/temas.md)
@@ -14,7 +14,7 @@ Depende de **como** se muda:
 |---|---|---|
 | Personalizar → Aparência (cores, letra, logo, arredondamento, densidade) | Não | Só muda variáveis CSS. O servidor recusa cores que não ficam legíveis (`ui.theme`, contraste 4.5:1). |
 | Um **pacote de tema** (.json) feito por um designer ou uma IA, carregado na mesma tela | Não, se passar na verificação | O pacote só pode mudar variáveis e CSS limitado. O validador (`lib/themePackage.ts`, o mesmo no servidor, no app e em `pnpm tema:validar`) recusa o que quebra contraste, foco, tamanhos do coletor ou avisos. |
-| Um desenvolvedor ou uma IA **edita o código** do app (componentes, `styles.css`) | Pode afetar | Pode remover rótulos ou papéis, diminuir botões, esconder avisos ou colocar cores sem contraste. A rede de segurança são os testes (seção 6); é preferível um pacote de tema. |
+| Um desenvolvedor ou uma IA **edita o código** do app (componentes, `styles.css`) | Pode afetar | Pode remover rótulos ou papéis, diminuir botões, esconder avisos ou colocar cores sem contraste. A rede de segurança são os testes (seção 7); é preferível um pacote de tema. |
 
 A regra de ouro: **um tema muda a aparência do app, nunca o que ele faz**. Os
 fluxos (o que cada tela pede, qual comando roda, o que é validado) vivem no
@@ -144,7 +144,7 @@ Um arquivo JSON. Exemplos prontos em [docs/temas/](../../temas/):
 | `descripcion` | não | Até 300 letras |
 | `tema` | não | O mesmo que o editor: `primary`, `accent`, `background`, `surface`, `text`, `nav` (`#rrggbb`), `brandName`, `font` (`sistema`, `humanista`, `geometrica`, `condensada`, `serif`), `radius` (0 a 24), `density` (`comfortable` ou `compact`), `fontScale` (0.85 a 1.6) |
 | `variables` | não | Só as livres (tabela abaixo) |
-| `css` | não | CSS de decoração, até 20 000 caracteres, com as regras da seção 5 |
+| `css` | não | CSS de decoração, até 20 000 caracteres, com as regras da seção 4 |
 
 ### O que pode ser mudado livremente
 

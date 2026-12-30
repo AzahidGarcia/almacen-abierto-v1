@@ -119,7 +119,7 @@ Cada nicho tiene: cómo opera, procesos particulares, excepciones típicas (lo q
 - Merma por caducidad con motivo: cumple (`inventory.adjust` categoría shrinkage).
 - Registro continuo de temperatura de cámaras (sensores) y alerta: **falta**.
 - Tiempo máximo fuera de frío entre andén y cámara: **falta**.
-- Lectura de GS1-128 (lote, caducidad y peso en el código de la caja): **falta**.
+- Lectura de GS1-128 (lote, caducidad y peso en el código de la caja): **parcial** (`parseGs1` en la pistola llena artículo, lote, caducidad, serie, cantidad y SSCC de un escaneo; falta el peso, AI 310n).
 - Falla de cámara: retener todo lo de una zona de un golpe: **parcial** (`inventory.hold_place` por ubicación; no por zona en un solo paso).
 
 **Cuando se integren los otros bloques.** "reglas": familias Lácteos, Cárnicos y Congelados con segregación crudo/cocido. "motor": regla "si la temperatura del camión pasó de X por más de Y minutos, todo a cuarentena". "admin": reporte de temperaturas por recepción.
@@ -640,7 +640,7 @@ Prioridad 1 es lo que impide operar el nicho o lo deja sin control obligatorio; 
 | 1 | **Trazabilidad de lote hacia adelante** (a qué clientes, pedidos y embarques salió un lote) en una consulta y exportable | farmacia, hospital, alimentos, cosméticos, bebidas, agrícola | Un retiro se responde en horas; hoy se reconstruye con movimientos y pedidos |
 | 1 | **Pieza de varias cajas** (juego que se recibe, guarda, surte y embarca completo) | muebles, electrodomésticos, refacciones grandes | Sin esto se embarcan juegos incompletos |
 | 1 | **Familias que no se mezclan** fuera de las clases de riesgo (húmedo con seco, alimento con químico, crudo con cocido) | abarrotes, frío, mascotas, agrícola, tienda mixta | Lo pide la NOM-251; hoy solo se logra separando zonas de acomodo (bloque "reglas") |
-| 1 | **Lectura GS1-128** (lote, caducidad, peso y SSCC dentro del código) | alimentos, farmacia, bebidas, 3PL | Sin esto se teclea el lote y la caducidad, que es donde nacen los errores |
+| 2 | **Peso dentro de la etiqueta GS1-128** (AI 310n; lote, caducidad, serie, cantidad y SSCC ya se leen) | frío, alimentos, 3PL | Sin esto el peso real de cada caja de peso variable se teclea |
 | 2 | Libro de control de controlados (reporte con formato) y validación del cliente para vender controlados | farmacia, hospital | Control sanitario especial |
 | 2 | Registro continuo de temperatura de cámaras y tiempo fuera de frío | frío, farmacia | Hoy solo se mide al recibir |
 | 2 | Envase retornable con saldo por cliente | bebidas, gas, químicos en tambor | Es dinero que se pierde |
@@ -698,7 +698,7 @@ Los escenarios usan solo lo que existe en la rama base. Al integrar:
 1. ¿Se mantienen marcas reales en los productos de la demo y los manuales (marca y presentación son públicas; los códigos de barras no son los reales)? Alternativa: misma ficha con marca genérica ("Acumulador 24F AGM 12 V 70 Ah").
 2. ¿Las marcas ficticias de los temas (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa) quedan así? Son genéricas; conviene buscarlas en el IMPI antes de publicar.
 3. Orden para los siguientes escenarios: propuesta abarrotes/tienda mixta (usa `mercado`), muebles (cuando exista "pieza de varias cajas") y construcción.
-4. Prioridad de las brechas de la sección 7: propuesta trazabilidad de lote y GS1-128 primero (tocan cinco nichos), luego pieza de varias cajas.
+4. Prioridad de las brechas de la sección 7: propuesta trazabilidad de lote primero (toca seis nichos), luego pieza de varias cajas. La lectura GS1-128 ya existe; solo le falta el peso.
 
 ---
 

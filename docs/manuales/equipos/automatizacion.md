@@ -49,10 +49,10 @@ flowchart TD
    **usuario**. La contraseña nunca se escribe en la pantalla: el técnico la
    guarda en la computadora del gateway.
 2. En el asistente de equipos del WMS, elige el tipo:
-   - "Robots" para una flota de robots.
+   - "Robots de almacén" para una flota de robots.
    - "Banda o sorter" para un PLC.
-   - "Luces" para módulos de pick/put-to-light.
-   - "Voz" para un sistema de voz.
+   - "Luces (pick o put to light)" para módulos de pick/put-to-light.
+   - "Surtido por voz" para un sistema de voz.
 3. Escribe un **código** fácil de reconocer (por ejemplo `SORTER-01`) y los datos
    del paso 1.
 4. Presiona **Probar**. El WMS manda una orden de prueba y te dice si contestó.

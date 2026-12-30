@@ -1,4 +1,4 @@
-<!-- fuente: docs/README.md e74b633923a1 -->
+<!-- fuente: docs/README.md 60bd331e72b1 -->
 # Dokumentation von almacen-abierto
 
 [Español](../README.md) · [English](../en/README.md) · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · [Português](../pt-BR/README.md) · **Deutsch**
@@ -20,6 +20,10 @@ Branche, die zeigen, wie sich dasselbe System an eine andere Art von Lager anpas
 | Technik | Wer installiert, wartet oder programmiert | [Standard](manuales/tecnico/estandar.md) | [Apotheke](manuales/tecnico/farmacia.md) | [Kühlkette](manuales/tecnico/frio.md) | [Mode](manuales/tecnico/moda.md) |
 
 **Barrierefreiheit (Ziel WCAG 2.2 AA):** [manuales/accesibilidad.md](manuales/accesibilidad.md)
+erklärt, wie du hohen Kontrast, große Schrift, Ton, Vibration und Sprache am
+Handscanner (Anweisungen vorlesen und per Sprache bestätigen) und den Sitzungshinweis einschaltest; die
+Tastenkürzel; welche Screenreader geprüft wurden und welche noch auf einem echten
+Gerät getestet werden müssen; und wie mit axe getestet wird.
 
 **Das Erscheinungsbild ändern, ohne etwas kaputtzumachen (Designs, Designpakete, eine KI darum bitten):** [manuales/temas.md](manuales/temas.md)
 
@@ -29,10 +33,6 @@ Branche, die zeigen, wie sich dasselbe System an eine andere Art von Lager anpas
 **Bewährte Vorgehensweisen, um Änderungen einzuspielen, ohne den Betrieb zu stören (Weg der Änderung, Rückweg, wer freigibt, Namen von Befehlen, Einstellungen und Codes, Checkliste):** [manuales/buenas-practicas.md](manuales/buenas-practicas.md)
 **Assistent (Chatbot): jede Funktion mit Screenshot, wer was darf, KI-Anbieter oder eigenes Modell wählen:** [manuales/chatbot.md](manuales/chatbot.md)
 **Ablauf-Designer für den Handscanner und für Systemprozesse, mit einem Screenshot pro Funktion:** [manuales/disenador.md](manuales/disenador.md)
-erklärt, wie du hohen Kontrast, große Schrift, Ton, Vibration und Sprache am
-Handscanner (Anweisungen vorlesen und per Sprache bestätigen) und den Sitzungshinweis einschaltest; die
-Tastenkürzel; welche Screenreader geprüft wurden und welche noch auf einem echten
-Gerät getestet werden müssen; und wie mit axe getestet wird.
 
 Die Szenarien jeder Branche werden mit `pnpm seed:nicho <farmacia|frio|moda|refacciones>` befüllt,
 und die Screenshots jedes Handbuchs stammen daraus, jeweils mit eigenem Design
@@ -54,7 +54,7 @@ aktivieren, mit Beispielen pro Branche) und
 | [OPERACION.md](OPERACION.md) | Backups, Wiederherstellen, Aktualisieren, Überwachen, Schlüssel rotieren, sich von Störungen erholen |
 | [infraestructura.md](infraestructura.md) | Infrastrukturbudget in drei Stufen (niedrig, mittel, hoch): Server, Netz, Geräte für die Lagerhalle, Backups, Überwachung, Sicherheit, Support; Anfangs- und Monatskosten in USD und MXN mit Quellen, und wie man spart |
 | [DECISIONES.md](DECISIONES.md) | Warum es so gebaut und konfiguriert ist, und die offenen Entscheidungen für den Projektinhaber |
-| [adr/](../adr/) | Architekturentscheidungen: [0001 modularer Monolith](adr/0001-monolito-modular-postgres.md), [0002 Befehlsregister](adr/0002-registro-de-comandos.md), [0003 Lizenz](adr/0003-licencia-apache.md), [0004 Sicherheit als Grundprinzip](adr/0004-seguridad-como-eje.md), [0005 Web-Framework](adr/0005-framework-web.md), [0006 Hosting](adr/0006-hospedaje.md), [0007 Worker in Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 ein Schema mit RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust in heißen Pfaden und Desktop-App](adr/0009-rust-rutas-calientes.md) |
+| [adr/](../adr/) | Architekturentscheidungen: [0001 modularer Monolith](adr/0001-monolito-modular-postgres.md), [0002 Befehlsregister](adr/0002-registro-de-comandos.md), [0003 Lizenz](adr/0003-licencia-apache.md), [0004 Sicherheit als Grundprinzip](adr/0004-seguridad-como-eje.md), [0005 Web-Framework](adr/0005-framework-web.md), [0006 Hosting](adr/0006-hospedaje.md), [0007 Worker in Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 ein Schema mit RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust in heißen Pfaden und Desktop-App](adr/0009-rust-rutas-calientes.md), [0010 externe Geräte](adr/0010-equipos-externos.md) |
 
 ## Lagerprozesse (Recherche und Stand)
 

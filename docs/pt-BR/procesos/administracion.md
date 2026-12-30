@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/administracion.md 80acdb07acd8 -->
+<!-- fuente: docs/procesos/administracion.md 39981cfaa40c -->
 # Administração sem programar: relatórios, perfis, campos próprios e operação sem rede
 
 [Español](../../procesos/administracion.md) · [English](../../en/procesos/administracion.md) · [简体中文](../../zh-CN/procesos/administracion.md) · [日本語](../../ja/procesos/administracion.md) · **Português** · [Deutsch](../../de/procesos/administracion.md)

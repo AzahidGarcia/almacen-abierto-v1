@@ -1,4 +1,4 @@
-<!-- fuente: docs/OPERACION.md d0451f09efe3 -->
+<!-- fuente: docs/OPERACION.md 394c5566ff5a -->
 # Operação em produção
 
 [Español](../OPERACION.md) · [English](../en/OPERACION.md) · [简体中文](../zh-CN/OPERACION.md) · [日本語](../ja/OPERACION.md) · **Português** · [Deutsch](../de/OPERACION.md)
@@ -250,7 +250,7 @@ costuma ser uma tela ou uma integração que envia um dado errado.
 
 Verifique a cadeia na tela **Auditoria** ou com
 `POST /api/audit/verify`. Se ela disser que uma linha não bate com o seu hash, alguém
-mudou o banco por fora do app: trate isso como incidente de segurança (5.4).
+mudou o banco por fora do app: trate isso como incidente de segurança (seção 8).
 
 ### 3.4 Logs
 

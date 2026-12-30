@@ -1,4 +1,4 @@
-<!-- fuente: docs/README.md e74b633923a1 -->
+<!-- fuente: docs/README.md 60bd331e72b1 -->
 # almacen-abiertoのドキュメント
 
 [Español](../README.md) · [English](../en/README.md) · [简体中文](../zh-CN/README.md) · **日本語** · [Português](../pt-BR/README.md) · [Deutsch](../de/README.md)
@@ -20,6 +20,10 @@
 | 技術 | インストール、保守、プログラミングをする人 | [標準](manuales/tecnico/estandar.md) | [薬局](manuales/tecnico/farmacia.md) | [コールドチェーン](manuales/tecnico/frio.md) | [ファッション](manuales/tecnico/moda.md) |
 
 **アクセシビリティ（目標はWCAG 2.2 AA）：** [manuales/accesibilidad.md](manuales/accesibilidad.md)
+ハイコントラスト、大きな文字、音、振動、ハンディターミナルの音声（指示の読み上げと
+声による確認）、セッションの通知の有効にしかた、キーボードショートカット、
+どのスクリーンリーダーを確認し、どれが実機でのテスト待ちか、
+そしてaxeでのテスト方法を説明しています。
 
 **何も壊さずに外観を変える（テーマ、テーマパッケージ、AIへの頼み方）：** [manuales/temas.md](manuales/temas.md)
 
@@ -29,10 +33,6 @@
 **業務を止めずに変更を入れるためのベストプラクティス（変更の流れ、元に戻す方法、承認者、コマンド・設定・コードの名前、チェックリスト）：** [manuales/buenas-practicas.md](manuales/buenas-practicas.md)
 **AIアシスタント（チャットボット）：各機能とそのスクリーンショット、誰が何をできるか、AIプロバイダーや自前のモデルの選び方：** [manuales/chatbot.md](manuales/chatbot.md)
 **ハンディターミナルのフローとシステムのプロセスのデザイナー。機能ごとに1枚のスクリーンショットつき：** [manuales/disenador.md](manuales/disenador.md)
-ハイコントラスト、大きな文字、音、振動、ハンディターミナルの音声（指示の読み上げと
-声による確認）、セッションの通知の有効にしかた、キーボードショートカット、
-どのスクリーンリーダーを確認し、どれが実機でのテスト待ちか、
-そしてaxeでのテスト方法を説明しています。
 
 各業種のシナリオは`pnpm seed:nicho <farmacia|frio|moda|refacciones>`で投入し、
 各マニュアルのスクリーンショットはそこから、それぞれのテーマで撮っています
@@ -54,7 +54,7 @@
 | [OPERACION.md](OPERACION.md) | バックアップ、復元、アップデート、監視、鍵のローテーション、インシデントからの復旧 |
 | [infraestructura.md](infraestructura.md) | 3段階（低、中、高）のインフラ予算：サーバー、ネットワーク、現場の機器、バックアップ、監視、セキュリティ、サポート。初期費用と月額をUSDとMXNで出典つきで示し、節約の方法も |
 | [DECISIONES.md](DECISIONES.md) | なぜこう作られ、こう設定されているのか。そしてプロジェクトのオーナーが決めるべき未決の事項 |
-| [adr/](../adr/) | アーキテクチャ決定記録：[0001 モジュラーモノリス](adr/0001-monolito-modular-postgres.md)、[0002 コマンドのレジストリ](adr/0002-registro-de-comandos.md)、[0003 ライセンス](adr/0003-licencia-apache.md)、[0004 軸としてのセキュリティ](adr/0004-seguridad-como-eje.md)、[0005 Webフレームワーク](adr/0005-framework-web.md)、[0006 ホスティング](adr/0006-hospedaje.md)、[0007 Postgresのワーカー](adr/0007-worker-de-trabajos-en-postgres.md)、[0008 RLSつきの単一スキーマ](adr/0008-esquema-unico-con-rls.md)、[0009 ホットパスのRustとデスクトップアプリ](adr/0009-rust-rutas-calientes.md) |
+| [adr/](../adr/) | アーキテクチャ決定記録：[0001 モジュラーモノリス](adr/0001-monolito-modular-postgres.md)、[0002 コマンドのレジストリ](adr/0002-registro-de-comandos.md)、[0003 ライセンス](adr/0003-licencia-apache.md)、[0004 軸としてのセキュリティ](adr/0004-seguridad-como-eje.md)、[0005 Webフレームワーク](adr/0005-framework-web.md)、[0006 ホスティング](adr/0006-hospedaje.md)、[0007 Postgresのワーカー](adr/0007-worker-de-trabajos-en-postgres.md)、[0008 RLSつきの単一スキーマ](adr/0008-esquema-unico-con-rls.md)、[0009 ホットパスのRustとデスクトップアプリ](adr/0009-rust-rutas-calientes.md)、[0010 外部機器](adr/0010-equipos-externos.md) |
 
 ## 倉庫のプロセス（調査と現状）
 

@@ -1,4 +1,4 @@
-<!-- fuente: docs/OPERACION.md d0451f09efe3 -->
+<!-- fuente: docs/OPERACION.md 394c5566ff5a -->
 # 本番環境での運用
 
 [Español](../OPERACION.md) · [English](../en/OPERACION.md) · [简体中文](../zh-CN/OPERACION.md) · **日本語** · [Português](../pt-BR/OPERACION.md) · [Deutsch](../de/OPERACION.md)
@@ -250,7 +250,7 @@ SELECT command_name, error_code, count(*) FROM wms.command_failure
 
 **監査ログ**の画面か`POST /api/audit/verify`でチェーンを検証します。ある行がハッシュと
 一致しないと出たら、誰かがアプリの外からデータベースを変更したということです。
-セキュリティインシデントとして扱ってください（5.4）。
+セキュリティインシデントとして扱ってください（第8章）。
 
 ### 3.4 ログ
 

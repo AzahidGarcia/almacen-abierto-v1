@@ -224,7 +224,7 @@ comprobar que no puede.
 | Pantalla **Seguridad** (`view.security_alerts`) | Usuarios congelados por ráfaga de acciones destructivas, llaves revocadas, alertas `anomaly_*` (muchos ajustes, archivados, cambios de permisos, exportaciones o entradas fallidas) | Revisa qué hizo en Auditoría; si fue legítimo, `user.unfreeze` o `security_alert.resolve`; si no, sección 8 |
 | Pantalla **Integraciones** (`view.inbox`) | Mensajes fallidos y su motivo | Corrige el mapeo o el dato y `integration.reprocess` |
 | `view.webhooks` | Suscripciones que fallan | Revisa la URL y el certificado del destino |
-| Pantalla **Pendientes** en cada terminal | Comandos que quedaron en conflicto sin red | Que supervisión los revise; nunca se pierden en silencio |
+| Pantalla **Sin enviar** en cada terminal | Comandos que quedaron en conflicto sin red | Que supervisión los revise; nunca se pierden en silencio |
 | Pantalla **Aprobaciones** | Solicitudes viejas sin decidir | Decidir o rechazar |
 | Base, tabla `wms.job` | Trabajos en `failed` | Ver `last_error`; la mayoría son webhooks a destinos caídos |
 | Base, tabla `wms.outbox_event` | Eventos sin `published_at` de hace más de unos minutos | El worker está detenido o un suscriptor falla: revisa el log |
@@ -245,7 +245,7 @@ suele ser una pantalla o una integración que manda un dato mal.
 
 Verifica la cadena desde la pantalla **Auditoría** o con
 `POST /api/audit/verify`. Si dice que una fila no coincide con su hash, alguien
-cambió la base por fuera de la app: trátalo como incidente de seguridad (5.4).
+cambió la base por fuera de la app: trátalo como incidente de seguridad (sección 8).
 
 ### 3.4 Logs
 
@@ -345,7 +345,7 @@ el rol.
 | Una regla propia está parando la operación | Pausarla (`rule.set_status` a `paused`); en emergencia, `rules.enabled = false` apaga todas |
 | Un usuario quedó congelado | Revisa en Auditoría qué hizo; si fue legítimo, `user.unfreeze` |
 | Una integración mandó datos malos | Corrige el mapeo (versión nueva) y reprocesa; lo ya aplicado se corrige con sus comandos |
-| La terminal trae comandos en conflicto | Pantalla Pendientes: el servidor dice por qué; supervisión decide |
+| La terminal trae comandos en conflicto | Pantalla Sin enviar: el servidor dice por qué; supervisión decide |
 | La auditoría no verifica o los saldos no cuadran | Incidente: congela el acceso (quita la red o detén la app), respalda la base tal cual, restaura el último respaldo bueno en una base nueva y compara con `check.js` |
 | Se perdió el servidor | Servidor nuevo, misma versión del código, `.env` desde tu gestor de secretos, restaurar el último respaldo (sección 2), `check.js` |
 | Cifraron el servidor (ransomware) o alguien entró como root | Sección 8 |
@@ -382,7 +382,7 @@ si tus respaldos externos sirven (casi siempre sirven: por eso existen).
   correo o VPN que vivieran en `.env`.
 - Avisa a la operación: se trabaja en papel o en la terminal sin red; los
   comandos de las terminales quedan en su cola y se mandan después (pantalla
-  Pendientes).
+  Sin enviar).
 
 **2. Preservar evidencia.**
 - Si puedes, copia el disco tal cual (imagen) antes de tocar nada. Anota la

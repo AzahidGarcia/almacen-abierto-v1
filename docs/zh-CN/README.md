@@ -1,4 +1,4 @@
-<!-- fuente: docs/README.md e74b633923a1 -->
+<!-- fuente: docs/README.md 60bd331e72b1 -->
 # almacen-abierto 文档
 
 [Español](../README.md) · [English](../en/README.md) · **简体中文** · [日本語](../ja/README.md) · [Português](../pt-BR/README.md) · [Deutsch](../de/README.md)
@@ -20,6 +20,10 @@
 | 技术 | 安装、维护或写代码的人 | [标准版](manuales/tecnico/estandar.md) | [医药](manuales/tecnico/farmacia.md) | [冷链](manuales/tecnico/frio.md) | [时尚](manuales/tecnico/moda.md) |
 
 **无障碍（目标 WCAG 2.2 AA）：** [manuales/accesibilidad.md](manuales/accesibilidad.md)
+说明怎样开启高对比度、大字体、声音、振动、扫码枪上的语音
+（朗读操作说明、用语音确认）和会话到期提示；键盘快捷键；
+检查过哪些屏幕阅读器、哪些还需要在真实设备上测试；
+以及怎样用 axe 测试。
 
 **改外观而不把东西弄坏（主题、主题包、让 AI 帮你改）：** [manuales/temas.md](manuales/temas.md)
 
@@ -29,10 +33,6 @@
 **在不打乱作业的前提下引入改动的最佳实践（改动的路径、回退、谁来审批、命令、设置和编码的命名、检查清单）：** [manuales/buenas-practicas.md](manuales/buenas-practicas.md)
 **助手（聊天机器人）：每个功能配截图、谁能做什么、选择 AI 服务商或自有模型：** [manuales/chatbot.md](manuales/chatbot.md)
 **扫码枪流程和系统流程的设计器，每个功能一张截图：** [manuales/disenador.md](manuales/disenador.md)
-说明怎样开启高对比度、大字体、声音、振动、扫码枪上的语音
-（朗读操作说明、用语音确认）和会话到期提示；键盘快捷键；
-检查过哪些屏幕阅读器、哪些还需要在真实设备上测试；
-以及怎样用 axe 测试。
 
 各行业的场景用 `pnpm seed:nicho <farmacia|frio|moda|refacciones>` 生成数据，
 每本手册的截图都来自这些场景，并带有各自的视觉主题
@@ -53,7 +53,7 @@
 | [OPERACION.md](OPERACION.md) | 备份、恢复、升级、监控、轮换密钥、从事故中恢复 |
 | [infraestructura.md](infraestructura.md) | 三个档次（低、中、高）的基础设施预算：服务器、网络、现场设备、备份、监控、安全、支持；初始成本和每月成本（USD 和 MXN），附来源，以及怎样省钱 |
 | [DECISIONES.md](DECISIONES.md) | 为什么这样构建和配置，以及留给项目负责人的待定决策 |
-| [adr/](../adr/) | 架构决策记录：[0001 模块化单体](adr/0001-monolito-modular-postgres.md)、[0002 命令注册表](adr/0002-registro-de-comandos.md)、[0003 许可证](adr/0003-licencia-apache.md)、[0004 安全是主轴](adr/0004-seguridad-como-eje.md)、[0005 Web 框架](adr/0005-framework-web.md)、[0006 托管](adr/0006-hospedaje.md)、[0007 Postgres 中的 worker](adr/0007-worker-de-trabajos-en-postgres.md)、[0008 单一 schema 加 RLS](adr/0008-esquema-unico-con-rls.md)、[0009 热路径上的 Rust 与桌面应用](adr/0009-rust-rutas-calientes.md) |
+| [adr/](../adr/) | 架构决策记录：[0001 模块化单体](adr/0001-monolito-modular-postgres.md)、[0002 命令注册表](adr/0002-registro-de-comandos.md)、[0003 许可证](adr/0003-licencia-apache.md)、[0004 安全是主轴](adr/0004-seguridad-como-eje.md)、[0005 Web 框架](adr/0005-framework-web.md)、[0006 托管](adr/0006-hospedaje.md)、[0007 Postgres 中的 worker](adr/0007-worker-de-trabajos-en-postgres.md)、[0008 单一 schema 加 RLS](adr/0008-esquema-unico-con-rls.md)、[0009 热路径上的 Rust 与桌面应用](adr/0009-rust-rutas-calientes.md)、[0010 外部设备](adr/0010-equipos-externos.md) |
 
 ## 仓库流程（调研与现状）
 

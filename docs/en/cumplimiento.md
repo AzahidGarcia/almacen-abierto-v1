@@ -1,4 +1,4 @@
-<!-- fuente: docs/cumplimiento.md 37d3cd73bc7a -->
+<!-- fuente: docs/cumplimiento.md 4f7504b24417 -->
 # Compliance with the plan "WMS libre: research y plan de trabajo"
 
 [Español](../cumplimiento.md) · **English** · [简体中文](../zh-CN/cumplimiento.md) · [日本語](../ja/cumplimiento.md) · [Português](../pt-BR/cumplimiento.md) · [Deutsch](../de/cumplimiento.md)
@@ -48,10 +48,10 @@ the code they're in Spanish.
 | Phases 0 to 8: definition of done (section 2) | 13 | 9 | 2 | 0 | 2 |
 | Differentiators against commercial WMSs (section 3) | 9 | 6 | 2 | 0 | 1 |
 | Security: threats, controls and deletions (section 4) | 32 | 31 | 1 | 0 | 0 |
-| Architecture, data, integrations, migration and stack (5.1 to 5.5) | 40 | 33 | 4 | 2 | 1 |
-| Inherited nuances, risks and decisions (5.6 and 5.7) | 26 | 17 | 7 | 0 | 2 |
+| Architecture, data, integrations, migration and stack (5.1 to 5.5) | 40 | 34 | 3 | 2 | 1 |
+| Inherited nuances, risks and decisions (5.6 and 5.7) | 27 | 19 | 6 | 0 | 2 |
 | Configuration, customization, corrections and AI, chatbot included (6.1 to 6.4) | 37 | 30 | 6 | 0 | 1 |
-| *Subtotal of the original plan* | *224* | *184* | *29* | *2* | *9* |
+| *Subtotal of the original plan* | *225* | *187* | *27* | *2* | *9* |
 | Requested after the plan within the phases: speed per RF command (wave 4), move in SQL (wave 6) and theme package (wave 6) | 3 | 2 | 1 | 0 | 0 |
 | WCAG 2.2 AA accessibility (5.8, wave 4) | 15 | 12 | 2 | 1 | 0 |
 | External devices: server, gateway and SDK, screens (5.9 to 5.11, wave 5) | 46 | 33 | 1 | 0 | 12 |
@@ -64,7 +64,7 @@ the code they're in Spanish.
 | Safety standards by location: high racks, weight and dimensions (6.8, wave 8) | 9 | 8 | 1 | 0 | 0 |
 | Terminal mode: VT100/VT220 scanners over SSH or telnet (5.15, wave 8) | 9 | 8 | 0 | 0 | 1 |
 | AI assistant security: allowlist, token and lockouts (6.9, wave 8) | 9 | 9 | 0 | 0 | 0 |
-| **Total** | **368** | **303** | **40** | **3** | **22** |
+| **Total** | **369** | **306** | **38** | **3** | **22** |
 
 The three "missing" are the ready-made connectors for Shopify, WooCommerce and
 Odoo (the plan left them for after v1), database-to-database migration and
@@ -84,8 +84,11 @@ What weighs most among what isn't complete:
    `capturas` branch; the manuals and the README link to them with an absolute
    address (wave 7). It's still pending to check by eye that each screenshot
    shows what its text says.
-3. **English**: the navigation and base messages are in English; the screens
-   and the server messages are still only in Spanish.
+3. **Translations without a native read**: the screens, the server messages
+   and the documentation are now in English, Simplified Chinese, Japanese,
+   Brazilian Portuguese and German (complete catalogs in
+   `apps/web/src/idiomas/` and `apps/server/src/idiomas/`, documents in
+   `docs/<idioma>/`), but no native speaker has read them yet.
 4. **Database-to-database migration** (staging tables or a direct connection)
    doesn't exist; only by file.
 5. **Docker on macOS and Windows** hasn't been tested; the CI only installs on
@@ -110,7 +113,7 @@ person see "unexpected error" instead of the custom message.
 | CI with a protected branch | partial | `.github/workflows/ci.yml`: jobs test, e2e, security, rendimiento, respaldo, respaldo-externo, pitr, sbom, instalacion, docker | The CI exists and blocks on red. Branch protection is a GitHub setting that I can't see from here. |
 | License ADR | meets | `docs/adr/0003-licencia-apache.md` | |
 | Framework ADR | partial | `docs/adr/0001-monolito-modular-postgres.md`, `0002-registro-de-comandos.md` | There's no ADR that settles Hono + postgres.js + zod. The plan proposed Drizzle "to be settled in phase 0"; SQL with postgres.js was used, and why wasn't written down. |
-| Free hosting ADR | partial | `docs/manual-administracion.md` ("free plan" paragraph, Neon) | There's no ADR or expected costs; see inherited nuances. |
+| Free hosting ADR | partial | `docs/manual-administracion.md` ("free plan" paragraph, Neon) | There's no ADR. The expected costs are in the README ("Where to host it and what it costs") and in `docs/infraestructura.md`; see inherited nuances. |
 | Project `CLAUDE.md` | meets | `CLAUDE.md` (imports `AGENTS.md`), prompts in `docs/ia.md` | The example prompts were added because of the "Inherited nuances" section; since wave 8 they live in `docs/ia.md` and the rules in `AGENTS.md`. |
 | **Done:** `docker compose up` brings everything up on Linux, macOS and Windows, and the CI runs green | partial | CI jobs `instalacion` (`scripts/probar-instalacion.sh`) and `docker` | Linux yes, in CI. macOS and Windows haven't been tested (section 7). Locally: types, lint, 422 tests and build green. |
 
@@ -358,18 +361,18 @@ person see "unexpected error" instead of the custom message.
 | Scanner: keyboard wedge and camera with BarcodeDetector or ZXing | meets | `scanner.ts`; `escaner.spec.ts` (CI) | Tested with a real barcode reader: `labels.test.ts` › "what we draw is read by a real reader" (ZXing). |
 | Offline: queue in IndexedDB with a key and a task cache | meets | `offline.ts`; `sin-red.spec.ts` (CI) | |
 | PDF labels from the browser and ZPL to a Zebra over the network | simulated | `printer.register`, `label.print`; `labels.test.ts` › "prints a box label end to end" against `src/labels/printer-sim.ts` | Simulated printer (port 9100); a real Zebra is still needed. |
-| Spanish and English from day one | partial | `apps/web/src/lib/i18n.ts` | English only in the navigation and base messages; screens and server messages in Spanish. |
+| Spanish and English from day one | meets | `apps/web/src/lib/i18n.ts`; catalogs in `apps/web/src/idiomas/` and `apps/server/src/idiomas/`; `node scripts/idiomas/revisa-textos.mjs` (0 missing); documentation in `docs/<idioma>/` and `README.<idioma>.md` | Screens, server messages and documentation in Spanish, English, Simplified Chinese, Japanese, Brazilian Portuguese and German, plus es-419, en-GB and pt-PT variants with only what changes. No native speaker has read the translations yet. |
 | Docker Compose (app + worker + Postgres) | meets | see phase 0 | |
 | Vitest and Playwright on three engines and three sizes | meets | `apps/e2e/playwright.config.ts` (5 projects), CI job `e2e` | |
 | Self-host recommended | meets | README, `docker-compose.yml` | |
-| Free plan recipe (Neon) | meets | README, "Where to host it and how much it costs" (a recipe with a free tier and a low-cost one); `docs/infraestructura.md` (expected costs per tier, with sources) | Neon Free doesn't work for production (the worker doesn't let it suspend); the free recipe uses another option and says so. Wave 7. |
+| Free plan recipe (Neon) | meets | README, "Where to host it and what it costs" (a recipe with a free tier and a low-cost one); `docs/infraestructura.md` (expected costs per tier, with sources) | Neon Free doesn't work for production (the worker doesn't let it suspend); the free recipe uses another option and says so. Wave 7. |
 ### 5.6 Nuances inherited from the open source versions
 
 | Requirement | Status | Evidence | Note |
 |---|---|---|---|
 | Almost finished: a five-industry demo with preconfigured rules | meets | `demo.test.ts`; `nichos.test.ts` (scenarios with their rules and themes) | |
 | Usable by a developer or without coding | meets | Screens for locations, rules, custom rules, roles, fields, appearance, mappings; `local` layer for code | |
-| Docker Compose and a free plan recipe in the README, with expected costs | partial | README › "Getting started with Docker" | The free recipe is in the administration manual, without costs. |
+| Docker Compose and a free plan recipe in the README, with expected costs | meets | README › "Install without coding (Docker Compose)" and "Where to host it and what it costs" (a recipe with a free tier and a low-cost one, with prices and sources) | It's the same recipe as the "Free plan recipe (Neon)" row in 5.5. |
 | Flexible attributes per item and location with an editable schema; lot and expiration date can be turned on; multi-owner | meets | Custom fields (`administracion.test.ts`); `lotControlled`/`expiryControlled` per item; owners | |
 | Docs: manual per role, technical, integrations and migration, screenshots by Playwright, diagrams per process | meets | `docs/manuales/` with 209 Mermaid flowcharts (normal path and exceptions, one per process; the industry ones link to the standard one and draw only what changes); `capturas.yml`; `pnpm docs:enlaces` | The diagram syntax was validated with the Mermaid parser outside the repository; the CI only checks that each block starts with a known diagram type. |
 | Tested on phone, tablet and computer, plus a manual test on an RF terminal and an iPhone | partial | Playwright in the three sizes (CI) | The manual test on a device hasn't been done. |
@@ -758,8 +761,8 @@ measured is that the server stops it.
 | Priority | Gap | Why it matters |
 |---|---|---|
 | 1 | Validation with real people and equipment (section 7) | These are the definition of done for phases 2, 5 and 8; without it, "it works" means "it works in an emulator". |
-| 1 | Manuals with screenshots per role and per industry | The owner asked for it; in progress in the third wave. |
-| 2 | Full English in screens and server messages | The plan asked for it "from day one" and the open source community expects it. |
+| 1 | Check the manual screenshots by eye | The owner asked for it. They're generated in CI and the manuals link to them (wave 7); it's still pending to check that each screenshot shows what its text says. |
+| 2 | Native speakers reading the translations | Screens, server messages and documentation are now in six languages, but no native speaker has read them yet. |
 | 2 | Docker tested on macOS and Windows | It's a phase 0 criterion. Running the installation script on both platforms is enough. |
 | 2 | Database-to-database migration (staging or direct connection) | The plan promised it for migrating from another WMS or ERP without going through files. |
 | 2 | Anchor the head of the audit log outside the server | An attacker with the database owner user can recalculate the chain; today the trustworthy reference is the immutable backup. |
@@ -767,10 +770,9 @@ measured is that the server stops it.
 | 3 | Documented SQL views for BI | The "rigid reports" differentiator. |
 | 3 | Wave and macro planning in the job queue | Today it meets the time inside the command; with waves of tens of thousands of lines the queue would be better. |
 | 3 | Rate limit per user | The plan asked for IP and user. |
-| 3 | "Proposed by AI, approved by" flag on the confirmed execution | AI traceability. |
 | 3 | Anomalies that feed security alerts; learned picking times | The plan's ML uses. |
 | 3 | `row_version` as general optimistic locking and dates in the warehouse's time zone on every screen | Data model conventions. |
-| 3 | Framework ADR and free hosting ADR with costs | Phase 0 deliverables. |
+| 3 | Framework ADR and free hosting ADR | Phase 0 deliverables. |
 | 3 | Test bench for RF variants against demo data | Customization. |
 | 3 | Real distances ("nearest location") with coordinates | Allocation and putaway; the segregation rules in meters also need it. |
 

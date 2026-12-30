@@ -17,6 +17,10 @@ nicho que muestran cómo se adapta el mismo sistema a otro tipo de almacén.
 | Técnico | Quien instala, mantiene o programa | [estándar](manuales/tecnico/estandar.md) | [farmacia](manuales/tecnico/farmacia.md) | [frío](manuales/tecnico/frio.md) | [moda](manuales/tecnico/moda.md) |
 
 **Accesibilidad (meta WCAG 2.2 AA):** [manuales/accesibilidad.md](manuales/accesibilidad.md)
+explica cómo activar alto contraste, letra grande, sonido, vibración, voz en la
+pistola (leer instrucciones y confirmar hablando) y el aviso de sesión; los
+atajos de teclado; qué lectores de pantalla se revisaron y cuáles falta probar
+en dispositivo real; y cómo se prueba con axe.
 
 **Cambiar la apariencia sin romper nada (temas, paquetes de tema, pedírselo a una IA):** [manuales/temas.md](manuales/temas.md)
 
@@ -26,10 +30,6 @@ nicho que muestran cómo se adapta el mismo sistema a otro tipo de almacén.
 **Buenas prácticas para meter cambios sin romper la operación (camino del cambio, vuelta atrás, quién aprueba, nombres de comandos, ajustes y códigos, lista de verificación):** [manuales/buenas-practicas.md](manuales/buenas-practicas.md)
 **Asistente (chatbot): cada función con su captura, quién puede qué, elegir proveedor de IA o modelo propio:** [manuales/chatbot.md](manuales/chatbot.md)
 **Diseñador de flujos de la pistola y de procesos del sistema, con una captura por función:** [manuales/disenador.md](manuales/disenador.md)
-explica cómo activar alto contraste, letra grande, sonido, vibración, voz en la
-pistola (leer instrucciones y confirmar hablando) y el aviso de sesión; los
-atajos de teclado; qué lectores de pantalla se revisaron y cuáles falta probar
-en dispositivo real; y cómo se prueba con axe.
 
 Los escenarios de cada nicho se siembran con `pnpm seed:nicho <farmacia|frio|moda|refacciones>`
 y las capturas de cada manual salen de ellos, con su tema visual
@@ -51,7 +51,7 @@ activar reglas propias, con ejemplos por nicho) y
 | [OPERACION.md](OPERACION.md) | Respaldos, restaurar, actualizar, monitorear, rotar llaves, recuperarse de incidentes |
 | [infraestructura.md](infraestructura.md) | Presupuesto de infraestructura en tres niveles (bajo, mediano, alto): servidores, red, equipo de piso, respaldos, monitoreo, seguridad, soporte; costo inicial y mensual en USD y MXN con fuentes, y cómo ahorrar |
 | [DECISIONES.md](DECISIONES.md) | Por qué está hecho y configurado así, y las decisiones abiertas para el dueño del proyecto |
-| [adr/](adr/) | Registros de decisiones de arquitectura: [0001 monolito modular](adr/0001-monolito-modular-postgres.md), [0002 registro de comandos](adr/0002-registro-de-comandos.md), [0003 licencia](adr/0003-licencia-apache.md), [0004 seguridad como eje](adr/0004-seguridad-como-eje.md), [0005 framework web](adr/0005-framework-web.md), [0006 hospedaje](adr/0006-hospedaje.md), [0007 worker en Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 esquema único con RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust en rutas calientes y app de escritorio](adr/0009-rust-rutas-calientes.md) |
+| [adr/](adr/) | Registros de decisiones de arquitectura: [0001 monolito modular](adr/0001-monolito-modular-postgres.md), [0002 registro de comandos](adr/0002-registro-de-comandos.md), [0003 licencia](adr/0003-licencia-apache.md), [0004 seguridad como eje](adr/0004-seguridad-como-eje.md), [0005 framework web](adr/0005-framework-web.md), [0006 hospedaje](adr/0006-hospedaje.md), [0007 worker en Postgres](adr/0007-worker-de-trabajos-en-postgres.md), [0008 esquema único con RLS](adr/0008-esquema-unico-con-rls.md), [0009 Rust en rutas calientes y app de escritorio](adr/0009-rust-rutas-calientes.md), [0010 equipos externos](adr/0010-equipos-externos.md) |
 
 ## Procesos de almacén (research y estado)
 

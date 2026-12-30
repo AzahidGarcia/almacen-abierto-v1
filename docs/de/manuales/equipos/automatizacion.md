@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/automatizacion.md 9539d1b227aa -->
+<!-- fuente: docs/manuales/equipos/automatizacion.md ebe3cb06e1e9 -->
 # Automatisierungsgeräte: Roboter, Förderbänder, Lichter und Sprache
 
 [Español](../../../manuales/equipos/automatizacion.md) · [English](../../../en/manuales/equipos/automatizacion.md) · [简体中文](../../../zh-CN/manuales/equipos/automatizacion.md) · [日本語](../../../ja/manuales/equipos/automatizacion.md) · [Português](../../../pt-BR/manuales/equipos/automatizacion.md) · **Deutsch**
@@ -55,10 +55,10 @@ flowchart TD
    falls vorhanden, den **Benutzer**. Das Passwort wird nie auf der Seite
    eingegeben: Die Technik hinterlegt es auf dem Computer des Gateways.
 2. Wähle im Geräte-Assistenten des WMS die Art:
-   - „Roboter“ für eine Roboterflotte.
+   - „Lagerroboter“ für eine Roboterflotte.
    - „Förderband oder Sorter“ für eine SPS.
-   - „Lichter“ für Pick-/Put-to-Light-Module.
-   - „Sprache“ für ein Sprachsystem.
+   - „Lichter (Pick- oder Put-to-Light)“ für Pick-/Put-to-Light-Module.
+   - „Pick-by-Voice“ für ein Sprachsystem.
 3. Gib einen gut erkennbaren **Code** ein (zum Beispiel `SORTER-01`) und die
    Angaben aus Schritt 1.
 4. Drück auf **Testen**. Das WMS schickt einen Testbefehl und sagt dir, ob das

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/temas.md e05f99157811 -->
+<!-- fuente: docs/manuales/temas.md 24a1f8d55cc5 -->
 # 修改外观而不破坏任何东西（主题和主题包）
 
 [Español](../../manuales/temas.md) · [English](../../en/manuales/temas.md) · **简体中文** · [日本語](../../ja/manuales/temas.md) · [Português](../../pt-BR/manuales/temas.md) · [Deutsch](../../de/manuales/temas.md)
@@ -13,7 +13,7 @@
 |---|---|---|
 | 个性化设置 → 外观（颜色、字体、徽标、圆角、疏密） | 不会 | 只改变 CSS 变量。服务器会拒绝看不清的颜色（`ui.theme`，对比度 4.5:1）。 |
 | 由设计师或 AI 做的**主题包**（.json），在同一页面加载 | 通过检查就不会 | 主题包只能修改变量和受限的 CSS。校验器（`lib/themePackage.ts`，服务器、应用和 `pnpm tema:validar` 用的是同一个）会拒绝破坏对比度、焦点、扫码枪尺寸或提示的内容。 |
-| 开发人员或 AI **编辑应用的代码**（组件、`styles.css`） | 可能会 | 可能删掉标签或角色、把按钮缩小、隐藏提示，或用对比度不足的颜色。安全网是测试（第 6 节）；最好优先用主题包。 |
+| 开发人员或 AI **编辑应用的代码**（组件、`styles.css`） | 可能会 | 可能删掉标签或角色、把按钮缩小、隐藏提示，或用对比度不足的颜色。安全网是测试（第 7 节）；最好优先用主题包。 |
 
 黄金法则：**主题改变的是应用的样子，永远不是它做什么**。流程（每个页面要求什么、运行哪条命令、校验什么）存在于服务器和扫码枪引擎中；主题碰不到它们。
 
@@ -96,7 +96,7 @@ flowchart LR
 | `descripcion` | 否 | 最多 300 个字符 |
 | `tema` | 否 | 与编辑器相同：`primary`、`accent`、`background`、`surface`、`text`、`nav`（`#rrggbb`）、`brandName`、`font`（`sistema`、`humanista`、`geometrica`、`condensada`、`serif`）、`radius`（0 到 24）、`density`（`comfortable` 或 `compact`）、`fontScale`（0.85 到 1.6） |
 | `variables` | 否 | 只能是可自由修改的变量（见下表） |
-| `css` | 否 | 装饰用 CSS，最多 20 000 个字符，遵守第 5 节的规则 |
+| `css` | 否 | 装饰用 CSS，最多 20 000 个字符，遵守第 4 节的规则 |
 
 ### 可以自由修改的
 

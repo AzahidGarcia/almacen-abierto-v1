@@ -123,7 +123,7 @@ una dice de dónde sale y qué se propone.
 | D6 | ¿Marcas reales en productos de la demo y manuales, o fichas con marca genérica? | Mantener marcas reales con fuente (son públicas) y códigos de barras ficticios | [procesos/nichos.md, 11](procesos/nichos.md#11-decisiones-para-el-dueño-del-proyecto) |
 | D7 | ¿Se quedan las marcas ficticias de los temas (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa)? | Buscarlas en el registro de marcas (IMPI) antes de publicar | [procesos/nichos.md, 11](procesos/nichos.md#11-decisiones-para-el-dueño-del-proyecto) |
 | D8 | Orden de los siguientes escenarios de nicho | Abarrotes/tienda mixta, luego muebles, luego construcción | [procesos/nichos.md, 11](procesos/nichos.md#11-decisiones-para-el-dueño-del-proyecto) |
-| D9 | Prioridad de las brechas de nicho | Trazabilidad de lote y GS1-128 primero (tocan cinco nichos), luego pieza de varias cajas | [procesos/nichos.md, 7](procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado) |
+| D9 | Prioridad de las brechas de nicho | Trazabilidad de lote primero (toca seis nichos), luego pieza de varias cajas; la lectura GS1-128 ya existe y solo le falta el peso (AI 310n) | [procesos/nichos.md, 7](procesos/nichos.md#7-qué-falta-para-este-nicho-todos-los-nichos-priorizado) |
 | D10 | ¿Qué tarima es la "estándar mexicana" en la demo? | 1200×1000 mm mientras no haya una norma o asociación que la fije | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pendiente-dicho-con-honestidad-y-decisiones-abiertas) |
 | D11 | ¿Bloquear al cerrar tarima fuera de límite y caja pasada de peso, y solo avisar "pesado abajo", en todos los nichos? | Sí como valor por defecto; cada almacén lo ajusta | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pendiente-dicho-con-honestidad-y-decisiones-abiertas) |
 | D12 | ¿Fichas logísticas mexicanas en vez de marcas de EE. UU. en el catálogo de contenedores? | Sustituirlas si hay fichas públicas de autoservicio o fabricantes | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pendiente-dicho-con-honestidad-y-decisiones-abiertas) |
@@ -140,7 +140,7 @@ No son decisiones abiertas sino trabajo identificado; cada documento de
 proceso tiene su sección "Pendiente" con el detalle. Los de mayor impacto:
 
 - Trazabilidad de lote hacia adelante en una consulta (retiro en horas).
-- Lectura GS1-128 (lote, caducidad, peso y SSCC dentro del código).
+- Lectura del peso (AI 310n) del GS1-128; lote, caducidad, serie, cantidad y SSCC ya se leen.
 - Pieza de varias cajas (muebles, electrodomésticos).
 - Conteo de saldos con LPN, serie o estados distintos de disponible.
 - Reabasto urgente y conteo disparados solos desde `pick.confirm`.

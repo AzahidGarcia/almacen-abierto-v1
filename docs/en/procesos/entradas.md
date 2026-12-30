@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/entradas.md b9df2dda7a47 -->
+<!-- fuente: docs/procesos/entradas.md 11d0ae567a04 -->
 # Inbound: receiving, quality and putaway
 
 [Español](../../procesos/entradas.md) · **English** · [简体中文](../../zh-CN/procesos/entradas.md) · [日本語](../../ja/procesos/entradas.md) · [Português](../../pt-BR/procesos/entradas.md) · [Deutsch](../../de/procesos/entradas.md)
@@ -264,9 +264,14 @@ Test names are written in Spanish in the code; they are quoted here in English.
 
 ## 8. Pending for another pass (said honestly)
 
-- **Variable weight (catch weight)** and receiving by weight: doesn't exist.
-- **Capacity by volume and weight** in the suggestion: the engine only measures
-  units (`max_units`). It belongs to the locations block (`core/putaway.ts`).
+- **Variable weight (catch weight)**: the actual weight is already captured on
+  receiving (`actualWeightKg` in `receipt.receive_line`) and checked against the
+  nominal weight and its tolerance. Reading it from the GS1-128 label (AI 310n)
+  is still missing.
+- **Capacity with the actual weight**: the suggestion already checks the
+  destination's weight and volume (`core/location-rules.ts`, called from
+  `core/putaway.ts`), but with the weight and dimensions from the item master: a
+  variable-weight item counts with its nominal weight, not the captured one.
 - **A real "closest"** by distance or coordinates: today it's the route
   order (`pick_sequence`).
 - **Statistical sampling** (AQL tables, inspection levels, skip lots

@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/temas.md e05f99157811 -->
+<!-- fuente: docs/manuales/temas.md 24a1f8d55cc5 -->
 # Changing the appearance without breaking anything (themes and theme packages)
 
 [Español](../../manuales/temas.md) · **English** · [简体中文](../../zh-CN/manuales/temas.md) · [日本語](../../ja/manuales/temas.md) · [Português](../../pt-BR/manuales/temas.md) · [Deutsch](../../de/manuales/temas.md)
@@ -14,7 +14,7 @@ It depends on **how** it's changed:
 |---|---|---|
 | Customize → Appearance (colors, font, logo, rounding, density) | No | It only changes CSS variables. The server rejects unreadable colors (`ui.theme`, 4.5:1 contrast). |
 | A **theme package** (.json) made by a designer or an AI, loaded on the same screen | No, if it passes the check | The package can only change variables and limited CSS. The validator (`lib/themePackage.ts`, the same one in the server, the app and `pnpm tema:validar`) rejects anything that breaks contrast, focus, scanner sizes or notices. |
-| A developer or an AI **edits the app's code** (components, `styles.css`) | It can | They can remove labels or roles, shrink buttons, hide notices or use colors without enough contrast. The safety net is the tests (section 6); a theme package is the better choice. |
+| A developer or an AI **edits the app's code** (components, `styles.css`) | It can | They can remove labels or roles, shrink buttons, hide notices or use colors without enough contrast. The safety net is the tests (section 7); a theme package is the better choice. |
 
 The golden rule: **a theme changes how the app looks, never what it does**. The
 flows (what each screen asks for, which command runs, what gets validated) live in the
@@ -144,7 +144,7 @@ A JSON file. Ready-made examples in [docs/temas/](../../temas/):
 | `descripcion` | no | Up to 300 characters |
 | `tema` | no | The same as the editor: `primary`, `accent`, `background`, `surface`, `text`, `nav` (`#rrggbb`), `brandName`, `font` (`sistema`, `humanista`, `geometrica`, `condensada`, `serif`), `radius` (0 to 24), `density` (`comfortable` or `compact`), `fontScale` (0.85 to 1.6) |
 | `variables` | no | Only the free ones (table below) |
-| `css` | no | Decoration CSS, up to 20,000 characters, following the rules in section 5 |
+| `css` | no | Decoration CSS, up to 20,000 characters, following the rules in section 4 |
 
 ### What can be changed freely
 

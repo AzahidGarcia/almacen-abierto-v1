@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/README.md 407a3ad1f756 -->
+<!-- fuente: docs/procesos/README.md 633952877956 -->
 # 倉庫業務プロセス：調査の索引とギャップ
 
 [Español](../../procesos/README.md) · [English](../../en/procesos/README.md) · [简体中文](../../zh-CN/procesos/README.md) · **日本語** · [Português](../../pt-BR/procesos/README.md) · [Deutsch](../../de/procesos/README.md)
@@ -72,8 +72,9 @@ CIで実行するPlaywrightのテストです。
 **混ぜてはいけないファミリー**（湿ったものと乾いたもの、食品と化学品、生ものと加熱済み）
 がすでに使えます（`reglas.test.ts` › "misma ubicación:
 seco y húmedo no se juntan…"、"siempre abajo: lo crudo nunca encima de lo
-listo para comer…"）。GS1-128のラベルはすでに作成できますが、**読み取り**（スキャンしたコードに含まれるロット、
-期限、重量）はまだ未対応です。
+listo para comer…"）。GS1-128のラベルはすでに作成でき、読み取りもできます：
+スキャンすると`parseGs1`が品目、ロット、期限、シリアル番号、数量、SSCCを入力します。
+足りないのはコードに含まれる重量（AI 310n）だけで、優先度2に移りました。
 
 ### 2.2 ブロックの未対応事項（テーマ別）
 
@@ -83,8 +84,8 @@ listo para comer…"）。GS1-128のラベルはすでに作成できますが�
 | 優先度 | テーマ | 足りないもの | ドキュメント |
 |---|---|---|---|
 | 1 | トレーサビリティ | ロットの川下追跡：あるロットがどの顧客、オーダー、出荷に出たかを、書き出せる1つのクエリで（製品回収） | [nichos](nichos.md) |
-| 1 | コードの読み取り | スキャン時にGS1-128を読む（ロット、期限、重量、SSCC） | [nichos](nichos.md), [contenedores](contenedores.md) |
 | 1 | 大型品 | 複数の箱からなる商品（揃って入庫、保管、ピッキング、出荷するセット） | [nichos](nichos.md) |
+| 2 | コードの読み取り | スキャン時にGS1-128ラベルの中の重量を読む（AI 310n）。ロット、期限、シリアル番号、数量、SSCCはすでに読める | [nichos](nichos.md) |
 | 2 | 重量が変わる品目 | 個数に加えて重量での在庫、棚卸での重量差、重量での入庫 | [ubicaciones](ubicaciones.md), [entradas](entradas.md) |
 | 2 | コンテナとピッキング | LPNを解体せずに丸ごとピッキングする、LPNの中を棚卸する、パレットを積むとその箱も積まれる、単一オーダーでない混載パレット | [contenedores](contenedores.md), [surtido](surtido.md), [inventario](inventario.md) |
 | 2 | 自動トリガー | イベント別棚卸と緊急補充を `pick.confirm` から自動で呼び出す、ウェーブの需要による補充 | [inventario](inventario.md) |
@@ -126,8 +127,8 @@ listo para comer…"）。GS1-128のラベルはすでに作成できますが�
 5. 次の業種シナリオの順番。提案：食料品・日用品と複合店舗、
    次に家具（複数の箱からなる商品ができてから）、その次に
    建設資材。（[nichos](nichos.md)）
-6. 大きなギャップの順番。提案：ロットのトレーサビリティとGS1-128の読み取りを
-   先に（5つの業種に関わる）、次に複数の箱からなる商品。（[nichos](nichos.md)）
+6. 大きなギャップの順番。提案：ロットのトレーサビリティを先に（6つの業種に関わる）、
+   次に複数の箱からなる商品。GS1-128の読み取りはすでにあり、足りないのは重量だけ。（[nichos](nichos.md)）
 
 ### システムの設計
 

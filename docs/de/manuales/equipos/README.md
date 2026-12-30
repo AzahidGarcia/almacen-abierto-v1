@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/README.md 69615c6958ef -->
+<!-- fuente: docs/manuales/equipos/README.md 351ca530b14a -->
 # Handbuch Geräte: Gateway und SDK
 
 [Español](../../../manuales/equipos/README.md) · [English](../../../en/manuales/equipos/README.md) · [简体中文](../../../zh-CN/manuales/equipos/README.md) · [日本語](../../../ja/manuales/equipos/README.md) · [Português](../../../pt-BR/manuales/equipos/README.md) · **Deutsch**
@@ -104,7 +104,7 @@ flowchart TD
   J --> K(["Testbefehl aus dem WMS"])
 ```
 
-1. **Registriere das Gerät** im WMS (Administration → Geräte oder der
+1. **Registriere das Gerät** im WMS (Daten → Geräte oder der
    Assistent). Notier dir den **Code** (zum Beispiel `BASC-RECIBO-1`) und
    kopier das **Token**.
 2. **Installiere das Gateway** auf einem Computer im Lager, der das Gerät im

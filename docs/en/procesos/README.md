@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/README.md 407a3ad1f756 -->
+<!-- fuente: docs/procesos/README.md 633952877956 -->
 # Warehouse processes: research index and gaps
 
 [Español](../../procesos/README.md) · **English** · [简体中文](../../zh-CN/procesos/README.md) · [日本語](../../ja/procesos/README.md) · [Português](../../pt-BR/procesos/README.md) · [Deutsch](../../de/procesos/README.md)
@@ -78,8 +78,9 @@ Since that profile was written, the integration closed one of its priority 1
 gaps: **families that don't mix** (wet with dry, food with chemicals, raw with
 cooked) now exist (`reglas.test.ts` › "same location: dry and wet don't go
 together…", "always below: raw never above ready-to-eat…"). The GS1-128 label
-is already generated, but **reading** it (lot, expiration date and weight inside
-the scanned code) is still pending.
+is already generated and read as well: on scan, `parseGs1` fills item, lot,
+expiration date, serial number, quantity and SSCC; only the weight inside the
+code (AI 310n) is missing, and it moved to priority 2.
 
 ### 2.2 Pending items from the blocks, grouped by topic
 
@@ -90,8 +91,8 @@ risk; 3 is an improvement. Where something was closed later, it says so.
 | Prio | Topic | What's missing | Document |
 |---|---|---|---|
 | 1 | Traceability | Forward lot trace: which customers, orders and shipments a lot went out to, in one exportable query (product recall) | [nichos](nichos.md) |
-| 1 | Code reading | Read GS1-128 on scan (lot, expiration date, weight, SSCC) | [nichos](nichos.md), [contenedores](contenedores.md) |
 | 1 | Bulky goods | Multi-box piece (a set that is received, stored, picked and shipped complete) | [nichos](nichos.md) |
+| 2 | Code reading | Read the weight inside the GS1-128 label on scan (AI 310n); lot, expiration date, serial number, quantity and SSCC are already read | [nichos](nichos.md) |
 | 2 | Variable weight | Balance in weight as well as pieces, weight differences in counts, receiving by weight | [ubicaciones](ubicaciones.md), [entradas](entradas.md) |
 | 2 | Containers and picking | Pick a full LPN without breaking it down; count inside an LPN; loading a pallet loads its cases; mixed pallet with no single order | [contenedores](contenedores.md), [surtido](surtido.md), [inventario](inventario.md) |
 | 2 | Automatic triggers | Event-based counts and urgent replenishment called on their own from `pick.confirm`; replenishment by wave demand | [inventario](inventario.md) |
@@ -133,8 +134,9 @@ Grouped by topic. In parentheses, the document that raised it.
 
 5. Order of the next industry scenarios. Proposal: groceries and mixed store,
    then furniture (once multi-box pieces exist), then construction. ([nichos](nichos.md))
-6. Order of the big gaps. Proposal: lot traceability and GS1-128 reading first
-   (they touch five industries), then multi-box pieces. ([nichos](nichos.md))
+6. Order of the big gaps. Proposal: lot traceability first (it affects six
+   industries), then multi-box pieces. GS1-128 reading already exists; only
+   weight is missing. ([nichos](nichos.md))
 
 ### System design
 

@@ -1,4 +1,4 @@
-<!-- fuente: docs/OPERACION.md d0451f09efe3 -->
+<!-- fuente: docs/OPERACION.md 394c5566ff5a -->
 # 生产环境运维
 
 [Español](../OPERACION.md) · [English](../en/OPERACION.md) · **简体中文** · [日本語](../ja/OPERACION.md) · [Português](../pt-BR/OPERACION.md) · [Deutsch](../de/OPERACION.md)
@@ -244,7 +244,7 @@ SELECT command_name, error_code, count(*) FROM wms.command_failure
 
 在 **审计** 页面，或通过
 `POST /api/audit/verify` 校验审计链。如果它说某一行与其哈希不符，就是有人
-绕过应用改动了数据库：按安全事故处理（5.4）。
+绕过应用改动了数据库：按安全事故处理（见第 8 节）。
 
 ### 3.4 日志
 

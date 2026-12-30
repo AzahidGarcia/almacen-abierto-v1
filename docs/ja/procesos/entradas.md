@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/entradas.md b9df2dda7a47 -->
+<!-- fuente: docs/procesos/entradas.md 11d0ae567a04 -->
 # 入荷：入庫、品質、棚入れ
 
 [Español](../../procesos/entradas.md) · [English](../../en/procesos/entradas.md) · [简体中文](../../zh-CN/procesos/entradas.md) · **日本語** · [Português](../../pt-BR/procesos/entradas.md) · [Deutsch](../../de/procesos/entradas.md)
@@ -215,8 +215,8 @@ almacen-abiertoの入荷ブロックのプロセス文書です。導入コン�
 
 ## 8. 次の機会に残すこと（正直に）
 
-- **可変重量（キャッチウェイト）**と重量による入庫：ありません。
-- 提案での**容積と重量による容量**：エンジンは数量（`max_units`）しか測りません。ロケーションのブロックの範囲です（`core/putaway.ts`）。
+- **可変重量（キャッチウェイト）**：実重量は入庫時にすでに入力でき（`receipt.receive_line`の`actualWeightKg`）、公称重量と許容差で検証します。GS1-128ラベル（AI 310n）からの読み取りはまだありません。
+- **実重量での容量**：提案はすでに格納先の重量と容積を検証します（`core/location-rules.ts`、`core/putaway.ts`から呼び出し）が、マスターの重量と寸法を使います。可変重量の品目は、入力した実重量ではなく公称重量で数えます。
 - 距離や座標による本当の**「いちばん近い」**：いまは動線順（`pick_sequence`）です。
 - **統計的なサンプリング**（AQL表、検査水準、仕入先の履歴によるスキップロット）：いまは割合か固定数量です。
 - 破損や未登録品の**写真と証拠**：添付ファイルはありません。

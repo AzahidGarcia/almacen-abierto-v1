@@ -1,4 +1,4 @@
-<!-- fuente: docs/cumplimiento.md 37d3cd73bc7a -->
+<!-- fuente: docs/cumplimiento.md 4f7504b24417 -->
 # Cumprimento do plano "WMS libre: research y plan de trabajo"
 
 [Español](../cumplimiento.md) · [English](../en/cumplimiento.md) · [简体中文](../zh-CN/cumplimiento.md) · [日本語](../ja/cumplimiento.md) · **Português** · [Deutsch](../de/cumplimiento.md)
@@ -47,10 +47,10 @@ Os testes são citados como `archivo` › "nome do teste"; todos ficam em
 | Fases 0 a 8: critérios de pronto (seção 2) | 13 | 9 | 2 | 0 | 2 |
 | Diferenciais contra os WMS comerciais (seção 3) | 9 | 6 | 2 | 0 | 1 |
 | Segurança: ameaças, controles e exclusões (seção 4) | 32 | 31 | 1 | 0 | 0 |
-| Arquitetura, dados, integrações, migração e stack (5.1 a 5.5) | 40 | 33 | 4 | 2 | 1 |
-| Nuances herdadas, riscos e decisões (5.6 e 5.7) | 26 | 17 | 7 | 0 | 2 |
+| Arquitetura, dados, integrações, migração e stack (5.1 a 5.5) | 40 | 34 | 3 | 2 | 1 |
+| Nuances herdadas, riscos e decisões (5.6 e 5.7) | 27 | 19 | 6 | 0 | 2 |
 | Configuração, personalização, correções e IA, chatbot incluído (6.1 a 6.4) | 37 | 30 | 6 | 0 | 1 |
-| *Subtotal do plano original* | *224* | *184* | *29* | *2* | *9* |
+| *Subtotal do plano original* | *225* | *187* | *27* | *2* | *9* |
 | Pedidos depois do plano dentro das fases: velocidade por comando RF (onda 4), mover em SQL (onda 6) e pacote de tema (onda 6) | 3 | 2 | 1 | 0 | 0 |
 | Acessibilidade WCAG 2.2 AA (5.8, onda 4) | 15 | 12 | 2 | 1 | 0 |
 | Equipamentos externos: servidor, gateway e SDK, telas (5.9 a 5.11, onda 5) | 46 | 33 | 1 | 0 | 12 |
@@ -63,7 +63,7 @@ Os testes são citados como `archivo` › "nome do teste"; todos ficam em
 | Normas de segurança por endereço: porta-paletes altos, peso e medidas (6.8, onda 8) | 9 | 8 | 1 | 0 | 0 |
 | Modo terminal: coletores VT100/VT220 por SSH ou telnet (5.15, onda 8) | 9 | 8 | 0 | 0 | 1 |
 | Segurança do assistente de IA: lista permitida, token e bloqueios (6.9, onda 8) | 9 | 9 | 0 | 0 | 0 |
-| **Total** | **368** | **303** | **40** | **3** | **22** |
+| **Total** | **369** | **306** | **38** | **3** | **22** |
 
 Os três "falta" são os conectores prontos para Shopify, WooCommerce e Odoo
 (o plano os deixava para depois da v1), a migração de banco para banco e os
@@ -82,8 +82,11 @@ O que mais pesa do que não está completo:
 2. **Capturas de tela nos manuais**: são geradas no CI e publicadas na branch
    `capturas`; os manuais e o README apontam para elas com endereço absoluto
    (onda 7). Falta conferir a olho que cada captura mostre o que o seu texto diz.
-3. **Inglês**: a navegação e as mensagens base estão em inglês; as telas e as
-   mensagens do servidor continuam só em espanhol.
+3. **Traduções sem leitura nativa**: as telas, as mensagens do servidor e a
+   documentação já estão em inglês, chinês simplificado, japonês, português do
+   Brasil e alemão (catálogos completos em `apps/web/src/idiomas/` e
+   `apps/server/src/idiomas/`, documentos em `docs/<idioma>/`), mas nenhum
+   falante nativo as leu ainda.
 4. **Migração de banco para banco** (tabelas de staging ou conexão direta) não
    existe; só por arquivo.
 5. **Docker no macOS e no Windows** não foi testado; o CI só instala no Linux.
@@ -107,7 +110,7 @@ pessoa ver "erro inesperado" em vez da mensagem própria.
 | CI com branch protegida | parcial | `.github/workflows/ci.yml`: jobs test, e2e, security, rendimiento, respaldo, respaldo-externo, pitr, sbom, instalacion, docker | O CI existe e bloqueia com vermelho. A proteção da branch é uma configuração do GitHub que não consigo ver daqui. |
 | ADR de licença | cumpre | `docs/adr/0003-licencia-apache.md` | |
 | ADR de framework | parcial | `docs/adr/0001-monolito-modular-postgres.md`, `0002-registro-de-comandos.md` | Não há ADR que fixe Hono + postgres.js + zod. O plano propunha Drizzle "a fechar na fase 0"; usou-se SQL com postgres.js e não ficou escrito por quê. |
-| ADR de hospedagem gratuita | parcial | `docs/manual-administracion.md` (parágrafo "plano gratuito", Neon) | Não há ADR nem custos esperados; ver nuances herdadas. |
+| ADR de hospedagem gratuita | parcial | `docs/manual-administracion.md` (parágrafo "plano gratuito", Neon) | Não há ADR. Os custos esperados estão no README ("Dónde hospedarlo y cuánto cuesta") e em `docs/infraestructura.md`; ver nuances herdadas. |
 | `CLAUDE.md` do projeto | cumpre | `CLAUDE.md` (importa `AGENTS.md`), prompts em `docs/ia.md` | Os prompts de exemplo foram adicionados pela seção "Nuances herdadas"; desde a onda 8 ficam em `docs/ia.md` e as regras em `AGENTS.md`. |
 | **Pronto:** `docker compose up` sobe tudo no Linux, macOS e Windows, e o CI roda verde | parcial | Job `instalacion` (`scripts/probar-instalacion.sh`) e `docker` do CI | Linux sim, no CI. macOS e Windows não foram testados (seção 7). Local: tipos, lint, 422 testes e build no verde. |
 
@@ -355,7 +358,7 @@ pessoa ver "erro inesperado" em vez da mensagem própria.
 | Leitor: keyboard-wedge e câmera com BarcodeDetector ou ZXing | cumpre | `scanner.ts`; `escaner.spec.ts` (CI) | Testado com um leitor real do código: `labels.test.ts` › "lo que dibujamos lo lee un lector real" (ZXing). |
 | Sem rede: fila no IndexedDB com chave e cache de tarefas | cumpre | `offline.ts`; `sin-red.spec.ts` (CI) | |
 | Etiquetas PDF pelo navegador e ZPL para Zebra pela rede | simulado | `printer.register`, `label.print`; `labels.test.ts` › "imprime la etiqueta de una caja de principio a fin" contra `src/labels/printer-sim.ts` | Impressora simulada (porta 9100); falta uma Zebra real. |
-| Espanhol e inglês desde o primeiro dia | parcial | `apps/web/src/lib/i18n.ts` | Inglês só na navegação e nas mensagens base; telas e mensagens do servidor em espanhol. |
+| Espanhol e inglês desde o primeiro dia | cumpre | `apps/web/src/lib/i18n.ts`; catálogos em `apps/web/src/idiomas/` e `apps/server/src/idiomas/`; `node scripts/idiomas/revisa-textos.mjs` (0 faltando); documentação em `docs/<idioma>/` e `README.<idioma>.md` | Telas, mensagens do servidor e documentação em espanhol, inglês, chinês simplificado, japonês, português do Brasil e alemão, mais as variantes es-419, en-GB e pt-PT só com o que muda. Nenhum falante nativo leu as traduções ainda. |
 | Docker Compose (app + worker + Postgres) | cumpre | ver fase 0 | |
 | Vitest e Playwright em três motores e três tamanhos | cumpre | `apps/e2e/playwright.config.ts` (5 projetos), job `e2e` | |
 | Self-host recomendado | cumpre | README, `docker-compose.yml` | |
@@ -367,7 +370,7 @@ pessoa ver "erro inesperado" em vez da mensagem própria.
 |---|---|---|---|
 | Quase pronto: demo de cinco nichos com regras pré-configuradas | cumpre | `demo.test.ts`; `nichos.test.ts` (cenários com as suas regras e temas) | |
 | Utilizável por programador ou sem programar | cumpre | Telas de endereços, regras, regras próprias, perfis, campos, aparência, mapeamentos; camada `local` para código | |
-| Docker Compose e receita de plano gratuito no README, com custos esperados | parcial | README › "Arranque con Docker" | A receita gratuita está no manual de administração, sem custos. |
+| Docker Compose e receita de plano gratuito no README, com custos esperados | cumpre | README › "Instalar sin programar (Docker Compose)" e "Dónde hospedarlo y cuánto cuesta" (receita com camada gratuita e de baixo custo, com preços e fontes) | É a mesma receita da linha "Receita de plano gratuito (Neon)" de 5.5. |
 | Atributos flexíveis por item e endereço com esquema editável; lote e validade ativáveis; multidepositante | cumpre | Campos personalizados (`administracion.test.ts`); `lotControlled`/`expiryControlled` por item; depositantes | |
 | Docs: manual por perfil, técnico, integrações e migração, capturas pelo Playwright, diagramas por processo | cumpre | `docs/manuales/` com 209 fluxogramas Mermaid (caminho normal e exceções, um por processo; os de nicho apontam para o do padrão e desenham só o que muda); `capturas.yml`; `pnpm docs:enlaces` | A sintaxe dos diagramas foi validada com o analisador do Mermaid fora do repositório; o CI só verifica que cada bloco comece com um tipo de diagrama conhecido. |
 | Testado em celular, tablet e computador, mais teste manual em coletor RF e iPhone | parcial | Playwright nos três tamanhos (CI) | O teste manual em dispositivo não foi feito. |
@@ -755,8 +758,8 @@ que se mede é que o servidor o barre.
 | Prioridade | Lacuna | Por que importa |
 |---|---|---|
 | 1 | Validação com pessoas e equipamento real (seção 7) | São os critérios de pronto das fases 2, 5 e 8; sem isso, "funciona" significa "funciona no emulador". |
-| 1 | Manuais com capturas de tela por perfil e por nicho | O dono pediu; em andamento na terceira onda. |
-| 2 | Inglês completo nas telas e nas mensagens do servidor | O plano o pedia "desde o primeiro dia" e a comunidade livre espera isso. |
+| 1 | Conferir a olho as capturas de tela dos manuais | O dono pediu. São geradas no CI e os manuais apontam para elas (onda 7); falta conferir que cada captura mostre o que o seu texto diz. |
+| 2 | Leitura das traduções por falantes nativos | Telas, mensagens do servidor e documentação já estão em seis idiomas, mas nenhum falante nativo as leu ainda. |
 | 2 | Docker testado no macOS e no Windows | É critério da fase 0. Basta rodar o script de instalação nas duas plataformas. |
 | 2 | Migração de banco para banco (staging ou conexão direta) | O plano a prometia para migrar de outro WMS ou ERP sem passar por arquivos. |
 | 2 | Ancorar a cabeça da auditoria fora do servidor | Um atacante com o usuário dono do banco pode recalcular a cadeia; hoje a referência confiável é o backup imutável. |
@@ -764,10 +767,9 @@ que se mede é que o servidor o barre.
 | 3 | Views SQL documentadas para BI | Diferencial "relatórios rígidos". |
 | 3 | Onda e planejamento macro na fila de trabalhos | Hoje cumpre o tempo dentro do comando; com ondas de dezenas de milhares de linhas, convém a fila. |
 | 3 | Limite de taxa por usuário | O plano pedia IP e usuário. |
-| 3 | Marca "proposto por IA, aprovado por" na execução confirmada | Rastreabilidade da IA. |
 | 3 | Anomalias que alimentem alertas de segurança; tempos de separação aprendidos | Usos de ML do plano. |
 | 3 | `row_version` como controle otimista geral e datas no fuso do armazém em todas as telas | Convenções do modelo de dados. |
-| 3 | ADR de framework e de hospedagem gratuita com custos | Entregáveis da fase 0. |
+| 3 | ADR de framework e de hospedagem gratuita | Entregáveis da fase 0. |
 | 3 | Banco de testes de variantes RF contra dados de demo | Personalização. |
 | 3 | Distâncias reais ("endereço mais próximo") com coordenadas | Alocação e endereçamento; as regras de segregação em metros também pedem isso. |
 

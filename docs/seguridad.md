@@ -100,7 +100,7 @@ fuera además es inmutable y está cifrada con una llave que el servidor no tien
 ## Guía de endurecimiento para quien instala
 
 1. Usa contraseñas largas y distintas en `.env` para `POSTGRES_PASSWORD` y `WMS_APP_PASSWORD`.
-2. La app debe conectarse como `wms_app`. Revisa en **Seguridad → Diagnóstico** (`GET /api/doctor`) que diga que no puede borrar.
+2. La app debe conectarse como `wms_app`. Revisa en **Seguridad → Diagnóstico de la instalación** (`GET /api/doctor`) que diga que no puede borrar.
 3. Crea la organización por consola (`pnpm org:create`); deja `SETUP_TOKEN` vacío.
 4. Pon la app detrás de HTTPS (Caddy, Nginx o el proxy de tu hosting) y activa `TRUST_PROXY=true` solo en ese caso.
 5. Activa el respaldo externo cifrado con Object Lock (`--profile backup-externo`) y, si puedes, PITR (`docker-compose.pitr.yml`). Verifica la restauración cada mes desde otra máquina (`scripts/verificar-respaldo-externo.sh`).

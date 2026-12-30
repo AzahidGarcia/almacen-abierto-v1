@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/ubicaciones.md 9ae424c3f0fd -->
+<!-- fuente: docs/procesos/ubicaciones.md 08b89ed46b21 -->
 # ロケーションと品目：調査、ギャップ、現状
 
 [Español](../../procesos/ubicaciones.md) · [English](../../en/procesos/ubicaciones.md) · [简体中文](../../zh-CN/procesos/ubicaciones.md) · **日本語** · [Português](../../pt-BR/procesos/ubicaciones.md) · [Deutsch](../../de/procesos/ubicaciones.md)
@@ -208,6 +208,5 @@
 - **物理的なLPN／パレットによる容量**（荷姿の入数ではなくLPNでパレットを数える）：単位の入数を使っています。
 - **品目マスターを変えたときの警告**（たとえば、常温に在庫があるのに冷凍品にする）：`location.update`は警告しますが、`item.update`はまだしません。
 - **既定の隔離表。** 何も読み込みません。運用する人がSDSと適用される規制をもとに決める必要があります。既定のものを用意すると、誤っていて危険なおそれがあります。
-- **`inventory.adjust`はバーコードの入数を掛けません**（在庫調整でケースをスキャンすると1点として数えます）。在庫ブロックの範囲ですが、段階ごとのコードをテストしていて気づいたのでここに記録しました。
 - **デモとマニュアル。** デモの5つの業種は、まだ温度、規制品、スロット、ブロックを使っていません。管理マニュアルは新しい画面を説明していません。
 - **スマホ、タブレット、デスクトップでの画面のテスト。** ルート`/ubicaciones`は`apps/e2e/tests/pantallas.spec.ts`に追加しましたが、この環境ではPlaywrightを実行していません。

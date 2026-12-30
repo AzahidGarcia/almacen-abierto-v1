@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/automatizacion.md 9539d1b227aa -->
+<!-- fuente: docs/manuales/equipos/automatizacion.md ebe3cb06e1e9 -->
 # Automation equipment: robots, conveyors, lights and voice
 
 [Español](../../../manuales/equipos/automatizacion.md) · **English** · [简体中文](../../../zh-CN/manuales/equipos/automatizacion.md) · [日本語](../../../ja/manuales/equipos/automatizacion.md) · [Português](../../../pt-BR/manuales/equipos/automatizacion.md) · [Deutsch](../../../de/manuales/equipos/automatizacion.md)

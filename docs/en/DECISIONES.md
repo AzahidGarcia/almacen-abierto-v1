@@ -1,4 +1,4 @@
-<!-- fuente: docs/DECISIONES.md 2624ff13fcca -->
+<!-- fuente: docs/DECISIONES.md 5323116b6814 -->
 # Design decisions
 
 [Español](../DECISIONES.md) · **English** · [简体中文](../zh-CN/DECISIONES.md) · [日本語](../ja/DECISIONES.md) · [Português](../pt-BR/DECISIONES.md) · [Deutsch](../de/DECISIONES.md)
@@ -126,7 +126,7 @@ one says where it comes from and what's proposed.
 | D6 | Real brands on products in the demo and manuals, or generic-brand product cards? | Keep real brands with their source (they're public) and fictional barcodes | [procesos/nichos.md, 11](procesos/nichos.md#11-decisions-for-the-project-owner) |
 | D7 | Do the themes' fictional brands stay (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa)? | Search for them in the trademark registry (IMPI, Mexico's trademark office) before publishing | [procesos/nichos.md, 11](procesos/nichos.md#11-decisions-for-the-project-owner) |
 | D8 | Order of the next industry scenarios | Grocery/mixed store, then furniture, then construction | [procesos/nichos.md, 11](procesos/nichos.md#11-decisions-for-the-project-owner) |
-| D9 | Priority of the industry gaps | Lot traceability and GS1-128 first (they touch five industries), then multi-box pieces | [procesos/nichos.md, 7](procesos/nichos.md#7-whats-missing-per-industry-all-industries-prioritized) |
+| D9 | Priority of the industry gaps | Lot traceability first (it touches six industries), then multi-box pieces; GS1-128 reading already exists and only lacks the weight (AI 310n) | [procesos/nichos.md, 7](procesos/nichos.md#7-whats-missing-per-industry-all-industries-prioritized) |
 | D10 | Which pallet is the "Mexican standard" in the demo? | 1200×1000 mm until there's a standard or association that sets one | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pending-stated-honestly-and-open-decisions) |
 | D11 | Block when closing a pallet over the limit and an overweight box, and only warn for "heavy at the bottom", in every industry? | Yes as the default; each warehouse adjusts it | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pending-stated-honestly-and-open-decisions) |
 | D12 | Mexican logistics spec sheets instead of US brands in the container catalog? | Replace them if there are public spec sheets from retail chains or manufacturers | [procesos/contenedores.md, 10](procesos/contenedores.md#10-pending-stated-honestly-and-open-decisions) |
@@ -143,7 +143,7 @@ These aren't open decisions but identified work; each process
 document has its "Pending" section with the details. The highest-impact ones:
 
 - Forward lot traceability in one query (a recall in hours).
-- GS1-128 reading (lot, expiration date, weight and SSCC inside the barcode).
+- Reading the weight (AI 310n) from GS1-128; lot, expiration date, serial number, quantity and SSCC are already read.
 - Multi-box pieces (furniture, appliances).
 - Counting balances with an LPN, serial number or statuses other than available.
 - Urgent replenishment and counts triggered automatically from `pick.confirm`.

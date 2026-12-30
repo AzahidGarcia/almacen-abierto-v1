@@ -1,4 +1,4 @@
-<!-- fuente: docs/OPERACION.md d0451f09efe3 -->
+<!-- fuente: docs/OPERACION.md 394c5566ff5a -->
 # Betrieb in Produktion
 
 [Español](../OPERACION.md) · [English](../en/OPERACION.md) · [简体中文](../zh-CN/OPERACION.md) · [日本語](../ja/OPERACION.md) · [Português](../pt-BR/OPERACION.md) · **Deutsch**
@@ -250,7 +250,7 @@ ist meist ein Bildschirm oder eine Integration, die einen falschen Wert schickt.
 
 Prüfe die Kette auf dem Bildschirm **Audit-Log** oder mit
 `POST /api/audit/verify`. Meldet es, dass eine Zeile nicht zu ihrem Hash passt, hat jemand
-die Datenbank an der App vorbei geändert: Behandle das als Sicherheitsvorfall (5.4).
+die Datenbank an der App vorbei geändert: Behandle das als Sicherheitsvorfall (Abschnitt 8).
 
 ### 3.4 Logs
 

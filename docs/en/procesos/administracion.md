@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/administracion.md 80acdb07acd8 -->
+<!-- fuente: docs/procesos/administracion.md 39981cfaa40c -->
 # No-code administration: reports, roles, custom fields and offline operation
 
 [Español](../../procesos/administracion.md) · **English** · [简体中文](../../zh-CN/procesos/administracion.md) · [日本語](../../ja/procesos/administracion.md) · [Português](../../pt-BR/procesos/administracion.md) · [Deutsch](../../de/procesos/administracion.md)

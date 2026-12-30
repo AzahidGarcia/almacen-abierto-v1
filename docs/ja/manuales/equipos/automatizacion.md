@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/equipos/automatizacion.md 9539d1b227aa -->
+<!-- fuente: docs/manuales/equipos/automatizacion.md ebe3cb06e1e9 -->
 # 自動化機器：ロボット、コンベヤー、ランプ、音声
 
 [Español](../../../manuales/equipos/automatizacion.md) · [English](../../../en/manuales/equipos/automatizacion.md) · [简体中文](../../../zh-CN/manuales/equipos/automatizacion.md) · **日本語** · [Português](../../../pt-BR/manuales/equipos/automatizacion.md) · [Deutsch](../../../de/manuales/equipos/automatizacion.md)

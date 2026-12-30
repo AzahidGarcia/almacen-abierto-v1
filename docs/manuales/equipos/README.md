@@ -97,7 +97,7 @@ flowchart TD
   J --> K(["Orden de prueba desde el WMS"])
 ```
 
-1. **Registra el equipo** en el WMS (Administración → Equipos o el asistente).
+1. **Registra el equipo** en el WMS (Datos → Equipos o el asistente).
    Anota el **código** (por ejemplo `BASC-RECIBO-1`) y copia el **token**.
 2. **Instala el gateway** en una computadora del almacén que vea al equipo en la
    red o tenga el cable USB/serie conectado ([sección 3](#3-instalar-el-gateway-como-servicio)).

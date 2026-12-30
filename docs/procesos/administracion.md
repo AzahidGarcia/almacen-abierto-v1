@@ -119,7 +119,7 @@ copiar pantallas ni textos de nadie.
   - Otra persona ya terminó la tarea → `task_closed`, igual que arriba.
   - Una tarea con confirmación en cola → se oculta de la lista para no surtirla
     dos veces.
-  - El servidor rechaza por otra razón (saldo, ubicación) → queda en Pendientes
+  - El servidor rechaza por otra razón (saldo, ubicación) → queda en "Sin enviar"
     como error, nunca se pierde en silencio.
 
 ## 3. Fuentes públicas consultadas
@@ -176,7 +176,7 @@ Estado contra `fase-9` (antes) y contra esta rama (después). Pruebas en
 | Ajustes artículo-dueño | cumple (el artículo es de un dueño) | cumple | modelo de datos `item.owner_id` |
 | Sin red: cola con idempotencia | cumple (cola) / falta (tareas sin red) | cumple | `lib/offline.ts`; "el mismo comando reenviado con su llave…" |
 | Sin red: copia de tareas y flujos | falta | cumple | `cachedQuery`, `useCachedQuery`; `apps/e2e/tests/sin-red.spec.ts` |
-| Sin red: conflicto visible | parcial (fallido genérico en Pendientes) | cumple | `reason` task_taken/task_closed; banner en RF; "si otra persona tomó la tarea…" |
+| Sin red: conflicto visible | parcial (fallido genérico en "Sin enviar") | cumple | `reason` task_taken/task_closed; banner en RF; "si otra persona tomó la tarea…" |
 | Prueba e2e cortando la red | falta | escrita (no corrida aquí) | `apps/e2e/tests/sin-red.spec.ts` |
 
 ## 5. Decisiones de diseño

@@ -1,4 +1,4 @@
-<!-- fuente: docs/DECISIONES.md 2624ff13fcca -->
+<!-- fuente: docs/DECISIONES.md 5323116b6814 -->
 # 设计决策
 
 [Español](../DECISIONES.md) · [English](../en/DECISIONES.md) · **简体中文** · [日本語](../ja/DECISIONES.md) · [Português](../pt-BR/DECISIONES.md) · [Deutsch](../de/DECISIONES.md)
@@ -123,7 +123,7 @@ LPN 只在一个库位上。详见 [procesos/contenedores.md](procesos/contenedo
 | D6 | 演示数据和手册里的产品用真实品牌，还是用通用品牌的资料？ | 保留真实品牌并注明来源（它们是公开的），条码用虚构的 | [procesos/nichos.md, 11](procesos/nichos.md#11-需要项目负责人做的决定) |
 | D7 | 主题里的虚构品牌（Botica Alameda、Cumbre Fría、Paso Firme、El Pistón、La Cimbra、La Milpa）要保留吗？ | 发布前在商标注册库（IMPI，墨西哥工业产权局）中查询 | [procesos/nichos.md, 11](procesos/nichos.md#11-需要项目负责人做的决定) |
 | D8 | 接下来几个行业场景的顺序 | 杂货店/混合型门店，然后是家具，然后是建材 | [procesos/nichos.md, 11](procesos/nichos.md#11-需要项目负责人做的决定) |
-| D9 | 行业差距的优先级 | 先做批次追溯和 GS1-128（涉及五个行业），再做多箱一件的商品 | [procesos/nichos.md, 7](procesos/nichos.md#7-各行业还缺什么所有行业按优先级) |
+| D9 | 行业差距的优先级 | 先做批次追溯（涉及六个行业），再做多箱一件的商品；GS1-128 读取已经有了，只差重量（AI 310n） | [procesos/nichos.md, 7](procesos/nichos.md#7-各行业还缺什么所有行业按优先级) |
 | D10 | 演示数据里哪种托盘算“墨西哥标准”托盘？ | 在没有法规或协会确定之前，用 1200×1000 mm | [procesos/contenedores.md, 10](procesos/contenedores.md#10-待办如实说明和待决事项) |
 | D11 | 在所有行业中，托盘关闭时超限和箱子超重都拦截、“重的放下面”只提醒？ | 作为默认值，是；各仓库自行调整 | [procesos/contenedores.md, 10](procesos/contenedores.md#10-待办如实说明和待决事项) |
 | D12 | 容器目录里用墨西哥的物流规格资料代替美国品牌？ | 如果有自助零售商或制造商的公开资料，就替换 | [procesos/contenedores.md, 10](procesos/contenedores.md#10-待办如实说明和待决事项) |
@@ -140,7 +140,7 @@ LPN 只在一个库位上。详见 [procesos/contenedores.md](procesos/contenedo
 “Pendiente”（待办）一节写明细节。影响最大的几项：
 
 - 一条查询完成批次正向追溯（几小时内完成召回）。
-- 读取 GS1-128（条码里的批次、效期、重量和 SSCC）。
+- 读取 GS1-128 里的重量（AI 310n）；批次、效期、序列号、数量和 SSCC 已经能读取。
 - 多箱一件的商品（家具、家电）。
 - 盘点带 LPN、序列号或非可用状态的余额。
 - 由 `pick.confirm` 自动触发紧急补货和盘点。

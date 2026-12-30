@@ -1,4 +1,4 @@
-<!-- fuente: docs/procesos/nichos.md 5133fb0dd7bc -->
+<!-- fuente: docs/procesos/nichos.md 9f09d1496dd1 -->
 # Industries: how each type of warehouse operates and what almacen-abierto covers
 
 [Español](../../procesos/nichos.md) · **English** · [简体中文](../../zh-CN/procesos/nichos.md) · [日本語](../../ja/procesos/nichos.md) · [Português](../../pt-BR/procesos/nichos.md) · [Deutsch](../../de/procesos/nichos.md)
@@ -124,7 +124,7 @@ Each industry has: how it operates, particular processes, typical exceptions (wh
 - Shrinkage from expiration with a reason: done (`inventory.adjust` category shrinkage).
 - Continuous chamber temperature logging (sensors) and alerts: **missing**.
 - Maximum time out of refrigeration between the dock and the chamber: **missing**.
-- Reading GS1-128 (lot, expiration date and weight in the case barcode): **missing**.
+- Reading GS1-128 (lot, expiration date and weight in the case barcode): **partial** (`parseGs1` on the RF scanner fills item, lot, expiration date, serial number, quantity and SSCC from one scan; weight, AI 310n, is still missing).
 - Chamber failure: hold everything in a zone at once: **partial** (`inventory.hold_place` per location; not per zone in a single step).
 
 **Once the other blocks are integrated.** "rules": Dairy, Meat and Frozen families with raw/cooked segregation. "engine": a rule "if the truck's temperature went above X for more than Y minutes, everything to quarantine". "admin": temperature report per receipt.
@@ -645,7 +645,7 @@ Priority 1 is whatever prevents running the industry or leaves it without a mand
 | 1 | **Forward lot traceability** (which customers, orders and shipments a lot went to) in one query and exportable | pharmacy, hospital, food, cosmetics, beverages, agriculture | A recall is answered in hours; today it's rebuilt from movements and orders |
 | 1 | **Multi-box piece** (a set that's received, stored, picked and shipped complete) | furniture, appliances, large spare parts | Without this, incomplete sets get shipped |
 | 1 | **Families that don't mix** outside hazard classes (wet with dry, food with chemicals, raw with cooked) | groceries, cold chain, pet supplies, agriculture, mixed store | NOM-251 requires it; today it's only achieved by separating putaway zones ("rules" block) |
-| 1 | **GS1-128 reading** (lot, expiration date, weight and SSCC inside the barcode) | food, pharmacy, beverages, 3PL | Without this, lot and expiration date are typed in, which is where errors are born |
+| 2 | **Weight inside the GS1-128 label** (AI 310n; lot, expiration date, serial number, quantity and SSCC are already read) | cold chain, food, 3PL | Without this, the actual weight of each variable-weight case is typed in |
 | 2 | Controlled substances log (report in the required format) and customer validation to sell controlled substances | pharmacy, hospital | Special health control |
 | 2 | Continuous chamber temperature logging and time out of refrigeration | cold chain, pharmacy | Today it's only measured on receiving |
 | 2 | Returnable containers with a balance per customer | beverages, gas, drummed chemicals | It's money being lost |
@@ -703,7 +703,7 @@ The scenarios only use what exists in the base branch. When integrating:
 1. Should real brands be kept in the demo products and the manuals (brand and presentation are public; the barcodes aren't the real ones)? Alternative: the same profile with a generic brand ("24F AGM battery 12 V 70 Ah").
 2. Do the themes' fictional brands (Botica Alameda, Cumbre Fría, Paso Firme, El Pistón, La Cimbra, La Milpa) stay as they are? They're generic; they should be checked with IMPI before publishing.
 3. Order for the next scenarios: proposal groceries/mixed store (uses `mercado`), furniture (once "multi-box piece" exists) and construction.
-4. Priority of the gaps in section 7: proposal lot traceability and GS1-128 first (they affect five industries), then multi-box piece.
+4. Priority of the gaps in section 7: proposal lot traceability first (it affects six industries), then multi-box piece. GS1-128 reading already exists; only weight is missing.
 
 ---
 
