@@ -42,9 +42,9 @@ cold chain, fashion, spare parts and other industries.
 
 | What | Where to see it |
 |---|---|
-| Every change runs type checks, linting, server tests against real Postgres, a build, screen tests in Chromium, Firefox and WebKit (phone, tablet and desktop), a dependency audit, secret scanning, security analysis and a backup restore | [CI runs on GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (the badge above shows whether `main` is green) · [what each job does](docs/manuales/tecnico/estandar.md#15-ci) |
+| Every change runs type checks, linting, server tests against real Postgres, a build, screen tests in Chromium, Firefox and WebKit (phone, tablet and desktop), a dependency audit, secret scanning, security analysis and a backup restore | [CI runs on GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (the badge above shows whether `main` is green) · [what each job does](docs/en/manuales/tecnico/estandar.md#15-ci) |
 | Every point in the plan with its status (met, partial, missing or simulated) and the test that proves it | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| Measured performance: speed of each RF scanner command, and store, shopping center and distribution center scales | [Technical manual, performance](docs/manuales/tecnico/estandar.md#151-rendimiento-velocidad-de-la-pistola-rf) · [scales](docs/procesos/escalas.md) · [measured on the development machine](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
+| Measured performance: speed of each RF scanner command, and store, shopping center and distribution center scales | [Technical manual, performance](docs/en/manuales/tecnico/estandar.md#151-performance-rf-scanner-speed) · [scales](docs/procesos/escalas.md) · [measured on the development machine](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
 | What was tested **only with simulators** (scanner, camera, printers, scales, RFID, conveyors, robots, AI) and still needs validation with real equipment | [Simulated and real](#whats-simulated-and-what-needs-real-hardware) · [external equipment](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [compliance, section 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
 
 > The screenshots are real and use made-up data. The products in the industry
@@ -204,7 +204,7 @@ read (contrast below 4.5:1).
 | How | What you can change | Where |
 |---|---|---|
 | Without coding | Theme (graphite, *grafito*; forest, *bosque*; ocean, *océano*; sand, *arena*; night, *noche*; and the industry ones: drugstore, *botica*; glacier, *glaciar*; runway, *pasarela*; workshop, *taller*; construction, *obra*; market, *mercado*), colors, font, corners, density; text and order of the steps on the RF screens | Customize ([administration manual](docs/en/manuales/administracion/estandar.md)) |
-| With code | New themes | `apps/web/src/lib/themes.ts` and `themeSchema` in `apps/server/src/modules/ui.ts` ([technical manual, 13.5](docs/manuales/tecnico/estandar.md#135-temas)) |
+| With code | New themes | `apps/web/src/lib/themes.ts` and `themeSchema` in `apps/server/src/modules/ui.ts` ([technical manual, 13.5](docs/en/manuales/tecnico/estandar.md#135-themes)) |
 
 ---
 
@@ -254,7 +254,7 @@ flowchart TB
    rules add validations, but none of them can turn off permissions, approvals, auditing
    or the database rules.
 
-Details in the [technical manual](docs/manuales/tecnico/estandar.md#1-arquitectura-en-una-página).
+Details in the [technical manual](docs/en/manuales/tecnico/estandar.md#1-architecture-on-one-page).
 
 ---
 
@@ -267,7 +267,7 @@ spare parts version) that show how the system adapts, with screenshots of each o
 |---|---|---|---|---|---|---|
 | User | Floor staff and supervisors: every screen and RF flow | [standard](docs/en/manuales/usuario/estandar.md) | [pharma](docs/en/manuales/usuario/farmacia.md) | [cold chain](docs/en/manuales/usuario/frio.md) | [fashion](docs/en/manuales/usuario/moda.md) | [spare parts](docs/en/manuales/usuario/refacciones.md) |
 | Administration | Whoever sets up warehouses, custom rules, roles, fields and reports | [standard](docs/en/manuales/administracion/estandar.md) | [pharma](docs/en/manuales/administracion/farmacia.md) | [cold chain](docs/en/manuales/administracion/frio.md) | [fashion](docs/en/manuales/administracion/moda.md) | [spare parts](docs/en/manuales/administracion/refacciones.md) |
-| Technical | Whoever installs, maintains or codes | [standard](docs/manuales/tecnico/estandar.md) | [pharma](docs/manuales/tecnico/farmacia.md) | [cold chain](docs/manuales/tecnico/frio.md) | [fashion](docs/manuales/tecnico/moda.md) | — |
+| Technical | Whoever installs, maintains or codes | [standard](docs/en/manuales/tecnico/estandar.md) | [pharma](docs/en/manuales/tecnico/farmacia.md) | [cold chain](docs/en/manuales/tecnico/frio.md) | [fashion](docs/en/manuales/tecnico/moda.md) | — |
 
 Also: [running in production](docs/OPERACION.md) ·
 [design decisions](docs/DECISIONES.md) · [integrations and EDI](docs/integraciones.md) ·
@@ -350,7 +350,7 @@ SDK, screen tests, desktop): [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md), generated fro
 package's README so it doesn't go stale.
 
 Before you change code, read [AGENTS.md](AGENTS.md) (rules that must not be broken, and
-commands) and the [technical manual](docs/manuales/tecnico/estandar.md#17-recetas-cómo-agregar-cosas)
+commands) and the [technical manual](docs/en/manuales/tecnico/estandar.md#17-recipes-how-to-add-things)
 (how to add a command, an RF flow, a setting, a rule, a migration or a screen). Checks
 to run before a commit:
 
@@ -451,7 +451,7 @@ Windows, x64 or ARM64 (the image is built on `node:22-alpine`).
 | Wi-Fi signal | `context.setOffline` cuts the network halfway through picking | The offline queue works the same way |
 | EDI partners and ERP | Signed test messages and sample X12 files | API key, signing secret and mapping per partner; SFTP mounted at `EDI_INBOX_DIR` |
 | AI assistant | `AI_PROVIDER=simulado`, fixed rules with no network | Anthropic, OpenAI or local Ollama, off by default |
-| Cold room temperature sensors | They don't exist yet | Temperature is entered at receiving; continuous monitoring is covered in the [cold chain manual](docs/manuales/tecnico/frio.md#31-monitoreo-continuo-de-cámaras) |
+| Cold room temperature sensors | They don't exist yet | Temperature is entered at receiving; continuous monitoring is covered in the [cold chain manual](docs/en/manuales/tecnico/frio.md#31-continuous-chamber-monitoring) |
 | Scales | Scale simulated over TCP in the gateway (`ST,GS` format) and weight entered by hand | Real scale over USB-COM or RS-232 through the gateway; not yet tested with real equipment |
 | Fixed scanners, RFID, conveyors, lights, voice and robots (device gateway) | Simulators in `apps/gateway/src/simulators/` (scanner, RFID, MQTT, lights, voice, VDA 5050, OPC UA and Modbus) | **All external hardware has only been tested with simulators**; see [what's missing for each device](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) and [automation](docs/manuales/equipos/automatizacion.md) |
 | Parcel carriers | Tracking number entered when shipping | No integration with parcel carriers (done through the ERP or a webhook) |
@@ -512,7 +512,7 @@ Sample prompts to copy:
 
 Before you accept what it changed, review the diff, run `pnpm -r typecheck`,
 `pnpm lint` and `pnpm test`, and try it on a branch with the demo. Full guide:
-[technical manual, 19](docs/manuales/tecnico/estandar.md#19-adaptarlo-con-ayuda-de-una-ia).
+[technical manual, 19](docs/en/manuales/tecnico/estandar.md#19-adapting-it-with-help-from-an-ai).
 
 ---
 

@@ -44,9 +44,9 @@ farmácia, cadeia fria, moda, autopeças e outros nichos. O nome quer dizer
 
 | O quê | Onde ver |
 |---|---|
-| Cada mudança passa por checagem de tipos, revisão de estilo, testes do servidor com Postgres real, compilação, testes de telas no Chromium, no Firefox e no WebKit (celular, tablet e desktop), auditoria de dependências, busca de segredos, análise de segurança e restauração de backups | [Execuções do CI no GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (o selo acima mostra se a `main` está verde) · [o que cada job faz](docs/manuales/tecnico/estandar.md#15-ci) |
+| Cada mudança passa por checagem de tipos, revisão de estilo, testes do servidor com Postgres real, compilação, testes de telas no Chromium, no Firefox e no WebKit (celular, tablet e desktop), auditoria de dependências, busca de segredos, análise de segurança e restauração de backups | [Execuções do CI no GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (o selo acima mostra se a `main` está verde) · [o que cada job faz](docs/pt-BR/manuales/tecnico/estandar.md#15-ci) |
 | Cada ponto do plano com seu status (cumpre, parcial, falta ou simulado) e o teste que comprova | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| Desempenho medido: velocidade de cada comando do coletor RF e escalas de loja, shopping e CD | [Manual técnico, desempenho](docs/manuales/tecnico/estandar.md#151-rendimiento-velocidad-de-la-pistola-rf) · [escalas](docs/procesos/escalas.md) · [medido na máquina de desenvolvimento](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
+| Desempenho medido: velocidade de cada comando do coletor RF e escalas de loja, shopping e CD | [Manual técnico, desempenho](docs/pt-BR/manuales/tecnico/estandar.md#151-desempenho-velocidade-do-coletor-rf) · [escalas](docs/procesos/escalas.md) · [medido na máquina de desenvolvimento](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
 | O que foi testado **só com simuladores** (leitor, câmera, impressoras, balanças, RFID, esteiras, robôs, IA) e ainda precisa ser validado com equipamento real | [Simulado e real](#o-que-é-simulado-e-o-que-exige-hardware-real) · [equipamentos externos](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [conformidade, seção 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
 
 > As capturas são reais e
@@ -208,7 +208,7 @@ mostra o resultado antes de salvar e recusa combinações difíceis de ler
 | Quem | O que pode mudar | Onde |
 |---|---|---|
 | Sem programar | Tema (grafite, *grafito*; bosque; oceano, *océano*; areia, *arena*; noite, *noche*; e os de nicho: *botica*, *glaciar*, *pasarela*, *taller*, *obra*, *mercado*), cores, fonte, cantos, densidade; textos e ordem das etapas das telas RF | Personalizar ([manual de administração](docs/pt-BR/manuales/administracion/estandar.md)) |
-| Programando | Novos temas | `apps/web/src/lib/themes.ts` e `themeSchema` em `apps/server/src/modules/ui.ts` ([manual técnico, 13.5](docs/manuales/tecnico/estandar.md#135-temas)) |
+| Programando | Novos temas | `apps/web/src/lib/themes.ts` e `themeSchema` em `apps/server/src/modules/ui.ts` ([manual técnico, 13.5](docs/pt-BR/manuales/tecnico/estandar.md#135-temas)) |
 
 ---
 
@@ -258,7 +258,7 @@ flowchart TB
    próprias acrescentam validações, mas nenhuma desliga permissões, aprovações,
    auditoria nem as regras do banco.
 
-Mais detalhes no [manual técnico](docs/manuales/tecnico/estandar.md#1-arquitectura-en-una-página).
+Mais detalhes no [manual técnico](docs/pt-BR/manuales/tecnico/estandar.md#1-arquitetura-em-uma-página).
 
 ---
 
@@ -271,7 +271,7 @@ autopeças) que mostram como o sistema se adapta, com capturas de cada um.
 |---|---|---|---|---|---|---|
 | Usuário | Operação e supervisão: cada tela e fluxo RF | [padrão](docs/pt-BR/manuales/usuario/estandar.md) | [farmácia](docs/pt-BR/manuales/usuario/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/usuario/frio.md) | [moda](docs/pt-BR/manuales/usuario/moda.md) | [autopeças](docs/pt-BR/manuales/usuario/refacciones.md) |
 | Administração | Quem configura armazéns, regras próprias, perfis, campos e relatórios | [padrão](docs/pt-BR/manuales/administracion/estandar.md) | [farmácia](docs/pt-BR/manuales/administracion/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/administracion/frio.md) | [moda](docs/pt-BR/manuales/administracion/moda.md) | [autopeças](docs/pt-BR/manuales/administracion/refacciones.md) |
-| Técnico | Quem instala, mantém ou programa | [padrão](docs/manuales/tecnico/estandar.md) | [farmácia](docs/manuales/tecnico/farmacia.md) | [cadeia fria](docs/manuales/tecnico/frio.md) | [moda](docs/manuales/tecnico/moda.md) | — |
+| Técnico | Quem instala, mantém ou programa | [padrão](docs/pt-BR/manuales/tecnico/estandar.md) | [farmácia](docs/pt-BR/manuales/tecnico/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/tecnico/frio.md) | [moda](docs/pt-BR/manuales/tecnico/moda.md) | — |
 
 Veja também: [operação em produção](docs/OPERACION.md) ·
 [decisões de design](docs/DECISIONES.md) · [integrações e EDI](docs/integraciones.md) ·
@@ -354,7 +354,7 @@ de equipamentos, testes de telas, desktop): [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)
 gerado a partir dos README de cada pacote para não ficar desatualizado.
 
 Antes de mudar o código, leia o [AGENTS.md](AGENTS.md) (regras que não se quebram e comandos) e
-o [manual técnico](docs/manuales/tecnico/estandar.md#17-recetas-cómo-agregar-cosas)
+o [manual técnico](docs/pt-BR/manuales/tecnico/estandar.md#17-receitas-como-adicionar-coisas)
 (como acrescentar um comando, um fluxo RF, uma configuração, uma regra, uma migração ou
 uma tela). Verificação antes de um commit:
 
@@ -454,7 +454,7 @@ macOS ou Windows, x64 ou ARM64 (a imagem é construída sobre `node:22-alpine`).
 | Sinal Wi-Fi | `context.setOffline` corta a rede no meio da separação | A fila sem rede funciona do mesmo jeito |
 | Parceiros EDI e ERP | Mensagens de teste assinadas e arquivos X12 de exemplo | Chave de API, segredo de assinatura e mapeamento por parceiro; SFTP montado em `EDI_INBOX_DIR` |
 | Assistente de IA | `AI_PROVIDER=simulado`, regras fixas sem rede | Anthropic, OpenAI ou Ollama local, desativado por padrão |
-| Sensores de temperatura de câmaras frias | Ainda não existem | A temperatura é registrada no recebimento; o monitoramento contínuo está no [manual de cadeia fria](docs/manuales/tecnico/frio.md#31-monitoreo-continuo-de-cámaras) |
+| Sensores de temperatura de câmaras frias | Ainda não existem | A temperatura é registrada no recebimento; o monitoramento contínuo está no [manual de cadeia fria](docs/pt-BR/manuales/tecnico/frio.md#31-monitoramento-contínuo-das-câmaras) |
 | Balanças | Balança simulada por TCP no gateway (formato `ST,GS`) e peso digitado à mão | Balança real por USB-COM ou RS-232 através do gateway; falta testar com equipamento real |
 | Leitores fixos, RFID, esteiras, luzes, voz e robôs (gateway de equipamentos) | Simuladores de `apps/gateway/src/simulators/` (leitor, RFID, MQTT, luzes, voz, VDA 5050, OPC UA e Modbus) | **Todo o hardware externo só foi testado com simuladores**; veja [o que falta por equipamento](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) e [automação](docs/manuales/equipos/automatizacion.md) |
 | Transportadoras | Código de rastreio digitado na expedição | Sem integração com transportadoras (é feita via ERP ou webhook) |
@@ -515,7 +515,7 @@ Exemplos de instruções para copiar:
 
 Antes de aceitar o que mudou: revise o diff, rode `pnpm -r typecheck`,
 `pnpm lint` e `pnpm test`, e experimente em uma branch com a demo. Guia completo:
-[manual técnico, 19](docs/manuales/tecnico/estandar.md#19-adaptarlo-con-ayuda-de-una-ia).
+[manual técnico, 19](docs/pt-BR/manuales/tecnico/estandar.md#19-adaptar-com-a-ajuda-de-uma-ia).
 
 ---
 

@@ -31,9 +31,9 @@
 
 | 内容 | 在哪里看 |
 |---|---|
-| 每次改动都会跑类型检查、代码风格检查、连接真实 Postgres 的服务器测试、构建、Chromium、Firefox 和 WebKit 上的界面测试（手机、平板和电脑）、依赖审计、密钥扫描、安全分析，以及备份恢复 | [GitHub Actions 上的 CI 运行记录](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml)（上方徽章显示 `main` 是否通过） · [每个任务做什么](docs/manuales/tecnico/estandar.md#15-ci) |
+| 每次改动都会跑类型检查、代码风格检查、连接真实 Postgres 的服务器测试、构建、Chromium、Firefox 和 WebKit 上的界面测试（手机、平板和电脑）、依赖审计、密钥扫描、安全分析，以及备份恢复 | [GitHub Actions 上的 CI 运行记录](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml)（上方徽章显示 `main` 是否通过） · [每个任务做什么](docs/zh-CN/manuales/tecnico/estandar.md#15-ci) |
 | 计划中每一项的状态（达标、部分达标、缺失或模拟），以及对应的证明测试 | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| 实测性能：RF 扫码枪每条命令的速度，以及便利店、购物中心和配送中心三种规模 | [技术手册，性能](docs/manuales/tecnico/estandar.md#151-rendimiento-velocidad-de-la-pistola-rf) · [规模](docs/procesos/escalas.md) · [在开发机上的实测](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
+| 实测性能：RF 扫码枪每条命令的速度，以及便利店、购物中心和配送中心三种规模 | [技术手册，性能](docs/zh-CN/manuales/tecnico/estandar.md#151-性能rf-扫码枪的速度) · [规模](docs/procesos/escalas.md) · [在开发机上的实测](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
 | 哪些**只用模拟器测过**（扫码枪、摄像头、打印机、电子秤、RFID、输送线、机器人、AI），还需要用真实设备验证 | [模拟与真实](#哪些是模拟的哪些需要真实硬件) · [外部设备](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [达标情况，第 7 节](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
 
 > 截图都是真实界面，数据是虚构的；各行业场景里的商品是真实商品（品牌和规格为公开信息，并注明来源），但条码是虚构的。截图存放在 `capturas` 分支，可以直接在 GitHub 上看；要离线查看，运行 `pnpm capturas:bajar`（[截图在哪里](docs/README.md#dónde-están-las-capturas)）。
@@ -163,7 +163,7 @@ flowchart LR
 | 谁来改 | 能改什么 | 在哪里改 |
 |---|---|---|
 | 不写代码 | 主题（石墨 grafito、森林 bosque、海洋 océano、沙色 arena、夜间 noche，以及行业主题 botica、glaciar、pasarela、taller、obra、mercado）、颜色、字体、圆角、疏密；RF 页面的文字和步骤顺序 | 个性化设置（[管理手册](docs/zh-CN/manuales/administracion/estandar.md)） |
-| 写代码 | 新主题 | `apps/web/src/lib/themes.ts` 和 `apps/server/src/modules/ui.ts` 里的 `themeSchema`（[技术手册 13.5](docs/manuales/tecnico/estandar.md#135-temas)） |
+| 写代码 | 新主题 | `apps/web/src/lib/themes.ts` 和 `apps/server/src/modules/ui.ts` 里的 `themeSchema`（[技术手册 13.5](docs/zh-CN/manuales/tecnico/estandar.md#135-主题)） |
 
 ---
 
@@ -207,7 +207,7 @@ flowchart TB
 3. **库存是一本账**：余额从不直接修改，只随流水变化，而流水删不掉；记错了，就用另一笔流水来更正。
 4. **定制不会破坏流程**：`plugin` 层、`local` 层和自定义规则可以增加校验，但都关不掉权限、审批、审计和数据库里的规则。
 
-细节见[技术手册](docs/manuales/tecnico/estandar.md#1-arquitectura-en-una-página)。
+细节见[技术手册](docs/zh-CN/manuales/tecnico/estandar.md#1-一页看懂架构)。
 
 ---
 
@@ -219,7 +219,7 @@ flowchart TB
 |---|---|---|---|---|---|---|
 | 用户手册 | 现场作业和主管：每个页面和每个 RF 流程 | [标准版](docs/zh-CN/manuales/usuario/estandar.md) | [医药](docs/zh-CN/manuales/usuario/farmacia.md) | [冷链](docs/zh-CN/manuales/usuario/frio.md) | [服饰](docs/zh-CN/manuales/usuario/moda.md) | [汽配](docs/zh-CN/manuales/usuario/refacciones.md) |
 | 管理手册 | 负责配置仓库、自定义规则、角色、字段和报表的人 | [标准版](docs/zh-CN/manuales/administracion/estandar.md) | [医药](docs/zh-CN/manuales/administracion/farmacia.md) | [冷链](docs/zh-CN/manuales/administracion/frio.md) | [服饰](docs/zh-CN/manuales/administracion/moda.md) | [汽配](docs/zh-CN/manuales/administracion/refacciones.md) |
-| 技术手册 | 负责安装、维护或开发的人 | [标准版](docs/manuales/tecnico/estandar.md) | [医药](docs/manuales/tecnico/farmacia.md) | [冷链](docs/manuales/tecnico/frio.md) | [服饰](docs/manuales/tecnico/moda.md) | — |
+| 技术手册 | 负责安装、维护或开发的人 | [标准版](docs/zh-CN/manuales/tecnico/estandar.md) | [医药](docs/zh-CN/manuales/tecnico/farmacia.md) | [冷链](docs/zh-CN/manuales/tecnico/frio.md) | [服饰](docs/zh-CN/manuales/tecnico/moda.md) | — |
 
 另外还有：[生产环境运维](docs/OPERACION.md) · [设计决策](docs/DECISIONES.md) · [集成与 EDI](docs/integraciones.md) · [数据迁移](docs/migracion.md) · [AI](docs/ia.md) · [安全](docs/seguridad.md) · [命令地图](docs/MAPA.md) · [完整目录](docs/README.md)。
 
@@ -282,7 +282,7 @@ pnpm dev                                  # API 在 :8080，web 在 :5173
 
 每个文件夹和包里放的是什么（服务器、web、终端模式、设备网关和 SDK、界面测试、桌面端），见 [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)；它由各个包的 README 自动生成，不会过时。
 
-改代码之前，先读 [AGENTS.md](AGENTS.md)（不能违反的规则和常用命令）和[技术手册](docs/manuales/tecnico/estandar.md#17-recetas-cómo-agregar-cosas)（怎样新增命令、RF 流程、设置、规则、数据库迁移或页面）。提交前先检查：
+改代码之前，先读 [AGENTS.md](AGENTS.md)（不能违反的规则和常用命令）和[技术手册](docs/zh-CN/manuales/tecnico/estandar.md#17-配方怎样加东西)（怎样新增命令、RF 流程、设置、规则、数据库迁移或页面）。提交前先检查：
 
 ```bash
 pnpm -r typecheck && pnpm lint && pnpm test && pnpm build
@@ -360,7 +360,7 @@ pnpm seed:escala tienda -- --dia      # 或 plaza、almacen
 | Wi-Fi 信号 | `context.setOffline` 在拣货途中断网 | 离线队列的工作方式相同 |
 | EDI 伙伴和 ERP | 带签名的测试消息和 X12 示例文件 | 每个伙伴一套 API 密钥、签名密钥和字段映射；SFTP 挂载到 `EDI_INBOX_DIR` |
 | AI 助手 | `AI_PROVIDER=simulado`，固定规则，不联网 | Anthropic、OpenAI 或本地 Ollama，默认关闭 |
-| 冷库温度传感器 | 目前还没有 | 收货时录入温度；持续监测见[冷链手册](docs/manuales/tecnico/frio.md#31-monitoreo-continuo-de-cámaras) |
+| 冷库温度传感器 | 目前还没有 | 收货时录入温度；持续监测见[冷链手册](docs/zh-CN/manuales/tecnico/frio.md#31-持续监控库间温度) |
 | 电子秤 | 网关里通过 TCP 模拟的电子秤（`ST,GS` 格式），以及手工录入重量 | 真实电子秤经网关以 USB-COM 或 RS-232 接入；还没用真实设备测试 |
 | 固定式扫描器、RFID、输送线、灯光、语音和机器人（设备网关） | `apps/gateway/src/simulators/` 里的模拟器（扫描器、RFID、MQTT、灯光、语音、VDA 5050、OPC UA 和 Modbus） | **所有外部硬件都只用模拟器测试过**；见[每种设备还差什么](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado)和[自动化](docs/manuales/equipos/automatizacion.md) |
 | 快递公司 | 发运时手工录入运单号 | 没有与快递公司直接集成（通过 ERP 或 webhook 实现） |
@@ -409,7 +409,7 @@ pnpm seed:escala tienda -- --dia      # 或 plaza、almacen
 - “请根据 docs/manual-reglas-propias.md，帮我写一条规则的 JSON：禁止把潮湿食品和干燥食品上架到同一个库位。我要在‘自定义规则’（Reglas propias）页面里创建它，并用测试模式试一下。”
 - “这是我网店的一张订单（我贴上 JSON）。请根据 docs/integraciones.md，做好对应 order.create 命令的字段映射。”
 
-接受它的改动之前：检查 diff，运行 `pnpm -r typecheck`、`pnpm lint` 和 `pnpm test`，再开一个分支用演示数据试一遍。完整指南：[技术手册，第 19 节](docs/manuales/tecnico/estandar.md#19-adaptarlo-con-ayuda-de-una-ia)。
+接受它的改动之前：检查 diff，运行 `pnpm -r typecheck`、`pnpm lint` 和 `pnpm test`，再开一个分支用演示数据试一遍。完整指南：[技术手册，第 19 节](docs/zh-CN/manuales/tecnico/estandar.md#19-借助-ai-改造)。
 
 ---
 

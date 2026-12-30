@@ -31,9 +31,9 @@
 
 | 内容 | 確認できる場所 |
 |---|---|
-| 変更のたびに、型チェック、リント、実際のPostgresを使ったサーバーテスト、ビルド、Chromium・Firefox・WebKitでの画面テスト（スマートフォン、タブレット、パソコン）、依存パッケージの監査、シークレットのスキャン、セキュリティ解析、バックアップの復元を実行 | [GitHub ActionsのCI実行履歴](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml)（上のバッジで`main`が正常かどうかわかります） · [各ジョブの内容](docs/manuales/tecnico/estandar.md#15-ci) |
+| 変更のたびに、型チェック、リント、実際のPostgresを使ったサーバーテスト、ビルド、Chromium・Firefox・WebKitでの画面テスト（スマートフォン、タブレット、パソコン）、依存パッケージの監査、シークレットのスキャン、セキュリティ解析、バックアップの復元を実行 | [GitHub ActionsのCI実行履歴](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml)（上のバッジで`main`が正常かどうかわかります） · [各ジョブの内容](docs/ja/manuales/tecnico/estandar.md#15-ci) |
 | 計画の各項目の状態（達成、一部達成、未対応、シミュレーションのみ）と、その根拠となるテスト | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| 性能の実測値：ハンディターミナルの各コマンドの速度と、店舗・商業施設・物流センターの規模別の結果 | [技術マニュアル：性能](docs/manuales/tecnico/estandar.md#151-rendimiento-velocidad-de-la-pistola-rf) · [規模別の結果](docs/procesos/escalas.md) · [開発機での実測](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
+| 性能の実測値：ハンディターミナルの各コマンドの速度と、店舗・商業施設・物流センターの規模別の結果 | [技術マニュアル：性能](docs/ja/manuales/tecnico/estandar.md#151-パフォーマンスハンディターミナルの速度) · [規模別の結果](docs/procesos/escalas.md) · [開発機での実測](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
 | **シミュレーターだけで**テストしたもの（スキャナー、カメラ、プリンター、はかり、RFID、コンベヤー、ロボット、AI）と、実機での検証がまだのもの | [シミュレーションと実機](#シミュレーションの範囲と実機が必要な範囲) · [外部機器](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [達成状況、第7節](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
 
 > スクリーンショットは実際の画面で、データは架空のものです。業種別シナリオの商品は実在しますが（公開されているブランド名と規格。出典つき）、バーコードは架空です。画像は`capturas`ブランチにあり、GitHub上で表示されます。オフラインで見るには`pnpm capturas:bajar`を実行してください（[画像の保存場所](docs/README.md#dónde-están-las-capturas)）。
@@ -163,7 +163,7 @@ flowchart LR
 | 方法 | 変更できるもの | 場所 |
 |---|---|---|
 | プログラミングなし | テーマ（grafito＝グラファイト、bosque＝森、océano＝海、arena＝砂、noche＝夜。業種向けはbotica＝薬局、glaciar＝氷河、pasarela＝ランウェイ、taller＝整備工場、obra＝建設現場、mercado＝市場）、色、フォント、角の丸み、表示密度。ハンディターミナル画面の文言と手順の順番 | カスタマイズ（[管理者マニュアル](docs/ja/manuales/administracion/estandar.md)） |
-| プログラミングあり | 新しいテーマ | `apps/web/src/lib/themes.ts`と、`apps/server/src/modules/ui.ts`の`themeSchema`（[技術マニュアル、13.5](docs/manuales/tecnico/estandar.md#135-temas)） |
+| プログラミングあり | 新しいテーマ | `apps/web/src/lib/themes.ts`と、`apps/server/src/modules/ui.ts`の`themeSchema`（[技術マニュアル、13.5](docs/ja/manuales/tecnico/estandar.md#135-テーマ)） |
 
 ---
 
@@ -207,7 +207,7 @@ flowchart TB
 3. **在庫は台帳**です。残高を直接編集することはなく、削除できない移動記録によってのみ変わります。間違いは別の移動記録で訂正します。
 4. **カスタマイズしても業務フローは壊れません**。`plugin`と`local`のレイヤーや独自ルールは検証を追加できますが、権限、承認、監査ログ、データベースのルールを無効にすることはできません。
 
-詳しくは[技術マニュアル](docs/manuales/tecnico/estandar.md#1-arquitectura-en-una-página)をご覧ください。
+詳しくは[技術マニュアル](docs/ja/manuales/tecnico/estandar.md#1-1ページでわかるアーキテクチャ)をご覧ください。
 
 ---
 
@@ -219,7 +219,7 @@ flowchart TB
 |---|---|---|---|---|---|---|
 | ユーザー | 現場と監督者：全画面とハンディターミナルの全フロー | [標準](docs/ja/manuales/usuario/estandar.md) | [薬局](docs/ja/manuales/usuario/farmacia.md) | [コールドチェーン](docs/ja/manuales/usuario/frio.md) | [アパレル](docs/ja/manuales/usuario/moda.md) | [自動車部品](docs/ja/manuales/usuario/refacciones.md) |
 | 管理者 | 倉庫、独自ルール、ロール、項目、レポートを設定する人 | [標準](docs/ja/manuales/administracion/estandar.md) | [薬局](docs/ja/manuales/administracion/farmacia.md) | [コールドチェーン](docs/ja/manuales/administracion/frio.md) | [アパレル](docs/ja/manuales/administracion/moda.md) | [自動車部品](docs/ja/manuales/administracion/refacciones.md) |
-| 技術 | インストール、保守、開発をする人 | [標準](docs/manuales/tecnico/estandar.md) | [薬局](docs/manuales/tecnico/farmacia.md) | [コールドチェーン](docs/manuales/tecnico/frio.md) | [アパレル](docs/manuales/tecnico/moda.md) | — |
+| 技術 | インストール、保守、開発をする人 | [標準](docs/ja/manuales/tecnico/estandar.md) | [薬局](docs/ja/manuales/tecnico/farmacia.md) | [コールドチェーン](docs/ja/manuales/tecnico/frio.md) | [アパレル](docs/ja/manuales/tecnico/moda.md) | — |
 
 その他の資料：[本番運用](docs/OPERACION.md) · [設計上の決定](docs/DECISIONES.md) · [外部連携とEDI](docs/integraciones.md) · [データ移行](docs/migracion.md) · [AI](docs/ia.md) · [セキュリティ](docs/seguridad.md) · [コマンド一覧](docs/MAPA.md) · [全体の目次](docs/README.md)
 
@@ -284,7 +284,7 @@ pnpm dev                                  # APIは:8080、Webは:5173
 
 各フォルダーとパッケージの内容（サーバー、Web、ターミナルモード、機器用ゲートウェイとSDK、画面テスト、デスクトップ版）は[MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)にまとめています。各パッケージのREADMEから生成しているので、内容が古くなりません。
 
-コードを変更する前に、[AGENTS.md](AGENTS.md)（守るべきルールとコマンド）と[技術マニュアル](docs/manuales/tecnico/estandar.md#17-recetas-cómo-agregar-cosas)（コマンド、ハンディターミナルのフロー、設定、ルール、マイグレーション、画面の追加方法）を読んでください。コミット前の確認は次のとおりです。
+コードを変更する前に、[AGENTS.md](AGENTS.md)（守るべきルールとコマンド）と[技術マニュアル](docs/ja/manuales/tecnico/estandar.md#17-レシピ機能の追加のしかた)（コマンド、ハンディターミナルのフロー、設定、ルール、マイグレーション、画面の追加方法）を読んでください。コミット前の確認は次のとおりです。
 
 ```bash
 pnpm -r typecheck && pnpm lint && pnpm test && pnpm build
@@ -362,7 +362,7 @@ pnpm seed:escala tienda -- --dia      # ほかにplaza、almacen
 | Wi-Fiの電波 | `context.setOffline`でピッキングの途中に通信を切断 | オフライン時のキューは同じように動作する |
 | EDI取引先とERP | 署名つきのテストメッセージとX12のサンプルファイル | 取引先ごとのAPIキー、署名用シークレット、マッピング。SFTPは`EDI_INBOX_DIR`にマウントする |
 | AIアシスタント | `AI_PROVIDER=simulado`、ネットワークを使わない固定ルール | Anthropic、OpenAI、またはローカルのOllama。デフォルトで無効 |
-| 冷蔵・冷凍庫の温度センサー | 未対応 | 入庫時に温度を記録する。連続監視については[コールドチェーンのマニュアル](docs/manuales/tecnico/frio.md#31-monitoreo-continuo-de-cámaras)を参照 |
+| 冷蔵・冷凍庫の温度センサー | 未対応 | 入庫時に温度を記録する。連続監視については[コールドチェーンのマニュアル](docs/ja/manuales/tecnico/frio.md#31-部屋の継続的な監視)を参照 |
 | はかり | ゲートウェイ上のTCP経由のシミュレーション（`ST,GS`形式）と、重量の手入力 | ゲートウェイ経由でUSB-COMまたはRS-232の実機を接続。実機でのテストはまだ |
 | 固定式スキャナー、RFID、コンベヤー、表示灯、音声、ロボット（機器用ゲートウェイ） | `apps/gateway/src/simulators/`のシミュレーター（スキャナー、RFID、MQTT、表示灯、音声、VDA 5050、OPC UA、Modbus） | **外部ハードウェアはすべて、シミュレーターでしかテストしていません**。[機器ごとの未検証項目](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado)と[自動化](docs/manuales/equipos/automatizacion.md)を参照 |
 | 運送会社 | 出荷時に送り状番号を入力 | 運送会社との連携機能はなし（ERPまたはWebhook経由で行う） |
@@ -411,7 +411,7 @@ Claude、ChatGPT、Gemini、Copilot、Cursorなど、どのAIアシスタント�
 - 「docs/manual-reglas-propias.mdをもとに、水分の多い食品と乾燥食品を同じロケーションに棚入れできないようにするルールのJSONを書いてください。「独自ルール」（Reglas propias）画面で作成し、テストモードで試します。」
 - 「これは私のネットショップの注文です（JSONを貼り付けます）。docs/integraciones.mdをもとに、order.createコマンド用のマッピングを作ってください。」
 
-変更を受け入れる前に、差分を確認し、`pnpm -r typecheck`、`pnpm lint`、`pnpm test`を実行して、別ブランチでデモを使って試してください。完全なガイドは[技術マニュアル、19](docs/manuales/tecnico/estandar.md#19-adaptarlo-con-ayuda-de-una-ia)にあります。
+変更を受け入れる前に、差分を確認し、`pnpm -r typecheck`、`pnpm lint`、`pnpm test`を実行して、別ブランチでデモを使って試してください。完全なガイドは[技術マニュアル、19](docs/ja/manuales/tecnico/estandar.md#19-aiを使ったカスタマイズ)にあります。
 
 ---
 

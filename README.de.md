@@ -47,9 +47,9 @@ Branchen ein.
 
 | Was | Wo du es findest |
 |---|---|
-| Bei jeder Änderung laufen: Typprüfung, Linting, Servertests gegen ein echtes Postgres, Build, Oberflächentests in Chromium, Firefox und WebKit (Handy, Tablet und Desktop), Prüfung der Abhängigkeiten, Suche nach Secrets, Sicherheitsanalyse und Wiederherstellung von Backups | [CI-Läufe in GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (das Badge oben zeigt, ob `main` grün ist) · [was jeder Job macht](docs/manuales/tecnico/estandar.md#15-ci) |
+| Bei jeder Änderung laufen: Typprüfung, Linting, Servertests gegen ein echtes Postgres, Build, Oberflächentests in Chromium, Firefox und WebKit (Handy, Tablet und Desktop), Prüfung der Abhängigkeiten, Suche nach Secrets, Sicherheitsanalyse und Wiederherstellung von Backups | [CI-Läufe in GitHub Actions](https://github.com/AzahidGarcia/almacen-abierto-v1/actions/workflows/ci.yml) (das Badge oben zeigt, ob `main` grün ist) · [was jeder Job macht](docs/de/manuales/tecnico/estandar.md#15-ci) |
 | Jeder Punkt des Plans mit seinem Stand (erfüllt, teilweise, fehlt oder simuliert) und dem Test, der ihn belegt | [docs/cumplimiento.md](docs/cumplimiento.md) |
-| Gemessene Leistung: Tempo jedes Befehls am Handscanner und Größenordnungen für Laden, Einkaufszentrum und Distributionszentrum | [Technisches Handbuch, Leistung](docs/manuales/tecnico/estandar.md#151-rendimiento-velocidad-de-la-pistola-rf) · [Größenordnungen](docs/procesos/escalas.md) · [gemessen auf dem Entwicklungsrechner](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
+| Gemessene Leistung: Tempo jedes Befehls am Handscanner und Größenordnungen für Laden, Einkaufszentrum und Distributionszentrum | [Technisches Handbuch, Leistung](docs/de/manuales/tecnico/estandar.md#151-leistung-geschwindigkeit-des-rf-handscanners) · [Größenordnungen](docs/procesos/escalas.md) · [gemessen auf dem Entwicklungsrechner](docs/cumplimiento.md#9-rendimiento-medido-en-esta-máquina) |
 | Was **nur mit Simulatoren** getestet wurde (Handscanner, Kamera, Drucker, Waagen, RFID, Förderbänder, Roboter, KI) und noch mit echten Geräten geprüft werden muss | [Simuliert und echt](#was-simuliert-ist-und-was-echte-hardware-braucht) · [externe Geräte](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) · [Erfüllungsstand, Abschnitt 7](docs/cumplimiento.md#7-lo-que-está-simulado-y-lo-que-requiere-hardware-o-personas-reales) |
 
 > Die Screenshots sind echt und zeigen erfundene Daten. Die Produkte in den
@@ -215,7 +215,7 @@ lehnt Kombinationen ab, die man nicht lesen kann (Kontrast unter 4,5:1).
 | Wer | Was sich ändern lässt | Wo |
 |---|---|---|
 | Ohne Programmieren | Thema (grafito, bosque, océano, arena, noche und die Branchenthemen botica, glaciar, pasarela, taller, obra, mercado), Farben, Schrift, Ecken, Dichte; Texte und Reihenfolge der Schritte auf den RF-Seiten | Anpassen ([Administrationshandbuch](docs/de/manuales/administracion/estandar.md)) |
-| Mit Programmieren | Neue Themen | `apps/web/src/lib/themes.ts` und `themeSchema` in `apps/server/src/modules/ui.ts` ([technisches Handbuch, 13.5](docs/manuales/tecnico/estandar.md#135-temas)) |
+| Mit Programmieren | Neue Themen | `apps/web/src/lib/themes.ts` und `themeSchema` in `apps/server/src/modules/ui.ts` ([technisches Handbuch, 13.5](docs/de/manuales/tecnico/estandar.md#135-themen)) |
 
 ---
 
@@ -269,7 +269,7 @@ flowchart TB
    schaltet Berechtigungen, Freigaben, das Audit-Log oder die Regeln der
    Datenbank ab.
 
-Mehr dazu im [technischen Handbuch](docs/manuales/tecnico/estandar.md#1-arquitectura-en-una-página).
+Mehr dazu im [technischen Handbuch](docs/de/manuales/tecnico/estandar.md#1-architektur-auf-einer-seite).
 
 ---
 
@@ -282,7 +282,7 @@ Jedes Handbuch gibt es in einer Standardfassung und in vier Branchenfassungen
 |---|---|---|---|---|---|---|
 | Benutzung | Lagerhalle und Schichtleitung: jede Seite und jeder RF-Ablauf | [Standard](docs/de/manuales/usuario/estandar.md) | [Apotheke](docs/de/manuales/usuario/farmacia.md) | [Kühlkette](docs/de/manuales/usuario/frio.md) | [Mode](docs/de/manuales/usuario/moda.md) | [Autoteile](docs/de/manuales/usuario/refacciones.md) |
 | Administration | Wer Lager, eigene Regeln, Rollen, Felder und Berichte einrichtet | [Standard](docs/de/manuales/administracion/estandar.md) | [Apotheke](docs/de/manuales/administracion/farmacia.md) | [Kühlkette](docs/de/manuales/administracion/frio.md) | [Mode](docs/de/manuales/administracion/moda.md) | [Autoteile](docs/de/manuales/administracion/refacciones.md) |
-| Technik | Wer installiert, wartet oder programmiert | [Standard](docs/manuales/tecnico/estandar.md) | [Apotheke](docs/manuales/tecnico/farmacia.md) | [Kühlkette](docs/manuales/tecnico/frio.md) | [Mode](docs/manuales/tecnico/moda.md) | — |
+| Technik | Wer installiert, wartet oder programmiert | [Standard](docs/de/manuales/tecnico/estandar.md) | [Apotheke](docs/de/manuales/tecnico/farmacia.md) | [Kühlkette](docs/de/manuales/tecnico/frio.md) | [Mode](docs/de/manuales/tecnico/moda.md) | — |
 
 Außerdem: [Produktivbetrieb](docs/OPERACION.md) ·
 [Designentscheidungen](docs/DECISIONES.md) · [Integrationen und EDI](docs/integraciones.md) ·
@@ -368,7 +368,7 @@ Die Datei wird aus den READMEs der einzelnen Pakete erzeugt, damit sie nicht
 veraltet.
 
 Bevor du Code änderst, lies [AGENTS.md](AGENTS.md) (unverrückbare Regeln und
-Befehle) und das [technische Handbuch](docs/manuales/tecnico/estandar.md#17-recetas-cómo-agregar-cosas)
+Befehle) und das [technische Handbuch](docs/de/manuales/tecnico/estandar.md#17-rezepte-wie-man-dinge-ergänzt)
 (wie du einen Befehl, einen RF-Ablauf, eine Einstellung, eine Regel, eine
 Migration oder eine Seite hinzufügst). Prüfung vor jedem Commit:
 
@@ -473,7 +473,7 @@ macOS oder Windows, x64 oder ARM64 (das Image baut auf `node:22-alpine` auf).
 | WLAN-Empfang | `context.setOffline` kappt das Netz mitten in der Kommissionierung | Die Offline-Warteschlange arbeitet genauso |
 | EDI- und ERP-Partner | Signierte Testnachrichten und X12-Beispieldateien | API-Schlüssel, Signaturgeheimnis und Mapping je Partner; SFTP eingebunden in `EDI_INBOX_DIR` |
 | KI-Assistent | `AI_PROVIDER=simulado`, feste Regeln ohne Netz | Anthropic, OpenAI oder lokales Ollama, standardmäßig aus |
-| Temperatursensoren in Kühlräumen | Gibt es noch nicht | Die Temperatur wird bei der Annahme erfasst; zur laufenden Überwachung siehe [Handbuch Kühlkette](docs/manuales/tecnico/frio.md#31-monitoreo-continuo-de-cámaras) |
+| Temperatursensoren in Kühlräumen | Gibt es noch nicht | Die Temperatur wird bei der Annahme erfasst; zur laufenden Überwachung siehe [Handbuch Kühlkette](docs/de/manuales/tecnico/frio.md#31-laufende-überwachung-der-kühlräume) |
 | Waagen | Simulierte Waage per TCP im Gateway (Format `ST,GS`) und von Hand erfasstes Gewicht | Echte Waage per USB-COM oder RS-232 über das Gateway; der Test mit echtem Gerät fehlt noch |
 | Fest montierte Scanner, RFID, Förderbänder, Lichtanzeigen, Sprache und Roboter (Geräte-Gateway) | Simulatoren in `apps/gateway/src/simulators/` (Scanner, RFID, MQTT, Lichtanzeigen, Sprache, VDA 5050, OPC UA und Modbus) | **Sämtliche externe Hardware wurde nur mit Simulatoren getestet**; siehe [was je Gerät noch fehlt](docs/manuales/equipos/README.md#13-qué-está-probado-y-qué-está-simulado) und [Automatisierung](docs/manuales/equipos/automatizacion.md) |
 | Paketdienste | Sendungsnummer wird beim Versand eingetragen | Keine Anbindung an Paketdienste (läuft über ERP oder Webhook) |
@@ -536,7 +536,7 @@ Beispielanweisungen zum Kopieren:
 Bevor du die Änderungen übernimmst: Sieh dir den Diff an, führe `pnpm -r typecheck`,
 `pnpm lint` und `pnpm test` aus und probiere alles in einem Branch mit der Demo
 aus. Die vollständige Anleitung:
-[technisches Handbuch, 19](docs/manuales/tecnico/estandar.md#19-adaptarlo-con-ayuda-de-una-ia).
+[technisches Handbuch, 19](docs/de/manuales/tecnico/estandar.md#19-mit-hilfe-einer-ki-anpassen).
 
 ---
 

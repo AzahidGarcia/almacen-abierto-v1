@@ -2604,7 +2604,7 @@ Step by step:
      command's rule, save). Useful when the complaint is "it's slow". The steps are
      kept for a few hours in the server's memory; if they're gone, whoever
      installed it can keep them longer with OpenTelemetry
-     ([technical manual, 16.2](../../../manuales/tecnico/estandar.md#162-observabilidad)).
+     ([technical manual, 16.2](../tecnico/estandar.md#162-observability)).
    - **Events** and **Jobs**: what went out to other systems afterwards.
 5. In the **Grouped errors** table, the same error in the same place is a
    single row with how many times it happened. Filter by **Level**: *Failures* (what

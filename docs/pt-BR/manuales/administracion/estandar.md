@@ -2604,7 +2604,7 @@ Passo a passo:
      comando, salvar). Serve quando a queixa é "está lento". Os passos ficam
      guardados por algumas horas na memória do servidor; se não estiverem mais lá, quem
      instalou pode guardá-los por mais tempo com OpenTelemetry
-     ([manual técnico, 16.2](../../../manuales/tecnico/estandar.md#162-observabilidad)).
+     ([manual técnico, 16.2](../tecnico/estandar.md#162-observabilidade)).
    - **Eventos** e **Trabalhos**: o que saiu depois para outros sistemas.
 5. Na tabela **Erros agrupados**, o mesmo erro no mesmo lugar é uma
    só linha com quantas vezes aconteceu. Filtre por **Nível**: *Falhas* (o

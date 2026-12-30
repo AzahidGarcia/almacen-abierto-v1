@@ -2682,7 +2682,7 @@ Schritt für Schritt:
      Regel des Befehls, speichern). Hilft, wenn die Beschwerde „es ist langsam“
      lautet. Die Schritte bleiben einige Stunden im Speicher des Servers; sind
      sie weg, kann die Person, die installiert hat, sie mit OpenTelemetry länger
-     aufbewahren ([technisches Handbuch, 16.2](../../../manuales/tecnico/estandar.md#162-observabilidad)).
+     aufbewahren ([technisches Handbuch, 16.2](../tecnico/estandar.md#162-observability)).
    - **Ereignisse** und **Jobs**: was danach an andere Systeme hinausging.
 5. In der Tabelle **Gruppierte Fehler** ist derselbe Fehler an derselben Stelle
    eine einzige Zeile mit der Anzahl, wie oft er auftrat. Filtere nach

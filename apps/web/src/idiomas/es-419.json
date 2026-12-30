@@ -1,5 +1,6 @@
 {
  "Abrir tarima": "Abrir pallet",
+ "Agrega los datos que tu operación necesita y el sistema no trae. Aparecen en las altas, se validan, se cargan por plantilla y salen en reportes.": "Agrega los datos que tu operación necesita y el sistema no trae. Aparecen en los formularios de registro, se validan, se cargan por plantilla y salen en reportes.",
  "Agrega reglas de tu almacén sin programar: qué no puede ir a dónde, cómo acomodar, qué lote sale primero, qué pedir al recibir, surtir, empacar, embarcar o ajustar, y a quién van las tareas. Prueba antes de activar: una regla en prueba solo avisa.": "Agrega reglas de tu almacén sin programar: qué no puede ir a dónde, cómo acomodar, qué lote sale primero, qué pedir al recibir, recolectar, empacar, embarcar o ajustar, y a quién van las tareas. Prueba antes de activar: una regla en prueba solo avisa.",
  "Agrupa pedidos para surtir: revisa antes qué saldría (faltantes y trabajo por zona), libera, sigue el avance y, si hace falta, desarma la ola devolviendo todo.": "Agrupa pedidos para recolectar: revisa antes qué saldría (faltantes y trabajo por zona), libera, sigue el avance y, si hace falta, desarma la ola devolviendo todo.",
  "Anaquel": "Estante",
@@ -13,6 +14,7 @@
  "Destino (puerta, cajón o \"auto\")": "Destino (puerta, espacio o \"auto\")",
  "Dinámico de tarimas": "Dinámico de pallets",
  "Ejemplo: rack selectivo para tarima de 1.20 × 1.00 m, larguero de 270 cm (dos tarimas), fondo de 100 cm, tres niveles de 2,000 kg.": "Ejemplo: rack selectivo para pallet de 1.20 × 1.00 m, viga de 270 cm (dos pallets), fondo de 100 cm, tres niveles de 2,000 kg.",
+ "El alta quedó pendiente de aprobación. Cuando la aprueben, abre el equipo en Equipos y usa «Rotar token» para obtener su token y probarlo.": "El registro quedó pendiente de aprobación. Cuando lo aprueben, abre el equipo en Equipos y usa «Rotar token» para obtener su token y probarlo.",
  "En caseta, sin cajón": "En caseta, sin espacio asignado",
  "En piso, armar, subir cajas, mover, cerrar y desarmar tarimas se hace con la pistola (RF): flujos \"Armar tarima\", \"Caja a tarima\", \"Mover tarima completa\", \"Cerrar tarima\" y \"Desarmar tarima\".": "En piso, armar, subir cajas, mover, cerrar y desarmar pallets se hace con la pistola (RF): flujos \"Armar pallet\", \"Caja a pallet\", \"Mover pallet completo\", \"Cerrar pallet\" y \"Desarmar pallet\".",
  "Excepciones de surtido": "Excepciones de picking",
