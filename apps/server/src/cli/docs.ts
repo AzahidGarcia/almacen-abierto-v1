@@ -13,6 +13,18 @@
 //   docs/referencia/procesos.md                   procesos del sistema de fábrica con su diagrama (diseñador de procesos)
 //   MAPA-DEL-REPO.md y llms.txt (en la raíz)      mapa de una pantalla e índice para IA (docs/lectura.ts)
 //   tabla de pasos RF y diagramas de cada flujo dentro del manual de usuario (entre marcas)
+//   docs/<idioma>/referencia/                     la misma referencia en cada idioma (ver abajo)
+//
+// Referencia por idioma (docs/en/referencia/, docs/ja/referencia/…): se arma
+// con las mismas funciones dentro de conIdioma(), así que sale del catálogo del
+// servidor de ese idioma (apps/server/src/idiomas/<idioma>.json). Decisión: si
+// ese catálogo está VACÍO no se genera (y si había una, se quita), porque una
+// carpeta "en" con todo en español aparentaría una traducción que no existe y
+// duplicaría páginas sin aportar nada. Con el catálogo a medias sí se genera:
+// lo que falta sale en español, igual que en la app, y cada página lo avisa
+// arriba. Los enlaces a otros documentos apuntan a su traducción si ya existe
+// (sin ancla) o al original en español (docs/lectura.ts, enlacesParaIdioma).
+// Las descripciones de tablas y columnas (comentarios de la base) no se traducen.
 //
 // La base de datos: se crea una base temporal, se migra, se lee el catálogo y
 // se borra. Usa DOCS_ADMIN_DATABASE_URL o TEST_ADMIN_DATABASE_URL (por
@@ -27,12 +39,14 @@ import { buildMapa, buildOpenApi } from '../docs/generate.js';
 import { buildRfTable } from '../docs/rf-pasos.js';
 import { FLOW_REGIONS, buildFlowRegion, buildFlowsReference, checkFlowRegions } from '../docs/flujos-rf.js';
 import { buildProcessesReference } from '../docs/procesos.js';
-import { buildLlmsTxt, buildMapaRepo, problemasDelMapa } from '../docs/lectura.js';
+import { IDIOMAS_DOCS, buildLlmsTxt, buildMapaRepo, enlacesParaIdioma, problemasDelMapa } from '../docs/lectura.js';
 import {
   buildCommandPages, buildEvents, buildPermissions, buildSettings, extraPermissions, listSourceFiles, scanEmits,
   validateDescriptions, webhookX12Sets,
 } from '../docs/referencia.js';
-import { buildDatabase, readCatalog, tableAreas } from '../docs/base-de-datos.js';
+import { buildDatabase, readCatalog, tableAreas, type Table } from '../docs/base-de-datos.js';
+import { IDIOMA_BASE, conIdioma, idiomaActual, t, type Idioma } from '../idiomas/index.js';
+import { catalogosDe } from '../idiomas/nucleo.js';
 import { buildCambios, commitsUpTo, historyAvailable, revBeforeLastChange } from '../docs/cambios.js';
 import { createSql } from '../db/client.js';
 import { migrate } from '../db/migrate.js';
@@ -61,8 +75,8 @@ function withRegion(file: string, name: string, body: string, current?: string):
   return `${text.slice(0, a + start.length)}\n${body}${text.slice(b)}`;
 }
 
-/** Base temporal migrada: lee el catálogo y la borra al terminar. */
-async function databaseDoc(): Promise<string> {
+/** Base temporal migrada: lee el catálogo (tablas y áreas) y la borra al terminar. */
+async function databaseCatalog(): Promise<{ tables: Table[]; areas: Map<string, string> }> {
   const adminUrl = process.env.DOCS_ADMIN_DATABASE_URL ?? process.env.TEST_ADMIN_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/postgres';
   // Nombre propio por proceso para no chocar con otra generación al mismo tiempo.
   const name = process.env.DOCS_DATABASE_NAME ?? `almacen_docs_${process.pid}`;
@@ -81,7 +95,7 @@ async function databaseDoc(): Promise<string> {
   const sql = createSql(url.toString(), { max: 1 });
   try {
     await migrate(sql, () => {});
-    return buildDatabase(await readCatalog(sql), tableAreas(path.join(serverSrc, 'db/migrations')));
+    return { tables: await readCatalog(sql), areas: tableAreas(path.join(serverSrc, 'db/migrations')) };
   } finally {
     await sql.end();
     await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
@@ -89,31 +103,53 @@ async function databaseDoc(): Promise<string> {
   }
 }
 
-/** Índice de la carpeta docs/referencia. */
+/** Índice de la carpeta docs/referencia (en el idioma en curso). */
 function referenciaIndex(): string {
   return [
-    '# Referencia generada',
+    `# ${t('Referencia generada')}`,
     '',
-    '<!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->',
+    `<!-- ${t('GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día.')} -->`,
     '',
-    '> **Toda esta carpeta se genera desde el código** con `pnpm docs:generate`. No edites nada aquí a mano:',
-    '> en las ramas se reescribe sola en cada push (flujo `.github/workflows/docs.yml`) y en `main` el CI falla si quedó vieja.',
+    `> ${t('**Toda esta carpeta se genera desde el código** con `pnpm docs:generate`. No edites nada aquí a mano: en las ramas se reescribe sola en cada push (flujo `.github/workflows/docs.yml`) y en `main` el CI falla si quedó vieja.')}`,
+    ...(idiomaActual() === IDIOMA_BASE ? [] : ['>', `> ${t('Traducido con el catálogo del servidor (`apps/server/src/idiomas/`). Lo que aún no tiene traducción sale en español.')}`]),
     '',
-    '| Página | Qué trae |',
+    `| ${t('Página')} | ${t('Qué trae')} |`,
     '|---|---|',
-    `| [comandos/](comandos/README.md) | Los ${meta.commands.length} comandos y ${meta.queries.length} consultas, una página por módulo: entrada con tipos y ejemplo, permiso, aprobación, si es destructivo y errores conocidos |`,
-    `| [ajustes.md](ajustes.md) | Los ${settings.length} ajustes de la configuración multinivel: llave, niveles permitidos, valor por defecto y descripción |`,
-    '| [permisos.md](permisos.md) | Permisos y roles por defecto, con qué rol tiene cada permiso |',
-    '| [base-de-datos.md](base-de-datos.md) | Tablas y columnas de la base migrada, con diagramas entidad-relación por área |',
-    '| [eventos.md](eventos.md) | Eventos de la outbox que llegan a los webhooks y el contrato de equipos externos |',
-    '| [flujos-rf.md](flujos-rf.md) | Flujos de fábrica de la pistola: pantallas, condiciones y diagrama generado con el mismo motor que corre la pistola |',
-    '| [procesos.md](procesos.md) | Procesos del sistema de fábrica (recepción, acomodo, conteo, surtido y embarque…): etapas, disparadores, eventos, qué tiene efecto real y diagrama |',
+    `| [comandos/](comandos/README.md) | ${t('Los {commands} comandos y {queries} consultas, una página por módulo: entrada con tipos y ejemplo, permiso, aprobación, si es destructivo y errores conocidos', { commands: meta.commands.length, queries: meta.queries.length })} |`,
+    `| [ajustes.md](ajustes.md) | ${t('Los {n} ajustes de la configuración multinivel: llave, niveles permitidos, valor por defecto y descripción', { n: settings.length })} |`,
+    `| [permisos.md](permisos.md) | ${t('Permisos y roles por defecto, con qué rol tiene cada permiso')} |`,
+    `| [base-de-datos.md](base-de-datos.md) | ${t('Tablas y columnas de la base migrada, con diagramas entidad-relación por área')} |`,
+    `| [eventos.md](eventos.md) | ${t('Eventos de la outbox que llegan a los webhooks y el contrato de equipos externos')} |`,
+    `| [flujos-rf.md](flujos-rf.md) | ${t('Flujos de fábrica de la pistola: pantallas, condiciones y diagrama generado con el mismo motor que corre la pistola')} |`,
+    `| [procesos.md](procesos.md) | ${t('Procesos del sistema de fábrica (recepción, acomodo, conteo, surtido y embarque…): etapas, disparadores, eventos, qué tiene efecto real y diagrama')} |`,
     '',
-    'También generados, fuera de esta carpeta: [../MAPA.md](../MAPA.md), [../openapi.json](../openapi.json),',
-    '[../CAMBIOS.md](../CAMBIOS.md) y la tabla de pasos de la pistola del [manual de usuario](../manuales/usuario/estandar.md).',
+    t('También generados, fuera de esta carpeta: [../MAPA.md](../MAPA.md), [../openapi.json](../openapi.json), [../CAMBIOS.md](../CAMBIOS.md) y la tabla de pasos de la pistola del [manual de usuario](../manuales/usuario/estandar.md).'),
     '',
   ].join('\n');
 }
+
+/**
+ * Todas las páginas de docs/referencia, en el idioma en curso (se llama dentro
+ * de conIdioma para cada traducción). Devuelve [ruta relativa a la raíz, contenido].
+ */
+function referencia(sourceFiles: { file: string; text: string }[], db: { tables: Table[]; areas: Map<string, string> }): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [name, content] of buildCommandPages(meta, (n) => services.registry.sourceOf(n), serverSrc)) out.push([`docs/referencia/comandos/${name}`, content]);
+  out.push(['docs/referencia/ajustes.md', buildSettings(settings)]);
+  out.push(['docs/referencia/permisos.md', buildPermissions(meta, extraPermissions(sourceFiles))]);
+  const registered = new Set([...meta.commands.map((c) => c.name), ...meta.queries.map((q) => q.name)]);
+  const integrations = sourceFiles.find((f) => f.file === 'modules/integrations.ts')?.text ?? '';
+  out.push(['docs/referencia/eventos.md', buildEvents(scanEmits(sourceFiles, registered), webhookX12Sets(integrations))]);
+  out.push(['docs/referencia/base-de-datos.md', buildDatabase(db.tables, db.areas)]);
+  out.push(['docs/referencia/flujos-rf.md', buildFlowsReference()]);
+  out.push(['docs/referencia/procesos.md', buildProcessesReference()]);
+  out.push(['docs/referencia/README.md', referenciaIndex()]);
+  return out;
+}
+
+/** ¿El catálogo del servidor en ese idioma trae al menos una traducción? (ver la decisión arriba) */
+const catalogoConTextos = (idioma: Idioma): boolean =>
+  catalogosDe(idioma).some((c) => Object.values(c).some((v) => (typeof v === 'string' ? v !== '' : Object.values(v).some((x) => x !== ''))));
 
 /** Archivos dentro de una carpeta (recursivo); vacío si no existe. */
 function walk(dir: string): string[] {
@@ -144,19 +180,15 @@ async function main() {
   for (const [region, ids] of Object.entries(FLOW_REGIONS)) manualText = withRegion(userManual, region, buildFlowRegion(ids), manualText);
   files.push([userManual, manualText]);
 
-  // 3. Referencia (carpeta docs/referencia, toda generada).
-  for (const [name, content] of buildCommandPages(meta, (n) => services.registry.sourceOf(n), serverSrc)) {
-    add(`docs/referencia/comandos/${name}`, content);
+  // 3. Referencia (carpeta docs/referencia, toda generada), en español y en cada idioma con catálogo.
+  const db = await databaseCatalog();
+  for (const [f, content] of referencia(sourceFiles, db)) add(f, content);
+  const idiomas = IDIOMAS_DOCS.filter((i) => catalogoConTextos(i));
+  for (const idioma of idiomas) {
+    for (const [f, content] of conIdioma(idioma, () => referencia(sourceFiles, db))) {
+      add(f.replace(/^docs\//, `docs/${idioma}/`), enlacesParaIdioma(content, f, idioma, root));
+    }
   }
-  add('docs/referencia/ajustes.md', buildSettings(settings));
-  add('docs/referencia/permisos.md', buildPermissions(meta, extraPermissions(sourceFiles)));
-  const registered = new Set([...meta.commands.map((c) => c.name), ...meta.queries.map((q) => q.name)]);
-  const integrations = sourceFiles.find((f) => f.file === 'modules/integrations.ts')?.text ?? '';
-  add('docs/referencia/eventos.md', buildEvents(scanEmits(sourceFiles, registered), webhookX12Sets(integrations)));
-  add('docs/referencia/base-de-datos.md', await databaseDoc());
-  add('docs/referencia/flujos-rf.md', buildFlowsReference());
-  add('docs/referencia/procesos.md', buildProcessesReference());
-  add('docs/referencia/README.md', referenciaIndex());
 
   // Lectura rápida (raíz): mapa de una pantalla e índice para IA, desde los README de cada paquete.
   add('MAPA-DEL-REPO.md', buildMapaRepo(root));
@@ -177,9 +209,11 @@ async function main() {
     console.warn(`Aviso: no se revisa ni se reescribe docs/CAMBIOS.md porque ${history.reason}.`);
   }
 
-  // 5. Archivos de docs/referencia que ya no corresponden a nada (por ejemplo un módulo que se quitó).
+  // 5. Archivos de docs/referencia (y de cada docs/<idioma>/referencia) que ya no corresponden a nada:
+  // un módulo que se quitó, o la referencia de un idioma cuyo catálogo quedó vacío.
   const generated = new Set(files.map(([f]) => f));
-  const leftovers = walk(path.join(root, 'docs/referencia')).filter((f) => !generated.has(f));
+  const leftovers = [path.join(root, 'docs/referencia'), ...IDIOMAS_DOCS.map((i) => path.join(root, 'docs', i, 'referencia'))]
+    .flatMap((d) => walk(d)).filter((f) => !generated.has(f));
 
   if (check) {
     const stale = files.filter(([f, c]) => {
@@ -197,6 +231,11 @@ async function main() {
       writeFileSync(f, c);
     }
     for (const f of leftovers) rmSync(f);
+    // La referencia de un idioma que quedó sin archivos se quita completa (carpetas vacías incluidas).
+    for (const i of IDIOMAS_DOCS) {
+      const dir = path.join(root, 'docs', i, 'referencia');
+      if (existsSync(dir) && !walk(dir).length) rmSync(dir, { recursive: true });
+    }
     console.log(`Listo: ${files.length} archivos de documentación generada${leftovers.length ? ` (se quitaron ${leftovers.length} que sobraban)` : ''}.`);
   }
 }

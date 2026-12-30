@@ -16,7 +16,7 @@ cold chain, fashion, spare parts and other industries.
 
 ## At a glance
 
-- **Use it:** [user manual](docs/en/manuales/usuario/estandar.md) (floor staff and supervisors) and [administration manual](docs/manuales/administracion/estandar.md) (warehouses, rules, users). [Install with Docker Compose](#install-without-coding-docker-compose).
+- **Use it:** [user manual](docs/en/manuales/usuario/estandar.md) (floor staff and supervisors) and [administration manual](docs/en/manuales/administracion/estandar.md) (warehouses, rules, users). [Install with Docker Compose](#install-without-coding-docker-compose).
 - **Code it, or ask an AI for changes:** [AGENTS.md](AGENTS.md) (rules, commands, which file to open) and [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (what lives where). Each package in `apps/` has a one-screen README.
 - **All the documentation:** [docs/README.md](docs/README.md) for people and [llms.txt](llms.txt) for AI assistants.
 - **How it works:** every change is a command with permissions, an audit record and its own transaction; inventory only moves, nothing is deleted ([in one minute](#how-it-works-in-one-minute)).
@@ -203,7 +203,7 @@ read (contrast below 4.5:1).
 
 | How | What you can change | Where |
 |---|---|---|
-| Without coding | Theme (graphite, *grafito*; forest, *bosque*; ocean, *océano*; sand, *arena*; night, *noche*; and the industry ones: drugstore, *botica*; glacier, *glaciar*; runway, *pasarela*; workshop, *taller*; construction, *obra*; market, *mercado*), colors, font, corners, density; text and order of the steps on the RF screens | Customize ([administration manual](docs/manuales/administracion/estandar.md)) |
+| Without coding | Theme (graphite, *grafito*; forest, *bosque*; ocean, *océano*; sand, *arena*; night, *noche*; and the industry ones: drugstore, *botica*; glacier, *glaciar*; runway, *pasarela*; workshop, *taller*; construction, *obra*; market, *mercado*), colors, font, corners, density; text and order of the steps on the RF screens | Customize ([administration manual](docs/en/manuales/administracion/estandar.md)) |
 | With code | New themes | `apps/web/src/lib/themes.ts` and `themeSchema` in `apps/server/src/modules/ui.ts` ([technical manual, 13.5](docs/manuales/tecnico/estandar.md#135-temas)) |
 
 ---
@@ -266,7 +266,7 @@ spare parts version) that show how the system adapts, with screenshots of each o
 | Manual | Who it's for | Standard | Pharma | Cold chain | Fashion | Spare parts |
 |---|---|---|---|---|---|---|
 | User | Floor staff and supervisors: every screen and RF flow | [standard](docs/en/manuales/usuario/estandar.md) | [pharma](docs/en/manuales/usuario/farmacia.md) | [cold chain](docs/en/manuales/usuario/frio.md) | [fashion](docs/en/manuales/usuario/moda.md) | [spare parts](docs/en/manuales/usuario/refacciones.md) |
-| Administration | Whoever sets up warehouses, custom rules, roles, fields and reports | [standard](docs/manuales/administracion/estandar.md) | [pharma](docs/manuales/administracion/farmacia.md) | [cold chain](docs/manuales/administracion/frio.md) | [fashion](docs/manuales/administracion/moda.md) | [spare parts](docs/manuales/administracion/refacciones.md) |
+| Administration | Whoever sets up warehouses, custom rules, roles, fields and reports | [standard](docs/en/manuales/administracion/estandar.md) | [pharma](docs/en/manuales/administracion/farmacia.md) | [cold chain](docs/en/manuales/administracion/frio.md) | [fashion](docs/en/manuales/administracion/moda.md) | [spare parts](docs/en/manuales/administracion/refacciones.md) |
 | Technical | Whoever installs, maintains or codes | [standard](docs/manuales/tecnico/estandar.md) | [pharma](docs/manuales/tecnico/farmacia.md) | [cold chain](docs/manuales/tecnico/frio.md) | [fashion](docs/manuales/tecnico/moda.md) | — |
 
 Also: [running in production](docs/OPERACION.md) ·
@@ -313,7 +313,7 @@ repeats these same steps on every change and fails if they take more than 30 min
    turn on the second factor (an authenticator app on your phone), because the
    administrator role requires it.
 6. **Set up your warehouse** by following the
-   [administration manual](docs/manuales/administracion/estandar.md): warehouse, zones
+   [administration manual](docs/en/manuales/administracion/estandar.md): warehouse, zones
    and locations, items, users. Or load what you already have with **Migration**
    (*Migración*, Excel templates).
 7. **Turn on daily backups** and copy them off the server

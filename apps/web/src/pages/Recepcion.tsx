@@ -69,7 +69,7 @@ export function Recepcion() {
       {b && <DataTable rows={b.receipts} name="recepciones" actions={(r) => (
         <div className="row" style={{ flexWrap: 'nowrap' }}>
           <button className="secondary" onClick={() => { setChanges({}); setPreview({ label: String(r.receipt_number), input: { receiptId: String(r.id) } }); }}>{t('Acomodo')}</button>
-          <button onClick={() => run('receipt.close', { receiptId: r.id })}>{t('Cerrar')}</button>
+          <button onClick={() => run('receipt.close', { receiptId: r.id })}>{t('Cerrar', undefined, 'terminar')}</button>
         </div>
       )} />}
 
@@ -132,13 +132,13 @@ export function Recepcion() {
       <h2>{t('Inspecciones de calidad pendientes')}</h2>
       {b && <DataTable rows={b.inspections} name="inspecciones" actions={(ins) => (
         <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <button onClick={() => run('receipt.inspection_decide', { inspectionId: ins.id, result: 'approved' })}>{t('Aprobar')}</button>
+          <button onClick={() => run('receipt.inspection_decide', { inspectionId: ins.id, result: 'approved' })}>{t('Aprobar', undefined, 'inspección')}</button>
           <button className="secondary" onClick={() => {
             const note = ask(t('Motivo del rechazo de {inspection_number}', { inspection_number: String(ins.inspection_number) }));
             if (!note) return;
             const toVendor = window.confirm(t('¿Se devuelve al proveedor? (Cancelar = se marca como dañado)'));
             void run('receipt.inspection_decide', { inspectionId: ins.id, result: 'rejected', disposition: toVendor ? 'return_to_vendor' : 'damaged', note });
-          }}>{t('Rechazar')}</button>
+          }}>{t('Rechazar', undefined, 'inspección')}</button>
           <button className="secondary" onClick={() => {
             const accepted = Number(ask(t('¿Cuántas de {qty} se aprueban?', { qty: String(ins.qty) })));
             const note = accepted > 0 ? ask(t('Motivo de lo rechazado')) : null;

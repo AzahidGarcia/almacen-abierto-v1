@@ -35,7 +35,7 @@ export function registerSetup(r: Registry) {
   r.command({
     name: 'warehouse.create',
     description: m('Crea un almacén.'),
-    input: z.object({ code, name, timezone: z.string().default(m('America/Mexico_City')), address: z.record(z.string(), z.unknown()).default({}) }),
+    input: z.object({ code, name, timezone: z.string().default('America/Mexico_City'), address: z.record(z.string(), z.unknown()).default({}) }),
     importable: { entity: 'warehouse', order: 10, label: m('Almacenes') },
     async handler(ctx, i) {
       try {

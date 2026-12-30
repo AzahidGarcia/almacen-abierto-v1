@@ -11,15 +11,18 @@
 //   - tablas cuyas filas no tienen el mismo número de columnas que el encabezado.
 //
 // Uso: pnpm docs:diagramas
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { IDIOMAS_DOCS } from '../docs/lectura.js';
 
 const raiz = join(import.meta.dirname, '../../../..');
 
-/** Todos los .md de README.md y docs/ (sin la carpeta de capturas bajadas). */
+/** README.md, sus traducciones y todos los .md de docs/, traducciones incluidas (sin la carpeta de capturas bajadas). */
 function archivos(): string[] {
   const salida = [join(raiz, 'README.md')];
+  // Las traducciones del README (README.en.md…); las de docs/<idioma>/ entran con el recorrido de abajo.
+  for (const i of IDIOMAS_DOCS) if (existsSync(join(raiz, `README.${i}.md`))) salida.push(join(raiz, `README.${i}.md`));
   const recorrer = (dir: string) => {
     for (const nombre of readdirSync(dir)) {
       const ruta = join(dir, nombre);

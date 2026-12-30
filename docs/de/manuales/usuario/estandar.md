@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 7b89b34fd337 -->
+<!-- fuente: docs/manuales/usuario/estandar.md 480c3c7f888b -->
 # Benutzerhandbuch · almacen-abierto (Standardprodukt)
 
 [Español](../../../manuales/usuario/estandar.md) · [English](../../../en/manuales/usuario/estandar.md) · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · [Português](../../../pt-BR/manuales/usuario/estandar.md) · **Deutsch**
@@ -235,15 +235,17 @@ Am Handy ist das Menü eingeklappt: Tippe oben links auf die drei Striche
 
 ![Geöffnetes Menü am Handy](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
-Damit du bequemer arbeitest, kannst du unter **Mein Profil** die **Sprache**
-ändern (Spanisch oder Englisch) und unter **Mein Profil → Barrierefreiheit**
+Die Sprache wechselst du bei der Anmeldung, ganz unten im Menü oder unter **Mein Profil →
+Sprache**: Jede Sprache steht mit ihrem eigenen Namen da. Die Wahl merkt sich dieser
+Browser. Was Leute selbst eingegeben haben (Produkte, Notizen), wird nicht übersetzt.
+
+Damit du bequemer arbeitest, kannst du unter **Mein Profil → Barrierefreiheit**
 Folgendes einstellen: **Hoher Kontrast** in Hell oder Dunkel (praktisch bei
 direkter Sonne im Hof oder in beschlagenen Kühlräumen), größere Schrift,
 Signalton und Vibration anpassen oder ausschalten, jede Anweisung vom
 Handscanner **vorlesen lassen** und, falls dein Browser zuhören kann, **per
-Sprache bestätigen** (Prüfziffer des Lagerplatzes oder „listo“, spanisch für
-„fertig“). All das und die Tastenkürzel stehen im
-[Handbuch zur Barrierefreiheit](../../../manuales/accesibilidad.md).
+Sprache bestätigen** (Prüfziffer des Lagerplatzes oder „fertig“). All das und die
+Tastenkürzel stehen im [Handbuch zur Barrierefreiheit](../../../manuales/accesibilidad.md).
 
 ---
 
@@ -682,6 +684,7 @@ gültigen.
 | F4 | Strg-E | Beenden: vom Schritt zur Aufgabenliste (die Aufgabe wird frei), von der Liste zum Menü, im Menü meldet es dich ab. |
 | F5 | Strg-D | **Mehr Angaben**: zeigt für diese Position die Schritte für Ausnahmen (Schaden, Einheit, Palette, Notizen). |
 | F6 | Strg-O | **Ausnahmen** der Aufgabe: Fehlmenge melden, Lagerplatz voll, unterbrechen, Quelle ohne Bestand. |
+| F7 | Strg-G | **Sprache** des Handscanners: bei der Anmeldung, in der Lagerliste und im Menü. Sie wird für die nächste Anmeldung gemerkt. |
 | F9 | Strg-T | **Beenden**: sendet die Zählung mit ihren Positionen oder schließt den Wareneingang ab. |
 | | Strg-X | Abbrechen: löscht das Getippte. War nichts da, bricht es die Position ab (es wird nichts gesendet). |
 | | Strg-L | Baut den Bildschirm neu auf, wenn er seltsam aussieht. |
@@ -2024,6 +2027,15 @@ Auf der Seite **Packen** (nicht in der RF-Karte):
 7. Tippe auf **Auftrag abschließen**: Das System prüft blind, ob alles Kommissionierte
    in geschlossenen Kartons liegt.
 
+> **Sprache der Etiketten.** Der feste Text auf einem gedruckten Etikett kommt in der
+> Sprache der Installation, nicht in der, die du gewählt hast. Die eingebaute Schrift
+> der Zebra-Drucker hat kein Chinesisch und kein Japanisch, und das System nutzt immer
+> diese Schrift: In einer Installation auf Chinesisch oder Japanisch kommt der feste
+> Text auf Englisch, und Angaben mit chinesischen oder japanischen Zeichen (Lager,
+> Kunde, Adresse) werden leer oder als Kästchen gedruckt, auch wenn die Vorschau am
+> Bildschirm richtig aussieht. Drucke ein Testetikett, bevor du Angaben mit diesen
+> Zeichen verwendest.
+
 ![Packen](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/escritorio/empaque.png?raw=true)
 
 Typische Meldungen: *ALI-ATUN ist für diesen Auftrag nicht kommissioniert (oder schon
@@ -2249,7 +2261,8 @@ flowchart LR
 
 1. **Umlagerung annehmen** → *Scanne die Nummer der Umlagerung*.
 2. Für jeden Artikel: Artikel, Charge, Menge, *Scanne, wo du es ablegst*, *Zustand: bueno
-   (gut) oder dañado (beschädigt)* (vorgegeben ist „bueno“). Der Zustand steckt hinter **Mehr Angaben**: Ist
+   (gut) oder dañado (beschädigt)* (vorgegeben ist „bueno“). Diese Wörter werden nicht übersetzt: Gib genau
+   „bueno“, „dañado“, „good“ oder „damaged“ ein, deutsche Wörter werden nicht angenommen. Der Zustand steckt hinter **Mehr Angaben**: Ist
    etwas beschädigt angekommen, tippe darauf, bevor du scannst, wo du es ablegst.
 
 <!-- rf-diagrama-traspaso:inicio -->

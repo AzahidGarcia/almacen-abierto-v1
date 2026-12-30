@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 7b89b34fd337 -->
+<!-- fuente: docs/manuales/usuario/estandar.md 480c3c7f888b -->
 # User manual · almacen-abierto (standard product)
 
 [Español](../../../manuales/usuario/estandar.md) · **English** · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · [Português](../../../pt-BR/manuales/usuario/estandar.md) · [Deutsch](../../../de/manuales/usuario/estandar.md)
@@ -233,13 +233,16 @@ left.
 
 ![Menu open on a phone](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
-To make things more comfortable, in **My profile** you can change the
-**Language** (Spanish or English) and, in **My profile → Accessibility**, turn on
-light or dark **High contrast** (useful in direct sun in the yard or in cold rooms
-that fog up), use larger text, turn off or adjust the beep and the vibration, have
-the scanner **read each instruction aloud** and, if your browser can listen,
-**confirm by speaking** (the location's check digit or "ready"). All of that, plus
-the keyboard shortcuts, is in the [accessibility manual](../../../manuales/accesibilidad.md).
+You change the language when you sign in, at the bottom of the menu or in **My profile →
+Language**: each language appears with its name in that language. It's remembered in
+that browser. What people typed (products, notes) isn't translated.
+
+To make things more comfortable, in **My profile → Accessibility** you can turn on light
+or dark **High contrast** (useful in direct sun in the yard or in cold rooms that fog
+up), use larger text, turn off or adjust the beep and the vibration, have the scanner
+**read each instruction aloud** and, if your browser can listen, **confirm by speaking**
+(the location's check digit or "ready"). All of that, plus the keyboard shortcuts, is in
+the [accessibility manual](../../../manuales/accesibilidad.md).
 
 ---
 
@@ -665,6 +668,7 @@ company can change them; the **F1** key always shows the ones currently in use.
 | F4 | Ctrl-E | Exit: from the step to the task list (lets go of the task), from the list to the menu, and from the menu it closes your session. |
 | F5 | Ctrl-D | **More details**: shows the exception steps (damage, unit, pallet, notes) for this line. |
 | F6 | Ctrl-O | The task's **exceptions**: report shortage, location full, leave unfinished, source out of stock. |
+| F7 | Ctrl-G | Scanner **language**: at sign-in, in the warehouse list and in the menu. It's remembered for the next time you sign in. |
 | F9 | Ctrl-T | **Finish**: sends the count with its lines, or closes the receipt. |
 | | Ctrl-X | Cancel: clears what you typed. If there was nothing, it cancels the line (nothing is sent). |
 | | Ctrl-L | Redraws the screen if it looks strange. |
@@ -1990,6 +1994,14 @@ On the **Packing** screen (not on an RF card):
 7. Tap **Finish order**: the system runs a blind check that everything picked is in
    closed boxes.
 
+> **Label language.** The fixed text on a printed label comes out in the
+> installation's language, not the one you chose. The built-in font on Zebra
+> printers has no Chinese or Japanese, and the system always uses that font: in a
+> Chinese or Japanese installation the fixed text comes out in English, and any data
+> written in Chinese or Japanese characters (warehouse, customer, address) prints
+> blank or as boxes, even if the on-screen preview looks fine. Print a test label
+> before you use data with those characters.
+
 ![Packing](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/escritorio/empaque.png?raw=true)
 
 Typical messages: *ALI-ATUN hasn't been picked for this order (or it's all packed
@@ -2213,8 +2225,10 @@ flowchart LR
 
 1. **Receive transfer** → *Scan the transfer number*.
 2. For each item: item, lot, quantity, *Scan where you're leaving it*, *Condition:
-   good or damaged* ("good" is already filled in). The condition is behind **More details**: if
-   something arrived damaged, tap it before you scan where you're leaving it.
+   good or damaged* (it comes filled in with "bueno", Spanish for good). Type one of
+   these exact words: "good" or "damaged" ("bueno" and "dañado" also work); words in other
+   languages aren't accepted. The condition is behind **More details**: if something arrived
+   damaged, tap it before you scan where you're leaving it.
 
 <!-- rf-diagrama-traspaso:inicio -->
 <details>
@@ -2231,7 +2245,7 @@ flowchart TD
   p2["Enter number: Quantity · suggested: 1"]
   p3["Scan: Scan where you're leaving it"]
   d4{"Tapped 'More details'?"}
-  p4["Type: Condition: good or damaged · can be skipped · behind 'More details' · suggested: good"]
+  p4["Type: Condition: good or damaged · can be skipped · behind 'More details' · suggested: bueno"]
   comando[["Sends inventory.transfer_receive"]]
   fin(["Green message: Received «qty» of «sku» lot «lotCode» from the transfer in «toLocationCode»."])
   salida(["Exit to the menu"])

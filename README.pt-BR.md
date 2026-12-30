@@ -17,7 +17,7 @@ farmácia, cadeia fria, moda, autopeças e outros nichos. O nome quer dizer
 
 ## Em uma tela
 
-- **Usar:** [manual do usuário](docs/pt-BR/manuales/usuario/estandar.md) (operação e supervisão) e [de administração](docs/manuales/administracion/estandar.md) (armazéns, regras, usuários). [Instalar com Docker Compose](#instalar-sem-programar-docker-compose).
+- **Usar:** [manual do usuário](docs/pt-BR/manuales/usuario/estandar.md) (operação e supervisão) e [de administração](docs/pt-BR/manuales/administracion/estandar.md) (armazéns, regras, usuários). [Instalar com Docker Compose](#instalar-sem-programar-docker-compose).
 - **Programar ou pedir mudanças a uma IA:** [AGENTS.md](AGENTS.md) (regras, comandos, qual arquivo abrir) e [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (o que fica onde). Cada pacote de `apps/` traz um README de uma tela.
 - **Toda a documentação:** [docs/README.md](docs/README.md) para pessoas e [llms.txt](llms.txt) para assistentes de IA.
 - **Como funciona:** cada mudança é um comando com permissões, auditoria e transação própria; o estoque só se movimenta, nada se apaga ([em um minuto](#como-funciona-em-um-minuto)).
@@ -207,7 +207,7 @@ mostra o resultado antes de salvar e recusa combinações difíceis de ler
 
 | Quem | O que pode mudar | Onde |
 |---|---|---|
-| Sem programar | Tema (grafite, *grafito*; bosque; oceano, *océano*; areia, *arena*; noite, *noche*; e os de nicho: *botica*, *glaciar*, *pasarela*, *taller*, *obra*, *mercado*), cores, fonte, cantos, densidade; textos e ordem das etapas das telas RF | Personalizar ([manual de administração](docs/manuales/administracion/estandar.md)) |
+| Sem programar | Tema (grafite, *grafito*; bosque; oceano, *océano*; areia, *arena*; noite, *noche*; e os de nicho: *botica*, *glaciar*, *pasarela*, *taller*, *obra*, *mercado*), cores, fonte, cantos, densidade; textos e ordem das etapas das telas RF | Personalizar ([manual de administração](docs/pt-BR/manuales/administracion/estandar.md)) |
 | Programando | Novos temas | `apps/web/src/lib/themes.ts` e `themeSchema` em `apps/server/src/modules/ui.ts` ([manual técnico, 13.5](docs/manuales/tecnico/estandar.md#135-temas)) |
 
 ---
@@ -270,7 +270,7 @@ autopeças) que mostram como o sistema se adapta, com capturas de cada um.
 | Manual | Para quem | Padrão | Farmácia | Cadeia fria | Moda | Autopeças |
 |---|---|---|---|---|---|---|
 | Usuário | Operação e supervisão: cada tela e fluxo RF | [padrão](docs/pt-BR/manuales/usuario/estandar.md) | [farmácia](docs/pt-BR/manuales/usuario/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/usuario/frio.md) | [moda](docs/pt-BR/manuales/usuario/moda.md) | [autopeças](docs/pt-BR/manuales/usuario/refacciones.md) |
-| Administração | Quem configura armazéns, regras próprias, perfis, campos e relatórios | [padrão](docs/manuales/administracion/estandar.md) | [farmácia](docs/manuales/administracion/farmacia.md) | [cadeia fria](docs/manuales/administracion/frio.md) | [moda](docs/manuales/administracion/moda.md) | [autopeças](docs/manuales/administracion/refacciones.md) |
+| Administração | Quem configura armazéns, regras próprias, perfis, campos e relatórios | [padrão](docs/pt-BR/manuales/administracion/estandar.md) | [farmácia](docs/pt-BR/manuales/administracion/farmacia.md) | [cadeia fria](docs/pt-BR/manuales/administracion/frio.md) | [moda](docs/pt-BR/manuales/administracion/moda.md) | [autopeças](docs/pt-BR/manuales/administracion/refacciones.md) |
 | Técnico | Quem instala, mantém ou programa | [padrão](docs/manuales/tecnico/estandar.md) | [farmácia](docs/manuales/tecnico/farmacia.md) | [cadeia fria](docs/manuales/tecnico/frio.md) | [moda](docs/manuales/tecnico/moda.md) | — |
 
 Veja também: [operação em produção](docs/OPERACION.md) ·
@@ -317,7 +317,7 @@ demorarem mais de 30 minutos (`scripts/probar-instalacion.sh`).
    pede para ativar o segundo fator (um aplicativo autenticador no celular): o
    perfil de administrador exige isso.
 6. **Configure seu armazém** seguindo o
-   [manual de administração](docs/manuales/administracion/estandar.md):
+   [manual de administração](docs/pt-BR/manuales/administracion/estandar.md):
    armazém, zonas e endereços, itens, usuários. Ou importe o que você já tem
    com **Migração** (*Migración*, modelos Excel).
 7. **Ligue os backups diários** e copie-os para fora do servidor

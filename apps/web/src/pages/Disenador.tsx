@@ -28,7 +28,9 @@ import { useSearchParams } from 'react-router-dom';
 import { fechaHora, m, t, tn } from '../lib/i18n';
 import { Trans } from '../components/Trans';
 
-const INPUT_LABEL: Record<string, string> = { scan: m('Escanear'), number: m('Número'), text: m('Texto'), date: m('Fecha'), choice: m('Elegir') };
+// Todos con el contexto 'tipo de dato' ("Número" también es el número de un remolque en Patio).
+const INPUT_LABEL: Record<string, string> = { scan: m('Escanear', 'tipo de dato'), number: m('Número', 'tipo de dato'), text: m('Texto', 'tipo de dato'), date: m('Fecha', 'tipo de dato'), choice: m('Elegir', 'tipo de dato') };
+const nombreEntrada = (k: string) => { const v = INPUT_LABEL[k]; return v ? t(v, undefined, 'tipo de dato') : ''; };
 const ORIGEN: Record<string, string> = { fabrica: m('de fábrica'), organizacion: m('de la organización'), almacen: m('del almacén') };
 
 // Estilos del diagrama (en línea para no depender de la hoja global).
@@ -284,7 +286,7 @@ function FlowEditor({ row, catalog, warehouseCode, onSaved }: { row: FlowRow; ca
                   <div style={{ ...S.node, ...(err ? S.nodeErr : mine.length ? S.nodeWarn : {}) }}>
                     <div className="row" style={{ alignItems: 'center' }}>
                       <div style={{ flex: '1 1 220px' }}>
-                        <strong>{i + 1}. {t(INPUT_LABEL[s.input] ?? '')}: {s.label}</strong> <span className="muted small">({s.field})</span>
+                        <strong>{i + 1}. {nombreEntrada(s.input)}: {s.label}</strong> <span className="muted small">({s.field})</span>
                         <div style={S.branch}>
                           {s.showIf && <span className="badge info">{t('solo si {showIf}', { showIf: s.showIf })}</span>}
                           {s.optional && <span className="badge">{t('se puede saltar')}</span>}
@@ -418,7 +420,7 @@ function StepForm({ step, index, steps, cmd, hasTask, onChange }: {
         <div>
           <label htmlFor={id('input')}>{t('Tipo')}</label>
           <select id={id('input')} value={step.input} onChange={(e) => set({ input: e.target.value as DesignStep['input'] })}>
-            {Object.entries(INPUT_LABEL).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
+            {Object.entries(INPUT_LABEL).map(([k, l]) => <option key={k} value={k}>{t(l, undefined, 'tipo de dato')}</option>)}
           </select>
         </div>
       </div>

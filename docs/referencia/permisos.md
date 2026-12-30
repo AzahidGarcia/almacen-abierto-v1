@@ -2,14 +2,10 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`DEFAULT_ROLES` en `apps/server/src/modules/security.ts` y el registro de comandos) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`DEFAULT_ROLES` en `apps/server/src/modules/security.ts` y el registro de comandos) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
-Un permiso es el nombre de un comando o de una consulta (`inventory.move`, `view.inventory`). Un rol es una
-lista de permisos que admite comodines: `*` (todo) y `modulo.*` (todo lo que empieza con `modulo.`).
-Además del permiso, cada usuario tiene un alcance (qué almacenes y qué dueños puede tocar).
-Los roles de abajo son los que trae una organización nueva; se pueden copiar y editar desde
-Administración → Roles (ver [manual de administración](../manuales/administracion/estandar.md)).
+Un permiso es el nombre de un comando o de una consulta (`inventory.move`, `view.inventory`). Un rol es una lista de permisos que admite comodines: `*` (todo) y `modulo.*` (todo lo que empieza con `modulo.`). Además del permiso, cada usuario tiene un alcance (qué almacenes y qué dueños puede tocar).
+Los roles de abajo son los que trae una organización nueva; se pueden copiar y editar desde Administración → Roles (ver [manual de administración](../manuales/administracion/estandar.md)).
 
 ## Roles por defecto
 

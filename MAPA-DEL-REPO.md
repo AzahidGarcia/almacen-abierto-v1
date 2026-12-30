@@ -49,6 +49,7 @@ Una pantalla para saber qué vive dónde. Reglas y comandos para programar: [AGE
 | `docs/` | Generadores de la documentación (MAPA, openapi, referencia, flujos RF, procesos, este mapa y llms.txt). |
 | `entorno/` | Paquete de configuración entre ambientes (exportar, comparar, aplicar) y anonimizar copias. |
 | `http/` | API HTTP (Hono): `POST /api/commands/:nombre`, `POST /api/queries/:nombre`, equipos, chatbot y seguridad (CSP). |
+| `idiomas/` | Traductor del servidor: idioma de cada petición, catálogos `<idioma>.json` y traducción al responder de lo que se guardó en español. |
 | `integrations/` | Mapeo declarativo JSON → comando, EDI X12 y lectura de Excel. |
 | `labels/` | Etiquetas: ZPL, Code 128 y simulador de impresora. |
 | `local/` | Personalizaciones de quien instala (capa `local`): ganchos antes y después de un comando sin tocar el núcleo. |
@@ -61,10 +62,15 @@ Una pantalla para saber qué vive dónde. Reglas y comandos para programar: [AGE
 | Carpeta | Qué hay |
 |---|---|
 | `docs/adr/` | Decisiones de arquitectura con su porqué. |
+| `docs/de/` | Traducción al alemán (`de`): los manuales ya traducidos y la referencia generada desde el catálogo del servidor en ese idioma. |
+| `docs/en/` | Traducción al inglés (`en`): los manuales ya traducidos y la referencia generada desde el catálogo del servidor en ese idioma. |
+| `docs/ja/` | Traducción al japonés (`ja`): los manuales ya traducidos y la referencia generada desde el catálogo del servidor en ese idioma. |
 | `docs/manuales/` | Manuales de usuario, administración y técnico (estándar y por nicho), más chatbot, diseñador, ambientes, temas, equipos y buenas prácticas. |
 | `docs/procesos/` | Research de cada proceso de almacén: variantes, excepciones, fuentes y matriz de brechas. |
+| `docs/pt-BR/` | Traducción al portugués de Brasil (`pt-BR`): los manuales ya traducidos y la referencia generada desde el catálogo del servidor en ese idioma. |
 | `docs/referencia/` | GENERADA: comandos, ajustes, permisos, eventos, base de datos, flujos RF y procesos. |
 | `docs/temas/` | Paquetes de tema de ejemplo (JSON) para cambiar la apariencia. |
+| `docs/zh-CN/` | Traducción al chino simplificado (`zh-CN`): los manuales ya traducidos y la referencia generada desde el catálogo del servidor en ese idioma. |
 
 Generado y que no se edita a mano: `docs/MAPA.md` (todos los comandos), `docs/openapi.json`, `docs/referencia/`,
 `docs/CAMBIOS.md`, este mapa y `llms.txt`. Se rehacen con `pnpm docs:generate`.

@@ -413,7 +413,7 @@
  "Alérgeno": [
   "apps/web/src/pages/Reglas.tsx"
  ],
- "Ambas": [
+ "Ambas||sentido de puerta": [
   "apps/web/src/pages/Patio.tsx"
  ],
  "Ambiente": [
@@ -498,7 +498,9 @@
   "apps/web/src/pages/Admin.tsx"
  ],
  "Aprobar": [
-  "apps/web/src/pages/Admin.tsx",
+  "apps/web/src/pages/Admin.tsx"
+ ],
+ "Aprobar||inspección": [
   "apps/web/src/pages/Recepcion.tsx"
  ],
  "Aproximado: incluye tareas sin estándar": [
@@ -576,7 +578,6 @@
   "apps/web/src/pages/Reglas.tsx"
  ],
  "Asignar": [
-  "apps/web/src/pages/Operations.tsx",
   "apps/web/src/pages/Reglas.tsx"
  ],
  "Asignar a la parada": [
@@ -587,6 +588,9 @@
  ],
  "Asignar o quitar un grupo": [
   "apps/web/src/pages/Reglas.tsx"
+ ],
+ "Asignar||inventario": [
+  "apps/web/src/pages/Operations.tsx"
  ],
  "Asistente": [
   "apps/web/src/App.tsx",
@@ -1064,12 +1068,8 @@
   "apps/web/src/pages/Cargas.tsx"
  ],
  "Cerrar": [
-  "apps/web/src/pages/Contenedores.tsx",
-  "apps/web/src/pages/Control.tsx",
   "apps/web/src/pages/Data.tsx",
-  "apps/web/src/pages/Devoluciones.tsx",
   "apps/web/src/pages/Olas.tsx",
-  "apps/web/src/pages/Recepcion.tsx",
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
  "Cerrar caja": [
@@ -1105,6 +1105,12 @@
  ],
  "Cerrar: regresa": [
   "apps/web/src/pages/Control.tsx"
+ ],
+ "Cerrar||terminar": [
+  "apps/web/src/pages/Contenedores.tsx",
+  "apps/web/src/pages/Control.tsx",
+  "apps/web/src/pages/Devoluciones.tsx",
+  "apps/web/src/pages/Recepcion.tsx"
  ],
  "Chofer": [
   "apps/web/src/pages/Cargas.tsx"
@@ -1636,9 +1642,11 @@
  "Departamentos, familias y subfamilias": [
   "apps/web/src/pages/Reglas.tsx"
  ],
- "Desarmar": [
-  "apps/web/src/pages/Contenedores.tsx",
+ "Desarmar||kit": [
   "apps/web/src/pages/TrabajoVas.tsx"
+ ],
+ "Desarmar||tarima": [
+  "apps/web/src/pages/Contenedores.tsx"
  ],
  "Desbloquear": [
   "apps/web/src/pages/Ubicaciones.tsx"
@@ -1964,7 +1972,7 @@
  "El valor debe ser JSON: un número, \"texto\", true/false, [lista] u {objeto}.": [
   "apps/web/src/pages/Admin.tsx"
  ],
- "Elegir": [
+ "Elegir||tipo de dato": [
   "apps/web/src/pages/Disenador.tsx"
  ],
  "Elegir…": [
@@ -2151,6 +2159,12 @@
  "Entradas y salidas": [
   "apps/web/src/pages/Ubicaciones.tsx"
  ],
+ "Entrada||sentido de puerta": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Entrada||área de patio": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
  "Entrar": [
   "apps/web/src/pages/Login.tsx"
  ],
@@ -2237,7 +2251,7 @@
  "Escanea la ubicación origen": [
   "apps/web/src/pages/Appearance.tsx"
  ],
- "Escanear": [
+ "Escanear||tipo de dato": [
   "apps/web/src/pages/Disenador.tsx"
  ],
  "Escenario": [
@@ -2298,7 +2312,7 @@
  "Esperando la lectura…": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
- "Estacionamiento": [
+ "Estacionamiento||área de patio": [
   "apps/web/src/pages/Patio.tsx"
  ],
  "Estación": [
@@ -2373,11 +2387,6 @@
  "Etapa": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
  ],
- "Etiqueta": [
-  "apps/web/src/pages/Campos.tsx",
-  "apps/web/src/pages/Contenedores.tsx",
-  "apps/web/src/pages/DisenadorComandos.tsx"
- ],
  "Etiqueta SSCC (GS1).": [
   "apps/web/src/pages/Contenedores.tsx"
  ],
@@ -2389,6 +2398,13 @@
  ],
  "Etiquetar": [
   "apps/web/src/pages/TrabajoVas.tsx"
+ ],
+ "Etiqueta||campo": [
+  "apps/web/src/pages/Campos.tsx",
+  "apps/web/src/pages/DisenadorComandos.tsx"
+ ],
+ "Etiqueta||impresa": [
+  "apps/web/src/pages/Contenedores.tsx"
  ],
  "Evento": [
   "apps/web/src/pages/DisenadorProcesos.tsx"
@@ -2486,7 +2502,7 @@
  "Farmacia": [
   "apps/web/src/pages/Reglas.tsx"
  ],
- "Fecha": [
+ "Fecha||tipo de dato": [
   "apps/web/src/pages/Campos.tsx",
   "apps/web/src/pages/Disenador.tsx"
  ],
@@ -3033,7 +3049,7 @@
  "Las luces van a un controlador en la red. El proveedor de las luces sabe cuál de estas usa.": [
   "apps/web/src/pages/ConectarEquipo.tsx"
  ],
- "Lavado": [
+ "Lavado||área de patio": [
   "apps/web/src/pages/Patio.tsx"
  ],
  "Lector RFID": [
@@ -3060,12 +3076,6 @@
  "Liberación continua (sin ola)": [
   "apps/web/src/pages/Olas.tsx"
  ],
- "Liberar": [
-  "apps/web/src/pages/Control.tsx",
-  "apps/web/src/pages/Olas.tsx",
-  "apps/web/src/pages/Operations.tsx",
-  "apps/web/src/pages/Patio.tsx"
- ],
  "Liberar acomodo": [
   "apps/web/src/pages/Recepcion.tsx"
  ],
@@ -3074,6 +3084,19 @@
  ],
  "Liberar sin esperar reabasto": [
   "apps/web/src/pages/Olas.tsx"
+ ],
+ "Liberar||ola": [
+  "apps/web/src/pages/Olas.tsx",
+  "apps/web/src/pages/Operations.tsx"
+ ],
+ "Liberar||puerta": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Liberar||remolque": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Liberar||retención": [
+  "apps/web/src/pages/Control.tsx"
  ],
  "Libre": [
   "apps/web/src/pages/Patio.tsx"
@@ -3090,7 +3113,7 @@
  "Lista de empaque · {order_number}": [
   "apps/web/src/pages/Operations.tsx"
  ],
- "Lista de valores": [
+ "Lista de valores||tipo de dato": [
   "apps/web/src/pages/Campos.tsx"
  ],
  "Listas de materiales": [
@@ -3768,17 +3791,19 @@
  "Nuevos": [
   "apps/web/src/pages/Ambientes.tsx"
  ],
- "Número": [
-  "apps/web/src/pages/Campos.tsx",
-  "apps/web/src/pages/Disenador.tsx",
-  "apps/web/src/pages/DisenadorComandos.tsx",
-  "apps/web/src/pages/Patio.tsx"
- ],
  "Número (vacío = automático)": [
   "apps/web/src/pages/Cargas.tsx"
  ],
  "Número de sello": [
   "apps/web/src/pages/Cargas.tsx"
+ ],
+ "Número||patio": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Número||tipo de dato": [
+  "apps/web/src/pages/Campos.tsx",
+  "apps/web/src/pages/Disenador.tsx",
+  "apps/web/src/pages/DisenadorComandos.tsx"
  ],
  "OPC UA": [
   "apps/web/src/pages/ConectarEquipo.tsx"
@@ -3842,8 +3867,10 @@
  "Operación": [
   "apps/web/src/App.tsx"
  ],
- "Operador": [
-  "apps/web/src/pages/Patio.tsx",
+ "Operador||chofer": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Operador||comparación": [
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
  "Ordenar por": [
@@ -4652,7 +4679,9 @@
  ],
  "Rechazar": [
   "apps/web/src/pages/Admin.tsx",
-  "apps/web/src/pages/Control.tsx",
+  "apps/web/src/pages/Control.tsx"
+ ],
+ "Rechazar||inspección": [
   "apps/web/src/pages/Recepcion.tsx"
  ],
  "Rechazos de negocio (aviso)": [
@@ -4941,12 +4970,20 @@
  "Sale desde": [
   "apps/web/src/pages/Cargas.tsx"
  ],
- "Salida": [
-  "apps/web/src/pages/Insights.tsx",
-  "apps/web/src/pages/Patio.tsx"
- ],
  "Salidas": [
   "apps/web/src/pages/Ubicaciones.tsx"
+ ],
+ "Salida||patio": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Salida||sentido de puerta": [
+  "apps/web/src/pages/Patio.tsx"
+ ],
+ "Salida||tipo de cita": [
+  "apps/web/src/pages/Insights.tsx"
+ ],
+ "Salida||área de patio": [
+  "apps/web/src/pages/Patio.tsx"
  ],
  "Salir": [
   "apps/web/src/App.tsx"
@@ -5343,7 +5380,7 @@
   "apps/web/src/components/CustomFields.tsx",
   "apps/web/src/pages/ReglasPropias.tsx"
  ],
- "Sí / no": [
+ "Sí / no||tipo de dato": [
   "apps/web/src/pages/Campos.tsx"
  ],
  "Sí entra.": [
@@ -5461,8 +5498,6 @@
  ],
  "Texto": [
   "apps/web/src/pages/Appearance.tsx",
-  "apps/web/src/pages/Campos.tsx",
-  "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorComandos.tsx"
  ],
  "Texto nuevo": [
@@ -5480,6 +5515,10 @@
  "Textos de comandos": [
   "apps/web/src/pages/Disenador.tsx",
   "apps/web/src/pages/DisenadorComandos.tsx"
+ ],
+ "Texto||tipo de dato": [
+  "apps/web/src/pages/Campos.tsx",
+  "apps/web/src/pages/Disenador.tsx"
  ],
  "Tiempo de sesión": [
   "apps/web/src/components/AccessibilityPrefs.tsx"
@@ -5831,7 +5870,7 @@
  "Vacío = lo que fijó tu organización. El aviso tiene un botón para seguir conectado (o Alt+X).": [
   "apps/web/src/components/AccessibilityPrefs.tsx"
  ],
- "Vacíos": [
+ "Vacíos||área de patio": [
   "apps/web/src/pages/Patio.tsx"
  ],
  "Validación en la pistola": [
@@ -5885,7 +5924,6 @@
   "apps/web/src/components/AccessibilityPrefs.tsx"
  ],
  "Ver": [
-  "apps/web/src/components/AccessibilityPrefs.tsx",
   "apps/web/src/pages/Cargas.tsx",
   "apps/web/src/pages/Contenedores.tsx",
   "apps/web/src/pages/Data.tsx",
@@ -5950,6 +5988,9 @@
  ],
  "Versión instalada: {current}.": [
   "apps/web/src/pages/Admin.tsx"
+ ],
+ "Ver||accesibilidad": [
+  "apps/web/src/components/AccessibilityPrefs.tsx"
  ],
  "Vibrar al leer": [
   "apps/web/src/components/AccessibilityPrefs.tsx"
@@ -6532,6 +6573,12 @@
  ],
  "de {max} {unit}": [
   "apps/web/src/pages/Contenedores.tsx"
+ ],
+ "de {max} · {pct}": [
+  "apps/web/src/pages/Ubicaciones.tsx"
+ ],
+ "de {nivel}||nivel de donde sale el valor": [
+  "apps/web/src/pages/Reglas.tsx"
  ],
  "de {n}": [
   "apps/web/src/pages/Cargas.tsx"

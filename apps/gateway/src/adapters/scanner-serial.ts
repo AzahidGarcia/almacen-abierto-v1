@@ -17,6 +17,7 @@ import { LineSplitter, parseSuffix } from './shared/lines.js';
 import { ByteLink, probeLink, SerialOptions } from './shared/link.js';
 import { cleanScan, ScanOptions } from './shared/scan.js';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const Options = SerialOptions.extend(ScanOptions.shape);
 
@@ -44,8 +45,8 @@ export default defineAdapter({
         link.open();
       },
       async send(cmd) {
-        if (cmd.type === 'test') return link?.connected ? { ok: true } : { ok: false, reason: 'el escáner no está conectado' };
-        return { ok: false, reason: `un escáner no sabe hacer "${cmd.type}"` };
+        if (cmd.type === 'test') return link?.connected ? { ok: true } : { ok: false, reason: t('el escáner no está conectado') };
+        return { ok: false, reason: t('un escáner no sabe hacer "{type}"', { type: cmd.type }) };
       },
       async stop() { await link?.close(); link = null; },
     };

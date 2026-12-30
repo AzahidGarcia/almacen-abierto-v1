@@ -201,7 +201,7 @@ export function registerTransfers(r: Registry) {
       condition: z.preprocess((v) => {
         const row = String(v ?? '').trim().toLowerCase();
         if (!row || ['bueno', 'b', 'good'].includes(row)) return 'good';
-        if ([t('dañado'), 'danado', 'd', 'damaged'].includes(row)) return 'damaged';
+        if (['dañado', 'danado', 'd', 'damaged'].includes(row)) return 'damaged';
         return row;
       }, z.enum(['good', 'damaged'])).default('good'),
     }),

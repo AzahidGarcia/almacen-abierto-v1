@@ -121,7 +121,7 @@ export function Olas() {
         <DataTable rows={waves.data} name="olas" actions={(r) => (
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             {r.status === 'planned' && <button className="secondary" onClick={async () => setPreview(await run<Preview>('wave.preview', { waveId: r.id }))}>{t('Vista previa')}</button>}
-            {['planned', 'replenishing'].includes(String(r.status)) && <button onClick={() => run('wave.release', { waveId: r.id })}>{t('Liberar')}</button>}
+            {['planned', 'replenishing'].includes(String(r.status)) && <button onClick={() => run('wave.release', { waveId: r.id })}>{t('Liberar', undefined, 'ola')}</button>}
             {r.status === 'replenishing' && (
               <button className="secondary" onClick={() => run('wave.release', { waveId: r.id, ignoreReplenishment: true })}>{t('Liberar sin esperar reabasto')}</button>
             )}

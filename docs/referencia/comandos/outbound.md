@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/outbound.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/outbound.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 14 · Consultas: 4
 
@@ -152,10 +151,6 @@ Content-Type: application/json
   }
 }
 ```
-
-Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
-
-- `not_found` (404): No encontré el … "…".
 
 ### `pack.add`
 
@@ -526,7 +521,6 @@ Errores que se ven en su código (puede haber otros, por ejemplo de reglas compa
 - `invalid` (422): Esa tarea no es de surtido.
 - `invalid` (422): Escaneaste otra ubicación (…): ve a …, que es la que indica la tarea.
 - `invalid` (422): Ese no es el artículo de la tarea: escaneaste … y la tarea pide ….
-- `invalid` (422): Esa pieza va en el contenedor …${tote.position ?
 - `conflict` (409): El contenedor … ya no está abierto.
 - `invalid` (422): Solo faltan … por surtir en esta tarea.
 - `invalid` (422): Solo faltan … por surtir y la tolerancia de sobre-surtido es …: regresa el excedente a la ubicación.

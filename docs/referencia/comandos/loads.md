@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/loads.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/loads.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 15 · Consultas: 3
 
@@ -301,7 +300,6 @@ Errores que se ven en su código (puede haber otros, por ejemplo de reglas compa
 
 - `conflict` (409): Estás en el andén …, pero la carga … está en otro andén.
 - `not_found` (404): No encontré el contenedor "…".
-- `conflict` (409): El contenedor … ya está arriba de este camión (escaneado … UTC${up.by ?
 - `conflict` (409): El contenedor … está arriba de la carga …: no es de este camión.
 - `conflict` (409): El contenedor … no está asignado a ninguna carga. Pide al supervisor que asigne su pedido.
 - `conflict` (409): El contenedor … es de la carga … (parada …): no lo subas a este camión.

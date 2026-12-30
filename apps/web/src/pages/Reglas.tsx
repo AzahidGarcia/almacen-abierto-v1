@@ -17,6 +17,7 @@ import { useQuery } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { DataTable, Kpi, Notice, PageHead, ResultNotice } from '../components/ui';
 import { m, t } from '../lib/i18n';
+import { nombreValor } from '../lib/palabras';
 
 type Row = Record<string, unknown>;
 
@@ -387,7 +388,7 @@ function ItemProfile({ warehouse }: { warehouse: string }) {
             <Kpi label={t('Familia')} value={p.data.family ?? '—'} />
             <Kpi label={t('Clase')} value={p.data.itemClass ?? '—'} />
             <Kpi label={t('Grupos')} value={p.data.groups.map((g) => g.code).join(', ') || '—'} />
-            <Kpi label={t('Rotación')} value={String(p.data.rotation.value)} hint={`de ${String(p.data.rotation.source.scopeKind)}`} />
+            <Kpi label={t('Rotación')} value={String(p.data.rotation.value)} hint={t('de {nivel}', { nivel: nombreValor(String(p.data.rotation.source.scopeKind)) }, 'nivel de donde sale el valor')} />
           </div>
           <h3>{t('De dónde salen sus grupos')}</h3>
           <DataTable rows={p.data.sources} name="origen-grupos" />
@@ -435,7 +436,7 @@ function Safety({ warehouse }: { warehouse: string }) {
       {c && (
         <>
           <div className="tiles">
-            <Kpi label={t('Unidad que entra')} value={unit ? String(unit.label) : 'sin medidas'}
+            <Kpi label={t('Unidad que entra')} value={unit ? String(unit.label) : t('sin medidas')}
               hint={unit ? [unit.lengthCm, unit.widthCm, unit.heightCm].map((x) => (x == null ? '?' : String(x))).join(' × ') + ' cm' : undefined} />
             <Kpi label={t('Altura de la base')} value={c.baseHeightCm != null ? `${c.baseHeightCm} cm` : '—'} hint={c.level != null ? t('nivel {level}', { level: c.level }) : undefined} />
             <Kpi label={t('Rack')} value={c.rack ?? '—'} />

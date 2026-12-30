@@ -120,9 +120,9 @@ function Detail({ warehouse, code, onChange }: { warehouse: string; code: string
     <section className="card" style={{ marginTop: 16 }}>
       <h2>{code}</h2>
       <div className="tiles">
-        <Kpi label={t('Unidades')} value={String(o.units)} hint={`de ${o.maxUnits ?? t('sin límite')} · ${pct(o.units, o.maxUnits)}`} />
-        <Kpi label={t('Peso (kg)')} value={String(o.weightKg)} hint={`de ${o.maxWeightKg ?? t('sin límite')} · ${pct(o.weightKg, o.maxWeightKg)}`} />
-        <Kpi label={t('Volumen (m³)')} value={String(o.volumeM3)} hint={`de ${o.maxVolumeM3 ?? t('sin límite')} · ${pct(o.volumeM3, o.maxVolumeM3)}`} />
+        <Kpi label={t('Unidades')} value={String(o.units)} hint={t('de {max} · {pct}', { max: String(o.maxUnits ?? t('sin límite')), pct: pct(o.units, o.maxUnits) })} />
+        <Kpi label={t('Peso (kg)')} value={String(o.weightKg)} hint={t('de {max} · {pct}', { max: String(o.maxWeightKg ?? t('sin límite')), pct: pct(o.weightKg, o.maxWeightKg) })} />
+        <Kpi label={t('Volumen (m³)')} value={String(o.volumeM3)} hint={t('de {max} · {pct}', { max: String(o.maxVolumeM3 ?? t('sin límite')), pct: pct(o.volumeM3, o.maxVolumeM3) })} />
         <Kpi label={t('Bloqueos')} value={String(d.data.locks.length)} />
       </div>
       {can('location.update') && <EditForm key={String(l.row_version)} warehouse={warehouse} code={code} loc={l} run={run} />}

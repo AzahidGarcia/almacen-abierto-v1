@@ -23,6 +23,7 @@ import { buildEvent, explainNetworkError, type EventInput } from '@almacen/devic
 import type { DeviceCommand } from '@almacen/device-contract';
 import { z } from 'zod';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const KINDS = ['scanner', 'scale', 'conveyor', 'sorter', 'light_module', 'voice', 'other'] as const;
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '::1'];
@@ -107,8 +108,8 @@ export default defineAdapter({
       },
       async send(cmd: DeviceCommand) {
         if (!o.enviar) {
-          if (cmd.type === 'test') return server ? { ok: true } : { ok: false, reason: 'el gateway no está escuchando' };
-          return { ok: false, reason: 'este equipo no tiene "enviar" configurado' };
+          if (cmd.type === 'test') return server ? { ok: true } : { ok: false, reason: t('el gateway no está escuchando') };
+          return { ok: false, reason: t('este equipo no tiene "enviar" configurado') };
         }
         const secret = o.enviar.secreto_env ? process.env[o.enviar.secreto_env] : undefined;
         try {
@@ -121,11 +122,11 @@ export default defineAdapter({
           const text = await res.text().catch(() => '');
           let body: { ok?: unknown; reason?: unknown } = {};
           try { body = JSON.parse(text); } catch {}
-          if (!res.ok) return { ok: false, reason: `el equipo contestó ${res.status}${typeof body.reason === 'string' ? `: ${body.reason}` : ''}`.slice(0, 200) };
-          if (body.ok === false) return { ok: false, reason: typeof body.reason === 'string' ? body.reason.slice(0, 200) : 'el equipo rechazó la orden' };
+          if (!res.ok) return { ok: false, reason: (typeof body.reason === 'string' ? t('el equipo contestó {status}: {reason}', { status: res.status, reason: body.reason }) : t('el equipo contestó {status}', { status: res.status })).slice(0, 200) };
+          if (body.ok === false) return { ok: false, reason: typeof body.reason === 'string' ? body.reason.slice(0, 200) : t('el equipo rechazó la orden') };
           return { ok: true };
         } catch (err) {
-          return { ok: false, reason: `no se pudo llamar al equipo: ${explainNetworkError(err).message}`.slice(0, 200) };
+          return { ok: false, reason: t('no se pudo llamar al equipo: {error}', { error: explainNetworkError(err).message }).slice(0, 200) };
         }
       },
       async stop() {

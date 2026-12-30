@@ -1,4 +1,4 @@
-<!-- fuente: docs/manuales/usuario/estandar.md 7b89b34fd337 -->
+<!-- fuente: docs/manuales/usuario/estandar.md 480c3c7f888b -->
 # Manual do usuário · almacen-abierto (produto padrão)
 
 [Español](../../../manuales/usuario/estandar.md) · [English](../../../en/manuales/usuario/estandar.md) · [简体中文](../../../zh-CN/manuales/usuario/estandar.md) · [日本語](../../../ja/manuales/usuario/estandar.md) · **Português** · [Deutsch](../../../de/manuales/usuario/estandar.md)
@@ -232,8 +232,11 @@ no canto superior esquerdo.
 
 ![Menu aberto no celular](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/celular/menu-celular.png?raw=true)
 
-Para o seu conforto, em **Minha conta** você pode mudar o **Idioma** (espanhol ou
-inglês) e, em **Minha conta → Acessibilidade**, ativar o **Alto contraste** claro ou
+O idioma se muda ao entrar, no fim do menu ou em **Minha conta → Idioma**:
+cada idioma aparece com o nome no próprio idioma. Ele fica guardado nesse
+navegador. O que as pessoas escreveram (produtos, observações) não é traduzido.
+
+Para o seu conforto, em **Minha conta → Acessibilidade** você pode ativar o **Alto contraste** claro ou
 escuro (útil com sol forte no pátio ou em câmaras frias com a tela embaçada), aumentar a
 letra, desligar ou ajustar o bipe e a vibração, fazer o coletor **ler em
 voz alta** cada instrução e, se o seu navegador conseguir ouvir, **confirmar
@@ -668,6 +671,7 @@ estão valendo.
 | F4 | Ctrl-E | Sair: do passo para a lista de tarefas (solta a tarefa), da lista para o menu, do menu encerra a sua sessão. |
 | F5 | Ctrl-D | **Mais dados**: mostra os passos de exceção (avaria, unidade, palete, observações) nesta linha. |
 | F6 | Ctrl-O | **Exceções** da tarefa: informar falta, endereço cheio, deixar pela metade, origem sem saldo. |
+| F7 | Ctrl-G | **Idioma** do coletor: na entrada, na lista de armazéns e no menu. Fica guardado para a próxima vez que você entrar. |
 | F9 | Ctrl-T | **Concluir**: envia a contagem com suas linhas, ou fecha o recebimento. |
 | | Ctrl-X | Cancelar: apaga o que foi digitado. Se não havia nada, cancela a linha (nada é enviado). |
 | | Ctrl-L | Redesenha a tela se ela ficar estranha. |
@@ -1995,6 +1999,14 @@ Na tela **Embalagem** (não no cartão RF):
 7. Toque em **Concluir pedido**: o sistema verifica às cegas se tudo o que foi separado
    está em caixas fechadas.
 
+> **Idioma das etiquetas.** O texto fixo de uma etiqueta impressa sai no idioma da
+> instalação, não no que você escolheu. A fonte de fábrica das impressoras Zebra
+> não tem chinês nem japonês, e o sistema sempre usa essa fonte: numa instalação em
+> chinês ou japonês o texto fixo sai em inglês, e um dado escrito com caracteres
+> chineses ou japoneses (armazém, cliente, endereço) é impresso em branco ou com
+> quadradinhos, mesmo que a prévia na tela pareça certa. Imprima uma etiqueta de
+> teste antes de usar dados com esses caracteres.
+
 ![Embalagem](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/escritorio/empaque.png?raw=true)
 
 Mensagens típicas: *ALI-ATUN não está separado para este pedido (ou já está tudo
@@ -2218,7 +2230,8 @@ flowchart LR
 
 1. **Receber transferência** → *Escaneie o número da transferência*.
 2. Para cada item: item, lote, quantidade, *Escaneie onde vai deixar*,
-   *Status: bueno (bom) ou dañado (avariado)* (já vem "bueno"). O status fica em **Mais dados**: se algo
+   *Estado: digite bueno (bom) ou dañado (avariado)* (já vem "bueno"). Digite exatamente uma destas
+   palavras: "bueno", "dañado", "good" ou "damaged"; palavras em português não são aceitas. O estado fica em **Mais dados**: se algo
    chegou avariado, toque ali antes de escanear onde vai deixar.
 
 <!-- rf-diagrama-traspaso:inicio -->
@@ -2236,7 +2249,7 @@ flowchart TD
   p2["Digitar número: Quantidade · sugerido: 1"]
   p3["Escanear: Escaneie onde vai deixar"]
   d4{"Tocou em 'Mais dados'?"}
-  p4["Escrever: Status: bom ou avariado · pode pular · fica em 'Mais dados' · sugerido: bom"]
+  p4["Escrever: Estado: digite bueno (bom) ou dañado (avariado) · pode pular · fica em 'Mais dados' · sugerido: bueno"]
   comando[["Envia inventory.transfer_receive"]]
   fin(["Aviso verde: Recebidas «qty» de «sku» lote «lotCode» da transferência em «toLocationCode»."])
   salida(["Sair para o menu"])

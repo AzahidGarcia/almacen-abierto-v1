@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { Backoff, sleep } from '../../backoff.js';
 import { explainDeviceError } from '../../errors.js';
 import type { Logger } from '../../log.js';
+import { t } from '../../textos.js';
 
 export const SerialOptions = z.object({
   ruta: z.string().min(1).describe('/dev/ttyUSB0, COM3 o tcp://IP:PUERTO'),
@@ -75,7 +76,7 @@ export function openRaw(o: SerialOptions, timeoutMs = 5000): Promise<RawStream> 
 /** Texto para el registro: "el puerto /dev/ttyUSB0" o "el equipo en 10.0.0.5:4001". */
 export function describeRoute(ruta: string): string {
   const m = /^tcp:\/\/(.+?)\/?$/.exec(ruta);
-  return m ? `el equipo en ${m[1]}` : `el puerto ${ruta}`;
+  return m ? t('el equipo en {address}', { address: m[1] }) : t('el puerto {port}', { port: ruta });
 }
 
 /**
@@ -125,7 +126,7 @@ export class ByteLink extends EventEmitter {
   }
 
   async write(data: Buffer | string): Promise<void> {
-    if (!this.stream) throw new Error(`sin conexión con ${describeRoute(this.o.ruta)}`);
+    if (!this.stream) throw new Error(t('sin conexión con {where}', { where: describeRoute(this.o.ruta) }));
     await this.stream.write(data);
   }
 

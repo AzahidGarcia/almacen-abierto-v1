@@ -44,6 +44,7 @@ const CARPETAS_SERVIDOR: Record<string, string> = {
   'security/': 'Actores (personas, llaves de API, equipos) y criptografía (scrypt, TOTP, HMAC).',
   'labels/': 'Etiquetas: ZPL, Code 128 y simulador de impresora.',
   'analytics/': 'Estadística clásica: pronóstico de demanda y valores raros.',
+  'idiomas/': 'Traductor del servidor: idioma de cada petición, catálogos `<idioma>.json` y traducción al responder de lo que se guardó en español.',
 };
 
 // Carpetas de docs/ y qué hay en cada una (mismo trato que arriba).
@@ -54,6 +55,46 @@ const CARPETAS_DOCS: Record<string, string> = {
   'adr/': 'Decisiones de arquitectura con su porqué.',
   'temas/': 'Paquetes de tema de ejemplo (JSON) para cambiar la apariencia.',
 };
+
+/**
+ * Idiomas con carpeta propia en docs/ (docs/en/manuales/…, docs/ja/referencia/…).
+ * Son los mismos de scripts/idiomas/lib.mjs (IDIOMAS). Una traducción copia la
+ * forma del original, así que no se le aplican las reglas de lectura en español
+ * (resumen "## En una pantalla"); sus enlaces, tablas y diagramas sí se revisan.
+ */
+export const IDIOMAS_DOCS = ['en', 'zh-CN', 'ja', 'pt-BR', 'de'] as const;
+/** Nombre de cada idioma en español, para el mapa. */
+const NOMBRE_IDIOMA: Record<(typeof IDIOMAS_DOCS)[number], string> = {
+  en: 'inglés', 'zh-CN': 'chino simplificado', ja: 'japonés', 'pt-BR': 'portugués de Brasil', de: 'alemán',
+};
+for (const i of IDIOMAS_DOCS) {
+  CARPETAS_DOCS[`${i}/`] = `Traducción al ${NOMBRE_IDIOMA[i]} (\`${i}\`): los manuales ya traducidos y la referencia generada desde el catálogo del servidor en ese idioma.`;
+}
+
+/**
+ * Enlaces de una página generada en español (docs/referencia/…) para su copia
+ * en otro idioma (docs/<idioma>/referencia/…): lo de la referencia se queda en
+ * la referencia de ese idioma; lo demás va a la traducción si ya existe y el
+ * enlace no lleva ancla (los títulos traducidos tienen otras anclas); si no,
+ * al original en español.
+ */
+export function enlacesParaIdioma(texto: string, original: string, idioma: string, raiz: string): string {
+  const destino = original.replace(/^docs\//, `docs/${idioma}/`);
+  const desde = path.posix.dirname(destino);
+  return texto.replace(/\]\(([^)\s#]*)(#[^)\s]*)?\)/g, (todo, ruta: string, ancla = '') => {
+    if (!ruta || /^[a-z]+:/i.test(ruta)) return todo; // ancla en la misma página o enlace externo
+    const objetivo = path.posix.normalize(path.posix.join(path.posix.dirname(original), ruta));
+    const traducido = objetivo.startsWith('docs/') ? objetivo.replace(/^docs\//, `docs/${idioma}/`) : null;
+    const usar = objetivo.startsWith('docs/referencia/') || (traducido && !ancla && existsSync(path.join(raiz, traducido))) ? traducido! : objetivo;
+    return `](${path.posix.relative(desde, usar)}${ancla})`;
+  });
+}
+
+/** ¿El archivo (relativo a la raíz) es una traducción? docs/<idioma>/… o README.<idioma>.md */
+export function esTraduccion(rel: string): boolean {
+  const r = rel.split(path.sep).join('/');
+  return IDIOMAS_DOCS.some((i) => r.startsWith(`docs/${i}/`) || r === `README.${i}.md`);
+}
 
 // "Por dónde empezar": pregunta frecuente → archivo. Las rutas se revisan con docs:enlaces.
 const RUTAS_RAPIDAS: [string, string][] = [
@@ -191,14 +232,18 @@ export function buildMapaRepo(raiz: string): string {
   ].join('\n');
 }
 
-/** Todos los .md de docs/ (relativos a la raíz), sin capturas ni páginas por módulo de la referencia. */
+/**
+ * Todos los .md de docs/ (relativos a la raíz), sin capturas, sin páginas por
+ * módulo de la referencia y sin traducciones (llms.txt y los resúmenes son del
+ * original en español; las traducciones se listan por carpeta).
+ */
 function documentos(raiz: string): string[] {
   const lista: string[] = [];
   const recorrer = (dir: string) => {
     for (const n of readdirSync(path.join(raiz, dir)).sort()) {
       const rel = `${dir}/${n}`;
       if (statSync(path.join(raiz, rel)).isDirectory()) {
-        if (rel !== 'docs/img' && rel !== 'docs/referencia/comandos') recorrer(rel);
+        if (rel !== 'docs/img' && rel !== 'docs/referencia/comandos' && !esTraduccion(`${rel}/`)) recorrer(rel);
       } else if (n.endsWith('.md')) lista.push(rel);
     }
   };
@@ -232,6 +277,13 @@ export function buildLlmsTxt(raiz: string): string {
   }
   // Las páginas por módulo de la referencia se listan juntas, no una por una.
   secciones.get('Referencia generada')?.push(linea('docs/referencia/comandos/README.md', 'Una página por módulo con cada comando y consulta: entrada, permiso, aprobación y errores.'));
+  // Las traducciones van por carpeta: el índice de cada documento es el del original.
+  const traducciones = IDIOMAS_DOCS.filter((i) => existsSync(path.join(raiz, 'docs', i)));
+  if (traducciones.length) {
+    const opcional = secciones.get('Optional') ?? [];
+    for (const i of traducciones) opcional.push(linea(`docs/${i}/`, `Traducción al ${NOMBRE_IDIOMA[i]}: mismos archivos y rutas que en docs/, con lo ya traducido.`));
+    secciones.set('Optional', opcional);
+  }
   const orden = ['Manuales', 'Procesos de almacén', 'Operación, seguridad y estado', 'Referencia generada', 'Optional'];
   return [
     '# almacen-abierto',

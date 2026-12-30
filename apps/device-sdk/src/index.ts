@@ -22,6 +22,7 @@
 // este SDK reintenta pero guarda en memoria.
 import { randomUUID } from 'node:crypto';
 import { DEVICE_API, DeviceCommand, DeviceEvent } from '@almacen/device-contract';
+import { t } from './textos.js';
 
 export { DEVICE_API, DeviceCommand, DeviceEvent } from '@almacen/device-contract';
 export type { DeviceAdapter, DeviceKind, DeviceProtocol } from '@almacen/device-contract';
@@ -317,7 +318,7 @@ export function connectDevice(opts: ConnectDeviceOptions): ConnectedDevice {
             for (const bad of invalid) if (bad.id) await withRetry(() => client.ack(bad.id!, { ok: false, reason: bad.reason }));
             for (const cmd of commands) {
               let result: CommandResult;
-              try { result = await handler(cmd); } catch (err) { result = { ok: false, reason: `error del equipo: ${(err as Error).message}` }; }
+              try { result = await handler(cmd); } catch (err) { result = { ok: false, reason: t('error del equipo: {error}', { error: (err as Error).message }) }; }
               await withRetry(() => client.ack(cmd.id, result));
             }
           } catch (err) {

@@ -25,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { DeviceAdapter, DeviceCommand, DeviceEvent, DeviceKind } from '@almacen/device-contract';
 import { TcpTextClient } from './light-modules.js';
+import { t } from '../textos.js';
 
 const ConfigSchema = z.object({
   deviceCode: z.string().min(1).max(64),
@@ -58,7 +59,7 @@ export class VoiceTcpAdapter implements DeviceAdapter {
   }
 
   async send(cmd: DeviceCommand): Promise<{ ok: boolean; reason?: string }> {
-    if (!this.client) return { ok: false, reason: 'el adaptador no ha arrancado' };
+    if (!this.client) return { ok: false, reason: t('el adaptador no ha arrancado') };
     try {
       if (cmd.type === 'speak') {
         // JSON.stringify ya escapa saltos de línea: un texto no puede partir el mensaje en dos.
@@ -69,7 +70,7 @@ export class VoiceTcpAdapter implements DeviceAdapter {
         await this.client.send(JSON.stringify({ type: 'heartbeat' }));
         return { ok: true };
       }
-      return { ok: false, reason: `el adaptador voice-tcp no maneja órdenes "${cmd.type}"` };
+      return { ok: false, reason: t('el adaptador voice-tcp no maneja órdenes "{type}"', { type: cmd.type }) };
     } catch (err: any) {
       return { ok: false, reason: String(err?.message ?? err).slice(0, 200) };
     }
@@ -82,7 +83,7 @@ export class VoiceTcpAdapter implements DeviceAdapter {
     if (!msg.success) return;
     const m = msg.data;
     if (m.type === 'confirm') this.event({ type: 'voice_confirm', operator: m.operator, words: m.words, taskId: m.taskId });
-    else if (m.type === 'error') this.event({ type: 'command_result', commandId: m.replyTo, ok: false, reason: m.reason ?? 'el servidor de voz rechazó la orden' });
+    else if (m.type === 'error') this.event({ type: 'command_result', commandId: m.replyTo, ok: false, reason: m.reason ?? t('el servidor de voz rechazó la orden') });
     else this.event({ type: 'heartbeat' });
   }
 

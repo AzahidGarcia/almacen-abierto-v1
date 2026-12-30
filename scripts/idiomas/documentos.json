@@ -4,5 +4,15 @@
   "docs/manuales/usuario/farmacia.md",
   "docs/manuales/usuario/frio.md",
   "docs/manuales/usuario/moda.md",
-  "docs/manuales/usuario/refacciones.md"
+  "docs/manuales/usuario/refacciones.md",
+  "docs/manuales/administracion/estandar.md",
+  "docs/manuales/administracion/farmacia.md",
+  "docs/manuales/administracion/frio.md",
+  "docs/manuales/administracion/moda.md",
+  "docs/manuales/administracion/refacciones.md",
+  "docs/manuales/tecnico/estandar.md",
+  "docs/manuales/tecnico/farmacia.md",
+  "docs/manuales/tecnico/frio.md",
+  "docs/manuales/tecnico/moda.md",
+  "docs/manuales/tecnico/pruebas-de-pantallas.md"
 ]

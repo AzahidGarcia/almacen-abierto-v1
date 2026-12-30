@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/inventory-control.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/inventory-control.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 9 · Consultas: 4
 
@@ -179,7 +178,6 @@ Content-Type: application/json
 Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
 
 - `invalid` (422): Es el mismo LPN.
-- `conflict` (409): El LPN … está …: ….
 - `invalid` (422): … está dentro de …: desanídalo antes de unirlos.
 - `conflict` (409): El LPN … está vacío.
 - `conflict` (409): El LPN … está vacío y sin ubicación: no sé dónde está. Usa dividir para pasar mercancía a un LPN nuevo.
@@ -262,8 +260,7 @@ Errores que se ven en su código (puede haber otros, por ejemplo de reglas compa
 
 - `invalid` (422): Es el mismo LPN.
 - `invalid` (422): Indica el LPN de origen o la ubicación del inventario suelto.
-- `conflict` (409): El LPN … está …: ….
-- `conflict` (409): ${i.fromLpnCode ?
+- `conflict` (409): … no tiene ….
 
 ### `inventory.owner_change`
 

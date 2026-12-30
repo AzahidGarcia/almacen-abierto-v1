@@ -2,17 +2,11 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (las migraciones de `apps/server/src/db/migrations`, leídas del catálogo de una base recién migrada) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (las migraciones de `apps/server/src/db/migrations`, leídas del catálogo de una base recién migrada) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
-Esquema `wms`: 130 tablas. Todas llevan `org_id` (organización) y la seguridad por filas (RLS)
-separa una organización de otra; las que tienen `owner_id` además se separan por dueño. La app no puede
-borrar ni vaciar tablas (su rol no tiene DELETE ni TRUNCATE): nada se borra, se archiva (`archived_at`).
-El inventario solo cambia con movimientos inmutables (`inventory_movement`) que actualizan el saldo
-(`inventory_balance`). Más en el [manual técnico, 6](../manuales/tecnico/estandar.md#6-datos-aislamiento-sin-borrados-movimientos-y-saldo).
+Esquema `wms`: 130 tablas. Todas llevan `org_id` (organización) y la seguridad por filas (RLS) separa una organización de otra; las que tienen `owner_id` además se separan por dueño. La app no puede borrar ni vaciar tablas (su rol no tiene DELETE ni TRUNCATE): nada se borra, se archiva (`archived_at`). El inventario solo cambia con movimientos inmutables (`inventory_movement`) que actualizan el saldo (`inventory_balance`). Más en el [manual técnico, 6](../manuales/tecnico/estandar.md#6-datos-aislamiento-sin-borrados-movimientos-y-saldo).
 
-La descripción de cada tabla viene de su `COMMENT ON TABLE`. Para una tabla nueva, agrégalo en la misma migración.
-En los diagramas no se dibujan `org_id` ni las columnas `*_by` (quién creó o cambió algo) para que se lean.
+La descripción de cada tabla viene de su `COMMENT ON TABLE`. Para una tabla nueva, agrégalo en la misma migración. En los diagramas no se dibujan `org_id` ni las columnas `*_by` (quién creó o cambió algo) para que se lean.
 
 ## Áreas
 

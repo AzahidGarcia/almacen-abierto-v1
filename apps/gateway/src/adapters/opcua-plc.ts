@@ -23,6 +23,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { DeviceAdapter, DeviceCommand, DeviceEvent, DeviceKind } from '@almacen/device-contract';
+import { t } from '../textos.js';
 
 // ---------------------------------------------------------------------------
 // Lógica de buzones (común a OPC UA y Modbus)
@@ -89,7 +90,7 @@ export class PlcHandshake {
   /** Pide desviar una caja; responde cuando el PLC la acepta (no cuando pasa). */
   divert(container: string, lane: string): Promise<{ ok: boolean; reason?: string }> {
     const run = async () => {
-      if (!this.connected) return { ok: false, reason: 'sin conexión con el PLC' };
+      if (!this.connected) return { ok: false, reason: t('sin conexión con el PLC') };
       const seq = nextSeq(this.seq);
       this.seq = seq;
       await this.tags.writeRequest(container, lane, seq);
@@ -98,11 +99,11 @@ export class PlcHandshake {
         await sleep(Math.max(5, Math.floor(this.o.pollMs / 2)));
         if (this.last?.requestAckSeq === seq) return { ok: true };
       }
-      return { ok: false, reason: 'el PLC no aceptó la petición a tiempo' };
+      return { ok: false, reason: t('el PLC no aceptó la petición a tiempo') };
     };
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => {});
-    return p.catch((err) => ({ ok: false, reason: `error al escribir en el PLC: ${String(err?.message ?? err)}`.slice(0, 200) }));
+    return p.catch((err) => ({ ok: false, reason: t('error al escribir en el PLC: {error}', { error: String(err?.message ?? err) }).slice(0, 200) }));
   }
 
   /** Una vuelta de lectura: guarda la foto y vacía los buzones pendientes. */
@@ -118,7 +119,7 @@ export class PlcHandshake {
         this.emit({
           id: randomUUID(), type: 'divert_confirm', deviceCode: this.o.deviceCode, at: new Date().toISOString(),
           containerCode: st.confirm.container.slice(0, 64), lane: st.confirm.lane.slice(0, 32), ok: st.confirm.ok,
-          reason: st.confirm.ok ? undefined : (st.confirm.reason || 'el PLC no dio motivo').slice(0, 200),
+          reason: st.confirm.ok ? undefined : (st.confirm.reason || t('el PLC no dio motivo')).slice(0, 200),
         });
         await this.tags.ackConfirm(st.confirm.seq);
       }
@@ -307,10 +308,10 @@ export class OpcUaPlcAdapter implements DeviceAdapter {
   }
 
   async send(cmd: DeviceCommand): Promise<{ ok: boolean; reason?: string }> {
-    if (!this.hs) return { ok: false, reason: 'el adaptador no ha arrancado' };
+    if (!this.hs) return { ok: false, reason: t('el adaptador no ha arrancado') };
     if (cmd.type === 'divert') return this.hs.divert(cmd.containerCode, cmd.lane);
     if (cmd.type === 'test') return { ok: true };
-    return { ok: false, reason: `el adaptador opcua-plc no maneja órdenes "${cmd.type}"` };
+    return { ok: false, reason: t('el adaptador opcua-plc no maneja órdenes "{type}"', { type: cmd.type }) };
   }
 
   async stop(): Promise<void> {

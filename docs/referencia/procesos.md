@@ -2,12 +2,9 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-Estos son los procesos de fábrica: los que valen mientras una organización no publique otra versión
-con el diseñador (pestaña "Procesos del sistema"). Cada etapa usa comandos que ya existen; desde el
-diseñador no se programa lógica.
+Estos son los procesos de fábrica: los que valen mientras una organización no publique otra versión con el diseñador (pestaña "Procesos del sistema"). Cada etapa usa comandos que ya existen; desde el diseñador no se programa lógica.
 
-Cómo leer el diagrama: las cajas son etapas en orden (punteadas las opcionales, grises las apagadas),
-los hexágonos son disparadores automáticos y los paralelogramos son los eventos que salen a otros sistemas.
+Cómo leer el diagrama: las cajas son etapas en orden (punteadas las opcionales, grises las apagadas), los hexágonos son disparadores automáticos y los paralelogramos son los eventos que salen a otros sistemas.
 
 La columna **Efecto** dice qué cambia de verdad al publicar y qué solo documenta. Con efecto real hoy:
 

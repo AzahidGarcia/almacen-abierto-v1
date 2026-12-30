@@ -11,6 +11,7 @@ import { Backoff, sleep } from './backoff.js';
 import type { DeviceConfig, GatewayConfig } from './config.js';
 import { clip, type Logger } from './log.js';
 import { CommandJournal, EventQueue } from './queue.js';
+import { t } from './textos.js';
 
 export const GATEWAY_VERSION = '0.1.0';
 
@@ -242,14 +243,14 @@ export class DeviceRunner {
     let result: { ok: boolean; reason?: string };
     if (this.journal.wasInterrupted(cmd.id)) {
       // Se cortó a la mitad: no se repite a ciegas (podría imprimir o desviar dos veces).
-      result = { ok: false, reason: 'el gateway se reinició mientras ejecutaba esta orden; revisa el equipo antes de repetirla' };
+      result = { ok: false, reason: t('el gateway se reinició mientras ejecutaba esta orden; revisa el equipo antes de repetirla') };
     } else if (!this.adapter) {
-      result = { ok: false, reason: 'el equipo todavía no está conectado al gateway' };
+      result = { ok: false, reason: t('el equipo todavía no está conectado al gateway') };
     } else {
       this.journal.begin(cmd.id);
       const started = Date.now();
       try {
-        result = await withTimeout(this.adapter.send(cmd), this.cfg.tiempo_orden_ms, 'el equipo');
+        result = await withTimeout(this.adapter.send(cmd), this.cfg.tiempo_orden_ms, t('el equipo'));
       } catch (err) {
         result = { ok: false, reason: clip((err as Error).message, 200) };
       }

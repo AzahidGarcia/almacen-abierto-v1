@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/containers.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/containers.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 11 · Consultas: 4
 
@@ -72,10 +71,6 @@ Content-Type: application/json
   }
 }
 ```
-
-Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
-
-- `conflict` (409): En … hay … piezas sueltas libres de …${i.lotCode ?
 
 ### `lpn.close`
 

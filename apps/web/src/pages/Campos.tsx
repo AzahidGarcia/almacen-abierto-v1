@@ -12,7 +12,9 @@ import { CustomFieldsEditor, type CustomFieldDef } from '../components/CustomFie
 import { m, t } from '../lib/i18n';
 import { Trans } from '../components/Trans';
 
-const TYPE_LABEL: Record<string, string> = { text: m('Texto'), number: m('Número'), date: m('Fecha'), list: m('Lista de valores'), boolean: m('Sí / no') };
+// Todos con el contexto 'tipo de dato' ("Número" también es el número de un remolque en Patio).
+const TYPE_LABEL: Record<string, string> = { text: m('Texto', 'tipo de dato'), number: m('Número', 'tipo de dato'), date: m('Fecha', 'tipo de dato'), list: m('Lista de valores', 'tipo de dato'), boolean: m('Sí / no', 'tipo de dato') };
+const nombreTipo = (k: string) => { const v = TYPE_LABEL[k]; return v ? t(v, undefined, 'tipo de dato') : ''; };
 
 /** Qué datos identifican un registro de cada entidad (para capturar valores sueltos). */
 const REF_FIELDS: Record<string, { key: string; label: string }[]> = {
@@ -85,7 +87,7 @@ export function Campos() {
 
       {list.data && (
         <DataTable name="campos" rows={list.data.fields.map((f) => ({
-          ...f, tipo: t(TYPE_LABEL[f.data_type] ?? ''), obligatorio: f.required ? t('sí') : t('no'), valores: f.options.join(', '),
+          ...f, tipo: nombreTipo(f.data_type), obligatorio: f.required ? t('sí') : t('no'), valores: f.options.join(', '),
           estado: f.archived_at ? 'archivado' : 'activo', registros: f.values_count,
         }))} columns={['code', 'label', 'tipo', 'obligatorio', 'valores', 'registros', 'estado']}
           actions={(r) => canDefine ? (
@@ -110,10 +112,10 @@ export function Campos() {
           <h2>{t('Definir un campo')}</h2>
           <div className="row">
             <div><label htmlFor="fcode">{t('Código')}</label><input id="fcode" value={form.code} placeholder={t('registro_sanitario')} onChange={(e) => setForm({ ...form, code: e.target.value })} /></div>
-            <div><label htmlFor="flabel">{t('Etiqueta')}</label><input id="flabel" value={form.label} placeholder={t('Registro sanitario')} onChange={(e) => setForm({ ...form, label: e.target.value })} /></div>
+            <div><label htmlFor="flabel">{t('Etiqueta', undefined, 'campo')}</label><input id="flabel" value={form.label} placeholder={t('Registro sanitario')} onChange={(e) => setForm({ ...form, label: e.target.value })} /></div>
             <div><label htmlFor="ftype">{t('Tipo')}</label>
               <select id="ftype" value={form.dataType} onChange={(e) => setForm({ ...form, dataType: e.target.value })}>
-                {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
+                {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v, undefined, 'tipo de dato')}</option>)}
               </select></div>
             <div><label htmlFor="freq"><input id="freq" type="checkbox" style={{ width: 'auto', minHeight: 0 }} checked={form.required} onChange={(e) => setForm({ ...form, required: e.target.checked })} /> {t('Obligatorio')}</label></div>
           </div>

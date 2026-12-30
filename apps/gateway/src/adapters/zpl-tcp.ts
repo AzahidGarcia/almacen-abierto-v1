@@ -15,6 +15,7 @@ import type { DeviceCommand } from '@almacen/device-contract';
 import { z } from 'zod';
 import { explainDeviceError } from '../errors.js';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const Options = z.object({
   host: z.string().min(1),
@@ -76,12 +77,12 @@ export function queryStatus(o: Options): Promise<PrinterStatus | null> {
 /** Explica en español lo que está mal en la impresora (o null si está lista). */
 export function statusProblem(st: PrinterStatus): string | null {
   const p: string[] = [];
-  if (st.paperOut) p.push('sin etiquetas');
-  if (st.headOpen) p.push('cabezal abierto');
-  if (st.ribbonOut) p.push('sin cinta');
-  if (st.paused) p.push('en pausa');
-  if (st.bufferFull) p.push('memoria llena');
-  return p.length ? `La impresora está ${p.join(', ')}.` : null;
+  if (st.paperOut) p.push(t('sin etiquetas'));
+  if (st.headOpen) p.push(t('cabezal abierto'));
+  if (st.ribbonOut) p.push(t('sin cinta'));
+  if (st.paused) p.push(t('en pausa'));
+  if (st.bufferFull) p.push(t('memoria llena'));
+  return p.length ? t('La impresora está {problemas}.', { problemas: p.join(', ') }) : null;
 }
 
 /** Convierte texto simple en una etiqueta ZPL básica (una línea de texto por renglón). */
@@ -99,7 +100,7 @@ export default defineAdapter({
   options: Options,
   create(ctx) {
     let o: Options;
-    const where = () => `la impresora ${o.host}:${o.puerto}`;
+    const where = () => t('la impresora {host}:{port}', { host: o.host, port: o.puerto });
     return {
       name: 'zpl-tcp',
       kinds: ['printer'],
@@ -111,12 +112,12 @@ export default defineAdapter({
         try {
           if (cmd.type === 'test') {
             const st = await queryStatus(o);
-            if (!st) return { ok: true, reason: 'la impresora acepta conexión pero no contestó ~HS' };
+            if (!st) return { ok: true, reason: t('la impresora acepta conexión pero no contestó ~HS') };
             const problem = statusProblem(st);
             return problem ? { ok: false, reason: problem } : { ok: true };
           }
-          if (cmd.type !== 'print') return { ok: false, reason: `una impresora no sabe hacer "${cmd.type}"` };
-          if (cmd.language === 'pdf') return { ok: false, reason: 'esta impresora recibe ZPL; manda la etiqueta en ZPL o texto' };
+          if (cmd.type !== 'print') return { ok: false, reason: t('una impresora no sabe hacer "{type}"', { type: cmd.type }) };
+          if (cmd.language === 'pdf') return { ok: false, reason: t('esta impresora recibe ZPL; manda la etiqueta en ZPL o texto') };
           if (o.estado_antes_de_imprimir) {
             const st = await queryStatus(o);
             const problem = st && statusProblem(st);

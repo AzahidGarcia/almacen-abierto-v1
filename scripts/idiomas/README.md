@@ -48,4 +48,8 @@ Todas aceptan `--paquete web,terminal,desktop,server`. Lo que a propósito no se
 
 **Modo de prueba:** con `pnpm dev`, elige "Pseudo" en el selector (o `TERMINAL_IDIOMA=pseudo`). Alarga los textos 35 % y los pone entre corchetes: lo que se vea sin corchetes no pasa por el catálogo.
 
+**Servidor:** lo que se guarda (base, auditoría, eventos, idempotencia) va siempre en español o por código; se traduce al responder (`apps/server/src/idiomas/`). El gateway y el SDK de equipos mandan al WMS sus motivos en español con `t()` de su `src/textos.ts`: esas frases viven en el catálogo del servidor, que las traduce al mostrarlas. Su registro y `--check` se quedan en español.
+
+**Referencia por idioma:** `pnpm docs:generate` arma `docs/<idioma>/referencia/` con el catálogo del servidor de ese idioma. Si el catálogo está vacío no se genera (sería una carpeta en otro idioma con todo en español); a medias sí, y lo que falta sale en español, como en la app.
+
 **Copias exactas:** `rf/engine.ts` y `lib/themePackage.ts` deben ser idénticos a los del servidor, así que no llaman al traductor; sus mensajes se traducen en `rf/textos-motor.ts` y `lib/textosTema.ts`.

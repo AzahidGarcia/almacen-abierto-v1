@@ -9,6 +9,7 @@ import { logger } from './obs/log.js';
 import { metrics, workerRun } from './obs/metricas.js';
 import { trackError } from './obs/errores.js';
 import { recordRootSpan, withTrace } from './obs/trace.js';
+import { t } from './idiomas/index.js';
 
 export type JobHandler = (services: Services, payload: Record<string, unknown>, job: { id: number; org_id: string | null; trace_id?: string | null }) => Promise<unknown>;
 
@@ -62,7 +63,7 @@ async function runJob(services: Services, job: { id: number; org_id: string | nu
   const t0 = performance.now();
   let ok = false;
   try {
-    if (!handler) throw new Error(`No hay handler para el trabajo ${job.kind}`);
+    if (!handler) throw new Error(t('No hay handler para el trabajo {kind}', { kind: job.kind })); // se guarda en last_error (español) y se traduce al leer
     const result = await handler(services, job.payload, job);
     await sql`UPDATE wms.job SET status = 'done', finished_at = now(), result = ${sql.json((result ?? null) as never)} WHERE id = ${job.id}`;
     ok = true;

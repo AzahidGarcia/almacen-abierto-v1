@@ -159,6 +159,12 @@
  "(ninguno)": [
   "apps/server/src/modules/patio.ts"
  ],
+ "(objeto armado en el código)": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "(opcional)": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "(se puede saltar)": [
   "apps/server/src/modules/flow-design.ts"
  ],
@@ -175,6 +181,9 @@
  "(sin rack)": [
   "apps/server/src/modules/reglas.ts"
  ],
+ "(solo los campos comunes)": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "(son 18 dígitos)": [
   "apps/server/src/core/lpn.ts"
  ],
@@ -187,8 +196,14 @@
  "(vacío)": [
   "apps/server/src/entorno/paquete.ts"
  ],
+ "**Generado desde el código** ({fuente}) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "**Se aplicó.** Todo quedó en la auditoría como cambios de quien lo ejecutó.": [
   "apps/server/src/entorno/paquete.ts"
+ ],
+ "**Toda esta carpeta se genera desde el código** con `pnpm docs:generate`. No edites nada aquí a mano: en las ramas se reescribe sola en cada push (flujo `.github/workflows/docs.yml`) y en `main` el CI falla si quedó vieja.": [
+  "apps/server/src/cli/docs.ts"
  ],
  "- Archivo de: {ambiente} (organización {organizacion})": [
   "apps/server/src/entorno/paquete.ts"
@@ -253,6 +268,9 @@
  "Abrir una recepción.": [
   "apps/server/src/modules/ai-seguridad.ts"
  ],
+ "Accesibilidad": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Acomoda una tarima completa (LPN) de un escaneo: todas sus tareas de acomodo a la misma ubicación.": [
   "apps/server/src/modules/inbound-putaway.ts"
  ],
@@ -266,6 +284,7 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Acomodo": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/process-design.ts"
  ],
  "Acomodo en dos pasos": [
@@ -317,10 +336,14 @@
   "apps/server/src/entorno/secciones.ts"
  ],
  "Administración": [
+  "apps/server/src/docs/base-de-datos.ts",
   "apps/server/src/modules/security.ts"
  ],
  "Administración y seguridad": [
   "apps/server/src/modules/admin.ts"
+ ],
+ "Administración: campos, roles y reportes": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Agenda de andenes de un día.": [
   "apps/server/src/modules/yard.ts"
@@ -390,6 +413,9 @@
  ],
  "Ajustes: incluyen seguridad (MFA, sesiones, auditoría) y la configuración del asistente.": [
   "apps/server/src/modules/ai-seguridad.ts"
+ ],
+ "Ajustes: {n}. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que admite. Al resolver gana el nivel más específico que tenga valor, en este orden: {order} → valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda en la auditoría.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Al ajustar": [
   "apps/server/src/core/custom-rules-schema.ts"
@@ -537,8 +563,11 @@
  "Ambientes y paquetes de configuración.": [
   "apps/server/src/modules/ai-seguridad.ts"
  ],
- "America/Mexico_City": [
-  "apps/server/src/modules/setup.ts"
+ "Andenes y citas": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Andenes y cobro 3PL": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "Andén": [
   "apps/server/src/modules/load-documents.ts"
@@ -564,6 +593,9 @@
  "Anular la recepción {receipt_number}": [
   "apps/server/src/modules/inbound.ts"
  ],
+ "Análisis e indicadores": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Apagué {apaga}.": [
   "apps/server/src/modules/ai-simulado.ts"
  ],
@@ -578,6 +610,9 @@
  ],
  "Aplicar diferencias de conteo por {units} unidades ({why})": [
   "apps/server/src/modules/counts.ts"
+ ],
+ "Aprobación de otra persona": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Aprobada": [
   "apps/server/src/modules/ui.ts"
@@ -689,6 +724,9 @@
  ],
  "Archivar {n} ubicaciones (más de {threshold})": [
   "apps/server/src/modules/setup.ts"
+ ],
+ "Archivo": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Archivo histórico": [
   "apps/server/src/core/ambiente.ts"
@@ -842,6 +880,7 @@
   "apps/server/src/modules/ai-seguridad.ts"
  ],
  "Asistente de IA": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/ai.ts"
  ],
  "Asistente simulado: no se manda nada a ningún lado.": [
@@ -904,6 +943,9 @@
  "Baja un contenedor que ya se había subido (descarga parcial). Queda registrado quién, cuándo y por qué.": [
   "apps/server/src/modules/loads.ts"
  ],
+ "Base de datos": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Bitácora de auditoría.": [
   "apps/server/src/modules/security.ts"
  ],
@@ -958,6 +1000,9 @@
  "Cada evento de la outbox se manda a los webhooks suscritos, con reintentos": [
   "apps/server/src/modules/process-design.ts"
  ],
+ "Cada evento se escribe en `wms.outbox_event` dentro de la misma transacción que el cambio (si el comando falla, el evento no existe). El worker los entrega a los webhooks suscritos y reintenta si el destino falla. Suscríbete a tipos concretos o a `*` (comando `webhook.subscribe`).": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Cada persona puede elegir su proveedor de IA": [
   "apps/server/src/modules/ai-proveedores.ts"
  ],
@@ -997,6 +1042,9 @@
  ],
  "Calendario del programa de conteo: clase ABC de cada artículo, último conteo, próxima fecha y si ya toca.": [
   "apps/server/src/modules/counts.ts"
+ ],
+ "Calidad en entradas": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Calidad ya dictaminó esa línea; corrige con movement.correct sobre los movimientos de calidad.": [
   "apps/server/src/modules/inbound.ts"
@@ -1121,6 +1169,9 @@
  "Camión": [
   "apps/server/src/modules/ui.ts"
  ],
+ "Campo": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Campo destino no permitido: {dotted}": [
   "apps/server/src/integrations/mapping.ts"
  ],
@@ -1129,6 +1180,12 @@
  ],
  "Campo {code} de {entity}": [
   "apps/server/src/entorno/secciones.ts"
+ ],
+ "Campos": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Campos de `data`": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Campos personalizados": [
   "apps/server/src/entorno/secciones.ts"
@@ -1219,6 +1276,9 @@
  "Capacidad de la unidad excedida": [
   "apps/server/src/modules/loads.ts"
  ],
+ "Capas": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Captura de peso real": [
   "apps/server/src/core/location-rules.ts"
  ],
@@ -1247,6 +1307,8 @@
   "apps/server/src/modules/loads.ts"
  ],
  "Carga de camión": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/admin.ts"
  ],
  "Carga de inventario inicial: {valid_rows} filas.": [
@@ -1255,8 +1317,14 @@
  "Carga inventario inicial de una migración (solo dentro de un lote de importación).": [
   "apps/server/src/modules/imports.ts"
  ],
+ "Carga masiva (Excel y CSV)": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Carga masiva de inventario.": [
   "apps/server/src/modules/ai-seguridad.ts"
+ ],
+ "Carga por archivo": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Carga {loadNumber} en el andén {dockLocationCode}.": [
   "apps/server/src/modules/ui.ts"
@@ -1296,6 +1364,9 @@
  ],
  "Categoría": [
   "apps/server/src/modules/reports.ts"
+ ],
+ "Catálogo de ajustes (configuración multinivel)": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Catálogo de artículos.": [
   "apps/server/src/modules/setup.ts"
@@ -1410,6 +1481,7 @@
   "apps/server/src/core/custom-rule-templates.ts"
  ],
  "Cobro 3PL": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/reports.ts"
  ],
  "Cobro.": [
@@ -1422,13 +1494,18 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Columna": [
+  "apps/server/src/docs/base-de-datos.ts",
   "apps/server/src/http/app.ts"
+ ],
+ "Columnas de roles: {roles} (\"{yes}\" = el rol por defecto lo tiene).": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Columnas que no conozco: {unknown}. Descarga la plantilla para ver las válidas.": [
   "apps/server/src/modules/imports.ts"
  ],
  "Comando": [
-  "apps/server/src/core/custom-rules-schema.ts"
+  "apps/server/src/core/custom-rules-schema.ts",
+  "apps/server/src/docs/flujos-rf.ts"
  ],
  "Comando no permitido: ^{name}.": [
   "apps/server/src/labels/zpl.ts"
@@ -1436,8 +1513,14 @@
  "Comando que llama al final: `{command}`": [
   "apps/server/src/modules/flow-design.ts"
  ],
+ "Comandos": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Comandos compuestos (macros): versión publicada, último borrador, definición, parámetros que piden y permisos que necesita quien los corre.": [
   "apps/server/src/modules/command-designs.ts"
+ ],
+ "Comandos que permite": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Comentario": [
   "apps/server/src/modules/ui.ts"
@@ -1493,6 +1576,9 @@
  "Conciliación de una carga de inventario: lo que decía el archivo contra lo que quedó en el sistema, por artículo y ubicación.": [
   "apps/server/src/modules/imports.ts"
  ],
+ "Configuración base: almacenes, artículos y ajustes": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Configuración y datos maestros de este ambiente como paquete por código (sin ids, tokens ni datos personales) para llevarla a otro ambiente. Secciones: roles, duenos, clases, familias, tipos_ubicacion, almacenes, zonas, ubicaciones, articulos, grupos_almacenaje, grupos_asignaciones, compatibilidad, campos_personalizados, ajustes, reglas_propias, plantillas_ola, equipos, vistas_por_rol, disenos.": [
   "apps/server/src/modules/environment.ts"
  ],
@@ -1532,8 +1618,15 @@
  "Consulta el inventario de esa ubicación: no hay piezas libres suficientes; puede estar asignado a otro pedido.": [
   "apps/server/src/modules/ai-simulado.ts"
  ],
+ "Consultas": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Consultas (solo lectura)": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/admin.ts"
+ ],
+ "Consultas que permite": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Contado": [
   "apps/server/src/modules/reports.ts"
@@ -1548,6 +1641,12 @@
  ],
  "Contenedor por contenedor en la pistola; cargar no mueve inventario.": [
   "apps/server/src/modules/process-design.ts"
+ ],
+ "Contenedores": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Contenedores: LPN, cajas y tarimas": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Contenido": [
   "apps/server/src/modules/load-documents.ts"
@@ -1574,6 +1673,7 @@
   "apps/server/src/modules/process-design.ts"
  ],
  "Conteos": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/reports.ts"
  ],
  "Conteos por evento": [
@@ -1584,6 +1684,9 @@
  ],
  "Conteos programados (ABC, por zona o artículo) y disparados por eventos, con revisión de diferencias (modules/counts.ts).": [
   "apps/server/src/modules/process-design.ts"
+ ],
+ "Conteos y reabasto": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "Contra las tareas abiertas: qué prioridad, rol o zona les pondría la regla.": [
   "apps/server/src/modules/rules.ts"
@@ -1602,6 +1705,15 @@
  ],
  "Contraste insuficiente en {what}: {ratio}:1 (mínimo 4.5:1).": [
   "apps/server/src/modules/ui.ts"
+ ],
+ "Contrato de equipos ({package})": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Control de inventario": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Control de inventario: retenciones, ajustes y traspasos": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Controlados con doble escaneo al surtir": [
   "apps/server/src/core/custom-rule-templates.ts"
@@ -1810,6 +1922,9 @@
  "Cuando una línea no se puede completar: embarcar parcial, dejar lo que falta pendiente (backorder) o cancelar la línea completa. El cliente puede tener su propia regla.": [
   "apps/server/src/modules/outbound-core.ts"
  ],
+ "Cuando una organización publica un diseño propio, su documentación se genera al publicar: consulta `view.flow_doc` o el botón \"Documentación\" del Diseñador. Ver el [manual de administración](../manuales/administracion/estandar.md) y el [manual técnico](../manuales/tecnico/estandar.md).": [
+  "apps/server/src/docs/flujos-rf.ts"
+ ],
  "Cumplimiento %": [
   "apps/server/src/modules/reports.ts"
  ],
@@ -1872,6 +1987,15 @@
  ],
  "Códigos de zona donde se buscan ubicaciones para este artículo o clase (vacío = cualquiera de almacenaje).": [
   "apps/server/src/core/config.ts"
+ ],
+ "Cómo leer el diagrama: las cajas son etapas en orden (punteadas las opcionales, grises las apagadas), los hexágonos son disparadores automáticos y los paralelogramos son los eventos que salen a otros sistemas.": [
+  "apps/server/src/docs/procesos.ts"
+ ],
+ "Cómo leer el diagrama: las cajas son pantallas, los rombos son condiciones (el paso solo se muestra si se cumple), las cajas dobles son el comando que se manda y las líneas punteadas son excepciones (no coincide, el servidor rechaza, botones como \"Reportar faltante\") o repeticiones (siguiente línea o tarea). Los atajos son los de fábrica (ajuste `ui.rf_speed`).": [
+  "apps/server/src/docs/flujos-rf.ts"
+ ],
+ "Cómo se usa: [manual de administración](../manuales/administracion/estandar.md); cómo se agrega uno: [manual técnico, 17.3](../manuales/tecnico/estandar.md#173-un-ajuste).": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Da de alta o cambia un motivo de ajuste: su categoría (merma, daño, hallazgo, error humano), dirección y si requiere aprobación. Sin almacén vale para toda la organización; con almacén lo sustituye solo ahí.": [
   "apps/server/src/modules/inventory-control.ts"
@@ -2053,6 +2177,8 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Descripción": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/http/app.ts",
   "apps/server/src/modules/load-documents.ts",
   "apps/server/src/modules/reports.ts"
@@ -2105,6 +2231,9 @@
  "Destrucción con evidencia y aprobación, o devolución a proveedor (RTV).": [
   "apps/server/src/modules/process-design.ts"
  ],
+ "Destructivo": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Destruir o devolver al proveedor": [
   "apps/server/src/modules/process-design.ts"
  ],
@@ -2155,6 +2284,10 @@
  ],
  "Devoluciones de cliente (RMA), inspección pieza por pieza, destrucción y devolución a proveedor (modules/returns.ts).": [
   "apps/server/src/modules/process-design.ts"
+ ],
+ "Devoluciones y RTV": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
  ],
  "Devoluciones, VAS y kits": [
   "apps/server/src/modules/admin.ts"
@@ -2231,6 +2364,9 @@
  ],
  "Diseños publicados (flujos de la pistola, macros, textos de comandos y procesos del sistema)": [
   "apps/server/src/entorno/secciones.ts"
+ ],
+ "Disparadores": [
+  "apps/server/src/docs/procesos.ts"
  ],
  "Disponible": [
   "apps/server/src/modules/reports.ts"
@@ -2341,6 +2477,9 @@
  ],
  "Ejemplo": [
   "apps/server/src/http/app.ts"
+ ],
+ "Ejemplo mínimo (solo los campos obligatorios):": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "El 940 no trae líneas (W01).": [
   "apps/server/src/integrations/x12.ts"
@@ -3216,6 +3355,9 @@
  "El proveedor {kind} está fuera de este servidor y la organización no autorizó mandarle datos. Actívalo en Ajustes (ai.send_data_external) o usa un modelo local.": [
   "apps/server/src/modules/ai-chat.ts"
  ],
+ "El puerto de {where} ya lo usa otro programa en esta computadora.": [
+  "apps/gateway/src/errors.ts"
+ ],
  "El rack mide {heightCm} cm y la altura libre de la nave es {clear_height_m} cm.": [
   "apps/server/src/modules/reglas.ts"
  ],
@@ -3281,6 +3423,9 @@
  ],
  "El sello {sealNumber} ya se usó en la carga {load_number}. Un sello no se reutiliza: revisa el número.": [
   "apps/server/src/modules/loads.ts"
+ ],
+ "El servidor de versiones respondió {status}": [
+  "apps/server/src/core/version.ts"
  ],
  "El sistema de voz debe mandar la tarea (taskId).": [
   "apps/server/src/modules/devices.ts"
@@ -3423,6 +3568,9 @@
  "Empaque pieza por pieza: escanea cada pieza, sin capturar cantidad.": [
   "apps/server/src/modules/outbound.ts"
  ],
+ "Empaque y embarque": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Empaques de artículo": [
   "apps/server/src/modules/locations.ts"
  ],
@@ -3486,6 +3634,9 @@
  "En {nombre} ningún artículo es a la vez de esas clases y de esos propietarios: la condición nunca se cumpliría.": [
   "apps/server/src/modules/process-design.ts"
  ],
+ "Encabezados: `x-almacen-event-id`, `x-almacen-event-type`, `x-almacen-timestamp` y `x-almacen-signature` (`sha256=` HMAC del secreto del endpoint sobre `timestamp + \".\" + cuerpo`).": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Encontré datos en {consulta}, pero son demasiados para resumirlos aquí {marca}.": [
   "apps/server/src/modules/ai-simulado.ts"
  ],
@@ -3506,6 +3657,12 @@
  ],
  "Entrada registrada: {number} ({loadState}).": [
   "apps/server/src/modules/ui.ts"
+ ],
+ "Entradas": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Entradas: avisos y recepción": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Entradas: citas, recepción, calidad y acomodo": [
   "apps/server/src/modules/admin.ts"
@@ -3549,6 +3706,10 @@
  "Equipo {code}": [
   "apps/server/src/security/actors.ts"
  ],
+ "Equipos externos": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Equipos externos (sin tokens)": [
   "apps/server/src/entorno/secciones.ts"
  ],
@@ -3569,6 +3730,12 @@
  ],
  "Error: {mensaje}": [
   "apps/server/src/modules/ai-simulado.ts"
+ ],
+ "Errores comunes a todos: `400` entrada inválida (el mensaje dice qué campo), `401` sin sesión, `403` sin permiso o fuera de tu alcance, `409` conflicto con el estado actual. Mandar `Idempotency-Key` evita duplicar un reintento y `dryRun: true` ensaya sin guardar.": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Errores recientes agrupados por huella (mismo error, mismo lugar): cuántas veces, primera y última vez, código de rastreo de ejemplo, comando o pantalla, usuario y mensaje.": [
   "apps/server/src/modules/observabilidad.ts"
@@ -3875,6 +4042,9 @@
  "Espacio libre que debe quedar entre lo alto de la carga y el larguero de arriba. 0 = las medidas de la ubicación ya son libres (las que genera rack.create ya descuentan larguero y holgura).": [
   "apps/server/src/core/location-safety.ts"
  ],
+ "Esquema `wms`: {n} tablas. Todas llevan `org_id` (organización) y la seguridad por filas (RLS) separa una organización de otra; las que tienen `owner_id` además se separan por dueño. La app no puede borrar ni vaciar tablas (su rol no tiene DELETE ni TRUNCATE): nada se borra, se archiva (`archived_at`). El inventario solo cambia con movimientos inmutables (`inventory_movement`) que actualizan el saldo (`inventory_balance`). Más en el [manual técnico, 6](../manuales/tecnico/estandar.md#6-datos-aislamiento-sin-borrados-movimientos-y-saldo).": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Esta acción es para sesiones de persona, no para llaves de API.": [
   "apps/server/src/http/app.ts"
  ],
@@ -3987,6 +4157,12 @@
  "Esto necesita aprobación de otra persona: {approvals}.": [
   "apps/server/src/modules/inbound-core.ts"
  ],
+ "Estos son los flujos de fábrica: los que corre la pistola mientras no se publique otro diseño con el Diseñador de flujos. Cada diagrama sale del mismo motor que usa la pistola ({engine}), así que lo dibujado es lo que corre.": [
+  "apps/server/src/docs/flujos-rf.ts"
+ ],
+ "Estos son los procesos de fábrica: los que valen mientras una organización no publique otra versión con el diseñador (pestaña \"Procesos del sistema\"). Cada etapa usa comandos que ya existen; desde el diseñador no se programa lógica.": [
+  "apps/server/src/docs/procesos.ts"
+ ],
  "Estrategia de acomodo": [
   "apps/server/src/core/config.ts"
  ],
@@ -4004,6 +4180,9 @@
  ],
  "Estás en producción: escribe CONFIRMAR (en mayúsculas) para ejecutar esta acción.": [
   "apps/server/src/modules/ai-chat.ts"
+ ],
+ "Etapas": [
+  "apps/server/src/docs/procesos.ts"
  ],
  "Etiqueta al cerrar la caja": [
   "apps/server/src/modules/process-design.ts"
@@ -4026,14 +4205,35 @@
  "Etiquetas, descripciones y ayudas propias de los comandos (las que cambió la organización desde pantalla), con su versión.": [
   "apps/server/src/modules/command-designs.ts"
  ],
+ "Evento": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Evento inválido en \"{field}\": {message}.": [
   "apps/server/src/http/devices.ts"
  ],
  "Evento inválido.": [
   "apps/server/src/http/devices.ts"
  ],
+ "Eventos": [
+  "apps/server/src/docs/procesos.ts"
+ ],
+ "Eventos (outbox y webhooks) y contrato de equipos": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Eventos de la outbox que llegan a los webhooks y el contrato de equipos externos": [
+  "apps/server/src/cli/docs.ts"
+ ],
+ "Eventos de negocio": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Eventos del equipo hacia el WMS": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Eventos que disparan conteo": [
   "apps/server/src/modules/counts.ts"
+ ],
+ "Eventos: {n}. \"Campos\" son los del objeto `data` tal como se ven en el código; un campo `...algo` significa que se agregan los campos de ese objeto.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Exactitud de inventario (IRA): renglones contados exactos sobre renglones contados, exactitud en unidades y en valor, por almacén, zona o persona que contó.": [
   "apps/server/src/modules/counts.ts"
@@ -4106,6 +4306,9 @@
  ],
  "Falta el nombre del modelo (ai.model o AI_MODEL).": [
   "apps/server/src/modules/ai-proveedores.ts"
+ ],
+ "Falta el paquete \"serialport\" en esta instalación: corre \"pnpm install\" en la carpeta del sistema.": [
+  "apps/gateway/src/errors.ts"
  ],
  "Falta el tipo de mensaje con versión, por ejemplo pedido@1 (cabecera X-Almacen-Message-Type).": [
   "apps/server/src/modules/integrations.ts"
@@ -4236,6 +4439,15 @@
  "Flota de robots (código del equipo)": [
   "apps/server/src/modules/devices-core.ts"
  ],
+ "Flujo": [
+  "apps/server/src/docs/flujos-rf.ts"
+ ],
+ "Flujos de fábrica de la pistola: pantallas, condiciones y diagrama generado con el mismo motor que corre la pistola": [
+  "apps/server/src/cli/docs.ts"
+ ],
+ "Flujos de la pistola (referencia generada)": [
+  "apps/server/src/docs/flujos-rf.ts"
+ ],
  "Flujos de la pistola para el Diseñador: de dónde sale cada uno (fábrica, organización o almacén), su versión publicada, si hay un borrador más nuevo y su definición editable.": [
   "apps/server/src/modules/flows.ts"
  ],
@@ -4265,6 +4477,10 @@
  ],
  "Función propia del artículo o su clase: al recibir hay que capturar la temperatura (cadena de frío).": [
   "apps/server/src/core/config.ts"
+ ],
+ "GENERADO con \"pnpm docs:generate\". No lo edites a mano: el CI revisa que esté al día.": [
+  "apps/server/src/cli/docs.ts",
+  "apps/server/src/docs/referencia.ts"
  ],
  "GS1-128 aquí solo admite un número par de dígitos.": [
   "apps/server/src/labels/code128.ts"
@@ -4453,6 +4669,10 @@
  ],
  "Horas que el transportista da sin cobrar; pasado eso corre la detención. Se cuenta desde la llegada o desde la cita si llegó antes.": [
   "apps/server/src/modules/patio.ts"
+ ],
+ "Id": [
+  "apps/server/src/docs/flujos-rf.ts",
+  "apps/server/src/docs/procesos.ts"
  ],
  "Identificado como {sku}": [
   "apps/server/src/modules/inbound.ts"
@@ -4653,6 +4873,9 @@
  "Instrucciones": [
   "apps/server/src/http/app.ts"
  ],
+ "Integraciones y carga masiva": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Integraciones y eventos": [
   "apps/server/src/modules/process-design.ts"
  ],
@@ -4661,6 +4884,9 @@
  ],
  "Integraciones y sus secretos.": [
   "apps/server/src/modules/ai-seguridad.ts"
+ ],
+ "Integraciones, EDI y webhooks": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Integraciones.": [
   "apps/server/src/modules/ai-seguridad.ts"
@@ -4679,6 +4905,9 @@
  ],
  "Interruptor general: si se apaga, ninguna regla propia (JSON o código) se evalúa en la organización. Sirve para una emergencia.": [
   "apps/server/src/core/custom-rules.ts"
+ ],
+ "Inventario": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Inventario (saldos)": [
   "apps/server/src/modules/reports.ts"
@@ -4703,6 +4932,12 @@
  ],
  "Kits armados": [
   "apps/server/src/modules/ui.ts"
+ ],
+ "Kits y VAS": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Kits y servicios de valor agregado": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "LPN (tarima o caja con etiqueta)": [
   "apps/server/src/core/custom-fields.ts"
@@ -4894,6 +5129,9 @@
  "La columna \"{key}\" no existe en {label} ({where}).": [
   "apps/server/src/modules/reports.ts"
  ],
+ "La columna **Efecto** dice qué cambia de verdad al publicar y qué solo documenta. Con efecto real hoy:": [
+  "apps/server/src/docs/procesos.ts"
+ ],
  "La conciliación es para lotes de inventario inicial.": [
   "apps/server/src/modules/imports.ts"
  ],
@@ -4923,6 +5161,9 @@
  ],
  "La contraseña actual no coincide.": [
   "apps/server/src/http/app.ts"
+ ],
+ "La descripción de cada tabla viene de su `COMMENT ON TABLE`. Para una tabla nueva, agrégalo en la misma migración. En los diagramas no se dibujan `org_id` ni las columnas `*_by` (quién creó o cambió algo) para que se lean.": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "La devolución {rtv_number} está {status}.": [
   "apps/server/src/modules/returns.ts"
@@ -5020,6 +5261,9 @@
  ],
  "La huella del contenido no coincide con lo que se propuso.": [
   "apps/server/src/modules/ai-chat.ts"
+ ],
+ "La impresora está {problemas}.": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
  ],
  "La impresora no respondió.": [
   "apps/server/src/modules/outbound.ts"
@@ -5244,6 +5488,12 @@
  "La respuesta del asistente pasa el tope de tamaño.": [
   "apps/server/src/modules/ai-seguridad.ts"
  ],
+ "La respuesta del servidor de versiones es demasiado grande.": [
+  "apps/server/src/core/version.ts"
+ ],
+ "La respuesta no trae un número de versión.": [
+  "apps/server/src/core/version.ts"
+ ],
  "La serie {serial} de {sku} ya existe en el almacén (ubicación {code}). Revisa la etiqueta: no se puede recibir dos veces.": [
   "apps/server/src/modules/inbound-core.ts"
  ],
@@ -5445,11 +5695,18 @@
  "La última entrega va hasta adentro del camión. Si se sube algo de una parada anterior mientras faltan contenedores de una posterior: no revisar, avisar o bloquear.": [
   "apps/server/src/modules/loads.ts"
  ],
+ "Labor": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Labor (tiempos y productividad)": [
   "apps/server/src/modules/admin.ts"
  ],
  "Las alturas de los niveles deben ir de abajo hacia arriba sin repetirse.": [
   "apps/server/src/modules/reglas.ts"
+ ],
+ "Las descripciones de tablas y columnas son comentarios de la base y están en español.": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "Las fechas van como AAAA-MM-DD.": [
   "apps/server/src/core/custom-rules-schema.ts"
@@ -5559,6 +5816,9 @@
  "Listo. Tarea terminada.": [
   "apps/server/src/modules/devices.ts"
  ],
+ "Llave": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Llave {name}": [
   "apps/server/src/modules/security.ts",
   "apps/server/src/security/actors.ts"
@@ -5641,6 +5901,9 @@
  "Lo frágil no va en nivel de piso": [
   "apps/server/src/core/custom-rule-templates.ts"
  ],
+ "Lo manda": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Lo pesado se acomoda abajo": [
   "apps/server/src/core/custom-rule-templates.ts"
  ],
@@ -5655,6 +5918,9 @@
  ],
  "Lo que entra por la bandeja (cada mensaje se vuelve un comando por su mapeo) y lo que sale por webhooks desde la outbox (modules/integrations.ts).": [
   "apps/server/src/modules/process-design.ts"
+ ],
+ "Lo que hablan el WMS y los equipos externos (escáneres, impresoras, básculas, RFID, bandas, voz, luces y robots), directo o a través del gateway. Guía para conectar uno: [manuales/equipos/conectar-un-equipo.md](../manuales/equipos/conectar-un-equipo.md).": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Lo que hay ahora, por ubicación, artículo, lote, LPN y estado.": [
   "apps/server/src/modules/reports.ts"
@@ -5694,6 +5960,9 @@
  ],
  "Lo retenido por calidad se acomoda completo en una sola ubicación.": [
   "apps/server/src/modules/inbound-putaway.ts"
+ ],
+ "Lo revisa el código en {files}.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Los almacenes {warehousesWithOwn} tienen su propio diseño de este flujo: ahí no cambia.": [
   "apps/server/src/modules/flow-design.ts"
@@ -5746,11 +6015,20 @@
  "Los resultados de las consultas que el asistente corra con tus permisos (hasta 20 KB por pregunta).": [
   "apps/server/src/modules/ai-proveedores.ts"
  ],
+ "Los roles de abajo son los que trae una organización nueva; se pueden copiar y editar desde Administración → Roles (ver [manual de administración](../manuales/administracion/estandar.md)).": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Los sufijos de los compartimentos se repiten.": [
   "apps/server/src/modules/reglas.ts"
  ],
  "Los webhooks solo van por https.": [
   "apps/server/src/modules/integrations.ts"
+ ],
+ "Los {commands} comandos y {queries} consultas, una página por módulo: entrada con tipos y ejemplo, permiso, aprobación, si es destructivo y errores conocidos": [
+  "apps/server/src/cli/docs.ts"
+ ],
+ "Los {n} ajustes de la configuración multinivel: llave, niveles permitidos, valor por defecto y descripción": [
+  "apps/server/src/cli/docs.ts"
  ],
  "Lote": [
   "apps/server/src/core/custom-rules-schema.ts",
@@ -5810,6 +6088,9 @@
  ],
  "MIXTA: {lines} articulo(s), {children} LPN adentro": [
   "apps/server/src/modules/containers.ts"
+ ],
+ "MQTT no iniciado": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
  ],
  "Macros: ejecutan secuencias de comandos.": [
   "apps/server/src/modules/ai-seguridad.ts"
@@ -6092,6 +6373,9 @@
  "Mínimo de {column}": [
   "apps/server/src/modules/reports.ts"
  ],
+ "Módulo": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Módulo de luces (pick-to-light)": [
   "apps/server/src/modules/devices-core.ts"
  ],
@@ -6118,6 +6402,9 @@
  ],
  "Niveles de arriba (mismo pasillo y rack): clases que tienen": [
   "apps/server/src/core/custom-rules-schema.ts"
+ ],
+ "Niveles permitidos": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Niveles preferidos": [
   "apps/server/src/core/custom-rule-templates.ts"
@@ -6696,8 +6983,14 @@
  "No existe la regla propia \"{code}\".": [
   "apps/server/src/modules/flow-design.ts"
  ],
+ "No existe {where}: revisa que el cable USB esté conectado y el nombre del puerto (Linux: /dev/ttyUSB0 o /dev/ttyACM0; Windows: COM3...).": [
+  "apps/gateway/src/errors.ts"
+ ],
  "No hay cajón libre: el equipo queda en caseta hasta que se libere uno.": [
   "apps/server/src/modules/patio.ts"
+ ],
+ "No hay handler para el trabajo {kind}": [
+  "apps/server/src/worker.ts"
  ],
  "No hay lote {newCode} disponible en {code}.": [
   "apps/server/src/modules/outbound-core.ts"
@@ -6722,6 +7015,9 @@
  ],
  "No hay puerta libre para {e} (dirección y tipo adecuados, sin bloquear ni reservar).": [
   "apps/server/src/modules/patio.ts"
+ ],
+ "No hay ruta hacia {where}: revisa la IP y la red.": [
+  "apps/gateway/src/errors.ts"
  ],
  "No hay saldo suficiente en {code}: disponible {free}, se pidieron {qty}.": [
   "apps/server/src/core/inventory.ts"
@@ -6761,6 +7057,9 @@
  ],
  "No indicaste ningún atributo para cambiar.": [
   "apps/server/src/modules/locations.ts"
+ ],
+ "No lleva datos de entrada.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "No mandaste ningún valor.": [
   "apps/server/src/modules/admin.ts"
@@ -6818,6 +7117,9 @@
  ],
  "No se encontró lo movido en preparación.": [
   "apps/server/src/modules/yard.ts"
+ ],
+ "No se encontró {where}: revisa el nombre o la IP.": [
+  "apps/gateway/src/errors.ts"
  ],
  "No se mezcla mercancía de dos dueños en una tarima ({list}). Usa otro LPN.": [
   "apps/server/src/core/lpn.ts"
@@ -6905,6 +7207,9 @@
  "No tienes tiempo indirecto abierto.": [
   "apps/server/src/modules/labor.ts"
  ],
+ "Nombre": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Nombre de columna inválido.": [
   "apps/server/src/modules/view-prefs.ts"
  ],
@@ -6932,11 +7237,23 @@
  "Nuevo": [
   "apps/server/src/entorno/paquete.ts"
  ],
+ "Nulo": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Nunca salen contraseñas ni llaves.": [
   "apps/server/src/modules/ai-proveedores.ts"
  ],
+ "Núcleo: organización, almacén, artículos e inventario": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Núcleo: usuarios, seguridad y bitácoras": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Obligatoria": [
   "apps/server/src/http/app.ts"
+ ],
+ "Obligatorio": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Ocupación de las ubicaciones de almacenaje por posición (ocupadas contra totales) y por volumen (m³ usados contra capacidad), agrupada por zona, pasillo o rack. Las ubicaciones divididas cuentan por sus compartimentos.": [
   "apps/server/src/modules/reglas.ts"
@@ -7008,10 +7325,14 @@
  "Otra operación tocó lo mismo al mismo tiempo. Vuelve a intentarlo.": [
   "apps/server/src/core/errors.ts"
  ],
+ "Otras||área de la base": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Otro": [
   "apps/server/src/modules/ui.ts"
  ],
  "Otros ({prefix})": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/admin.ts"
  ],
  "PARADA {n}: {name}": [
@@ -7020,8 +7341,14 @@
  "PENDIENTE": [
   "apps/server/src/modules/load-documents.ts"
  ],
+ "Pantallas": [
+  "apps/server/src/docs/flujos-rf.ts"
+ ],
  "Pantallas RF disponibles para ti: el diseño publicado de tu almacén o de la organización y, si no hay, el de fábrica con su variante de Personalizar.": [
   "apps/server/src/modules/flows.ts"
+ ],
+ "Pantallas y pistola RF": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Paquete de tema": [
   "apps/server/src/modules/ui.ts"
@@ -7149,6 +7476,10 @@
  "Paso {n}: no existe el comando \"{command}\".": [
   "apps/server/src/modules/command-designs.ts"
  ],
+ "Patio": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Patio (caseta y patiero)": [
   "apps/server/src/modules/security.ts"
  ],
@@ -7234,6 +7565,18 @@
  ],
  "Periodo en el que se cuentan ajustes, archivados, cambios de permisos, exportaciones e intentos de entrada fallidos.": [
   "apps/server/src/core/anomalias.ts"
+ ],
+ "Permiso": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Permisos (patrones)": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Permisos y roles por defecto": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Permisos y roles por defecto, con qué rol tiene cada permiso": [
+  "apps/server/src/cli/docs.ts"
  ],
  "Permisos.": [
   "apps/server/src/modules/ai-seguridad.ts"
@@ -7369,6 +7712,10 @@
  "Por": [
   "apps/server/src/http/app.ts"
  ],
+ "Por defecto": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Por ejemplo alimentos húmedos (refrigerados, carnes, lácteos) y secos (granos, harinas): no comparten ubicación.": [
   "apps/server/src/core/custom-rule-templates.ts"
  ],
@@ -7468,6 +7815,15 @@
  "Probar una recepción.": [
   "apps/server/src/modules/ai-seguridad.ts"
  ],
+ "Proceso": [
+  "apps/server/src/docs/procesos.ts"
+ ],
+ "Procesos del sistema (referencia generada)": [
+  "apps/server/src/docs/procesos.ts"
+ ],
+ "Procesos del sistema de fábrica (recepción, acomodo, conteo, surtido y embarque…): etapas, disparadores, eventos, qué tiene efecto real y diagrama": [
+  "apps/server/src/cli/docs.ts"
+ ],
  "Procesos del sistema para el diseñador: de dónde sale cada uno (fábrica, organización o almacén), su versión publicada, si hay un borrador más nuevo, su definición editable, el catálogo de fábrica (qué es obligatorio, el orden mínimo y qué tiene efecto real) y la documentación con su diagrama.": [
   "apps/server/src/modules/processes.ts"
  ],
@@ -7500,6 +7856,9 @@
  ],
  "Propuesto por el asistente: {detail}": [
   "apps/server/src/modules/ai-chat.ts"
+ ],
+ "Protocolos: {protocols}.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Proveedor": [
   "apps/server/src/modules/reports.ts"
@@ -7590,6 +7949,9 @@
  ],
  "Puerta {code} bloqueada: {reason}": [
   "apps/server/src/modules/patio.ts"
+ ],
+ "Página": [
+  "apps/server/src/cli/docs.ts"
  ],
  "Quedan {n} diferencias por aplicar o rechazar antes de cerrar.": [
   "apps/server/src/modules/counts.ts"
@@ -7708,6 +8070,9 @@
  "Qué pasó": [
   "apps/server/src/modules/ui.ts"
  ],
+ "Qué permite": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Qué porcentaje de la superficie de la tarima se cuenta como usable por cama, porque cajas de distintas medidas no embonan perfecto.": [
   "apps/server/src/modules/packing.ts"
  ],
@@ -7719,6 +8084,9 @@
  ],
  "Qué se sabe del artículo recién escaneado en la pistola: si maneja lote, caducidad, serie, peso variable o temperatura, y (con receiptId) cuánto falta recibir de él en el ASN. Sirve para no preguntar pasos que no aplican.": [
   "apps/server/src/modules/ui.ts"
+ ],
+ "Qué trae": [
+  "apps/server/src/cli/docs.ts"
  ],
  "Químicos y alimentos no van juntos ni con químicos arriba de alimentos: {item.sku} no puede ir a {location.code}.": [
   "apps/server/src/core/custom-rule-templates.ts"
@@ -7736,6 +8104,7 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Reabasto": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/process-design.ts"
  ],
  "Reabasto antes de surtir": [
@@ -7907,8 +8276,14 @@
  "Refacciones, ferretería, bebidas": [
   "apps/server/src/core/custom-rule-templates.ts"
  ],
+ "Referencia de comandos y consultas": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Referencia de la cita (ASN o embarque), si hay": [
   "apps/server/src/modules/ui.ts"
+ ],
+ "Referencia generada": [
+  "apps/server/src/cli/docs.ts"
  ],
  "Registra (o archiva) un sustituto permitido para un artículo, opcionalmente solo para un cliente.": [
   "apps/server/src/modules/picking.ts"
@@ -7961,6 +8336,10 @@
  "Regla escrita en código (capa local).": [
   "apps/server/src/modules/rules.ts"
  ],
+ "Reglas de almacenaje": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Reglas de mínimo y máximo": [
   "apps/server/src/modules/process-design.ts"
  ],
@@ -7977,6 +8356,8 @@
   "apps/server/src/modules/inbound-core.ts"
  ],
  "Reglas propias": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/entorno/secciones.ts"
  ],
  "Reglas propias con su estado, versión, alcance y lo que han hecho en los últimos 7 días. Incluye las reglas escritas en código (solo lectura).": [
@@ -8058,6 +8439,9 @@
  "Reporte": [
   "apps/server/src/http/app.ts"
  ],
+ "Reportes guardados": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Reportes guardados que puedes usar: los tuyos y los compartidos con tus roles.": [
   "apps/server/src/modules/reports.ts"
  ],
@@ -8102,6 +8486,9 @@
  ],
  "Resumen de cargos por cliente y concepto en un periodo (para facturar o revisar).": [
   "apps/server/src/modules/billing.ts"
+ ],
+ "Resumen en una tabla: [MAPA.md](../../MAPA.md). API completa: [openapi.json](../../openapi.json).": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Retenciones activas (o todas) con lo que retienen y quién las puso o liberó.": [
   "apps/server/src/modules/inventory-control.ts"
@@ -8179,7 +8566,11 @@
   "apps/server/src/modules/ai-chat.ts"
  ],
  "Rol": [
-  "apps/server/src/core/custom-rule-templates.ts"
+  "apps/server/src/core/custom-rule-templates.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "Roles por defecto": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Roles que requieren MFA": [
   "apps/server/src/core/config.ts"
@@ -8201,6 +8592,9 @@
  ],
  "Rotación y vida útil mínima que exige un cliente: estrategia propia (FIFO, FEFO, LIFO, FMFO, LOT), días mínimos de vida y porcentaje mínimo de vida restante (por ejemplo 75 = el producto debe llegar con 3/4 de su vida). Vacío = usa el ajuste.": [
   "apps/server/src/modules/reglas.ts"
+ ],
+ "Rutas (autenticadas con el token del equipo, `Authorization: Bearer aad_...`):": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Ráfaga de acciones destructivas ({name})": [
   "apps/server/src/core/bus.ts"
@@ -8239,6 +8633,12 @@
  ],
  "Salida por caseta. Un equipo cargado solo sale con su carga cerrada y el sello registrado (el leído debe coincidir); un vacío sale sin sello. No sale si está retenido o si su cita sigue activa.": [
   "apps/server/src/modules/patio.ts"
+ ],
+ "Salidas y empaque": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Salidas: pedidos y olas": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Salidas: pedidos, olas, surtido, empaque y embarque": [
   "apps/server/src/modules/admin.ts"
@@ -8323,6 +8723,9 @@
  ],
  "Seguridad.": [
   "apps/server/src/modules/ai-seguridad.ts"
+ ],
+ "Seguridad: usuarios, roles, llaves y aprobaciones": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Según \"{titulo}\" ({fuente}) {marca}:": [
   "apps/server/src/modules/ai-simulado.ts"
@@ -8515,6 +8918,9 @@
  "Sin contenedores todavía": [
   "apps/server/src/modules/load-documents.ts"
  ],
+ "Sin descripción.": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Sin enlaces: solo texto.": [
   "apps/server/src/modules/command-designs.ts"
  ],
@@ -8523,6 +8929,9 @@
  ],
  "Sin inspección (ajuste del almacén)": [
   "apps/server/src/modules/returns.ts"
+ ],
+ "Sin permiso para abrir {where}. En Linux agrega el usuario del gateway al grupo \"dialout\"; en Windows cierra otros programas que lo usen.": [
+  "apps/gateway/src/errors.ts"
  ],
  "Sin ubicación disponible": [
   "apps/server/src/modules/inbound-putaway.ts"
@@ -8546,6 +8955,9 @@
  ],
  "Sobrante en traspaso {number}": [
   "apps/server/src/modules/transfers.ts"
+ ],
+ "Sobre JSON que recibe tu webhook:": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Sobre-surtido aceptado por el cliente": [
   "apps/server/src/modules/outbound-core.ts"
@@ -8595,6 +9007,9 @@
  ],
  "Solo hay {total} surtidas de ese artículo en la mesa de embarque.": [
   "apps/server/src/modules/returns.ts"
+ ],
+ "Solo lectura. Permiso: {permission}.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Solo los campos de tipo lista llevan valores permitidos.": [
   "apps/server/src/modules/admin.ts"
@@ -8757,6 +9172,7 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Surtido": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/reports.ts"
  ],
  "Surtido para devolución {rtv_number}": [
@@ -8815,8 +9231,20 @@
  "Tabla de segregación de materiales peligrosos.": [
   "apps/server/src/modules/locations.ts"
  ],
+ "Tablas sin descripción todavía: {tables}.": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "Tablas y columnas de la base migrada, con diagramas entidad-relación por área": [
+  "apps/server/src/cli/docs.ts"
+ ],
  "Tablero del supervisor de recepción: recepciones abiertas, documentos pendientes, discrepancias, inspecciones y acomodo.": [
   "apps/server/src/modules/inbound.ts"
+ ],
+ "También generados, fuera de esta carpeta: [../MAPA.md](../MAPA.md), [../openapi.json](../openapi.json), [../CAMBIOS.md](../CAMBIOS.md) y la tabla de pasos de la pistola del [manual de usuario](../manuales/usuario/estandar.md).": [
+  "apps/server/src/cli/docs.ts"
+ ],
+ "También se pueden mandar como documento EDI X12: {sets} (ver [integraciones.md](../integraciones.md)).": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Tarea al destino final": [
   "apps/server/src/modules/process-design.ts"
@@ -8831,6 +9259,7 @@
   "apps/server/src/modules/process-design.ts"
  ],
  "Tareas de piso": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/admin.ts",
   "apps/server/src/modules/reports.ts"
  ],
@@ -8947,6 +9376,8 @@
   "apps/server/src/core/custom-rule-templates.ts"
  ],
  "Tipo": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/http/app.ts",
   "apps/server/src/modules/reports.ts"
  ],
@@ -8961,6 +9392,9 @@
  ],
  "Tipos de caja y tarima": [
   "apps/server/src/modules/packing.ts"
+ ],
+ "Tipos de equipo: {kinds}.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Tipos de ubicación": [
   "apps/server/src/entorno/secciones.ts"
@@ -8977,8 +9411,14 @@
  "Todos": [
   "apps/server/src/core/custom-rule-templates.ts"
  ],
+ "Todos los mensajes llevan `id` (uuid único; repetirlo no duplica nada), `deviceCode` (código del equipo en el WMS), `at` (fecha ISO 8601) y `type`.": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Todos los pedidos de un embarque deben ser del mismo almacén.": [
   "apps/server/src/modules/outbound.ts"
+ ],
+ "Todos los permisos": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Todos los permisos (comandos y consultas) agrupados por proceso, con su descripción, para armar roles.": [
   "apps/server/src/modules/admin.ts"
@@ -9052,6 +9492,10 @@
  "Tractor": [
   "apps/server/src/modules/ui.ts"
  ],
+ "Traducido con el catálogo del servidor (`apps/server/src/idiomas/`). Lo que aún no tiene traducción sale en español.": [
+  "apps/server/src/cli/docs.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Transportista": [
   "apps/server/src/modules/load-documents.ts",
   "apps/server/src/modules/reports.ts",
@@ -9085,6 +9529,7 @@
   "apps/server/src/modules/ui.ts"
  ],
  "Traspasos": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/modules/process-design.ts"
  ],
  "Traspasos donde el almacén es origen o destino, con unidades enviadas, recibidas y en tránsito.": [
@@ -9141,16 +9586,23 @@
  "Tú pusiste este inventario en {from}: lo tiene que liberar otra persona.": [
   "apps/server/src/modules/inventory.ts"
  ],
+ "UPDATE_CHECK_URL debe empezar con https://": [
+  "apps/server/src/core/version.ts"
+ ],
  "Ubicacion: {location}": [
   "apps/server/src/modules/containers.ts"
  ],
  "Ubicaciones": [
+  "apps/server/src/docs/referencia.ts",
   "apps/server/src/entorno/secciones.ts",
   "apps/server/src/modules/imports.ts",
   "apps/server/src/modules/setup.ts"
  ],
  "Ubicaciones de un almacén con su ocupación, atributos y bloqueos.": [
   "apps/server/src/modules/setup.ts"
+ ],
+ "Ubicaciones y artículos": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "Ubicación": [
   "apps/server/src/core/custom-fields.ts",
@@ -9329,6 +9781,9 @@
  "Un pedido no se puede embarcar partido: {list} Sube lo que falta o baja lo de ese pedido.": [
   "apps/server/src/modules/loads.ts"
  ],
+ "Un permiso es el nombre de un comando o de una consulta (`inventory.move`, `view.inventory`). Un rol es una lista de permisos que admite comodines: `*` (todo) y `modulo.*` (todo lo que empieza con `modulo.`). Además del permiso, cada usuario tiene un alcance (qué almacenes y qué dueños puede tocar).": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Un químico no se guarda en la misma ubicación que un alimento ni en un nivel arriba de él (si gotea, contamina). Y un alimento no se guarda debajo de químicos.": [
   "apps/server/src/core/custom-rule-templates.ts"
  ],
@@ -9364,6 +9819,9 @@
  ],
  "Una pieza con este volumen o más se acomoda primero en ubicaciones de piso (bulk).": [
   "apps/server/src/core/putaway.ts"
+ ],
+ "Una página por módulo (el archivo que registra cada comando). Toda escritura es un comando en {commands} y toda lectura una consulta en {queries}.": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Una recepción ciega no sabe qué trae la tarima: recibe pieza por pieza.": [
   "apps/server/src/modules/inbound.ts"
@@ -9570,6 +10028,9 @@
  "Ventana para detectar actividad anormal (minutos)": [
   "apps/server/src/core/anomalias.ts"
  ],
+ "Ver el [manual técnico](../manuales/tecnico/estandar.md) (sección del diseñador) y [cumplimiento](../cumplimiento.md).": [
+  "apps/server/src/docs/procesos.ts"
+ ],
  "Verificó el sello": [
   "apps/server/src/modules/load-documents.ts"
  ],
@@ -9611,6 +10072,9 @@
  ],
  "Vistas guardadas por rol": [
   "apps/server/src/entorno/secciones.ts"
+ ],
+ "Vistas personalizadas": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "Volumen desde el que una pieza es voluminosa (m³)": [
   "apps/server/src/core/putaway.ts"
@@ -9751,6 +10215,9 @@
  "Zonas preferidas de acomodo": [
   "apps/server/src/core/config.ts"
  ],
+ "[Índice de la referencia](README.md) · Comandos: {commands} · Consultas: {queries}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "activa": [
   "apps/server/src/modules/process-design.ts",
   "apps/server/src/modules/rules.ts"
@@ -9764,11 +10231,17 @@
  "ajuste del almacén": [
   "apps/server/src/modules/packing.ts"
  ],
+ "al menos {min} caracteres": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "almacen-abierto no permite borrar registros de {table}: usa archivar o corregir": [
   "apps/server/src/core/errors.ts"
  ],
  "almacén {code}": [
   "apps/server/src/modules/processes.ts"
+ ],
+ "almacén||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "alto libre {n} cm": [
   "apps/server/src/core/location-safety.ts"
@@ -9806,6 +10279,9 @@
  "artículo": [
   "apps/server/src/modules/inventory-control.ts"
  ],
+ "artículo en el almacén||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "artículo {code}": [
   "apps/server/src/modules/processes.ts"
  ],
@@ -9814,6 +10290,9 @@
  ],
  "artículos": [
   "apps/server/src/modules/imports.ts"
+ ],
+ "artículo||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "asignar pedidos": [
   "apps/server/src/modules/loads.ts"
@@ -9834,8 +10313,14 @@
   "apps/server/src/modules/containers.ts",
   "apps/server/src/modules/packing.ts"
  ],
+ "cabezal abierto": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
  "caja": [
   "apps/server/src/labels/zpl.ts"
+ ],
+ "caja fuera de medida": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
  ],
  "caja refrigerada": [
   "apps/server/src/modules/loads.ts"
@@ -9849,6 +10334,9 @@
  "calculada por camas": [
   "apps/server/src/modules/containers.ts",
   "apps/server/src/modules/packing.ts"
+ ],
+ "calculada: {expr}": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "calculado": [
   "apps/server/src/core/pallet.ts",
@@ -9873,6 +10361,9 @@
  "camioneta": [
   "apps/server/src/modules/loads.ts"
  ],
+ "campos del evento": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "cancelada": [
   "apps/server/src/modules/loads.ts"
  ],
@@ -9885,6 +10376,12 @@
  "cargar": [
   "apps/server/src/modules/loads.ts",
   "apps/server/src/modules/patio.ts"
+ ],
+ "carril inexistente": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
+ ],
+ "carril lleno": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
  ],
  "caseta": [
   "apps/server/src/modules/patio.ts"
@@ -9905,8 +10402,14 @@
  "clases": [
   "apps/server/src/modules/process-design.ts"
  ],
+ "clase||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "columnas": [
   "apps/server/src/modules/reports.ts"
+ ],
+ "comando||tipo de permiso": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "con aprobación": [
   "apps/server/src/modules/process-design.ts"
@@ -9917,6 +10420,9 @@
  "con validación": [
   "apps/server/src/modules/flow-design.ts"
  ],
+ "confirma (`ok: true`) o rechaza con motivo (`ok: false`).": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "congelado": [
   "apps/server/src/core/location-rules.ts"
  ],
@@ -9925,6 +10431,9 @@
  ],
  "consolidación": [
   "apps/server/src/modules/inventory-control.ts"
+ ],
+ "consulta||tipo de permiso": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "conteo": [
   "apps/server/src/core/location-rules.ts"
@@ -9936,8 +10445,17 @@
  "correr la macro": [
   "apps/server/src/modules/command-designs.ts"
  ],
+ "cualquiera||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "cuarentena": [
   "apps/server/src/modules/inventory.ts"
+ ],
+ "cubre: {names}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "código {code} del PLC": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
  ],
  "datos faltantes para revisar": [
   "apps/server/src/core/location-safety.ts"
@@ -9946,8 +10464,7 @@
   "apps/server/src/core/location-rules.ts"
  ],
  "dañado": [
-  "apps/server/src/modules/inventory.ts",
-  "apps/server/src/modules/transfers.ts"
+  "apps/server/src/modules/inventory.ts"
  ],
  "de ambiente": [
   "apps/server/src/core/location-rules.ts"
@@ -9982,6 +10499,9 @@
  "descargar": [
   "apps/server/src/modules/patio.ts"
  ],
+ "desconocido": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "detrás de \"Más datos\"": [
   "apps/server/src/modules/flow-design.ts"
  ],
@@ -9997,11 +10517,42 @@
  "dueño {code}": [
   "apps/server/src/modules/processes.ts"
  ],
+ "dueño||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "el ASN": [
   "apps/server/src/modules/inbound-core.ts"
  ],
+ "el PLC no aceptó la petición a tiempo": [
+  "apps/gateway/src/adapters/opcua-plc.ts"
+ ],
+ "el PLC no dio motivo": [
+  "apps/gateway/src/adapters/opcua-plc.ts"
+ ],
  "el SKU": [
   "apps/server/src/core/custom-fields.ts"
+ ],
+ "el adaptador light-modules no maneja órdenes \"{type}\"": [
+  "apps/gateway/src/adapters/light-modules.ts"
+ ],
+ "el adaptador modbus-plc no maneja órdenes \"{type}\"": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
+ ],
+ "el adaptador no ha arrancado": [
+  "apps/gateway/src/adapters/light-modules.ts",
+  "apps/gateway/src/adapters/modbus-plc.ts",
+  "apps/gateway/src/adapters/opcua-plc.ts",
+  "apps/gateway/src/adapters/vda5050.ts",
+  "apps/gateway/src/adapters/voice-tcp.ts"
+ ],
+ "el adaptador opcua-plc no maneja órdenes \"{type}\"": [
+  "apps/gateway/src/adapters/opcua-plc.ts"
+ ],
+ "el adaptador vda5050 no maneja órdenes \"{type}\"": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
+ "el adaptador voice-tcp no maneja órdenes \"{type}\"": [
+  "apps/gateway/src/adapters/voice-tcp.ts"
  ],
  "el almacén": [
   "apps/server/src/core/custom-fields.ts"
@@ -10024,11 +10575,17 @@
  "el artículo tiene {cond}": [
   "apps/server/src/modules/flow-design.ts"
  ],
+ "el broker MQTT {host}": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
+ ],
  "el comando espera {types}": [
   "apps/server/src/modules/flow-design.ts"
  ],
  "el control de lote, serie o caducidad del artículo {nombre}": [
   "apps/server/src/entorno/secciones.ts"
+ ],
+ "el controlador": [
+  "apps/gateway/src/adapters/light-modules.ts"
  ],
  "el código": [
   "apps/server/src/core/custom-fields.ts"
@@ -10044,6 +10601,44 @@
  ],
  "el envío de mensajes a otros sistemas": [
   "apps/server/src/core/ambiente.ts"
+ ],
+ "el equipo": [
+  "apps/gateway/src/runner.ts"
+ ],
+ "el equipo contestó {status}": [
+  "apps/gateway/src/adapters/http-webhook.ts"
+ ],
+ "el equipo contestó {status}: {reason}": [
+  "apps/gateway/src/adapters/http-webhook.ts"
+ ],
+ "el equipo en {address}": [
+  "apps/gateway/src/adapters/shared/link.ts"
+ ],
+ "el equipo no confirmó en {ms} ms": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
+ ],
+ "el equipo rechazó la orden": [
+  "apps/gateway/src/adapters/http-webhook.ts"
+ ],
+ "el equipo todavía no está conectado al gateway": [
+  "apps/gateway/src/runner.ts"
+ ],
+ "el escáner no está conectado": [
+  "apps/gateway/src/adapters/scanner-serial.ts",
+  "apps/gateway/src/adapters/scanner-tcp.ts"
+ ],
+ "el gateway no está escuchando": [
+  "apps/gateway/src/adapters/http-webhook.ts",
+  "apps/gateway/src/adapters/scanner-tcp.ts"
+ ],
+ "el gateway se detuvo": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
+ ],
+ "el gateway se reinició mientras ejecutaba esta orden; revisa el equipo antes de repetirla": [
+  "apps/gateway/src/runner.ts"
+ ],
+ "el lector no está conectado": [
+  "apps/gateway/src/adapters/rfid-tcp.ts"
  ],
  "el menú": [
   "apps/server/src/modules/ui.ts"
@@ -10071,6 +10666,21 @@
  ],
  "el número de recepción": [
   "apps/server/src/core/custom-fields.ts"
+ ],
+ "el puerto {port}": [
+  "apps/gateway/src/adapters/shared/link.ts"
+ ],
+ "el robot dejó de reportar su estado": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
+ "el robot perdió la conexión": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
+ "el robot se desconectó": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
+ "el servidor de voz rechazó la orden": [
+  "apps/gateway/src/adapters/voice-tcp.ts"
  ],
  "el servidor rechaza: aviso rojo y corrige": [
   "apps/server/src/modules/flow-design.ts"
@@ -10115,6 +10725,9 @@
  "en inspección": [
   "apps/server/src/modules/inventory.ts"
  ],
+ "en pausa": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
  "en prueba": [
   "apps/server/src/modules/rules.ts"
  ],
@@ -10133,12 +10746,24 @@
  "ensayar": [
   "apps/server/src/modules/flows.ts"
  ],
+ "entero||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "entrada": [
   "apps/server/src/core/bus.ts",
   "apps/server/src/modules/patio.ts"
  ],
  "entre": [
   "apps/server/src/modules/reports.ts"
+ ],
+ "equipo archivado": [
+  "apps/server/src/modules/devices.ts"
+ ],
+ "error al escribir en el PLC: {error}": [
+  "apps/gateway/src/adapters/opcua-plc.ts"
+ ],
+ "error del equipo: {error}": [
+  "apps/device-sdk/src/index.ts"
  ],
  "es alguno de": [
   "apps/server/src/core/custom-rules-schema.ts"
@@ -10166,6 +10791,18 @@
  "es uno de": [
   "apps/server/src/modules/reports.ts"
  ],
+ "especial||tipo de permiso": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "esta impresora recibe ZPL; manda la etiqueta en ZPL o texto": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
+ "este equipo no tiene \"enviar\" configurado": [
+  "apps/gateway/src/adapters/http-webhook.ts"
+ ],
+ "este equipo no tiene tema de órdenes configurado": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
+ ],
  "este flujo no trabaja con tareas: la condición no hace nada y el paso siempre se muestra": [
   "apps/server/src/modules/flow-design.ts"
  ],
@@ -10184,11 +10821,20 @@
  "evento": [
   "apps/server/src/modules/process-design.ts"
  ],
+ "exactamente {value}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "falló la acción {action}": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
  "familia": [
   "apps/server/src/modules/reglas.ts"
  ],
  "familia {code}": [
   "apps/server/src/modules/processes.ts"
+ ],
+ "familia||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "fecha AAAA-MM-DD": [
   "apps/server/src/modules/imports.ts"
@@ -10201,6 +10847,9 @@
  ],
  "fondo {n} cm": [
   "apps/server/src/core/location-safety.ts"
+ ],
+ "formato {format}": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "free: el código que se escanee o el consecutivo interno; sscc: SSCC de GS1 de 18 dígitos con dígito verificador (pide el prefijo de empresa GS1).": [
   "apps/server/src/core/lpn.ts"
@@ -10218,8 +10867,17 @@
  "habría pedido aprobación": [
   "apps/server/src/core/custom-rules.ts"
  ],
+ "hasta {max} caracteres": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "identidad (automático)": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "immediate: el acomodo se puede trabajar en cuanto se recibe. manual: el supervisor revisa la vista previa y lo libera.": [
   "apps/server/src/core/putaway-rules.ts"
+ ],
+ "la báscula no está conectada": [
+  "apps/gateway/src/adapters/scale-serial.ts"
  ],
  "la capturó otra persona": [
   "apps/server/src/modules/inbound.ts"
@@ -10232,6 +10890,12 @@
  ],
  "la impresión directa a impresoras de planta": [
   "apps/server/src/core/ambiente.ts"
+ ],
+ "la impresora acepta conexión pero no contestó ~HS": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
+ "la impresora {host}:{port}": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
  ],
  "la orden de compra": [
   "apps/server/src/modules/inbound-core.ts"
@@ -10251,8 +10915,26 @@
  "la zona de la ubicación {warehouseCode}/{code}": [
   "apps/server/src/entorno/secciones.ts"
  ],
+ "las migraciones de {path}, leídas del catálogo de una base recién migrada": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
+ "lista de eventos (máximo 500 por llamada).": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "lista de {inner}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "lista separada por |": [
   "apps/server/src/modules/imports.ts"
+ ],
+ "lista||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "llamadas a {emit} en {path} y {contract}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "llave primaria": [
+  "apps/server/src/docs/base-de-datos.ts"
  ],
  "lo capturó otra persona": [
   "apps/server/src/modules/inventory.ts"
@@ -10290,6 +10972,9 @@
  "medida": [
   "apps/server/src/modules/containers.ts"
  ],
+ "memoria llena": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
  "menor o igual que": [
   "apps/server/src/modules/reports.ts"
  ],
@@ -10311,6 +10996,12 @@
  "movimientos": [
   "apps/server/src/entorno/secciones.ts"
  ],
+ "máximo {n}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "mínimo {n}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "nada": [
   "apps/server/src/modules/rules.ts"
  ],
@@ -10322,6 +11013,9 @@
  ],
  "ninguno definido": [
   "apps/server/src/core/custom-fields.ts"
+ ],
+ "ningún robot está haciendo la orden {orderId}": [
+  "apps/gateway/src/adapters/vda5050.ts"
  ],
  "nivel 2: quien aprueba necesita el permiso {permission}": [
   "apps/server/src/modules/inventory-rules.ts"
@@ -10350,6 +11044,18 @@
  "no está vacía": [
   "apps/server/src/core/custom-rules-schema.ts"
  ],
+ "no hay robots en línea y libres": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
+ "no llegó al desviador": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
+ ],
+ "no se pudo llamar al equipo: {error}": [
+  "apps/gateway/src/adapters/http-webhook.ts"
+ ],
+ "no se pudo publicar: {error}": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
+ ],
  "no tiene ninguno de": [
   "apps/server/src/core/custom-rules-schema.ts"
  ],
@@ -10359,14 +11065,27 @@
  "none = no se revisa; warn = se recibe y queda registrado; approve = recibir sin cita necesita aprobación.": [
   "apps/server/src/modules/inbound-core.ts"
  ],
+ "no||respuesta": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
+ ],
  "nueva": [
   "apps/server/src/modules/process-design.ts"
  ],
  "número": [
   "apps/server/src/modules/imports.ts"
  ],
+ "número||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "o": [
   "apps/server/src/modules/flow-design.ts"
+ ],
+ "objetos||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "objeto||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "obligatoria": [
   "apps/server/src/modules/process-design.ts"
@@ -10377,6 +11096,9 @@
  "opcional": [
   "apps/server/src/modules/process-design.ts"
  ],
+ "orden cancelada": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
  "order: solo cajas del mismo pedido; customer: pedidos del mismo cliente y la misma dirección (tarima por parada); any: cualquier pedido del almacén.": [
   "apps/server/src/modules/packing.ts"
  ],
@@ -10385,6 +11107,9 @@
   "apps/server/src/modules/command-designs.ts",
   "apps/server/src/modules/flows.ts",
   "apps/server/src/modules/processes.ts"
+ ],
+ "organización||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "otra línea": [
   "apps/server/src/modules/flow-design.ts"
@@ -10398,12 +11123,18 @@
  "otro dueño": [
   "apps/server/src/core/owner-scope.ts"
  ],
+ "o||entre dos tipos de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "para moverlo": [
   "apps/server/src/modules/containers.ts"
  ],
  "pasaron más de {windowHours} h": [
   "apps/server/src/modules/inbound.ts",
   "apps/server/src/modules/inventory.ts"
+ ],
+ "patrón {pattern}": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "pausada": [
   "apps/server/src/modules/flow-design.ts",
@@ -10467,6 +11198,9 @@
  "publicar la macro": [
   "apps/server/src/modules/command-designs.ts"
  ],
+ "puede pedirla": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "pzas": [
   "apps/server/src/modules/load-documents.ts"
  ],
@@ -10497,6 +11231,9 @@
  ],
  "refrigerado": [
   "apps/server/src/core/location-rules.ts"
+ ],
+ "registro de comandos, {path}": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "reject = no se recibe (se rechaza en andén); quarantine = entra retenido para que calidad dictamine.": [
   "apps/server/src/modules/inbound-core.ts"
@@ -10552,17 +11289,42 @@
  "sin caducidad": [
   "apps/server/src/core/location-rules.ts"
  ],
+ "sin cinta": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
  "sin cliente": [
   "apps/server/src/modules/packing.ts"
  ],
  "sin coincidencias": [
   "apps/server/src/modules/ai-chat.ts"
  ],
+ "sin conexión al broker": [
+  "apps/gateway/src/adapters/vda5050.ts"
+ ],
+ "sin conexión con el PLC": [
+  "apps/gateway/src/adapters/opcua-plc.ts"
+ ],
+ "sin conexión con el broker MQTT": [
+  "apps/gateway/src/adapters/mqtt-generic.ts"
+ ],
+ "sin conexión con el controlador": [
+  "apps/gateway/src/adapters/light-modules.ts"
+ ],
+ "sin conexión con {where}": [
+  "apps/gateway/src/adapters/light-modules.ts",
+  "apps/gateway/src/adapters/shared/link.ts"
+ ],
  "sin detalle": [
   "apps/server/src/modules/devices.ts"
  ],
+ "sin etiquetas": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
+ ],
  "sin historia": [
   "apps/server/src/analytics/stats.ts"
+ ],
+ "sin lectura": [
+  "apps/gateway/src/adapters/modbus-plc.ts"
  ],
  "sin lote": [
   "apps/server/src/core/lpn.ts"
@@ -10637,14 +11399,27 @@
   "apps/server/src/modules/reports.ts",
   "apps/server/src/modules/setup.ts"
  ],
+ "sí (cuenta para el congelamiento por ráfagas; su aprobación exige MFA)": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "sí / no": [
   "apps/server/src/modules/imports.ts"
  ],
  "sí o no": [
   "apps/server/src/modules/command-designs.ts"
  ],
+ "sí, paso {order}: {label}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
+ "sí/no||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "sí: solo las primeras {limit} filas; agrega filtros": [
   "apps/server/src/http/app.ts"
+ ],
+ "sí||respuesta": [
+  "apps/server/src/docs/base-de-datos.ts",
+  "apps/server/src/docs/referencia.ts"
  ],
  "tarea {kind}": [
   "apps/server/src/modules/rules.ts"
@@ -10660,6 +11435,9 @@
   "apps/server/src/modules/command-designs.ts",
   "apps/server/src/modules/imports.ts"
  ],
+ "texto||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "tiene alguno de": [
   "apps/server/src/core/custom-rules-schema.ts"
  ],
@@ -10669,6 +11447,9 @@
  ],
  "tipo de ubicación {code}": [
   "apps/server/src/modules/processes.ts"
+ ],
+ "tipo de ubicación||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "totales": [
   "apps/server/src/modules/reports.ts"
@@ -10688,14 +11469,30 @@
  "ubicación {code}": [
   "apps/server/src/modules/processes.ts"
  ],
+ "ubicación||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "un cambio de dueño siempre lo aprueba otra persona": [
   "apps/server/src/modules/inventory-control.ts"
  ],
  "un comando": [
   "apps/server/src/modules/ai-simulado.ts"
  ],
+ "un escáner no sabe hacer \"{type}\"": [
+  "apps/gateway/src/adapters/scanner-serial.ts",
+  "apps/gateway/src/adapters/scanner-tcp.ts"
+ ],
+ "un lector RFID no sabe hacer \"{type}\"": [
+  "apps/gateway/src/adapters/rfid-tcp.ts"
+ ],
  "un número": [
   "apps/server/src/modules/command-designs.ts"
+ ],
+ "una báscula no sabe hacer \"{type}\"": [
+  "apps/gateway/src/adapters/scale-serial.ts"
+ ],
+ "una impresora no sabe hacer \"{type}\"": [
+  "apps/gateway/src/adapters/zpl-tcp.ts"
  ],
  "una sola opción: se contesta sola": [
   "apps/server/src/modules/flow-design.ts"
@@ -10703,11 +11500,17 @@
  "uno de: {list}": [
   "apps/server/src/modules/imports.ts"
  ],
+ "uno de: {values}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "vaciar": [
   "apps/server/src/modules/containers.ts"
  ],
  "vacío": [
   "apps/server/src/modules/patio.ts"
+ ],
+ "vacío (null)||tipo de dato": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "valor no válido": [
   "apps/server/src/modules/flow-design.ts"
@@ -10752,6 +11555,9 @@
  ],
  "zonas": [
   "apps/server/src/modules/process-design.ts"
+ ],
+ "zona||nivel de ajuste": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "{allocated} unidades ya estaban asignadas a pedidos antes de la retención: revisa esos pedidos.": [
   "apps/server/src/modules/inventory-control.ts"
@@ -10909,6 +11715,9 @@
  "{eq} es {split}": [
   "apps/server/src/modules/flow-design.ts"
  ],
+ "{fn} en {path}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "{from} a {to}": [
   "apps/server/src/modules/load-documents.ts"
  ],
@@ -10947,6 +11756,9 @@
  ],
  "{message} (regla {code})": [
   "apps/server/src/core/custom-rules.ts"
+ ],
+ "{min} a {max} caracteres": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "{motivo} No se ejecutó nada.": [
   "apps/server/src/modules/ai-chat.ts"
@@ -11032,10 +11844,22 @@
  "{n} de {kind}||tareas por tipo": [
   "apps/server/src/modules/counts.ts"
  ],
+ "{n} de {total}": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "{n} errores (de la organización, 7 días)": [
   "apps/server/src/modules/ai-chat.ts"
  ],
  "{n} errores tuyos (7 días; {why})": [
+  "apps/server/src/modules/ai-chat.ts"
+ ],
+ "{n} escenario|{n} escenarios": [
+  "apps/server/src/modules/ai-chat.ts"
+ ],
+ "{n} flujo|{n} flujos": [
+  "apps/server/src/modules/ai-chat.ts"
+ ],
+ "{n} proceso|{n} procesos": [
   "apps/server/src/modules/ai-chat.ts"
  ],
  "{n} unidades": [
@@ -11056,8 +11880,17 @@
  "{problems} Quita pedidos o cambia la unidad.": [
   "apps/server/src/modules/loads.ts"
  ],
+ "{proceso}: disparador \"{disparador}\" (se lee en {donde}).": [
+  "apps/server/src/docs/procesos.ts"
+ ],
+ "{proceso}: etapa \"{etapa}\" (se lee en {donde}).": [
+  "apps/server/src/docs/procesos.ts"
+ ],
  "{product} no viene en el traspaso {number}. Si llegó de más, recíbelo como hallazgo con inventory.adjust y explícalo al cerrar.": [
   "apps/server/src/modules/transfers.ts"
+ ],
+ "{roles} en {path} y el registro de comandos": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "{sku} (clase {hazard_class}) es incompatible con {sku2} (clase {other}) que ya está en {code}.": [
   "apps/server/src/core/location-rules.ts"
@@ -11266,6 +12099,21 @@
  "{what}: la regla bloquea, pide aprobación o pide datos, y está activa. Otra persona debe aprobarlo.": [
   "apps/server/src/modules/rules.ts"
  ],
+ "{where} cortó la conexión.": [
+  "apps/gateway/src/errors.ts"
+ ],
+ "{where} está ocupado por otro programa: ciérralo e intenta de nuevo.": [
+  "apps/gateway/src/errors.ts"
+ ],
+ "{where} no contestó a tiempo: revisa que esté en la misma red (cable, wifi, IP).": [
+  "apps/gateway/src/errors.ts"
+ ],
+ "{where} rechazó el usuario o la contraseña.": [
+  "apps/gateway/src/errors.ts"
+ ],
+ "{where} rechazó la conexión: revisa que el equipo esté encendido y que el puerto sea el correcto.": [
+  "apps/gateway/src/errors.ts"
+ ],
  "{who} en espera: {hold_reason}.": [
   "apps/server/src/modules/patio.ts"
  ],
@@ -11320,17 +12168,26 @@
  "Árbol de un LPN: de qué LPN forma parte, qué trae adentro (cada nivel con su detalle por artículo, lote, caducidad, serie, dueño y cantidad), cuánto mide y pesa, y su historia (estructura y movimientos de inventario).": [
   "apps/server/src/modules/containers.ts"
  ],
+ "Áreas": [
+  "apps/server/src/docs/base-de-datos.ts"
+ ],
  "Órdenes de armado y desarmado de kits con su avance.": [
   "apps/server/src/modules/vas.ts"
  ],
  "Órdenes de devolución a proveedor con su avance.": [
   "apps/server/src/modules/returns.ts"
  ],
+ "Órdenes del WMS hacia el equipo": [
+  "apps/server/src/docs/referencia.ts"
+ ],
  "Último cambio": [
   "apps/server/src/modules/reports.ts"
  ],
  "Último peso de una báscula (por ejemplo la de la mesa de empaque o de la recepción por peso), en kg, y si estaba estable.": [
   "apps/server/src/modules/devices.ts"
+ ],
+ "órdenes pendientes (espera hasta 25 s si no hay).": [
+  "apps/server/src/docs/referencia.ts"
  ],
  "último en entrar": [
   "apps/server/src/modules/outbound-core.ts"

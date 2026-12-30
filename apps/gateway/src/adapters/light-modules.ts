@@ -25,6 +25,7 @@ import net from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { DeviceAdapter, DeviceCommand, DeviceEvent, DeviceKind } from '@almacen/device-contract';
+import { t } from '../textos.js';
 
 // ---------------------------------------------------------------------------
 // Conexión TCP de texto con reconexión
@@ -51,7 +52,7 @@ export class TcpTextClient {
     private port: number,
     private framing: Framing,
     /** Cómo se llama el otro lado en los mensajes de error. */
-    private peerName = 'el controlador',
+    private peerName = t('el controlador'),
     /** latin1 para controladores de luces (un byte por letra); utf8 para JSON con acentos. */
     private encoding: 'latin1' | 'utf8' = 'latin1',
   ) {}
@@ -126,7 +127,7 @@ export class TcpTextClient {
   /** Manda un mensaje con su separador. Falla si no hay conexión. */
   send(text: string): Promise<void> {
     const socket = this.socket;
-    if (!this.connected || !socket) return Promise.reject(new Error(`sin conexión con ${this.peerName}`));
+    if (!this.connected || !socket) return Promise.reject(new Error(t('sin conexión con {where}', { where: this.peerName })));
     const framed = this.framing === 'line' ? `${text}\r\n` : `${STX}${text}${ETX}`;
     return new Promise((resolve, reject) => socket.write(framed, this.encoding, (err) => (err ? reject(err) : resolve())));
   }
@@ -212,7 +213,7 @@ export class LightModulesAdapter implements DeviceAdapter {
   }
 
   async send(cmd: DeviceCommand): Promise<{ ok: boolean; reason?: string }> {
-    if (!this.client) return { ok: false, reason: 'el adaptador no ha arrancado' };
+    if (!this.client) return { ok: false, reason: t('el adaptador no ha arrancado') };
     try {
       if (cmd.type === 'light_on') {
         const color = cmd.color ? (this.cfg.colors[cmd.color] ?? cmd.color) : this.cfg.defaultColor;
@@ -227,9 +228,9 @@ export class LightModulesAdapter implements DeviceAdapter {
       }
       if (cmd.type === 'test') {
         if (this.cfg.templates.test) await this.client.send(this.cfg.templates.test);
-        return this.client.connected ? { ok: true } : { ok: false, reason: 'sin conexión con el controlador' };
+        return this.client.connected ? { ok: true } : { ok: false, reason: t('sin conexión con el controlador') };
       }
-      return { ok: false, reason: `el adaptador light-modules no maneja órdenes "${cmd.type}"` };
+      return { ok: false, reason: t('el adaptador light-modules no maneja órdenes "{type}"', { type: cmd.type }) };
     } catch (err: any) {
       return { ok: false, reason: String(err?.message ?? err).slice(0, 200) };
     }

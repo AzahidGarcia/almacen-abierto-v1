@@ -14,8 +14,308 @@
  "apps/desktop/ui/index.html": {
   "almacen-abierto": "Nombre de la app."
  },
+ "apps/device-sdk/src/index.ts": {
+  "*": "Errores para quien programa el equipo con el SDK; se quedan en español. El motivo que llega al WMS va con t() de src/textos.ts."
+ },
+ "apps/device-sdk/src/testing.ts": {
+  "*": "Servidor falso para las pruebas de quien programa un equipo."
+ },
+ "apps/gateway/src/adapters/automatizacion.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/http-webhook.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/light-modules.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/modbus-plc.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/mqtt-generic.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/opcua-plc.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/rfid-tcp.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/scale-serial.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/scanner-serial.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/scanner-tcp.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/shared/lines.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/shared/link.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/shared/tcp-server.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/vda5050.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/voice-tcp.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/adapters/zpl-tcp.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/check.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/config.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/gateway.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/runner.ts": {
+  "*": "Registro del gateway, \"--check\" y configuración: los lee quien instala en su consola y se quedan en español. Lo que llega al WMS (motivo de una orden, error de un robot) va con t() de src/textos.ts y lo traduce el servidor al mostrarlo."
+ },
+ "apps/gateway/src/simulators/opcua-plc.ts": {
+  "*": "Simuladores de equipos para desarrollo y pruebas."
+ },
+ "apps/gateway/src/simulators/printer.ts": {
+  "*": "Simuladores de equipos para desarrollo y pruebas."
+ },
+ "apps/gateway/src/simulators/rfid.ts": {
+  "*": "Simuladores de equipos para desarrollo y pruebas."
+ },
+ "apps/gateway/src/simulators/run-all.ts": {
+  "*": "Simuladores de equipos para desarrollo y pruebas."
+ },
+ "apps/gateway/src/simulators/vda5050.ts": {
+  "*": "Simuladores de equipos para desarrollo y pruebas."
+ },
+ "apps/gateway/src/simulators/voice-tcp.ts": {
+  "*": "Simuladores de equipos para desarrollo y pruebas."
+ },
+ "apps/server/src/cli/anonimizar.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/bench-escalas.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/bench-rf.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/bench.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/check.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/costo-lectura.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/create-org.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/demo-pantallas.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/diagramas-docs.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/docs.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/enlaces-docs.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/entorno.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/seed-escala.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/seed-nicho.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/cli/seed-productos.ts": {
+  "*": "Scripts de pnpm: los lee quien instala, programa o corre las pruebas de carga en su consola; se quedan en español."
+ },
+ "apps/server/src/core/after-commit.ts": {
+  "después del commit": "Nombre de un paso de la traza (observabilidad): técnico."
+ },
+ "apps/server/src/core/bus.ts": {
+  "subcomando {0}": "Nombre de un paso de la traza (observabilidad): técnico.",
+  "comando {0}": "Nombre de un paso de la traza (observabilidad): técnico.",
+  "después del commit": "Nombre de un paso de la traza (observabilidad): técnico.",
+  "handler {0}": "Nombre de un paso de la traza (observabilidad): técnico."
+ },
+ "apps/server/src/core/custom-rules.ts": {
+  "Código de regla inválido: {0}": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar.",
+  "La regla de código {0} ya está registrada": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar.",
+  "Punto de enganche inválido: {0}": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar."
+ },
+ "apps/server/src/core/mover-rapido-reglas.ts": {
+  "*": "Motivos técnicos del camino rápido de inventory.move: cuentan en métricas y pruebas, no los ve una persona."
+ },
+ "apps/server/src/core/mover-rapido.ts": {
+  "*": "Motivos técnicos del camino rápido de inventory.move: cuentan en métricas y pruebas, no los ve una persona."
+ },
+ "apps/server/src/core/queries.ts": {
+  "consulta {0}": "Nombre de un paso de la traza (observabilidad): técnico.",
+  "read only": "Modo de la transacción de Postgres."
+ },
+ "apps/server/src/core/registry.ts": {
+  "El comando {0} ya está registrado": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar.",
+  "No existe el comando {0} para extender": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar.",
+  "La consulta {0} ya está registrada": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar.",
+  "La extensión de {0} se escribió para la versión {1} de la API de extensiones y este servidor usa la {2}. Revisa las notas de la versión antes de activarla.": "Error para quien programa una extensión o una regla en código: se lee en la consola al arrancar."
+ },
+ "apps/server/src/core/theme-package.ts": {
+  "*": "Copia exacta de apps/web/src/lib/themePackage.ts: no llama al traductor. La web traduce sus mensajes en lib/textosTema.ts."
+ },
+ "apps/server/src/db/client.ts": {
+  "*": "Migrador y conexión: mensajes para quien instala, en su consola."
+ },
+ "apps/server/src/db/migrate.ts": {
+  "*": "Migrador y conexión: mensajes para quien instala, en su consola."
+ },
+ "apps/server/src/demo/escalas.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/niches.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/comun.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/farmacia.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/frio.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/index.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/moda.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/productos.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/nichos/refacciones.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/pantallas.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/productos-reales.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/seed.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/demo/simulate.ts": {
+  "*": "Datos de la demo y de los nichos: se guardan en la base como datos (nombres, notas, motivos), en español."
+ },
+ "apps/server/src/docs/base-de-datos.ts": {
+  "character varying": "Tipo de Postgres.",
+  "timestamp with time zone": "Tipo de Postgres.",
+  "timestamp without time zone": "Tipo de Postgres.",
+  "double precision": "Tipo de Postgres."
+ },
+ "apps/server/src/docs/cambios.ts": {
+  "*": "Genera documentación que solo existe en español (mapa del repo, llms.txt, MAPA.md, openapi, tabla del manual, CAMBIOS); la referencia por idioma sale de referencia.ts."
+ },
+ "apps/server/src/docs/flujos-rf.ts": {
+  "Detalle de cada pantalla en la [referencia de flujos](../../referencia/flujos-rf.md#{0}).": "Región del manual de usuario en español; en cada traducción del manual la traduce quien traduce el manual.",
+  "FLOW_REGIONS menciona el flujo {0}, que ya no existe.": "Mensaje de docs:check para quien agrega un comando o un flujo: se queda en español.",
+  "El flujo {0} no tiene diagrama en el manual: agrégalo a FLOW_REGIONS en src/docs/flujos-rf.ts.": "Mensaje de docs:check para quien agrega un comando o un flujo: se queda en español."
+ },
+ "apps/server/src/docs/generate.ts": {
+  "*": "Genera documentación que solo existe en español (mapa del repo, llms.txt, MAPA.md, openapi, tabla del manual, CAMBIOS); la referencia por idioma sale de referencia.ts."
+ },
+ "apps/server/src/docs/lectura.ts": {
+  "*": "Genera documentación que solo existe en español (mapa del repo, llms.txt, MAPA.md, openapi, tabla del manual, CAMBIOS); la referencia por idioma sale de referencia.ts."
+ },
+ "apps/server/src/docs/referencia.ts": {
+  "`POST /api/queries/{nombre}`": "Ruta de la API: va dentro de una frase traducida.",
+  "Nombre de ejemplo": "Dato de ejemplo dentro del JSON de una petición.",
+  "name: '{0}'": "Busca el comando en el código fuente.",
+  "No encontré {0}.": "Forma antigua de notFound(): se traduce con su clave al armar la página.",
+  "`POST /api/commands/{nombre}`": "Ruta de la API: va dentro de una frase traducida.",
+  "- `POST /api/devices/events`: {0}": "Ruta de la API; la explicación sí pasa por t().",
+  "- `GET /api/devices/commands?wait=25`: {0}": "Ruta de la API; la explicación sí pasa por t().",
+  "Nota de ejemplo": "Dato de ejemplo dentro del JSON de una petición.",
+  "persona@ejemplo.com": "Dato de ejemplo dentro del JSON de una petición.",
+  "- `POST /api/devices/commands/{id}/ack`: {0}": "Ruta de la API; la explicación sí pasa por t().",
+  "Content-Type: application/json": "Encabezado HTTP del ejemplo.",
+  "async function renderDelivery": "Busca la función en el código fuente.",
+  "El ajuste \"{0}\" no tiene nombre visible (\"label\").": "Mensaje de docs:check para quien agrega un comando o un flujo: se queda en español.",
+  "La consulta \"{0}\" no tiene descripción (o es muy corta). Escribe en \"description\" qué devuelve.": "Mensaje de docs:check para quien agrega un comando o un flujo: se queda en español.",
+  "{ \"id\": \"1234\", \"type\": \"order.shipped\", \"occurredAt\": \"2026-01-15T08:00:00.000Z\", \"data\": { \"...\": \"{0}\" } }": "JSON de ejemplo; el texto de adentro sí pasa por t().",
+  "El ajuste \"{0}\" no tiene descripción (o es muy corta). Escribe en \"description\" para qué sirve y qué pasa con cada valor.": "Mensaje de docs:check para quien agrega un comando o un flujo: se queda en español.",
+  "El comando \"{0}\" no tiene descripción (o es muy corta). Escribe en \"description\" qué hace, en lenguaje claro.": "Mensaje de docs:check para quien agrega un comando o un flujo: se queda en español."
+ },
+ "apps/server/src/docs/rf-pasos.ts": {
+  "*": "Genera documentación que solo existe en español (mapa del repo, llms.txt, MAPA.md, openapi, tabla del manual, CAMBIOS); la referencia por idioma sale de referencia.ts."
+ },
+ "apps/server/src/http/app.ts": {
+  "Strict": "Atributo SameSite de la cookie.",
+  "Bearer ": "Encabezado HTTP.",
+  "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=": "Hash falso para que un usuario que no existe tarde lo mismo en responder."
+ },
+ "apps/server/src/http/devices.ts": {
+  "Bearer ": "Encabezado HTTP."
+ },
+ "apps/server/src/http/security.ts": {
+  "*": "Cabeceras HTTP (CSP, HSTS, permisos): no son lenguaje."
+ },
+ "apps/server/src/local/ejemplo-regla.ts": {
+  "*": "Ejemplo para quien programa una regla de su instalación."
+ },
+ "apps/server/src/modules/ai-escenarios.ts": {
+  "aprobación": "Valor que se acepta escrito así en la matriz de escenarios (se normaliza a \"aprobacion\")."
+ },
+ "apps/server/src/modules/ai-proveedores.ts": {
+  "Bearer {0}": "Encabezado HTTP."
+ },
+ "apps/server/src/modules/ai-simulado.ts": {
+  "*": "Imita al modelo de IA sin red (demo y pruebas): lee las etiquetas del mensaje que arma ai.ts. Lo que muestra sí pasa por t()."
+ },
+ "apps/server/src/modules/process-design.ts": {
+  "  inicio([\"{0}\"])": "Línea de un diagrama Mermaid; el texto de adentro sí pasa por t().",
+  "  fin([\"{0}\"])": "Línea de un diagrama Mermaid; el texto de adentro sí pasa por t()."
+ },
+ "apps/server/src/modules/rf-engine.ts": {
+  "*": "Copia exacta de apps/web/src/rf/engine.ts: no llama al traductor. La web traduce sus mensajes en rf/textos-motor.ts."
+ },
+ "apps/server/src/obs/errores.ts": {
+  "*": "Observabilidad: registros, métricas y trazas para quien opera el servidor; se quedan en español."
+ },
+ "apps/server/src/obs/http.ts": {
+  "*": "Observabilidad: registros, métricas y trazas para quien opera el servidor; se quedan en español."
+ },
+ "apps/server/src/obs/log.ts": {
+  "*": "Observabilidad: registros, métricas y trazas para quien opera el servidor; se quedan en español."
+ },
+ "apps/server/src/obs/metricas.ts": {
+  "*": "Observabilidad: registros, métricas y trazas para quien opera el servidor; se quedan en español."
+ },
+ "apps/server/src/obs/otlp.ts": {
+  "*": "Observabilidad: registros, métricas y trazas para quien opera el servidor; se quedan en español."
+ },
+ "apps/server/src/security/crypto.ts": {
+  "*": "Criptografía: formatos y errores internos."
+ },
+ "apps/server/src/worker.ts": {
+  "worker {0}": "Nombre de un paso de la traza (observabilidad): técnico.",
+  "trabajo {0}": "Nombre de un paso de la traza (observabilidad): técnico."
+ },
  "apps/terminal/src/api.ts": {
-  "term:{0}": "Llave interna.",
   "Bearer {0}": "Encabezado HTTP."
  },
  "apps/terminal/src/config.ts": {
@@ -58,9 +358,6 @@
  "apps/web/src/lib/errores.ts": {
   "Error": "Registro técnico: se queda en español.",
   "Error sin mensaje": "Registro técnico: se queda en español."
- },
- "apps/web/src/lib/flowDraft.ts": {
-  "changed:{0}": "Condición interna del motor."
  },
  "apps/web/src/lib/gatewayYaml.ts": {
   "*": "Líneas de un archivo YAML que lee el gateway; los comentarios y avisos sí pasan por t()."
@@ -130,8 +427,6 @@
   "*": "Copia exacta del motor del servidor (regla 7). Sus textos se traducen en rf/textos-motor.ts."
  },
  "apps/web/vite.config.ts": {
-  "image/svg+xml": "Tipo de archivo.",
-  "any maskable": "Valor del manifiesto.",
-  "<html lang=\"{0}\"": "HTML."
+  "any maskable": "Valor del manifiesto."
  }
 }

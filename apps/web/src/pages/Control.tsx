@@ -98,7 +98,7 @@ function Counts({ warehouse, run }: { warehouse: string; run: Run }) {
               <button className="secondary" onClick={() => {
                 const note = window.prompt(t('Nota de cierre'));
                 if (note) void run('count.plan_close', { planId: p.id, note }, reload);
-              }}>{t('Cerrar')}</button>
+              }}>{t('Cerrar', undefined, 'terminar')}</button>
               <button className="secondary" onClick={() => {
                 const reason = window.prompt(t('¿Por qué se cancela? (lo ya aplicado se queda)'));
                 if (reason) void run('count.plan_cancel', { planId: p.id, reason }, reload);
@@ -204,7 +204,7 @@ function Holds({ warehouse, run }: { warehouse: string; run: Run }) {
             <button className="secondary" onClick={() => {
               const note = window.prompt(t('¿Por qué se libera?'));
               if (note) void run('inventory.hold_release', { holdId: h.id, note }, holds.reload);
-            }}>{t('Liberar')}</button>
+            }}>{t('Liberar', undefined, 'retención')}</button>
           )} />
       )}
     </div>

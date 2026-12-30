@@ -15,7 +15,7 @@ import { idiomaActual, tGuardado } from './index.js';
 /** Campos con motivos, notas y avisos, en cualquier consulta. Lo que escribió una persona no está en el catálogo y sale igual. */
 const CAMPOS_GUARDADOS = new Set([
   'reason', 'note', 'nota', 'message', 'error', 'last_error', 'error_message', 'void_reason', 'remove_reason', 'cancel_reason', 'cancelReason', 'result_reason',
-  'hold_reason', 'blocked_reason', 'frozen_reason', 'resolution', 'exception', 'exceptions', 'warnings', 'ruleWarnings', 'close_note',
+  'hold_reason', 'blocked_reason', 'frozen_reason', 'resolution', 'exception', 'exceptions', 'warnings', 'ruleWarnings', 'close_note', 'why',
 ]);
 
 const PASOS_RF = ['label', 'optionLabels.*'];
@@ -23,11 +23,17 @@ const PASOS_RF = ['label', 'optionLabels.*'];
 const RUTAS: Record<string, string[]> = {
   'view.rf_flows': ['title', 'done', 'setup.done', ...PASOS_RF.flatMap((c) => [`steps.${c}`, `setup.steps.${c}`])],
   'view.flows': ['title'],
-  'view.flow_catalog': ['bases.title'],
+  'view.flow_catalog': ['bases.title', 'commands.description'],
   'view.processes': ['procesos.nombre', 'procesos.descripcion', ...['etapas', 'disparadores'].flatMap((x) =>
-    ['nombre', 'descripcion', 'crea', 'nota', 'cableado.alApagar'].map((c) => `procesos.fabrica.${x}.${c}`))],
+    ['nombre', 'descripcion', 'crea', 'nota', 'cableado.alApagar'].map((c) => `procesos.fabrica.${x}.${c}`)), 'comandos.description'],
   'view.settings': ['label', 'description'],
-  'view.permission_catalog': ['label'],
+  'view.permission_catalog': ['label', 'permissions.description'],
+  'view.import_plan': ['label'],
+  // Reglas instaladas desde una plantilla: nombre y descripción de fábrica. view.rule (lo que abre
+  // el editor para guardar) no se traduce. Tampoco view.roles: la pantalla de roles guarda el nombre
+  // tal como lo muestra, y un rol de fábrica quedaría con su nombre en otro idioma.
+  'view.rules': ['name', 'description'],
+  'view.view_prefs': ['views.roleName'],
   'view.rule_catalog': ['fields.label', 'dynamic.label', 'hooks.label', 'hooks.description', 'ops.*', 'actions.*', 'statuses.*',
     'templates.name', 'templates.description', 'templates.niche', 'templates.params.label'],
   'view.environment_compare': ['filas.titulo'],

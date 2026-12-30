@@ -2,14 +2,11 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (llamadas a `ctx.emit(...)` en `apps/server/src` y `@almacen/device-contract`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (llamadas a `ctx.emit(...)` en `apps/server/src` y `@almacen/device-contract`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 ## Eventos de negocio
 
-Cada evento se escribe en `wms.outbox_event` dentro de la misma transacción que el cambio (si el
-comando falla, el evento no existe). El worker los entrega a los webhooks suscritos y reintenta si
-el destino falla. Suscríbete a tipos concretos o a `*` (comando `webhook.subscribe`).
+Cada evento se escribe en `wms.outbox_event` dentro de la misma transacción que el cambio (si el comando falla, el evento no existe). El worker los entrega a los webhooks suscritos y reintenta si el destino falla. Suscríbete a tipos concretos o a `*` (comando `webhook.subscribe`).
 
 Sobre JSON que recibe tu webhook:
 
@@ -17,13 +14,10 @@ Sobre JSON que recibe tu webhook:
 { "id": "1234", "type": "order.shipped", "occurredAt": "2026-01-15T08:00:00.000Z", "data": { "...": "campos del evento" } }
 ```
 
-Encabezados: `x-almacen-event-id`, `x-almacen-event-type`, `x-almacen-timestamp` y
-`x-almacen-signature` (`sha256=` HMAC del secreto del endpoint sobre `timestamp + "." + cuerpo`).
-También se pueden mandar como documento EDI X12: `945`, `856`, `944`, `846`
-(ver [integraciones.md](../integraciones.md)).
+Encabezados: `x-almacen-event-id`, `x-almacen-event-type`, `x-almacen-timestamp` y `x-almacen-signature` (`sha256=` HMAC del secreto del endpoint sobre `timestamp + "." + cuerpo`).
+También se pueden mandar como documento EDI X12: `945`, `856`, `944`, `846` (ver [integraciones.md](../integraciones.md)).
 
-Eventos: 83. "Campos" son los del objeto `data` tal como se ven en el código; un campo
-`...algo` significa que se agregan los campos de ese objeto.
+Eventos: 83. "Campos" son los del objeto `data` tal como se ven en el código; un campo `...algo` significa que se agregan los campos de ese objeto.
 
 | Evento | Lo manda | Campos de `data` |
 |---|---|---|
@@ -113,9 +107,7 @@ Eventos: 83. "Campos" son los del objeto `data` tal como se ven en el código; u
 
 ## Contrato de equipos (`@almacen/device-contract`)
 
-Lo que hablan el WMS y los equipos externos (escáneres, impresoras, básculas, RFID, bandas, voz, luces
-y robots), directo o a través del gateway. Guía para conectar uno:
-[manuales/equipos/conectar-un-equipo.md](../manuales/equipos/conectar-un-equipo.md).
+Lo que hablan el WMS y los equipos externos (escáneres, impresoras, básculas, RFID, bandas, voz, luces y robots), directo o a través del gateway. Guía para conectar uno: [manuales/equipos/conectar-un-equipo.md](../manuales/equipos/conectar-un-equipo.md).
 
 Rutas (autenticadas con el token del equipo, `Authorization: Bearer aad_...`):
 
@@ -123,8 +115,7 @@ Rutas (autenticadas con el token del equipo, `Authorization: Bearer aad_...`):
 - `GET /api/devices/commands?wait=25`: órdenes pendientes (espera hasta 25 s si no hay).
 - `POST /api/devices/commands/{id}/ack`: confirma (`ok: true`) o rechaza con motivo (`ok: false`).
 
-Todos los mensajes llevan `id` (uuid único; repetirlo no duplica nada), `deviceCode` (código del equipo
-en el WMS), `at` (fecha ISO 8601) y `type`.
+Todos los mensajes llevan `id` (uuid único; repetirlo no duplica nada), `deviceCode` (código del equipo en el WMS), `at` (fecha ISO 8601) y `type`.
 
 Tipos de equipo: `scanner`, `printer`, `scale`, `rfid_reader`, `conveyor`, `sorter`, `voice`, `light_module`, `robot_fleet`, `other`.
 

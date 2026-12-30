@@ -20,6 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { DeviceAdapter, DeviceCommand, DeviceEvent, DeviceKind } from '@almacen/device-contract';
+import { t } from '../textos.js';
 
 // ---------------------------------------------------------------------------
 // Conexión MQTT mínima. La real usa el paquete "mqtt"; las pruebas y el
@@ -209,15 +210,15 @@ export class Vda5050Adapter implements DeviceAdapter {
   }
 
   async send(cmd: DeviceCommand): Promise<{ ok: boolean; reason?: string }> {
-    if (cmd.type === 'test') return { ok: !!this.mqtt, reason: this.mqtt ? undefined : 'sin conexión al broker' };
-    if (cmd.type !== 'robot_order') return { ok: false, reason: `el adaptador vda5050 no maneja órdenes "${cmd.type}"` };
-    if (!this.mqtt) return { ok: false, reason: 'el adaptador no ha arrancado' };
+    if (cmd.type === 'test') return { ok: !!this.mqtt, reason: this.mqtt ? undefined : t('sin conexión al broker') };
+    if (cmd.type !== 'robot_order') return { ok: false, reason: t('el adaptador vda5050 no maneja órdenes "{type}"', { type: cmd.type }) };
+    if (!this.mqtt) return { ok: false, reason: t('el adaptador no ha arrancado') };
 
     if (cmd.action === 'cancel') return this.cancel(cmd.orderId);
 
     // Escogemos el primer robot en línea y libre.
     const robot = this.robots.find((r) => r.online && !r.activeOrderId);
-    if (!robot) return { ok: false, reason: 'no hay robots en línea y libres' };
+    if (!robot) return { ok: false, reason: t('no hay robots en línea y libres') };
 
     const order = this.buildOrder(robot, cmd);
     robot.activeOrderId = cmd.orderId;
@@ -229,7 +230,7 @@ export class Vda5050Adapter implements DeviceAdapter {
   /** Cancela una orden en curso con la acción instantánea cancelOrder. */
   async cancel(orderId: string): Promise<{ ok: boolean; reason?: string }> {
     const robot = this.robots.find((r) => r.activeOrderId === orderId);
-    if (!robot) return { ok: false, reason: `ningún robot está haciendo la orden ${orderId}` };
+    if (!robot) return { ok: false, reason: t('ningún robot está haciendo la orden {orderId}', { orderId }) };
     const msg = {
       ...this.header(robot, 'instantActions'),
       actions: [{ actionId: `cancel-${randomUUID()}`, actionType: 'cancelOrder', blockingType: 'HARD' }],
@@ -319,7 +320,7 @@ export class Vda5050Adapter implements DeviceAdapter {
     if (topic.endsWith('/connection')) {
       robot.online = msg.connectionState === 'ONLINE';
       if (robot.online) robot.lastStateAt = Date.now();
-      else this.report(robot, 'error', { error: msg.connectionState === 'CONNECTIONBROKEN' ? 'el robot perdió la conexión' : 'el robot se desconectó' });
+      else this.report(robot, 'error', { error: msg.connectionState === 'CONNECTIONBROKEN' ? t('el robot perdió la conexión') : t('el robot se desconectó') });
       return;
     }
     robot.online = true;
@@ -341,7 +342,7 @@ export class Vda5050Adapter implements DeviceAdapter {
     // 2. ¿Cancelaron la orden? cancelOrder en FINISHED deja al robot libre.
     const cancel = s.actionStates?.find((a) => a.actionType === 'cancelOrder' && a.actionStatus === 'FINISHED');
     if (cancel && robot.activeOrderId && s.orderId === robot.activeOrderId) {
-      this.report(robot, 'idle', { atNode, error: 'orden cancelada' });
+      this.report(robot, 'idle', { atNode, error: t('orden cancelada') });
       robot.activeOrderId = '';
       return;
     }
@@ -351,7 +352,7 @@ export class Vda5050Adapter implements DeviceAdapter {
       const final = s.actionStates?.find((a) => a.actionId === robot.finalActionId);
       const done = !robot.finalActionId || final?.actionStatus === 'FINISHED' || final?.actionStatus === 'FAILED';
       if (done) {
-        if (final?.actionStatus === 'FAILED') this.report(robot, 'error', { atNode, error: final.resultDescription ?? `falló la acción ${final.actionType ?? ''}`.trim() });
+        if (final?.actionStatus === 'FAILED') this.report(robot, 'error', { atNode, error: final.resultDescription ?? t('falló la acción {action}', { action: final.actionType ?? '' }).trim() });
         else this.report(robot, 'arrived', { atNode });
         robot.activeOrderId = '';
         return;
@@ -374,7 +375,7 @@ export class Vda5050Adapter implements DeviceAdapter {
     for (const r of this.robots) {
       if (r.online && now - r.lastStateAt > this.cfg.stateTimeoutMs) {
         r.online = false;
-        this.report(r, 'error', { error: 'el robot dejó de reportar su estado' });
+        this.report(r, 'error', { error: t('el robot dejó de reportar su estado') });
       }
     }
   }

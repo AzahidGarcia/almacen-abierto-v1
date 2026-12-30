@@ -125,13 +125,30 @@ function patronesDe(idioma: Idioma): Patron[] {
 
 /** Traduce una frase guardada en español, o la deja igual si no la reconoce. */
 export function traducirFrase(idioma: Idioma, frase: string): string {
+  const completa = fraseCompleta(idioma, frase);
+  if (completa !== null) return completa;
+  // Varias frases juntadas con " · " (concat_ws en la base: "nota de la persona · No se presentó"):
+  // cada pedazo por su lado; lo que escribió una persona no está en el catálogo y queda igual.
+  if (frase.includes(' · ')) return frase.split(' · ').map((x) => traducirFrase(idioma, x)).join(' · ');
+  // "Etiqueta del sistema: nota de la persona" (por ejemplo el motivo de un conteo): solo la etiqueta.
+  // Una etiqueta corta ("Caja") puede ser el inicio de una nota cualquiera: esas no se tocan.
+  const dos = frase.indexOf(': ');
+  if (dos >= 8) {
+    const etiqueta = buscar(idioma, frase.slice(0, dos));
+    if (etiqueta) return `${etiqueta}: ${frase.slice(dos + 2)}`;
+  }
+  return frase;
+}
+
+/** La frase entera: exacta o como patrón con {variables}. null si no la reconoce. */
+function fraseCompleta(idioma: Idioma, frase: string): string | null {
   const exacta = buscar(idioma, frase);
   if (exacta) return exacta;
   for (const p of patronesDe(idioma)) {
     if (!frase.startsWith(p.inicio)) continue;
     const r = p.re.exec(frase);
-    // Un valor que también es un texto del sistema ("sin lote") se traduce igual.
-    if (r) return ponerVariables(p.traduccion, Object.fromEntries(p.nombres.map((n, i) => [n, buscar(idioma, r[i + 1]!) ?? r[i + 1]!])));
+    // Un valor que también es un texto del sistema ("sin lote", o el motivo que mandó el gateway) se traduce igual.
+    if (r) return ponerVariables(p.traduccion, Object.fromEntries(p.nombres.map((n, i) => [n, fraseCompleta(idioma, r[i + 1]!) ?? r[i + 1]!])));
   }
-  return frase;
+  return null;
 }

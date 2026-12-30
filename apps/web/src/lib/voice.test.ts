@@ -46,4 +46,20 @@ describe('voz en la pistola', () => {
     expect(spokenNumber(['2,5'])).toBe('2.5');
     expect(spokenNumber(['hola'])).toBeNull();
   });
+
+  it('entiende "listo" y las cifras en los idiomas del selector', () => {
+    // El reconocimiento escucha en el idioma de la pantalla: cada idioma confirma con sus palabras.
+    for (const dicho of ['Ready', 'Pronto', 'fertig', 'Okay.', 'オーケー', 'OK。', '完了', '好的', '完成']) expect(isReady(dicho)).toBe(true);
+    expect(isReady('vier')).toBe(false);
+    expect(normalizeSpoken('sete três')).toBe('73');
+    expect(normalizeSpoken('sieben drei')).toBe('73');
+    expect(normalizeSpoken('七三')).toBe('73');
+    expect(normalizeSpoken('七十三')).toBe('73');
+    expect(normalizeSpoken('十二')).toBe('12');
+    expect(normalizeSpoken('１２')).toBe('12'); // cifras de ancho completo
+    expect(spokenNumber(['zwölf'])).toBeNull(); // números enteros en palabras no: solo cifra por cifra
+    expect(spokenNumber(['二十'])).toBe('20');
+    expect(confirmsExpected(['fünf sechs sieben acht'], '7501000005678', false)).toBe(true);
+    expect(confirmsExpected(['五六七八'], '7501000005678', false)).toBe(true);
+  });
 });

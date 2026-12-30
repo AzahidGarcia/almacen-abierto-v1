@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/observabilidad.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/observabilidad.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 1 · Consultas: 2
 

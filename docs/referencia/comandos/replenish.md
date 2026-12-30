@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/replenish.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/replenish.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 5 · Consultas: 1
 
@@ -168,10 +167,6 @@ Content-Type: application/json
   }
 }
 ```
-
-Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
-
-- `invalid` (422): La ubicación … no tiene regla de reabasto${i.sku ?
 
 ## Consultas (solo lectura)
 

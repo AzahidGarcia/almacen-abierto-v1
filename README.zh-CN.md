@@ -11,7 +11,7 @@
 
 ## 一屏速览
 
-- **使用系统**：看[用户手册](docs/zh-CN/manuales/usuario/estandar.md)（现场作业和主管）和[管理手册](docs/manuales/administracion/estandar.md)（仓库、规则、用户）。[用 Docker Compose 安装](#无需编程即可安装docker-compose)。
+- **使用系统**：看[用户手册](docs/zh-CN/manuales/usuario/estandar.md)（现场作业和主管）和[管理手册](docs/zh-CN/manuales/administracion/estandar.md)（仓库、规则、用户）。[用 Docker Compose 安装](#无需编程即可安装docker-compose)。
 - **改代码，或者让 AI 帮你改**：看 [AGENTS.md](AGENTS.md)（规则、命令、该改哪个文件）和 [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)（什么代码在哪里）。`apps/` 下的每个包都有一份一屏就能看完的 README。
 - **全部文档**：给人看的是 [docs/README.md](docs/README.md)，给 AI 助手看的是 [llms.txt](llms.txt)。
 - **工作原理**：每次改动都是一条命令，有自己的权限、审计和事务；库存只能移动，任何数据都不会被删除（[一分钟看懂](#一分钟看懂工作原理)）。
@@ -162,7 +162,7 @@ flowchart LR
 
 | 谁来改 | 能改什么 | 在哪里改 |
 |---|---|---|
-| 不写代码 | 主题（石墨 grafito、森林 bosque、海洋 océano、沙色 arena、夜间 noche，以及行业主题 botica、glaciar、pasarela、taller、obra、mercado）、颜色、字体、圆角、疏密；RF 页面的文字和步骤顺序 | 个性化设置（[管理手册](docs/manuales/administracion/estandar.md)） |
+| 不写代码 | 主题（石墨 grafito、森林 bosque、海洋 océano、沙色 arena、夜间 noche，以及行业主题 botica、glaciar、pasarela、taller、obra、mercado）、颜色、字体、圆角、疏密；RF 页面的文字和步骤顺序 | 个性化设置（[管理手册](docs/zh-CN/manuales/administracion/estandar.md)） |
 | 写代码 | 新主题 | `apps/web/src/lib/themes.ts` 和 `apps/server/src/modules/ui.ts` 里的 `themeSchema`（[技术手册 13.5](docs/manuales/tecnico/estandar.md#135-temas)） |
 
 ---
@@ -218,7 +218,7 @@ flowchart TB
 | 手册 | 写给谁 | 标准版 | 医药 | 冷链 | 服饰 | 汽配 |
 |---|---|---|---|---|---|---|
 | 用户手册 | 现场作业和主管：每个页面和每个 RF 流程 | [标准版](docs/zh-CN/manuales/usuario/estandar.md) | [医药](docs/zh-CN/manuales/usuario/farmacia.md) | [冷链](docs/zh-CN/manuales/usuario/frio.md) | [服饰](docs/zh-CN/manuales/usuario/moda.md) | [汽配](docs/zh-CN/manuales/usuario/refacciones.md) |
-| 管理手册 | 负责配置仓库、自定义规则、角色、字段和报表的人 | [标准版](docs/manuales/administracion/estandar.md) | [医药](docs/manuales/administracion/farmacia.md) | [冷链](docs/manuales/administracion/frio.md) | [服饰](docs/manuales/administracion/moda.md) | [汽配](docs/manuales/administracion/refacciones.md) |
+| 管理手册 | 负责配置仓库、自定义规则、角色、字段和报表的人 | [标准版](docs/zh-CN/manuales/administracion/estandar.md) | [医药](docs/zh-CN/manuales/administracion/farmacia.md) | [冷链](docs/zh-CN/manuales/administracion/frio.md) | [服饰](docs/zh-CN/manuales/administracion/moda.md) | [汽配](docs/zh-CN/manuales/administracion/refacciones.md) |
 | 技术手册 | 负责安装、维护或开发的人 | [标准版](docs/manuales/tecnico/estandar.md) | [医药](docs/manuales/tecnico/farmacia.md) | [冷链](docs/manuales/tecnico/frio.md) | [服饰](docs/manuales/tecnico/moda.md) | — |
 
 另外还有：[生产环境运维](docs/OPERACION.md) · [设计决策](docs/DECISIONES.md) · [集成与 EDI](docs/integraciones.md) · [数据迁移](docs/migracion.md) · [AI](docs/ia.md) · [安全](docs/seguridad.md) · [命令地图](docs/MAPA.md) · [完整目录](docs/README.md)。
@@ -253,7 +253,7 @@ flowchart TB
    docker compose exec app node dist/cli/create-org.js --org MIEMPRESA --name "Mi Empresa"
    ```
 5. **登录** `http://localhost:8080`，用户名是 `admin`。系统会要求你开启两步验证（用手机上的身份验证器应用）：管理员角色必须开启。
-6. **配置仓库**，按[管理手册](docs/manuales/administracion/estandar.md)来做：仓库、库区和库位、商品、用户。也可以用**数据迁移**（Migración）导入已有数据（Excel 模板）。
+6. **配置仓库**，按[管理手册](docs/zh-CN/manuales/administracion/estandar.md)来做：仓库、库区和库位、商品、用户。也可以用**数据迁移**（Migración）导入已有数据（Excel 模板）。
 7. **开启每日备份**，并把备份复制到服务器以外的地方（[OPERACION.md](docs/OPERACION.md)）：
 
    ```bash

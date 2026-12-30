@@ -157,7 +157,7 @@ export function Returns() {
               <button className="secondary" onClick={() => {
                 const why = window.prompt(t('¿Por qué se cierra? (por ejemplo: el cliente no envió el resto)'));
                 if (why) void run('rma.close', { rmaId: r.id, reason: why });
-              }}>{t('Cerrar')}</button>
+              }}>{t('Cerrar', undefined, 'terminar')}</button>
               {Number(r.received ?? 0) === 0 && (
                 <button className="secondary" onClick={() => {
                   const why = window.prompt(t('Motivo de la cancelación'));

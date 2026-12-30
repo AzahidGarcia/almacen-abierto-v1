@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { LineSplitter, parseSuffix, SuffixOption } from './shared/lines.js';
 import { ByteLink, probeLink, SerialOptions } from './shared/link.js';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const Unit = z.enum(['g', 'kg', 'lb', 'oz']);
 const TO_GRAMS: Record<z.infer<typeof Unit>, number> = { g: 1, kg: 1000, lb: 453.59237, oz: 28.349523125 };
@@ -151,8 +152,8 @@ export default defineAdapter({
         }
       },
       async send(cmd) {
-        if (cmd.type === 'test') return link?.connected ? { ok: true } : { ok: false, reason: 'la báscula no está conectada' };
-        if (cmd.type !== 'tare') return { ok: false, reason: `una báscula no sabe hacer "${cmd.type}"` };
+        if (cmd.type === 'test') return link?.connected ? { ok: true } : { ok: false, reason: t('la báscula no está conectada') };
+        if (cmd.type !== 'tare') return { ok: false, reason: t('una báscula no sabe hacer "{type}"', { type: cmd.type }) };
         try {
           await link!.write(o.comando_tara + end());
           ctx.log.info(ctx.deviceCode, 'Tara enviada a la báscula.');

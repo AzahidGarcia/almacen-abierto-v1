@@ -110,3 +110,8 @@ Toda escritura es un comando registrado que corre el bus en una sola transacció
 - [docs/manuales/usuario/frio.md](docs/manuales/usuario/frio.md): Cómo se opera almacen-abierto en un frigorífico (ejemplo "Cumbre Fría"): solo lo que cambia respecto al manual estándar, como recibir con temperatura, la cámara correcta, peso variable, FEFO y trabajar sin señal.
 - [docs/manuales/usuario/moda.md](docs/manuales/usuario/moda.md): Cómo se opera almacen-abierto en un centro de e-commerce de calzado y ropa (ejemplo "Paso Firme"): solo lo que cambia respecto al manual estándar, como surtir y empacar pieza por pieza y las devoluciones con cambio de talla.
 - [docs/manuales/usuario/refacciones.md](docs/manuales/usuario/refacciones.md): Manual de usuario · Refacciones (El Pistón)
+- [docs/en/](docs/en/): Traducción al inglés: mismos archivos y rutas que en docs/, con lo ya traducido.
+- [docs/zh-CN/](docs/zh-CN/): Traducción al chino simplificado: mismos archivos y rutas que en docs/, con lo ya traducido.
+- [docs/ja/](docs/ja/): Traducción al japonés: mismos archivos y rutas que en docs/, con lo ya traducido.
+- [docs/pt-BR/](docs/pt-BR/): Traducción al portugués de Brasil: mismos archivos y rutas que en docs/, con lo ya traducido.
+- [docs/de/](docs/de/): Traducción al alemán: mismos archivos y rutas que en docs/, con lo ya traducido.

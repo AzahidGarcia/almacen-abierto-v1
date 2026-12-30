@@ -2,7 +2,8 @@
 // exista y que cada ancla (#seccion) apunte a un título que exista.
 //
 // Qué revisa:
-//   - README.md y todos los .md de docs/ (salvo docs/img/, que son capturas),
+//   - README.md (y sus traducciones README.<idioma>.md) y todos los .md de
+//     docs/, también las traducciones de docs/<idioma>/ (salvo docs/img/, que son capturas),
 //     más lo que se lee primero: AGENTS.md, CLAUDE.md, MAPA-DEL-REPO.md,
 //     llms.txt y el README de cada paquete (apps/*/README.md y native/README.md).
 //   - Enlaces [texto](ruta), imágenes ![texto](ruta) y <img src="ruta">.
@@ -19,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IDIOMAS_DOCS } from '../docs/lectura.js';
 
 // Raíz del repositorio: este archivo vive en apps/server/src/cli/.
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -33,6 +35,8 @@ const avisos: string[] = [];
 /** Todos los .md a revisar: README.md, lo que se lee primero, los README de paquetes y docs/ completo (sin docs/img/). */
 function archivosMarkdown(): string[] {
   const lista = [path.join(RAIZ, 'README.md')];
+  // Las traducciones del README (README.en.md…) también: sus enlaces llevan a docs/<idioma>/.
+  for (const i of IDIOMAS_DOCS) if (existsSync(path.join(RAIZ, `README.${i}.md`))) lista.push(path.join(RAIZ, `README.${i}.md`));
   for (const f of ['AGENTS.md', 'CLAUDE.md', 'MAPA-DEL-REPO.md', 'llms.txt', 'native/README.md']) {
     if (existsSync(path.join(RAIZ, f))) lista.push(path.join(RAIZ, f));
   }

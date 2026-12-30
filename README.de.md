@@ -20,7 +20,7 @@ Branchen ein.
 
 ## Auf einen Blick
 
-- **Benutzen:** [Benutzerhandbuch](docs/de/manuales/usuario/estandar.md) (Lagerhalle und Schichtleitung) und [Administrationshandbuch](docs/manuales/administracion/estandar.md) (Lager, Regeln, Benutzer). [Mit Docker Compose installieren](#installieren-ohne-programmieren-docker-compose).
+- **Benutzen:** [Benutzerhandbuch](docs/de/manuales/usuario/estandar.md) (Lagerhalle und Schichtleitung) und [Administrationshandbuch](docs/de/manuales/administracion/estandar.md) (Lager, Regeln, Benutzer). [Mit Docker Compose installieren](#installieren-ohne-programmieren-docker-compose).
 - **Selbst programmieren oder eine KI ändern lassen:** [AGENTS.md](AGENTS.md) (Regeln, Befehle, welche Datei wofür) und [MAPA-DEL-REPO.md](MAPA-DEL-REPO.md) (was wo liegt). Jedes Paket in `apps/` hat ein README, das auf eine Bildschirmseite passt.
 - **Die gesamte Dokumentation:** [docs/README.md](docs/README.md) für Menschen und [llms.txt](llms.txt) für KI-Assistenten.
 - **So funktioniert es:** Jede Änderung ist ein Befehl mit Berechtigungen, Audit-Log und eigener Transaktion. Bestand wird nur bewegt, nichts wird gelöscht ([in einer Minute](#in-einer-minute-erklärt)).
@@ -214,7 +214,7 @@ lehnt Kombinationen ab, die man nicht lesen kann (Kontrast unter 4,5:1).
 
 | Wer | Was sich ändern lässt | Wo |
 |---|---|---|
-| Ohne Programmieren | Thema (grafito, bosque, océano, arena, noche und die Branchenthemen botica, glaciar, pasarela, taller, obra, mercado), Farben, Schrift, Ecken, Dichte; Texte und Reihenfolge der Schritte auf den RF-Seiten | Anpassen ([Administrationshandbuch](docs/manuales/administracion/estandar.md)) |
+| Ohne Programmieren | Thema (grafito, bosque, océano, arena, noche und die Branchenthemen botica, glaciar, pasarela, taller, obra, mercado), Farben, Schrift, Ecken, Dichte; Texte und Reihenfolge der Schritte auf den RF-Seiten | Anpassen ([Administrationshandbuch](docs/de/manuales/administracion/estandar.md)) |
 | Mit Programmieren | Neue Themen | `apps/web/src/lib/themes.ts` und `themeSchema` in `apps/server/src/modules/ui.ts` ([technisches Handbuch, 13.5](docs/manuales/tecnico/estandar.md#135-temas)) |
 
 ---
@@ -281,7 +281,7 @@ Jedes Handbuch gibt es in einer Standardfassung und in vier Branchenfassungen
 | Handbuch | Für wen | Standard | Apotheke | Kühlkette | Mode | Autoteile |
 |---|---|---|---|---|---|---|
 | Benutzung | Lagerhalle und Schichtleitung: jede Seite und jeder RF-Ablauf | [Standard](docs/de/manuales/usuario/estandar.md) | [Apotheke](docs/de/manuales/usuario/farmacia.md) | [Kühlkette](docs/de/manuales/usuario/frio.md) | [Mode](docs/de/manuales/usuario/moda.md) | [Autoteile](docs/de/manuales/usuario/refacciones.md) |
-| Administration | Wer Lager, eigene Regeln, Rollen, Felder und Berichte einrichtet | [Standard](docs/manuales/administracion/estandar.md) | [Apotheke](docs/manuales/administracion/farmacia.md) | [Kühlkette](docs/manuales/administracion/frio.md) | [Mode](docs/manuales/administracion/moda.md) | [Autoteile](docs/manuales/administracion/refacciones.md) |
+| Administration | Wer Lager, eigene Regeln, Rollen, Felder und Berichte einrichtet | [Standard](docs/de/manuales/administracion/estandar.md) | [Apotheke](docs/de/manuales/administracion/farmacia.md) | [Kühlkette](docs/de/manuales/administracion/frio.md) | [Mode](docs/de/manuales/administracion/moda.md) | [Autoteile](docs/de/manuales/administracion/refacciones.md) |
 | Technik | Wer installiert, wartet oder programmiert | [Standard](docs/manuales/tecnico/estandar.md) | [Apotheke](docs/manuales/tecnico/farmacia.md) | [Kühlkette](docs/manuales/tecnico/frio.md) | [Mode](docs/manuales/tecnico/moda.md) | — |
 
 Außerdem: [Produktivbetrieb](docs/OPERACION.md) ·
@@ -330,7 +330,7 @@ aus und schlägt fehl, wenn sie länger als 30 Minuten dauern
    fordert dich auf, den zweiten Faktor einzurichten (eine Authenticator-App auf
    deinem Handy); für die Administrationsrolle ist er Pflicht.
 6. **Richte dein Lager ein**, am besten mit dem
-   [Administrationshandbuch](docs/manuales/administracion/estandar.md):
+   [Administrationshandbuch](docs/de/manuales/administracion/estandar.md):
    Lager, Zonen und Lagerplätze, Artikel, Benutzer. Oder übernimm vorhandene
    Daten über **Migration** (*Migración*, mit Excel-Vorlagen).
 7. **Schalte die täglichen Backups ein** und kopiere sie auf ein System

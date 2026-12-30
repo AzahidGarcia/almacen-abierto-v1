@@ -409,7 +409,7 @@ export function registerDevices(r: Registry) {
         UPDATE wms.device_command SET status = 'cancelled', done_at = now(), result_reason = ${t('Equipo archivado')}
         WHERE device_id = ${d.id} AND status IN ('queued','sent') RETURNING id, type`;
       for (const c of cancelled) {
-        await journal(ctx.tx, ctx.orgId, { deviceId: d.id, direction: 'out', kind: c.type, messageId: c.id, status: 'cancelled', detail: { why: 'equipo archivado' }, commandLogId: ctx.commandLogId });
+        await journal(ctx.tx, ctx.orgId, { deviceId: d.id, direction: 'out', kind: c.type, messageId: c.id, status: 'cancelled', detail: { why: t('equipo archivado') }, commandLogId: ctx.commandLogId });
       }
       forgetDeviceKinds(ctx.orgId);
       await ctx.audit('device.archive', 'device', d.id, null, i);

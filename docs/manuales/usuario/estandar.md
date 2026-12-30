@@ -1994,6 +1994,14 @@ En la pantalla **Empaque** (no en la tarjeta RF):
 7. Toca **Terminar pedido**: el sistema verifica a ciegas que todo lo surtido
    esté en cajas cerradas.
 
+> **Idioma de las etiquetas.** El texto fijo de una etiqueta impresa sale en el
+> idioma de la instalación, no en el que elegiste. La letra de fábrica de las
+> impresoras Zebra no trae chino ni japonés, y el sistema siempre usa esa letra:
+> en una instalación en chino o japonés el texto fijo sale en inglés, y un dato
+> escrito con caracteres chinos o japoneses (almacén, cliente, dirección) se
+> imprime en blanco o con cuadros, aunque la vista previa en pantalla se vea
+> bien. Imprime una etiqueta de prueba antes de usar datos con esos caracteres.
+
 ![Empaque](https://github.com/AzahidGarcia/almacen-abierto-v1/blob/capturas/estandar/escritorio/empaque.png?raw=true)
 
 Mensajes típicos: *ALI-ATUN no está surtido para este pedido (o ya está todo

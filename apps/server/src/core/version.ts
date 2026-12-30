@@ -12,6 +12,7 @@
 // Se revisa al arrancar y una vez al día. Si falla, no pasa nada: el aviso
 // simplemente no aparece y queda el motivo para el diagnóstico.
 import { readFileSync } from 'node:fs';
+import { t, tGuardado } from '../idiomas/index.js';
 
 /** Versión de este servidor, tomada de su package.json (sirve en desarrollo y en la imagen Docker). */
 export const APP_VERSION: string = (() => {
@@ -78,13 +79,13 @@ let lastError: string | null = null;
 export async function checkForUpdate(fetchImpl: typeof fetch = fetch, url = process.env.UPDATE_CHECK_URL): Promise<LatestRelease | null> {
   if (!url) return null;
   try {
-    if (!url.startsWith('https://')) throw new Error('UPDATE_CHECK_URL debe empezar con https://');
+    if (!url.startsWith('https://')) throw new Error(t('UPDATE_CHECK_URL debe empezar con https://'));
     const res = await fetchImpl(url, { headers: { accept: 'application/json' }, redirect: 'follow', signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) throw new Error(`El servidor de versiones respondió ${res.status}`);
+    if (!res.ok) throw new Error(t('El servidor de versiones respondió {status}', { status: res.status }));
     const text = await res.text();
-    if (text.length > 200_000) throw new Error('La respuesta del servidor de versiones es demasiado grande.');
+    if (text.length > 200_000) throw new Error(t('La respuesta del servidor de versiones es demasiado grande.'));
     const release = readRelease(JSON.parse(text));
-    if (!release) throw new Error('La respuesta no trae un número de versión.');
+    if (!release) throw new Error(t('La respuesta no trae un número de versión.'));
     latest = release;
     lastError = null;
   } catch (err) {
@@ -103,7 +104,8 @@ export function versionStatus() {
     checkedAt,
     latest,
     updateAvailable: !!latest && compareVersions(latest.version, APP_VERSION) > 0,
-    error: lastError,
+    // Se revisa en segundo plano (en español); se traduce al mostrarlo.
+    error: tGuardado(lastError),
   };
 }
 

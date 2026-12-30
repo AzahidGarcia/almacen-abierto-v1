@@ -23,7 +23,7 @@ export function AccessibilityPrefs() {
       <p className="muted small">{t('Se aplica al instante y se guarda para ti en cualquier dispositivo con el que entres.')}</p>
 
       <fieldset className="a11y-group">
-        <legend>{t('Ver')}</legend>
+        <legend>{t('Ver', undefined, 'accesibilidad')}</legend>
         <label htmlFor="a11y-contrast">{t('Contraste')}</label>
         <select id="a11y-contrast" value={saved.contrast ?? ''} onChange={(e) => setA11y({ contrast: (e.target.value || undefined) as Contrast | undefined })}>
           <option value="">{p.contrast === 'normal' ? t('Igual que el sistema (normal)') : t('Igual que el sistema (alto)')}</option>

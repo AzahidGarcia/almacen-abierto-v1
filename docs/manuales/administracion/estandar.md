@@ -1891,9 +1891,9 @@ flowchart LR
 
 La terminal (PWA) guarda una copia de los flujos y de las tareas asignadas. Si
 la señal se corta, el operador sigue: lo que captura queda en la cola del
-dispositivo (**Tú → Pendientes**) con su llave de idempotencia y se manda solo
+dispositivo (**Tú → Sin enviar**) con su llave de idempotencia y se manda solo
 al volver la red, sin duplicar. Si otra persona tomó la misma tarea, aparece
-"Conflicto al sincronizar", no se mueve inventario y queda en Pendientes para
+"Conflicto al sincronizar", no se mueve inventario y queda en Sin enviar para
 revisarlo con el supervisor.
 
 ### 12.5 Diseñador de flujos: ver y cambiar los flujos de la pistola

@@ -376,7 +376,7 @@ export function ReglasPropias() {
                       )}
                     </div>
                     <div>
-                      <label htmlFor={`rg-op-${i}`}>{t('Operador')}</label>
+                      <label htmlFor={`rg-op-${i}`}>{t('Operador', undefined, 'comparación')}</label>
                       <select id={`rg-op-${i}`} value={c.op} onChange={(e) => setC({ op: e.target.value })}>
                         {opsFor(c.field).map((o) => <option key={o} value={o}>{cat.ops[o]}</option>)}
                       </select>

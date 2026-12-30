@@ -11,7 +11,7 @@
 
 ## ひと目でわかる概要
 
-- **使う**：[ユーザーマニュアル](docs/ja/manuales/usuario/estandar.md)（現場と監督者向け）と[管理者マニュアル](docs/manuales/administracion/estandar.md)（倉庫、ルール、ユーザー）。[Docker Composeでインストールする](#プログラミング不要のインストールdocker-compose)。
+- **使う**：[ユーザーマニュアル](docs/ja/manuales/usuario/estandar.md)（現場と監督者向け）と[管理者マニュアル](docs/ja/manuales/administracion/estandar.md)（倉庫、ルール、ユーザー）。[Docker Composeでインストールする](#プログラミング不要のインストールdocker-compose)。
 - **開発する、またはAIに変更を頼む**：[AGENTS.md](AGENTS.md)（ルール、コマンド、どのファイルを見るか）と[MAPA-DEL-REPO.md](MAPA-DEL-REPO.md)（何がどこにあるか）。`apps/`の各パッケージには、1画面に収まるREADMEがあります。
 - **すべてのドキュメント**：人が読むなら[docs/README.md](docs/README.md)、AIアシスタントに読ませるなら[llms.txt](llms.txt)。
 - **仕組み**：変更はすべて、権限チェック、監査ログ、専用のトランザクションを伴うコマンドとして実行されます。在庫は移動するだけで、何も削除されません（[1分でわかる仕組み](#1分でわかる仕組み)）。
@@ -162,7 +162,7 @@ flowchart LR
 
 | 方法 | 変更できるもの | 場所 |
 |---|---|---|
-| プログラミングなし | テーマ（grafito＝グラファイト、bosque＝森、océano＝海、arena＝砂、noche＝夜。業種向けはbotica＝薬局、glaciar＝氷河、pasarela＝ランウェイ、taller＝整備工場、obra＝建設現場、mercado＝市場）、色、フォント、角の丸み、表示密度。ハンディターミナル画面の文言と手順の順番 | カスタマイズ（[管理者マニュアル](docs/manuales/administracion/estandar.md)） |
+| プログラミングなし | テーマ（grafito＝グラファイト、bosque＝森、océano＝海、arena＝砂、noche＝夜。業種向けはbotica＝薬局、glaciar＝氷河、pasarela＝ランウェイ、taller＝整備工場、obra＝建設現場、mercado＝市場）、色、フォント、角の丸み、表示密度。ハンディターミナル画面の文言と手順の順番 | カスタマイズ（[管理者マニュアル](docs/ja/manuales/administracion/estandar.md)） |
 | プログラミングあり | 新しいテーマ | `apps/web/src/lib/themes.ts`と、`apps/server/src/modules/ui.ts`の`themeSchema`（[技術マニュアル、13.5](docs/manuales/tecnico/estandar.md#135-temas)） |
 
 ---
@@ -218,7 +218,7 @@ flowchart TB
 | マニュアル | 対象者 | 標準 | 薬局 | コールドチェーン | アパレル | 自動車部品 |
 |---|---|---|---|---|---|---|
 | ユーザー | 現場と監督者：全画面とハンディターミナルの全フロー | [標準](docs/ja/manuales/usuario/estandar.md) | [薬局](docs/ja/manuales/usuario/farmacia.md) | [コールドチェーン](docs/ja/manuales/usuario/frio.md) | [アパレル](docs/ja/manuales/usuario/moda.md) | [自動車部品](docs/ja/manuales/usuario/refacciones.md) |
-| 管理者 | 倉庫、独自ルール、ロール、項目、レポートを設定する人 | [標準](docs/manuales/administracion/estandar.md) | [薬局](docs/manuales/administracion/farmacia.md) | [コールドチェーン](docs/manuales/administracion/frio.md) | [アパレル](docs/manuales/administracion/moda.md) | [自動車部品](docs/manuales/administracion/refacciones.md) |
+| 管理者 | 倉庫、独自ルール、ロール、項目、レポートを設定する人 | [標準](docs/ja/manuales/administracion/estandar.md) | [薬局](docs/ja/manuales/administracion/farmacia.md) | [コールドチェーン](docs/ja/manuales/administracion/frio.md) | [アパレル](docs/ja/manuales/administracion/moda.md) | [自動車部品](docs/ja/manuales/administracion/refacciones.md) |
 | 技術 | インストール、保守、開発をする人 | [標準](docs/manuales/tecnico/estandar.md) | [薬局](docs/manuales/tecnico/farmacia.md) | [コールドチェーン](docs/manuales/tecnico/frio.md) | [アパレル](docs/manuales/tecnico/moda.md) | — |
 
 その他の資料：[本番運用](docs/OPERACION.md) · [設計上の決定](docs/DECISIONES.md) · [外部連携とEDI](docs/integraciones.md) · [データ移行](docs/migracion.md) · [AI](docs/ia.md) · [セキュリティ](docs/seguridad.md) · [コマンド一覧](docs/MAPA.md) · [全体の目次](docs/README.md)
@@ -255,7 +255,7 @@ flowchart TB
    docker compose exec app node dist/cli/create-org.js --org MIEMPRESA --name "Mi Empresa"
    ```
 5. **ログイン**します。`http://localhost:8080`を開き、ユーザー名`admin`で入ってください。管理者ロールには2段階認証が必須のため、有効にするよう求められます（スマートフォンの認証アプリを使います）。
-6. **倉庫を設定**します。[管理者マニュアル](docs/manuales/administracion/estandar.md)に沿って、倉庫、ゾーンとロケーション、品目、ユーザーを登録してください。手元のデータは**データ移行**（Migración）からExcelテンプレートで取り込むこともできます。
+6. **倉庫を設定**します。[管理者マニュアル](docs/ja/manuales/administracion/estandar.md)に沿って、倉庫、ゾーンとロケーション、品目、ユーザーを登録してください。手元のデータは**データ移行**（Migración）からExcelテンプレートで取り込むこともできます。
 7. **毎日のバックアップを有効に**し、サーバーの外にもコピーします（[OPERACION.md](docs/OPERACION.md)）。
 
    ```bash

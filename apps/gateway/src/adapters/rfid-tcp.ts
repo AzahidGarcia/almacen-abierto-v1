@@ -23,6 +23,7 @@ import { LineSplitter, parseSuffix } from './shared/lines.js';
 import { ByteLink, probeLink } from './shared/link.js';
 import { ListenOptions, listenTcp, probeListen, type TcpListener } from './shared/tcp-server.js';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const Common = {
   formato: z.enum(['lineas', 'json']).default('lineas'),
@@ -174,8 +175,8 @@ export default defineAdapter({
         }
       },
       async send(cmd) {
-        if (cmd.type !== 'test') return { ok: false, reason: `un lector RFID no sabe hacer "${cmd.type}"` };
-        if (link) return link.connected ? { ok: true } : { ok: false, reason: 'el lector no está conectado' };
+        if (cmd.type !== 'test') return { ok: false, reason: t('un lector RFID no sabe hacer "{type}"', { type: cmd.type }) };
+        if (link) return link.connected ? { ok: true } : { ok: false, reason: t('el lector no está conectado') };
         return { ok: true };
       },
       async stop() {

@@ -20,6 +20,7 @@ import { ByteLink, probeLink } from './shared/link.js';
 import { cleanScan, ScanOptions } from './shared/scan.js';
 import { ListenOptions, listenTcp, probeListen, type TcpListener } from './shared/tcp-server.js';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const Options = z.discriminatedUnion('modo', [
   z.object({ modo: z.literal('cliente'), host: z.string().min(1), puerto: z.number().int().min(1).max(65535), ...ScanOptions.shape }),
@@ -63,9 +64,9 @@ export default defineAdapter({
         }
       },
       async send(cmd) {
-        if (cmd.type !== 'test') return { ok: false, reason: `un escáner no sabe hacer "${cmd.type}"` };
-        if (link) return link.connected ? { ok: true } : { ok: false, reason: 'el escáner no está conectado' };
-        return listener ? { ok: true } : { ok: false, reason: 'el gateway no está escuchando' };
+        if (cmd.type !== 'test') return { ok: false, reason: t('un escáner no sabe hacer "{type}"', { type: cmd.type }) };
+        if (link) return link.connected ? { ok: true } : { ok: false, reason: t('el escáner no está conectado') };
+        return listener ? { ok: true } : { ok: false, reason: t('el gateway no está escuchando') };
       },
       async stop() {
         await link?.close();

@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/location-safety.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/location-safety.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 3 · Consultas: 2
 
@@ -86,7 +85,7 @@ Content-Type: application/json
 
 Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
 
-- `invalid` (422): "…" es un límite físico: nunca se excede y no tiene excepción.
+- `invalid` (422): "…" es un límite físico: nunca se excede y no tiene excepción. Usa otra ubicación o, si un dato está mal, corrige el maestro.
 - `invalid` (422): La norma "…" no admite excepción. Las que sí: ….
 
 ### `safety_exception.revoke`

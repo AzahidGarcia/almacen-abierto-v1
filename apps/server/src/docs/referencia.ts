@@ -9,6 +9,10 @@
 // Todo es texto armado con funciones sencillas: si cambia un comando, un
 // ajuste o un rol, `pnpm docs:generate` reescribe estas páginas y el CI
 // (`pnpm docs:check`) falla si alguien olvidó hacerlo.
+//
+// Los textos pasan por t(): docs:generate arma también docs/<idioma>/referencia/
+// con el catálogo del servidor de ese idioma (ver cli/docs.ts). Cada párrafo es
+// una sola frase del catálogo, en un renglón.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -18,6 +22,7 @@ import { hasPermission } from '../core/authz.js';
 import { scopeAllowed, type ScopeKind, type SettingDefinition } from '../core/config.js';
 import { PROCESS_GROUPS } from '../modules/admin.js';
 import { DEFAULT_ROLES } from '../modules/security.js';
+import { IDIOMA_BASE, idiomaActual, m, t } from '../idiomas/index.js';
 
 type Described = ReturnType<Registry['describe']>;
 type Entry = (Described['commands'][number] | Described['queries'][number]) & { kind: 'comando' | 'consulta' };
@@ -30,12 +35,19 @@ type Schema = Record<string, any>;
 /** Aviso que llevan todas las páginas generadas (arriba de todo). */
 export function aviso(fuente: string): string {
   return [
-    '<!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->',
+    `<!-- ${t('GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día.')} -->`,
     '',
-    `> **Generado desde el código** (${fuente}) con \`pnpm docs:generate\`.`,
-    '> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.',
+    `> ${t('**Generado desde el código** ({fuente}) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.', { fuente })}`,
+    // En otro idioma se dice de dónde sale la traducción y qué pasa con lo que falta.
+    ...(idiomaActual() === IDIOMA_BASE ? [] : ['>', `> ${t('Traducido con el catálogo del servidor (`apps/server/src/idiomas/`). Lo que aún no tiene traducción sale en español.')}`]),
     '',
   ].join('\n');
+}
+
+/** Encabezado corto (flujos y procesos): el comentario de siempre y, en otro idioma, la nota de la traducción. */
+export function avisoCorto(): string[] {
+  const nota = idiomaActual() === IDIOMA_BASE ? [] : [`> ${t('Traducido con el catálogo del servidor (`apps/server/src/idiomas/`). Lo que aún no tiene traducción sale en español.')}`, ''];
+  return [`<!-- ${t('GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día.')} -->`, '', ...nota];
 }
 
 /** Texto seguro dentro de una celda de tabla: sin saltos de línea ni barras sueltas. */
@@ -85,30 +97,36 @@ export function validateDescriptions(meta: Described, settings: SettingDefinitio
 
 /** Tipo legible de un esquema JSON, con sus límites (por ejemplo "texto, 1 a 64 caracteres"). */
 export function typeLabel(s: Schema): string {
-  if (!s || typeof s !== 'object') return 'cualquiera';
-  if ('const' in s) return `exactamente ${JSON.stringify(s.const)}`;
-  if (Array.isArray(s.enum)) return `uno de: ${s.enum.map((v: unknown) => `\`${String(v)}\``).join(', ')}`;
+  if (!s || typeof s !== 'object') return t('cualquiera', undefined, 'tipo de dato');
+  if ('const' in s) return t('exactamente {value}', { value: JSON.stringify(s.const) });
+  if (Array.isArray(s.enum)) return t('uno de: {values}', { values: s.enum.map((v: unknown) => `\`${String(v)}\``).join(', ') });
+  const o = ` ${t('o', undefined, 'entre dos tipos de dato')} `;
   const alt = s.anyOf ?? s.oneOf;
-  if (Array.isArray(alt)) return alt.map((a: Schema) => typeLabel(a)).filter((t, i, all) => all.indexOf(t) === i).join(' o ');
-  const names: Record<string, string> = { string: 'texto', number: 'número', integer: 'entero', boolean: 'sí/no', array: 'lista', object: 'objeto', null: 'vacío (null)' };
-  const type = Array.isArray(s.type) ? s.type.map((t: string) => names[t] ?? t).join(' o ') : names[s.type] ?? 'cualquiera';
+  if (Array.isArray(alt)) return alt.map((a: Schema) => typeLabel(a)).filter((x, i, all) => all.indexOf(x) === i).join(o);
+  const names: Record<string, string> = {
+    string: t('texto', undefined, 'tipo de dato'), number: t('número', undefined, 'tipo de dato'), integer: t('entero', undefined, 'tipo de dato'),
+    boolean: t('sí/no', undefined, 'tipo de dato'), array: t('lista', undefined, 'tipo de dato'), object: t('objeto', undefined, 'tipo de dato'),
+    null: t('vacío (null)', undefined, 'tipo de dato'),
+  };
+  const any = t('cualquiera', undefined, 'tipo de dato');
+  const type = Array.isArray(s.type) ? s.type.map((x: string) => names[x] ?? x).join(o) : names[s.type] ?? any;
   const extra: string[] = [];
-  if (s.format) extra.push(`formato ${s.format}`);
-  if (s.minLength !== undefined && s.maxLength !== undefined) extra.push(`${s.minLength} a ${s.maxLength} caracteres`);
-  else if (s.maxLength !== undefined) extra.push(`hasta ${s.maxLength} caracteres`);
-  else if (s.minLength !== undefined) extra.push(`al menos ${s.minLength} caracteres`);
+  if (s.format) extra.push(t('formato {format}', { format: s.format }));
+  if (s.minLength !== undefined && s.maxLength !== undefined) extra.push(t('{min} a {max} caracteres', { min: s.minLength, max: s.maxLength }));
+  else if (s.maxLength !== undefined) extra.push(t('hasta {max} caracteres', { max: s.maxLength }));
+  else if (s.minLength !== undefined) extra.push(t('al menos {min} caracteres', { min: s.minLength }));
   // Los límites "sin límite" de zod (el entero más grande de JavaScript) no se muestran.
   const big = Number.MAX_SAFE_INTEGER;
   if (s.minimum !== undefined && s.minimum !== -big) extra.push(`≥ ${s.minimum}`);
   if (s.exclusiveMinimum !== undefined) extra.push(`> ${s.exclusiveMinimum}`);
   if (s.maximum !== undefined && s.maximum !== big) extra.push(`≤ ${s.maximum}`);
   if (s.exclusiveMaximum !== undefined) extra.push(`< ${s.exclusiveMaximum}`);
-  if (s.minItems !== undefined) extra.push(`mínimo ${s.minItems}`);
-  if (s.maxItems !== undefined) extra.push(`máximo ${s.maxItems}`);
-  if (s.pattern && !s.format) extra.push(`patrón \`${s.pattern}\``); // con formato (uuid, fecha) el patrón sobra
+  if (s.minItems !== undefined) extra.push(t('mínimo {n}', { n: s.minItems }));
+  if (s.maxItems !== undefined) extra.push(t('máximo {n}', { n: s.maxItems }));
+  if (s.pattern && !s.format) extra.push(t('patrón {pattern}', { pattern: `\`${s.pattern}\`` })); // con formato (uuid, fecha) el patrón sobra
   if (s.type === 'array' && s.items) {
-    const inner = s.items.type === 'object' ? 'objetos' : typeLabel(s.items);
-    return `lista de ${inner}${extra.length ? ` (${extra.join(', ')})` : ''}`;
+    const inner = s.items.type === 'object' ? t('objetos', undefined, 'tipo de dato') : typeLabel(s.items);
+    return `${t('lista de {inner}', { inner })}${extra.length ? ` (${extra.join(', ')})` : ''}`;
   }
   return extra.length ? `${type} (${extra.join(', ')})` : type;
 }
@@ -220,17 +238,21 @@ export function extractErrors(source: string, name: string, namesInFile: string[
   }
   const body = source.slice(start, end);
   const found: KnownError[] = [];
+  // El mensaje se traduce (t) al idioma de la página que se está armando; lo
+  // que cambia en cada caso, ${...} o {variable}, se muestra como "…".
   const add = (code: string, raw: string) => {
-    const message = raw.replace(/\$\{[^}]*\}/g, '…').replace(/\\(['`"])/g, '$1').replace(/\s+/g, ' ').trim();
+    const key = raw.replace(/\\(['`"])/g, '$1').replace(/\s+/g, ' ').trim();
+    const message = t(key).replace(/\$\{[^}]*\}|\{\w+\}/g, '…');
     if (message && !found.some((f) => f.code === code && f.message === message)) found.push({ code, message });
   };
-  const helper = /\b(invalid|conflict|notFound|forbidden)\(\s*(['`])((?:\\.|(?!\2)[^\\])*?)\2/g;
+  // invalid('…'), invalid(t('…')), missing(t('No encontré …')) y el antiguo notFound('el recibo').
+  const helper = /\b(invalid|conflict|notFound|missing|forbidden)\(\s*(?:t\(\s*)?(['`])((?:\\.|(?!\2)[^\\])*?)\2/g;
   for (const m of body.matchAll(helper)) {
     const fn = m[1]!;
     if (fn === 'notFound') add('not_found', `No encontré ${m[3]}.`);
-    else add(fn === 'invalid' ? 'invalid' : fn === 'conflict' ? 'conflict' : 'forbidden', m[3]!);
+    else add(fn === 'missing' ? 'not_found' : fn, m[3]!);
   }
-  for (const m of body.matchAll(/new AppError\(\s*'([a-z_]+)',\s*(['`])((?:\\.|(?!\2)[^\\])*?)\2/g)) add(m[1]!, m[3]!);
+  for (const m of body.matchAll(/new AppError\(\s*'([a-z_]+)',\s*(?:t\(\s*)?(['`])((?:\\.|(?!\2)[^\\])*?)\2/g)) add(m[1]!, m[3]!);
   return found;
 }
 
@@ -240,19 +262,19 @@ const ERROR_STATUS: Record<string, string> = { invalid: '422', conflict: '409', 
 // Páginas de comandos por módulo
 // ---------------------------------------------------------------------
 
-/** Nombre visible de cada archivo de módulos; si falta, se usa el nombre del archivo. */
+/** Nombre visible de cada archivo de módulos (se traduce al armar la página); si falta, se usa el nombre del archivo. */
 const MODULE_TITLES: Record<string, string> = {
-  accessibility: 'Accesibilidad', admin: 'Administración: campos, roles y reportes', analytics: 'Análisis e indicadores',
-  billing: 'Cobro 3PL', containers: 'Contenedores: LPN, cajas y tarimas', counts: 'Conteos', devices: 'Equipos externos',
-  imports: 'Carga masiva (Excel y CSV)', inbound: 'Entradas: avisos y recepción', 'inbound-putaway': 'Acomodo',
-  'inbound-quality': 'Calidad en entradas', integrations: 'Integraciones, EDI y webhooks', inventory: 'Inventario',
-  'inventory-control': 'Control de inventario: retenciones, ajustes y traspasos', labor: 'Labor', loads: 'Carga de camión',
-  locations: 'Ubicaciones', outbound: 'Salidas: pedidos y olas', packing: 'Empaque y embarque', patio: 'Patio',
-  picking: 'Surtido', reglas: 'Reglas de almacenaje', replenish: 'Reabasto', reports: 'Reportes guardados',
-  returns: 'Devoluciones y RTV', rules: 'Reglas propias', security: 'Seguridad: usuarios, roles, llaves y aprobaciones',
-  setup: 'Configuración base: almacenes, artículos y ajustes', tasks: 'Tareas de piso', transfers: 'Traspasos',
-  ui: 'Pantallas y pistola RF', vas: 'Kits y servicios de valor agregado', 'view-prefs': 'Vistas personalizadas',
-  yard: 'Andenes y citas', ai: 'Asistente de IA',
+  accessibility: m('Accesibilidad'), admin: m('Administración: campos, roles y reportes'), analytics: m('Análisis e indicadores'),
+  billing: m('Cobro 3PL'), containers: m('Contenedores: LPN, cajas y tarimas'), counts: m('Conteos'), devices: m('Equipos externos'),
+  imports: m('Carga masiva (Excel y CSV)'), inbound: m('Entradas: avisos y recepción'), 'inbound-putaway': m('Acomodo'),
+  'inbound-quality': m('Calidad en entradas'), integrations: m('Integraciones, EDI y webhooks'), inventory: m('Inventario'),
+  'inventory-control': m('Control de inventario: retenciones, ajustes y traspasos'), labor: m('Labor'), loads: m('Carga de camión'),
+  locations: m('Ubicaciones'), outbound: m('Salidas: pedidos y olas'), packing: m('Empaque y embarque'), patio: m('Patio'),
+  picking: m('Surtido'), reglas: m('Reglas de almacenaje'), replenish: m('Reabasto'), reports: m('Reportes guardados'),
+  returns: m('Devoluciones y RTV'), rules: m('Reglas propias'), security: m('Seguridad: usuarios, roles, llaves y aprobaciones'),
+  setup: m('Configuración base: almacenes, artículos y ajustes'), tasks: m('Tareas de piso'), transfers: m('Traspasos'),
+  ui: m('Pantallas y pistola RF'), vas: m('Kits y servicios de valor agregado'), 'view-prefs': m('Vistas personalizadas'),
+  yard: m('Andenes y citas'), ai: m('Asistente de IA'),
 };
 
 /** Archivo de página para un archivo fuente: "modules/inbound-putaway.ts" → "inbound-putaway". */
@@ -278,38 +300,39 @@ function entriesBySource(meta: Described, sourceOf: (name: string) => string) {
 }
 
 function entrySection(e: Entry, errors: KnownError[]): string[] {
-  const out: string[] = [`### \`${e.name}\``, '', e.description, ''];
+  const out: string[] = [`### \`${e.name}\``, '', t(e.description), ''];
+  const no = t('no', undefined, 'respuesta');
   if (e.kind === 'comando') {
     const c = e as Described['commands'][number] & { kind: 'comando' };
     out.push(
-      '| Permiso | Aprobación de otra persona | Destructivo | Carga por archivo | Capas |',
+      `| ${[t('Permiso'), t('Aprobación de otra persona'), t('Destructivo'), t('Carga por archivo'), t('Capas')].join(' | ')} |`,
       '|---|---|---|---|---|',
-      `| \`${c.permission}\` | ${c.approval ? 'puede pedirla' : 'no'} | ${c.destructive ? 'sí (cuenta para el congelamiento por ráfagas; su aprobación exige MFA)' : 'no'} | ${c.importable ? `sí, paso ${c.importable.order}: ${cell(c.importable.label)}` : 'no'} | ${c.layers.join(' → ')} |`,
+      `| \`${c.permission}\` | ${c.approval ? t('puede pedirla') : no} | ${c.destructive ? t('sí (cuenta para el congelamiento por ráfagas; su aprobación exige MFA)') : no} | ${c.importable ? t('sí, paso {order}: {label}', { order: c.importable.order, label: cell(t(c.importable.label)) }) : no} | ${c.layers.join(' → ')} |`,
       '',
     );
   } else {
-    out.push(`Solo lectura. Permiso: \`${e.permission}\`.`, '');
+    out.push(t('Solo lectura. Permiso: {permission}.', { permission: `\`${e.permission}\`` }), '');
   }
   const rows = fieldRows(e.input as Schema);
   if (rows.length) {
     // Las columnas "Por defecto" y "Descripción" solo aparecen si algún campo las usa.
     const withDefault = rows.some((r) => r.def !== undefined);
     const withDescription = rows.some((r) => r.description);
-    const head = ['Campo', 'Tipo', 'Obligatorio', ...(withDefault ? ['Por defecto'] : []), ...(withDescription ? ['Descripción'] : [])];
+    const head = [t('Campo'), t('Tipo'), t('Obligatorio'), ...(withDefault ? [t('Por defecto')] : []), ...(withDescription ? [t('Descripción')] : [])];
     out.push(`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`);
     for (const r of rows) {
-      const cols = [`\`${r.path}\``, cell(r.type), r.required ? 'sí' : 'no'];
+      const cols = [`\`${r.path}\``, cell(r.type), r.required ? t('sí', undefined, 'respuesta') : no];
       if (withDefault) cols.push(r.def === undefined ? '' : codeCell(r.def));
-      if (withDescription) cols.push(cell(r.description));
+      if (withDescription) cols.push(cell(r.description ? t(r.description) : ''));
       out.push(`| ${cols.join(' | ')} |`);
     }
     out.push('');
   } else {
-    out.push('No lleva datos de entrada.', '');
+    out.push(t('No lleva datos de entrada.'), '');
   }
   const route = e.kind === 'comando' ? `/api/commands/${e.name}` : `/api/queries/${e.name}`;
   out.push(
-    'Ejemplo mínimo (solo los campos obligatorios):',
+    t('Ejemplo mínimo (solo los campos obligatorios):'),
     '',
     '```http',
     `POST ${route}`,
@@ -320,7 +343,7 @@ function entrySection(e: Entry, errors: KnownError[]): string[] {
     '',
   );
   if (errors.length) {
-    out.push('Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):', '');
+    out.push(t('Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):'), '');
     for (const er of errors) out.push(`- \`${er.code}\` (${ERROR_STATUS[er.code] ?? '400'}): ${er.message}`);
     out.push('');
   }
@@ -334,24 +357,24 @@ function entrySection(e: Entry, errors: KnownError[]): string[] {
 export function buildCommandPages(meta: Described, sourceOf: (name: string) => string, srcRoot: string): [string, string][] {
   const pages: [string, string][] = [];
   const index: string[] = [
-    '# Referencia de comandos y consultas',
+    `# ${t('Referencia de comandos y consultas')}`,
     '',
-    aviso('registro de comandos, `apps/server/src/modules`'),
-    'Una página por módulo (el archivo que registra cada comando). Toda escritura es un comando en',
-    '`POST /api/commands/{nombre}` y toda lectura una consulta en `POST /api/queries/{nombre}`.',
-    'Errores comunes a todos: `400` entrada inválida (el mensaje dice qué campo), `401` sin sesión,',
-    '`403` sin permiso o fuera de tu alcance, `409` conflicto con el estado actual. Mandar',
-    '`Idempotency-Key` evita duplicar un reintento y `dryRun: true` ensaya sin guardar.',
-    'Resumen en una tabla: [MAPA.md](../../MAPA.md). API completa: [openapi.json](../../openapi.json).',
+    aviso(t('registro de comandos, {path}', { path: '`apps/server/src/modules`' })),
+    // {nombre} aquí es parte de la ruta, no una variable: va dentro del código.
+    t('Una página por módulo (el archivo que registra cada comando). Toda escritura es un comando en {commands} y toda lectura una consulta en {queries}.', {
+      commands: '`POST /api/commands/{nombre}`', queries: '`POST /api/queries/{nombre}`',
+    }),
+    t('Errores comunes a todos: `400` entrada inválida (el mensaje dice qué campo), `401` sin sesión, `403` sin permiso o fuera de tu alcance, `409` conflicto con el estado actual. Mandar `Idempotency-Key` evita duplicar un reintento y `dryRun: true` ensaya sin guardar.'),
+    t('Resumen en una tabla: [MAPA.md](../../MAPA.md). API completa: [openapi.json](../../openapi.json).'),
     '',
-    '| Módulo | Archivo | Comandos | Consultas |',
+    `| ${[t('Módulo'), t('Archivo'), t('Comandos'), t('Consultas')].join(' | ')} |`,
     '|---|---|---|---|',
   ];
   for (const [slug, { source, entries }] of entriesBySource(meta, sourceOf)) {
-    const title = MODULE_TITLES[slug] ?? slug;
+    const title = MODULE_TITLES[slug] ? t(MODULE_TITLES[slug]) : slug;
     const commands = entries.filter((e) => e.kind === 'comando');
     const queries = entries.filter((e) => e.kind === 'consulta');
-    index.push(`| [${cell(title)}](${slug}.md) | \`${source || 'desconocido'}\` | ${commands.length} | ${queries.length} |`);
+    index.push(`| [${cell(title)}](${slug}.md) | \`${source || t('desconocido')}\` | ${commands.length} | ${queries.length} |`);
     let text = '';
     try { text = source ? readFileSync(path.join(srcRoot, source), 'utf8') : ''; } catch { text = ''; }
     const names = entries.map((e) => e.name);
@@ -359,15 +382,15 @@ export function buildCommandPages(meta: Described, sourceOf: (name: string) => s
       `# ${title}`,
       '',
       aviso(`\`apps/server/src/${source || '?'}\``),
-      `[Índice de la referencia](README.md) · Comandos: ${commands.length} · Consultas: ${queries.length}`,
+      t('[Índice de la referencia](README.md) · Comandos: {commands} · Consultas: {queries}', { commands: commands.length, queries: queries.length }),
       '',
     ];
     if (commands.length) {
-      lines.push('## Comandos', '');
+      lines.push(`## ${t('Comandos')}`, '');
       for (const e of commands) lines.push(...entrySection(e, extractErrors(text, e.name, names)));
     }
     if (queries.length) {
-      lines.push('## Consultas (solo lectura)', '');
+      lines.push(`## ${t('Consultas (solo lectura)')}`, '');
       for (const e of queries) lines.push(...entrySection(e, extractErrors(text, e.name, names)));
     }
     pages.push([`${slug}.md`, `${lines.join('\n').trimEnd()}\n`]);
@@ -383,9 +406,9 @@ export function buildCommandPages(meta: Described, sourceOf: (name: string) => s
 
 /** Niveles en orden de prioridad (el primero gana), con su nombre en español. */
 const SCOPE_LABELS: [ScopeKind, string][] = [
-  ['item_warehouse', 'artículo en el almacén'], ['item', 'artículo'], ['item_class', 'clase'], ['item_family', 'familia'],
-  ['location', 'ubicación'], ['location_type', 'tipo de ubicación'], ['zone', 'zona'], ['owner', 'dueño'],
-  ['warehouse', 'almacén'], ['org', 'organización'],
+  ['item_warehouse', m('artículo en el almacén', 'nivel de ajuste')], ['item', m('artículo', 'nivel de ajuste')], ['item_class', m('clase', 'nivel de ajuste')],
+  ['item_family', m('familia', 'nivel de ajuste')], ['location', m('ubicación', 'nivel de ajuste')], ['location_type', m('tipo de ubicación', 'nivel de ajuste')],
+  ['zone', m('zona', 'nivel de ajuste')], ['owner', m('dueño', 'nivel de ajuste')], ['warehouse', m('almacén', 'nivel de ajuste')], ['org', m('organización', 'nivel de ajuste')],
 ];
 
 export function buildSettings(settings: SettingDefinition[]): string {
@@ -394,25 +417,24 @@ export function buildSettings(settings: SettingDefinition[]): string {
     const g = s.key.split('.')[0] ?? s.key;
     groups.set(g, [...(groups.get(g) ?? []), s]);
   }
+  const nivel = (label: string) => t(label, undefined, 'nivel de ajuste');
   const lines: string[] = [
-    '# Catálogo de ajustes (configuración multinivel)',
+    `# ${t('Catálogo de ajustes (configuración multinivel)')}`,
     '',
-    aviso('`defineSetting(...)` en `apps/server/src`'),
-    `Ajustes: ${settings.length}. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que`,
-    'admite. Al resolver gana el nivel más específico que tenga valor, en este orden: artículo en el almacén →',
-    'artículo → clase → familia → ubicación → tipo de ubicación → zona → dueño → almacén → organización →',
-    'valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda',
-    'en la auditoría. Cómo se usa: [manual de administración](../manuales/administracion/estandar.md);',
-    'cómo se agrega uno: [manual técnico, 17.3](../manuales/tecnico/estandar.md#173-un-ajuste).',
+    aviso(t('{fn} en {path}', { fn: '`defineSetting(...)`', path: '`apps/server/src`' })),
+    t('Ajustes: {n}. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que admite. Al resolver gana el nivel más específico que tenga valor, en este orden: {order} → valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda en la auditoría.', {
+      n: settings.length, order: SCOPE_LABELS.map(([, label]) => nivel(label)).join(' → '),
+    }),
+    t('Cómo se usa: [manual de administración](../manuales/administracion/estandar.md); cómo se agrega uno: [manual técnico, 17.3](../manuales/tecnico/estandar.md#173-un-ajuste).'),
     '',
   ];
   for (const [group, list] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    lines.push(`## ${group}`, '', '| Llave | Nombre | Tipo | Por defecto | Niveles permitidos | Descripción |', '|---|---|---|---|---|---|');
+    lines.push(`## ${group}`, '', `| ${[t('Llave'), t('Nombre'), t('Tipo'), t('Por defecto'), t('Niveles permitidos'), t('Descripción')].join(' | ')} |`, '|---|---|---|---|---|---|');
     for (const s of list) {
-      const levels = SCOPE_LABELS.filter(([k]) => scopeAllowed(s, k)).map(([, label]) => label).join(', ');
+      const levels = SCOPE_LABELS.filter(([k]) => scopeAllowed(s, k)).map(([, label]) => nivel(label)).join(', ');
       let type = '';
       try { type = typeLabel(z.toJSONSchema(s.schema, { io: 'input', unrepresentable: 'any' }) as Schema); } catch { type = ''; }
-      lines.push(`| \`${s.key}\` | ${cell(s.label)} | ${cell(type)} | ${codeCell(s.default)} | ${levels} | ${cell(s.description)} |`);
+      lines.push(`| \`${s.key}\` | ${cell(t(s.label))} | ${cell(type)} | ${codeCell(s.default)} | ${levels} | ${cell(t(s.description))} |`);
     }
     lines.push('');
   }
@@ -447,50 +469,52 @@ export function buildPermissions(meta: Described, extra: Map<string, string[]>):
     if (e) e.names.push(name);
     else byPermission.set(permission, { kind, names: [name], description });
   };
-  for (const c of meta.commands) add(c.permission, 'comando', c.name, c.description);
-  for (const q of meta.queries) add(q.permission, 'consulta', q.name, q.description);
-  for (const [p, files] of extra) if (!byPermission.has(p)) byPermission.set(p, { kind: 'especial', names: [], description: `Lo revisa el código en ${files.map((f) => `\`${f}\``).join(', ')}.` });
+  for (const c of meta.commands) add(c.permission, t('comando', undefined, 'tipo de permiso'), c.name, t(c.description));
+  for (const q of meta.queries) add(q.permission, t('consulta', undefined, 'tipo de permiso'), q.name, t(q.description));
+  for (const [p, files] of extra) {
+    if (!byPermission.has(p)) byPermission.set(p, { kind: t('especial', undefined, 'tipo de permiso'), names: [], description: t('Lo revisa el código en {files}.', { files: files.map((f) => `\`${f}\``).join(', ') }) });
+  }
 
   const roleCodes = DEFAULT_ROLES.map((r) => r.code);
   const lines: string[] = [
-    '# Permisos y roles por defecto',
+    `# ${t('Permisos y roles por defecto')}`,
     '',
-    aviso('`DEFAULT_ROLES` en `apps/server/src/modules/security.ts` y el registro de comandos'),
-    'Un permiso es el nombre de un comando o de una consulta (`inventory.move`, `view.inventory`). Un rol es una',
-    'lista de permisos que admite comodines: `*` (todo) y `modulo.*` (todo lo que empieza con `modulo.`).',
-    'Además del permiso, cada usuario tiene un alcance (qué almacenes y qué dueños puede tocar).',
-    'Los roles de abajo son los que trae una organización nueva; se pueden copiar y editar desde',
-    'Administración → Roles (ver [manual de administración](../manuales/administracion/estandar.md)).',
+    aviso(t('{roles} en {path} y el registro de comandos', { roles: '`DEFAULT_ROLES`', path: '`apps/server/src/modules/security.ts`' })),
+    t('Un permiso es el nombre de un comando o de una consulta (`inventory.move`, `view.inventory`). Un rol es una lista de permisos que admite comodines: `*` (todo) y `modulo.*` (todo lo que empieza con `modulo.`). Además del permiso, cada usuario tiene un alcance (qué almacenes y qué dueños puede tocar).'),
+    t('Los roles de abajo son los que trae una organización nueva; se pueden copiar y editar desde Administración → Roles (ver [manual de administración](../manuales/administracion/estandar.md)).'),
     '',
-    '## Roles por defecto',
+    `## ${t('Roles por defecto')}`,
     '',
-    '| Rol | Nombre | Comandos que permite | Consultas que permite | Permisos (patrones) |',
+    `| ${[t('Rol'), t('Nombre'), t('Comandos que permite'), t('Consultas que permite'), t('Permisos (patrones)')].join(' | ')} |`,
     '|---|---|---|---|---|',
   ];
   for (const r of DEFAULT_ROLES) {
     const nc = meta.commands.filter((c) => hasPermission(r.permissions, c.permission)).length;
     const nq = meta.queries.filter((q) => hasPermission(r.permissions, q.permission)).length;
-    lines.push(`| \`${r.code}\` | ${cell(r.name)} | ${nc} de ${meta.commands.length} | ${nq} de ${meta.queries.length} | ${r.permissions.map((p) => `\`${p}\``).join(' ')} |`);
+    const de = (n: number, total: number) => t('{n} de {total}', { n, total });
+    lines.push(`| \`${r.code}\` | ${cell(t(r.name))} | ${de(nc, meta.commands.length)} | ${de(nq, meta.queries.length)} | ${r.permissions.map((p) => `\`${p}\``).join(' ')} |`);
   }
-  lines.push('', '## Todos los permisos', '', `Columnas de roles: ${roleCodes.map((c) => `\`${c}\``).join(', ')} ("sí" = el rol por defecto lo tiene).`, '');
+  const si = t('sí', undefined, 'respuesta');
+  lines.push('', `## ${t('Todos los permisos')}`, '', t('Columnas de roles: {roles} ("{yes}" = el rol por defecto lo tiene).', { roles: roleCodes.map((c) => `\`${c}\``).join(', '), yes: si }), '');
 
   // Se agrupan como en la pantalla de roles (PROCESS_GROUPS de modules/admin.ts).
   const groupOf = (perm: string) => {
     const prefix = perm.split('.')[0] ?? perm;
-    return PROCESS_GROUPS.find((g) => g.prefixes.includes(prefix))?.label ?? `Otros (${prefix})`;
+    const g = PROCESS_GROUPS.find((x) => x.prefixes.includes(prefix));
+    return g ? t(g.label) : t('Otros ({prefix})', { prefix });
   };
   const groups = new Map<string, string[]>();
   for (const p of [...byPermission.keys()].sort()) groups.set(groupOf(p), [...(groups.get(groupOf(p)) ?? []), p]);
   const order = (label: string) => {
-    const i = PROCESS_GROUPS.findIndex((g) => g.label === label);
+    const i = PROCESS_GROUPS.findIndex((g) => t(g.label) === label);
     return i === -1 ? 99 : i;
   };
   for (const [label, perms] of [...groups.entries()].sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]))) {
-    lines.push(`### ${label}`, '', `| Permiso | Tipo | Qué permite | ${roleCodes.join(' | ')} |`, `|---|---|---|${roleCodes.map(() => '---').join('|')}|`);
+    lines.push(`### ${label}`, '', `| ${t('Permiso')} | ${t('Tipo')} | ${t('Qué permite')} | ${roleCodes.join(' | ')} |`, `|---|---|---|${roleCodes.map(() => '---').join('|')}|`);
     for (const p of perms) {
       const e = byPermission.get(p)!;
-      const covers = e.names.length > 1 ? ` (cubre: ${e.names.map((n) => `\`${n}\``).join(', ')})` : '';
-      const flags = DEFAULT_ROLES.map((r) => (hasPermission(r.permissions, p) ? 'sí' : '')).join(' | ');
+      const covers = e.names.length > 1 ? ` (${t('cubre: {names}', { names: e.names.map((n) => `\`${n}\``).join(', ') })})` : '';
+      const flags = DEFAULT_ROLES.map((r) => (hasPermission(r.permissions, p) ? si : '')).join(' | ');
       lines.push(`| \`${p}\` | ${e.kind} | ${cell(e.description)}${covers} | ${flags} |`);
     }
     lines.push('');
@@ -608,45 +632,40 @@ export function scanEmits(files: { file: string; text: string }[], registeredNam
 function contractRows(variant: Schema): string {
   const common = new Set(['id', 'deviceCode', 'at', 'type']);
   const rows = fieldRows(variant).filter((r) => !common.has(r.path));
-  if (!rows.length) return '(solo los campos comunes)';
-  return rows.map((r) => `\`${r.path}\`${r.required ? '' : ' (opcional)'}: ${cell(r.type)}`).join('; ');
+  if (!rows.length) return t('(solo los campos comunes)');
+  return rows.map((r) => `\`${r.path}\`${r.required ? '' : ` ${t('(opcional)')}`}: ${cell(r.type)}`).join('; ');
 }
 
 export function buildEvents(sites: EmitSite[], x12Sets: string[]): string {
   const byEvent = new Map<string, EmitSite[]>();
   for (const s of sites) byEvent.set(s.event, [...(byEvent.get(s.event) ?? []), s]);
   const lines: string[] = [
-    '# Eventos (outbox y webhooks) y contrato de equipos',
+    `# ${t('Eventos (outbox y webhooks) y contrato de equipos')}`,
     '',
-    aviso('llamadas a `ctx.emit(...)` en `apps/server/src` y `@almacen/device-contract`'),
-    '## Eventos de negocio',
+    aviso(t('llamadas a {emit} en {path} y {contract}', { emit: '`ctx.emit(...)`', path: '`apps/server/src`', contract: '`@almacen/device-contract`' })),
+    `## ${t('Eventos de negocio')}`,
     '',
-    'Cada evento se escribe en `wms.outbox_event` dentro de la misma transacción que el cambio (si el',
-    'comando falla, el evento no existe). El worker los entrega a los webhooks suscritos y reintenta si',
-    'el destino falla. Suscríbete a tipos concretos o a `*` (comando `webhook.subscribe`).',
+    t('Cada evento se escribe en `wms.outbox_event` dentro de la misma transacción que el cambio (si el comando falla, el evento no existe). El worker los entrega a los webhooks suscritos y reintenta si el destino falla. Suscríbete a tipos concretos o a `*` (comando `webhook.subscribe`).'),
     '',
-    'Sobre JSON que recibe tu webhook:',
+    t('Sobre JSON que recibe tu webhook:'),
     '',
     '```json',
-    '{ "id": "1234", "type": "order.shipped", "occurredAt": "2026-01-15T08:00:00.000Z", "data": { "...": "campos del evento" } }',
+    `{ "id": "1234", "type": "order.shipped", "occurredAt": "2026-01-15T08:00:00.000Z", "data": { "...": "${t('campos del evento')}" } }`,
     '```',
     '',
-    'Encabezados: `x-almacen-event-id`, `x-almacen-event-type`, `x-almacen-timestamp` y',
-    '`x-almacen-signature` (`sha256=` HMAC del secreto del endpoint sobre `timestamp + "." + cuerpo`).',
-    `También se pueden mandar como documento EDI X12: ${x12Sets.map((s) => `\`${s}\``).join(', ')}`,
-    '(ver [integraciones.md](../integraciones.md)).',
+    t('Encabezados: `x-almacen-event-id`, `x-almacen-event-type`, `x-almacen-timestamp` y `x-almacen-signature` (`sha256=` HMAC del secreto del endpoint sobre `timestamp + "." + cuerpo`).'),
+    t('También se pueden mandar como documento EDI X12: {sets} (ver [integraciones.md](../integraciones.md)).', { sets: x12Sets.map((s) => `\`${s}\``).join(', ') }),
     '',
-    `Eventos: ${byEvent.size}. "Campos" son los del objeto \`data\` tal como se ven en el código; un campo`,
-    '`...algo` significa que se agregan los campos de ese objeto.',
+    t('Eventos: {n}. "Campos" son los del objeto `data` tal como se ven en el código; un campo `...algo` significa que se agregan los campos de ese objeto.', { n: byEvent.size }),
     '',
-    '| Evento | Lo manda | Campos de `data` |',
+    `| ${t('Evento')} | ${t('Lo manda')} | ${t('Campos de `data`')} |`,
     '|---|---|---|',
   ];
   for (const [event, list] of [...byEvent.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const who = [...new Set(list.map((s) => (s.command ? `\`${s.command}\`` : `\`${s.file}\``)))].join(', ');
     const fieldSets = list.map((s) => s.fields);
     const fields = fieldSets.some((f) => f === null) && fieldSets.every((f) => f === null)
-      ? '(objeto armado en el código)'
+      ? t('(objeto armado en el código)')
       : [...new Set(fieldSets.flatMap((f) => f ?? []))].map((f) => `\`${f}\``).join(', ');
     lines.push(`| \`${event}\` | ${who} | ${fields} |`);
   }
@@ -655,32 +674,29 @@ export function buildEvents(sites: EmitSite[], x12Sets: string[]): string {
   const variants = (s: Schema): Schema[] => s.oneOf ?? s.anyOf ?? [];
   lines.push(
     '',
-    '## Contrato de equipos (`@almacen/device-contract`)',
+    `## ${t('Contrato de equipos ({package})', { package: '`@almacen/device-contract`' })}`,
     '',
-    'Lo que hablan el WMS y los equipos externos (escáneres, impresoras, básculas, RFID, bandas, voz, luces',
-    'y robots), directo o a través del gateway. Guía para conectar uno:',
-    '[manuales/equipos/conectar-un-equipo.md](../manuales/equipos/conectar-un-equipo.md).',
+    t('Lo que hablan el WMS y los equipos externos (escáneres, impresoras, básculas, RFID, bandas, voz, luces y robots), directo o a través del gateway. Guía para conectar uno: [manuales/equipos/conectar-un-equipo.md](../manuales/equipos/conectar-un-equipo.md).'),
     '',
-    'Rutas (autenticadas con el token del equipo, `Authorization: Bearer aad_...`):',
+    t('Rutas (autenticadas con el token del equipo, `Authorization: Bearer aad_...`):'),
     '',
-    '- `POST /api/devices/events`: lista de eventos (máximo 500 por llamada).',
-    '- `GET /api/devices/commands?wait=25`: órdenes pendientes (espera hasta 25 s si no hay).',
-    '- `POST /api/devices/commands/{id}/ack`: confirma (`ok: true`) o rechaza con motivo (`ok: false`).',
+    `- \`POST /api/devices/events\`: ${t('lista de eventos (máximo 500 por llamada).')}`,
+    `- \`GET /api/devices/commands?wait=25\`: ${t('órdenes pendientes (espera hasta 25 s si no hay).')}`,
+    `- \`POST /api/devices/commands/{id}/ack\`: ${t('confirma (`ok: true`) o rechaza con motivo (`ok: false`).')}`,
     '',
-    'Todos los mensajes llevan `id` (uuid único; repetirlo no duplica nada), `deviceCode` (código del equipo',
-    'en el WMS), `at` (fecha ISO 8601) y `type`.',
+    t('Todos los mensajes llevan `id` (uuid único; repetirlo no duplica nada), `deviceCode` (código del equipo en el WMS), `at` (fecha ISO 8601) y `type`.'),
     '',
-    `Tipos de equipo: ${DEVICE_KINDS.map((k) => `\`${k}\``).join(', ')}.`,
+    t('Tipos de equipo: {kinds}.', { kinds: DEVICE_KINDS.map((k) => `\`${k}\``).join(', ') }),
     '',
-    `Protocolos: ${DEVICE_PROTOCOLS.map((k) => `\`${k}\``).join(', ')}.`,
+    t('Protocolos: {protocols}.', { protocols: DEVICE_PROTOCOLS.map((k) => `\`${k}\``).join(', ') }),
     '',
-    '### Eventos del equipo hacia el WMS',
+    `### ${t('Eventos del equipo hacia el WMS')}`,
     '',
-    '| `type` | Campos |',
+    `| \`type\` | ${t('Campos')} |`,
     '|---|---|',
   );
   for (const v of variants(asJson(DeviceEvent, 'input'))) lines.push(`| \`${v.properties?.type?.const}\` | ${contractRows(v)} |`);
-  lines.push('', '### Órdenes del WMS hacia el equipo', '', '| `type` | Campos |', '|---|---|');
+  lines.push('', `### ${t('Órdenes del WMS hacia el equipo')}`, '', `| \`type\` | ${t('Campos')} |`, '|---|---|');
   for (const v of variants(asJson(DeviceCommand, 'output'))) lines.push(`| \`${v.properties?.type?.const}\` | ${contractRows(v)} |`);
   lines.push('');
   return lines.join('\n');

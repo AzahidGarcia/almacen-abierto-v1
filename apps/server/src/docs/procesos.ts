@@ -9,33 +9,32 @@
 // regenerar. Lo que una organización publica se documenta al publicar
 // (columna doc_md y consulta view.process_versions).
 import { PROCESSES, factoryDefinition, processDoc } from '../modules/process-design.js';
+import { t } from '../idiomas/index.js';
+import { avisoCorto } from './referencia.js';
 
 /** docs/referencia/procesos.md */
 export function buildProcessesReference(): string {
+  // Los textos pasan por t(): también se arma en cada idioma (cli/docs.ts).
   const lines = [
-    '# Procesos del sistema (referencia generada)',
+    `# ${t('Procesos del sistema (referencia generada)')}`,
     '',
-    '<!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->',
+    ...avisoCorto(),
+    t('Estos son los procesos de fábrica: los que valen mientras una organización no publique otra versión con el diseñador (pestaña "Procesos del sistema"). Cada etapa usa comandos que ya existen; desde el diseñador no se programa lógica.'),
     '',
-    'Estos son los procesos de fábrica: los que valen mientras una organización no publique otra versión',
-    'con el diseñador (pestaña "Procesos del sistema"). Cada etapa usa comandos que ya existen; desde el',
-    'diseñador no se programa lógica.',
+    t('Cómo leer el diagrama: las cajas son etapas en orden (punteadas las opcionales, grises las apagadas), los hexágonos son disparadores automáticos y los paralelogramos son los eventos que salen a otros sistemas.'),
     '',
-    'Cómo leer el diagrama: las cajas son etapas en orden (punteadas las opcionales, grises las apagadas),',
-    'los hexágonos son disparadores automáticos y los paralelogramos son los eventos que salen a otros sistemas.',
-    '',
-    'La columna **Efecto** dice qué cambia de verdad al publicar y qué solo documenta. Con efecto real hoy:',
+    t('La columna **Efecto** dice qué cambia de verdad al publicar y qué solo documenta. Con efecto real hoy:'),
     '',
     ...PROCESSES.flatMap((p) => [
-      ...p.etapas.filter((s) => s.cableado).map((s) => `- ${p.nombre}: etapa "${s.nombre}" (se lee en \`${s.cableado!.donde}\`).`),
-      ...p.disparadores.filter((t) => t.cableado).map((t) => `- ${p.nombre}: disparador "${t.nombre}" (se lee en \`${t.cableado!.donde}\`).`),
+      ...p.etapas.filter((s) => s.cableado).map((s) => `- ${t('{proceso}: etapa "{etapa}" (se lee en {donde}).', { proceso: t(p.nombre), etapa: t(s.nombre), donde: `\`${s.cableado!.donde}\`` })}`),
+      ...p.disparadores.filter((d) => d.cableado).map((d) => `- ${t('{proceso}: disparador "{disparador}" (se lee en {donde}).', { proceso: t(p.nombre), disparador: t(d.nombre), donde: `\`${d.cableado!.donde}\`` })}`),
     ]),
     '',
-    'Ver el [manual técnico](../manuales/tecnico/estandar.md) (sección del diseñador) y [cumplimiento](../cumplimiento.md).',
+    t('Ver el [manual técnico](../manuales/tecnico/estandar.md) (sección del diseñador) y [cumplimiento](../cumplimiento.md).'),
     '',
-    '| Proceso | Id | Etapas | Disparadores | Eventos |',
+    `| ${t('Proceso')} | ${t('Id')} | ${t('Etapas')} | ${t('Disparadores')} | ${t('Eventos')} |`,
     '|---|---|---|---|---|',
-    ...PROCESSES.map((p) => `| [${p.nombre}](#proceso-${p.id.replace(/_/g, '-')}) | \`${p.id}\` | ${p.etapas.length} | ${p.disparadores.length} | ${p.eventos.length} |`),
+    ...PROCESSES.map((p) => `| [${t(p.nombre)}](#proceso-${p.id.replace(/_/g, '-')}) | \`${p.id}\` | ${p.etapas.length} | ${p.disparadores.length} | ${p.eventos.length} |`),
     '',
   ];
   for (const p of PROCESSES) lines.push(`<a id="proceso-${p.id.replace(/_/g, '-')}"></a>`, '', processDoc(p, factoryDefinition(p), '##'));

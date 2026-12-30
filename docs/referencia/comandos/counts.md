@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/counts.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/counts.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 11 · Consultas: 7
 
@@ -76,7 +75,7 @@ Errores que se ven en su código (puede haber otros, por ejemplo de reglas compa
 
 - `invalid` (422): No hay ubicaciones que contar.
 - `conflict` (409): Ya hay un inventario físico abierto ("…") sobre algunas de esas ubicaciones.
-- `conflict` (409): Hay trabajo abierto en esas ubicaciones (${busy.map((b) =>
+- `conflict` (409): Hay trabajo abierto en esas ubicaciones (…): termínalo o cancélalo antes de congelar, o confirma con ignoreOpenTasks.
 
 ### `count.plan_cancel`
 
@@ -139,9 +138,8 @@ Content-Type: application/json
 
 Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
 
-- `conflict` (409): El plan ya está ….
 - `conflict` (409): Quedan … diferencias por aplicar o rechazar antes de cerrar.
-- `conflict` (409): Faltan … ubicaciones por contar (por ejemplo …).
+- `conflict` (409): Faltan … ubicaciones por contar (por ejemplo …). Cuéntalas o confirma cancelUncounted.
 
 ### `count.plan_create`
 

@@ -48,7 +48,7 @@ import { buscarManuales, hayManuales, normalizar, type Fragmento } from './ai-ma
 import { definitionSchema } from './flow-design.js';
 import { PROCESSES, processDefinitionSchema } from './process-design.js';
 import { ambientePermiteEscenarios, correrPlan, escenariosSchema, leerMatriz, pareceMatriz, validarPlan, type Plan } from './ai-escenarios.js';
-import { m, t } from '../idiomas/index.js';
+import { m, t, tn } from '../idiomas/index.js';
 
 export const CHAT_INTENTS = ['consulta', 'accion', 'guia', 'error', 'flujo', 'escenarios'] as const;
 export type ChatIntent = (typeof CHAT_INTENTS)[number];
@@ -338,7 +338,7 @@ type In = z.output<typeof chatInput>;
 async function classify(services: Services, actor: Actor, message: string, provider: Provider): Promise<ChatIntent> {
   const allowed = CHAT_INTENTS.filter((i) => i !== 'accion' && i !== 'flujo' ? (i !== 'escenarios' || hasPermission(actor.permissions, SCENARIOS_PERMISSION)) : hasPermission(actor.permissions, 'ai.propose'));
   const out = await provider.json(systemRules(),
-    `Mensaje: ${message}\n\nClasifica el mensaje en UNO de estos tipos:\n- consulta: pregunta sobre datos (inventario, pedidos, tareas…)\n- accion: pide hacer un cambio (mover, retener, crear…)\n- guia: pregunta cómo se hace un proceso\n- error: quiere saber por qué algo falló o rastrear un error\n- flujo: quiere diseñar o cambiar un flujo de la pistola o un proceso del sistema (recepción, acomodo, conteo, surtido…)\n- escenarios: quiere probar escenarios o reglas nuevas`,
+    `Mensaje: ${message}\n\nClasifica el mensaje en UNO de estos tipos:\n- consulta: pregunta sobre datos (inventario, pedidos, tareas…)\n- accion: pide hacer un cambio (mover, retener, crear…)\n- guia: pregunta cómo se hace un proceso\n- error: quiere saber por qué algo falló o rastrear un error\n- flujo: quiere diseñar o cambiar un flujo de la pistola o un proceso del sistema (recepción, acomodo, conteo, surtido…)\n- escenarios: quiere probar escenarios o reglas nuevas`, // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
     { type: 'object', properties: { intent: { type: 'string', enum: allowed }, why: { type: 'string' } }, required: ['intent', 'why'], additionalProperties: false });
   const intent = String(out.intent) as ChatIntent;
   return (allowed as readonly string[]).includes(intent) ? intent : 'consulta';
@@ -389,7 +389,7 @@ async function doGuide(services: Services, actor: Actor, input: In, llm: Llm, re
     return;
   }
   const out = await (await llm.get()).json(systemRules(),
-    `Pregunta: ${input.message}\nManuales:\n${asData(fragments, 8000)}\nComandos y consultas relacionados que la persona puede usar:\n${catalog.join('\n') || '(ninguno)'}\n\nExplica el proceso en pasos cortos y numerados, usando solo lo que dicen los manuales. Di de qué manual sale.`,
+    `Pregunta: ${input.message}\nManuales:\n${asData(fragments, 8000)}\nComandos y consultas relacionados que la persona puede usar:\n${catalog.join('\n') || '(ninguno)'}\n\nExplica el proceso en pasos cortos y numerados, usando solo lo que dicen los manuales. Di de qué manual sale.`, // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
     { type: 'object', properties: { guia: { type: 'string' }, pasosJson: { type: 'string' } }, required: ['guia', 'pasosJson'], additionalProperties: false });
   reply.answer = String(out.guia ?? '');
   reply.steps = stringList(out.pasosJson);
@@ -475,7 +475,7 @@ async function doErrors(services: Services, actor: Actor, input: In, llm: Llm, r
 
   reply.rows = errores;
   const out = await (await llm.get()).json(systemRules(),
-    `Pregunta: ${input.message}\nErrores:\n${asData(errores, 10_000)}\nTraza:\n${asData(traza, 8000)}\n\nDi cuál error parece ser el que pregunta la persona, qué lo causó y de 1 a 4 pasos concretos para resolverlo.`,
+    `Pregunta: ${input.message}\nErrores:\n${asData(errores, 10_000)}\nTraza:\n${asData(traza, 8000)}\n\nDi cuál error parece ser el que pregunta la persona, qué lo causó y de 1 a 4 pasos concretos para resolverlo.`, // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
     { type: 'object', properties: { diagnostico: { type: 'string' }, pasosJson: { type: 'string' } }, required: ['diagnostico', 'pasosJson'], additionalProperties: false });
   reply.answer = String(out.diagnostico ?? '');
   reply.steps = stringList(out.pasosJson);
@@ -515,7 +515,7 @@ async function doFlow(services: Services, actor: Actor, input: In, llm: Llm, rep
   if (vf && hasPermission(actor.permissions, vf.permission ?? 'view.flows')) {
     try {
       flujos = (await runQuery(sql, registry, actor, 'view.flows', { warehouseCode: input.warehouseCode })) as FlowRow[];
-      reply.tools.push({ herramienta: 'consulta', nombre: 'view.flows', ok: true, detalle: `${flujos.length} flujos` });
+      reply.tools.push({ herramienta: 'consulta', nombre: 'view.flows', ok: true, detalle: tn(flujos.length, '{n} flujo', '{n} flujos') });
     } catch (err) {
       reply.tools.push({ herramienta: 'consulta', nombre: 'view.flows', ok: false, detalle: toAppError(err).message });
     }
@@ -527,7 +527,7 @@ async function doFlow(services: Services, actor: Actor, input: In, llm: Llm, rep
     otros: flujos.filter((f) => f !== elegido).map((f) => ({ id: f.id, title: f.title, command: f.command })),
   };
   const out = await (await llm.get()).json(systemRules(),
-    `Petición: ${input.message}\nFlujos:\n${asData(datosFlujos, 12_000)}\nEsquema de la definición de un flujo: ${JSON.stringify(toJsonSchema(definitionSchema))}\n\nPropón la definición completa del flujo con el cambio pedido. flowId es el id de un flujo existente o uno nuevo que empiece con x_.`,
+    `Petición: ${input.message}\nFlujos:\n${asData(datosFlujos, 12_000)}\nEsquema de la definición de un flujo: ${JSON.stringify(toJsonSchema(definitionSchema))}\n\nPropón la definición completa del flujo con el cambio pedido. flowId es el id de un flujo existente o uno nuevo que empiece con x_.`, // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
     { type: 'object', properties: { flowId: { type: 'string' }, definicionJson: { type: 'string' }, resumen: { type: 'string' } }, required: ['flowId', 'definicionJson', 'resumen'], additionalProperties: false });
   let definicion: unknown;
   try {
@@ -608,7 +608,7 @@ async function doProcess(services: Services, actor: Actor, input: In, llm: Llm, 
   if (vp && hasPermission(actor.permissions, vp.permission ?? 'view.processes')) {
     try {
       procesos = ((await runQuery(sql, registry, actor, 'view.processes', { warehouseCode: input.warehouseCode })) as { procesos: ProcessRow[] }).procesos;
-      reply.tools.push({ herramienta: 'consulta', nombre: 'view.processes', ok: true, detalle: `${procesos.length} procesos` });
+      reply.tools.push({ herramienta: 'consulta', nombre: 'view.processes', ok: true, detalle: tn(procesos.length, '{n} proceso', '{n} procesos') });
     } catch (err) {
       reply.tools.push({ herramienta: 'consulta', nombre: 'view.processes', ok: false, detalle: toAppError(err).message });
     }
@@ -621,7 +621,7 @@ async function doProcess(services: Services, actor: Actor, input: In, llm: Llm, 
     otros: procesos.filter((p) => p !== elegido).map((p) => ({ id: p.id, nombre: p.nombre })),
   };
   const out = await (await llm.get()).json(systemRules(),
-    `Petición: ${input.message}\nProcesos:\n${asData(datos, 14_000)}\nEsquema de la definición de un proceso: ${JSON.stringify(toJsonSchema(processDefinitionSchema))}\nProcesos válidos: ${PROCESSES.map((p) => p.id).join(', ')}\n\nPropón la definición completa del proceso con el cambio pedido. Usa solo comandos que ya existen; no inventes lógica.`,
+    `Petición: ${input.message}\nProcesos:\n${asData(datos, 14_000)}\nEsquema de la definición de un proceso: ${JSON.stringify(toJsonSchema(processDefinitionSchema))}\nProcesos válidos: ${PROCESSES.map((p) => p.id).join(', ')}\n\nPropón la definición completa del proceso con el cambio pedido. Usa solo comandos que ya existen; no inventes lógica.`, // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
     { type: 'object', properties: { processId: { type: 'string' }, procesoJson: { type: 'string' }, resumen: { type: 'string' } }, required: ['processId', 'procesoJson', 'resumen'], additionalProperties: false });
   let definicion: unknown;
   try {
@@ -679,14 +679,14 @@ async function doScenarioPlan(services: Services, actor: Actor, input: In, llm: 
   let escenarios;
   if (pareceMatriz(input.message)) {
     escenarios = leerMatriz(input.message);
-    reply.tools.push({ herramienta: 'matriz', nombre: `${escenarios.length} escenarios`, ok: true });
+    reply.tools.push({ herramienta: 'matriz', nombre: tn(escenarios.length, '{n} escenario', '{n} escenarios'), ok: true });
   } else {
     // Solo el catálogo (nombres y campos), sin datos de la base.
     // Solo comandos de la lista permitida para escenarios que el rol puede ejecutar.
     const cmds = services.registry.describe().commands.filter((c) => hasPermission(actor.permissions, c.permission) && revisarComando(services, c.name, 'escenario').ok);
-    const catalog = cmds.map((c) => `- ${c.name}: ${c.description}\n  entrada: ${JSON.stringify(c.input)}`).join('\n').slice(0, 60_000);
+    const catalog = cmds.map((c) => `- ${c.name}: ${c.description}\n  entrada: ${JSON.stringify(c.input)}`).join('\n').slice(0, 60_000); // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
     const out = await (await llm.get()).json(systemRules(),
-      `Descripción: ${input.message}\n\nComandos permitidos:\n${catalog}\n\nArma una lista JSON de escenarios: [{"nombre","datos":{},"pasos":[{"comando","entrada":{},"esperado":"ok|error|aprobacion","mensajeContiene"}],"resultadoEsperado"}]. Usa solo comandos de la lista.`,
+      `Descripción: ${input.message}\n\nComandos permitidos:\n${catalog}\n\nArma una lista JSON de escenarios: [{"nombre","datos":{},"pasos":[{"comando","entrada":{},"esperado":"ok|error|aprobacion","mensajeContiene"}],"resultadoEsperado"}]. Usa solo comandos de la lista.`, // sin-traducir: instrucción para el modelo de IA; la persona no la ve y el modelo le responde en su idioma.
       { type: 'object', properties: { escenariosJson: { type: 'string' }, nota: { type: 'string' } }, required: ['escenariosJson', 'nota'], additionalProperties: false });
     let lista: unknown;
     try {

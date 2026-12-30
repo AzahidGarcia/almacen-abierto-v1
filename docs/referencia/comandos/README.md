@@ -2,14 +2,10 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (registro de comandos, `apps/server/src/modules`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (registro de comandos, `apps/server/src/modules`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
-Una página por módulo (el archivo que registra cada comando). Toda escritura es un comando en
-`POST /api/commands/{nombre}` y toda lectura una consulta en `POST /api/queries/{nombre}`.
-Errores comunes a todos: `400` entrada inválida (el mensaje dice qué campo), `401` sin sesión,
-`403` sin permiso o fuera de tu alcance, `409` conflicto con el estado actual. Mandar
-`Idempotency-Key` evita duplicar un reintento y `dryRun: true` ensaya sin guardar.
+Una página por módulo (el archivo que registra cada comando). Toda escritura es un comando en `POST /api/commands/{nombre}` y toda lectura una consulta en `POST /api/queries/{nombre}`.
+Errores comunes a todos: `400` entrada inválida (el mensaje dice qué campo), `401` sin sesión, `403` sin permiso o fuera de tu alcance, `409` conflicto con el estado actual. Mandar `Idempotency-Key` evita duplicar un reintento y `dryRun: true` ensaya sin guardar.
 Resumen en una tabla: [MAPA.md](../../MAPA.md). API completa: [openapi.json](../../openapi.json).
 
 | Módulo | Archivo | Comandos | Consultas |

@@ -31,6 +31,7 @@ import { z } from 'zod';
 import { explainDeviceError } from '../errors.js';
 import { clip } from '../log.js';
 import { defineAdapter } from './types.js';
+import { t } from '../textos.js';
 
 const EVENT_TYPES = ['heartbeat', 'scan', 'weight', 'rfid_read', 'divert_confirm', 'light_ack', 'voice_confirm', 'robot_state', 'command_result'] as const;
 
@@ -132,7 +133,7 @@ export default defineAdapter({
       kinds: KINDS,
       async start(config, emit) {
         o = Options.parse(config);
-        const where = `el broker MQTT ${new URL(o.url).host}`;
+        const where = t('el broker MQTT {host}', { host: new URL(o.url).host });
         client = mqtt.connect(o.url, connectOptions(o, ctx.deviceCode));
         let lastErr = '';
         client.on('connect', () => {
@@ -169,27 +170,27 @@ export default defineAdapter({
         });
       },
       async send(cmd: DeviceCommand) {
-        if (!client) return { ok: false, reason: 'MQTT no iniciado' };
-        if (cmd.type === 'test') return client.connected ? { ok: true } : { ok: false, reason: 'sin conexión con el broker MQTT' };
-        if (!o.ordenes) return { ok: false, reason: 'este equipo no tiene tema de órdenes configurado' };
-        if (!client.connected) return { ok: false, reason: 'sin conexión con el broker MQTT' };
+        if (!client) return { ok: false, reason: t('MQTT no iniciado') };
+        if (cmd.type === 'test') return client.connected ? { ok: true } : { ok: false, reason: t('sin conexión con el broker MQTT') };
+        if (!o.ordenes) return { ok: false, reason: t('este equipo no tiene tema de órdenes configurado') };
+        if (!client.connected) return { ok: false, reason: t('sin conexión con el broker MQTT') };
         const topic = fill(o.ordenes.tema, ctx.deviceCode, cmd.type);
         const res = o.ordenes.esperar_resultado;
         // Se prepara la espera ANTES de publicar para no perder una respuesta rápida.
         const answer = res ? new Promise<{ ok: boolean; reason?: string }>((resolve) => {
-          const t = setTimeout(() => { waiting.delete(cmd.id); resolve({ ok: false, reason: `el equipo no confirmó en ${res.tiempo_ms} ms` }); }, res.tiempo_ms);
-          waiting.set(cmd.id, (r) => { clearTimeout(t); waiting.delete(cmd.id); resolve(r); });
+          const espera = setTimeout(() => { waiting.delete(cmd.id); resolve({ ok: false, reason: t('el equipo no confirmó en {ms} ms', { ms: res.tiempo_ms }) }); }, res.tiempo_ms);
+          waiting.set(cmd.id, (r) => { clearTimeout(espera); waiting.delete(cmd.id); resolve(r); });
         }) : null;
         try {
           await client.publishAsync(topic, JSON.stringify(cmd), { qos: o.ordenes.qos });
         } catch (err) {
           waiting.delete(cmd.id);
-          return { ok: false, reason: `no se pudo publicar: ${(err as Error).message}` };
+          return { ok: false, reason: t('no se pudo publicar: {error}', { error: (err as Error).message }) };
         }
         return answer ? answer : { ok: true };
       },
       async stop() {
-        for (const r of waiting.values()) r({ ok: false, reason: 'el gateway se detuvo' });
+        for (const r of waiting.values()) r({ ok: false, reason: t('el gateway se detuvo') });
         waiting.clear();
         await client?.endAsync(true).catch(() => {});
         client = null;

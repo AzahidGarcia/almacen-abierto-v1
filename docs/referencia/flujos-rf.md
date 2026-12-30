@@ -2,18 +2,11 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-Estos son los flujos de fábrica: los que corre la pistola mientras no se publique otro diseño
-con el Diseñador de flujos. Cada diagrama sale del mismo motor que usa la pistola
-(`apps/server/src/modules/rf-engine.ts`), así que lo dibujado es lo que corre.
+Estos son los flujos de fábrica: los que corre la pistola mientras no se publique otro diseño con el Diseñador de flujos. Cada diagrama sale del mismo motor que usa la pistola (`apps/server/src/modules/rf-engine.ts`), así que lo dibujado es lo que corre.
 
-Cómo leer el diagrama: las cajas son pantallas, los rombos son condiciones (el paso solo se muestra
-si se cumple), las cajas dobles son el comando que se manda y las líneas punteadas son excepciones
-(no coincide, el servidor rechaza, botones como "Reportar faltante") o repeticiones (siguiente línea o tarea).
-Los atajos son los de fábrica (ajuste `ui.rf_speed`).
+Cómo leer el diagrama: las cajas son pantallas, los rombos son condiciones (el paso solo se muestra si se cumple), las cajas dobles son el comando que se manda y las líneas punteadas son excepciones (no coincide, el servidor rechaza, botones como "Reportar faltante") o repeticiones (siguiente línea o tarea). Los atajos son los de fábrica (ajuste `ui.rf_speed`).
 
-Cuando una organización publica un diseño propio, su documentación se genera al publicar:
-consulta `view.flow_doc` o el botón "Documentación" del Diseñador. Ver el
-[manual de administración](../manuales/administracion/estandar.md) y el [manual técnico](../manuales/tecnico/estandar.md).
+Cuando una organización publica un diseño propio, su documentación se genera al publicar: consulta `view.flow_doc` o el botón "Documentación" del Diseñador. Ver el [manual de administración](../manuales/administracion/estandar.md) y el [manual técnico](../manuales/tecnico/estandar.md).
 
 | Flujo | Id | Comando | Pantallas |
 |---|---|---|---|

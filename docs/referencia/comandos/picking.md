@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/picking.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/picking.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 12 · Consultas: 3
 
@@ -217,7 +216,6 @@ Errores que se ven en su código (puede haber otros, por ejemplo de reglas compa
 - `invalid` (422): Esa es la ubicación asignada: usa el surtido normal.
 - `invalid` (422): Ese no es el artículo de la tarea.
 - `invalid` (422): Solo faltan … por surtir en esta tarea.
-- `conflict` (409): No hay … disponible… en ….
 
 ### `pick.location_empty`
 
@@ -455,7 +453,6 @@ Content-Type: application/json
 Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
 
 - `invalid` (422): … no es una ubicación de preparación o embarque.
-- `not_found` (404): No encontré el … "…".
 
 ## Consultas (solo lectura)
 

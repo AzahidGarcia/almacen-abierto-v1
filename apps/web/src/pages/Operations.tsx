@@ -107,13 +107,13 @@ export function Orders() {
       <h2>{t('Olas')}</h2>
       {waves.data && (
         <DataTable rows={waves.data} name="olas" actions={(r) =>
-          r.status === 'planned' ? <button onClick={() => run('wave.release', { waveId: r.id })}>{t('Liberar')}</button> : null} />
+          r.status === 'planned' ? <button onClick={() => run('wave.release', { waveId: r.id })}>{t('Liberar', undefined, 'ola')}</button> : null} />
       )}
       <h2>{t('Pedidos')}</h2>
       {orders.data && (
         <DataTable rows={orders.data} name="pedidos" actions={(r) => (
           <div className="row" style={{ flexWrap: 'nowrap' }}>
-            {['open', 'partially_allocated'].includes(String(r.status)) && <button className="secondary" onClick={() => run('order.allocate', { orderId: r.id })}>{t('Asignar')}</button>}
+            {['open', 'partially_allocated'].includes(String(r.status)) && <button className="secondary" onClick={() => run('order.allocate', { orderId: r.id })}>{t('Asignar', undefined, 'inventario')}</button>}
             {['picked', 'packed'].includes(String(r.status)) && <button onClick={() => run('shipment.ship', { orderIds: [r.id] })}>{t('Embarcar')}</button>}
           </div>
         )} />

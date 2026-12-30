@@ -117,7 +117,7 @@ export function VasWork() {
               <label htmlFor="wo-kind">{t('Tipo')}</label>
               <select id="wo-kind" value={wo.kind} onChange={(e) => setWo({ ...wo, kind: e.target.value })}>
                 <option value="kit">{t('Armar')}</option>
-                <option value="dekit">{t('Desarmar')}</option>
+                <option value="dekit">{t('Desarmar', undefined, 'kit')}</option>
               </select>
             </div>
           </div>

@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/patio.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/patio.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 20 · Consultas: 6
 
@@ -82,7 +81,7 @@ Content-Type: application/json
 Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
 
 - `not_found` (404): No encontré el transportista "…".
-- `conflict` (409): El equipo …${i.carrierCode ?
+- `conflict` (409): El equipo … ya está dentro del patio de … (…, desde …). Si salió sin registrarse, regístrale la salida primero.
 - `not_found` (404): No encontré la cita en este almacén.
 - `not_found` (404): No encontré una cita pendiente con referencia "…".
 - `conflict` (409): La cita … …: reagenda o entra sin cita.

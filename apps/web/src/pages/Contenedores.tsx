@@ -145,13 +145,13 @@ export function Contenedores() {
               <div><label htmlFor="lpn-to">{t('Mover completo a')}</label><input id="lpn-to" value={toLocation} onChange={(e) => setToLocation(e.target.value.trim())} /></div>
               <button disabled={!toLocation} onClick={() => run('lpn.move', { lpnCode: v.lpn.code, toLocationCode: toLocation })}>{t('Mover')}</button>
             </>)}
-            {can('lpn.close') && v.lpn.status === 'active' && <button onClick={() => run('lpn.close', { lpnCode: v.lpn.code })}>{t('Cerrar')}</button>}
+            {can('lpn.close') && v.lpn.status === 'active' && <button onClick={() => run('lpn.close', { lpnCode: v.lpn.code })}>{t('Cerrar', undefined, 'terminar')}</button>}
             <div><label htmlFor="lpn-why">{t('Motivo')}</label><input id="lpn-why" value={why} onChange={(e) => setWhy(e.target.value)} /></div>
             {can('lpn.reopen') && v.lpn.status === 'closed' && <button className="secondary" disabled={why.length < 3} onClick={() => run('lpn.reopen', { lpnCode: v.lpn.code, reason: why })}>{t('Reabrir')}</button>}
             {can('lpn.dismantle') && v.lpn.status !== 'void' && (
-              <button className="secondary" disabled={why.length < 3} onClick={() => run('lpn.dismantle', { lpnCode: v.lpn.code, reason: why })}>{t('Desarmar')}</button>
+              <button className="secondary" disabled={why.length < 3} onClick={() => run('lpn.dismantle', { lpnCode: v.lpn.code, reason: why })}>{t('Desarmar', undefined, 'tarima')}</button>
             )}
-            <button className="secondary" onClick={() => void showLabel()}>{t('Etiqueta')}</button>
+            <button className="secondary" onClick={() => void showLabel()}>{t('Etiqueta', undefined, 'impresa')}</button>
           </div>
           {label && <div className="card" style={{ maxWidth: 420 }} dangerouslySetInnerHTML={{ __html: label }} />}
 

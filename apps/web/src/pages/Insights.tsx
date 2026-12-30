@@ -95,7 +95,7 @@ export function Docks() {
       <div className="card row">
         <div><label htmlFor="d">{t('Día')}</label><input id="d" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div><label htmlFor="dk">{t('Andén')}</label><input id="dk" value={f.dockLocationCode} onChange={(e) => setF({ ...f, dockLocationCode: e.target.value })} /></div>
-        <div><label htmlFor="k">{t('Tipo')}</label><select id="k" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="inbound">{t('Llegada')}</option><option value="outbound">{t('Salida')}</option></select></div>
+        <div><label htmlFor="k">{t('Tipo')}</label><select id="k" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="inbound">{t('Llegada')}</option><option value="outbound">{t('Salida', undefined, 'tipo de cita')}</option></select></div>
         <div><label htmlFor="t">{t('Hora')}</label><input id="t" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
         <div><label htmlFor="m">{t('Minutos')}</label><input id="m" type="number" value={f.minutes} onChange={(e) => setF({ ...f, minutes: Number(e.target.value) })} /></div>
         <div><label htmlFor="r">{t('Referencia')}</label><input id="r" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></div>

@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/transfers.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/transfers.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 6 · Consultas: 2
 
@@ -189,7 +188,7 @@ Content-Type: application/json
 Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
 
 - `conflict` (409): El traspaso … está …: no se puede recibir.
-- `conflict` (409): …${i.lotCode ?
+- `conflict` (409): … no viene en el traspaso …. Si llegó de más, recíbelo como hallazgo con inventory.adjust y explícalo al cerrar.
 - `invalid` (422): … viene en varios lotes: indica el lote.
 
 ### `inventory.transfer_ship`

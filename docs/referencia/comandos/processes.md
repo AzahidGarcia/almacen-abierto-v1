@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/processes.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/processes.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 4 · Consultas: 2
 
@@ -43,7 +42,6 @@ Errores que se ven en su código (puede haber otros, por ejemplo de reglas compa
 
 - `not_found` (404): No encontré la versión … del proceso ….
 - `conflict` (409): La versión … ya está publicada.
-- `invalid` (422): Hay ${avisos.length === 1 ? 'un aviso' :
 
 ### `process.rollback`
 

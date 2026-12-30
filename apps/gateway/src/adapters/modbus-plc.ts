@@ -23,6 +23,7 @@ import net from 'node:net';
 import { z } from 'zod';
 import type { DeviceAdapter, DeviceCommand, DeviceEvent, DeviceKind } from '@almacen/device-contract';
 import { PlcHandshake, type PlcStatus, type PlcTags } from './opcua-plc.js';
+import { m, t } from '../textos.js';
 
 // ---------------------------------------------------------------------------
 // Cliente Modbus TCP mínimo
@@ -183,7 +184,7 @@ const ConfigSchema = z.object({
   lanes: z.record(z.string(), z.number().int().min(0).max(65535)).default({}),
   /** Código de motivo del PLC -> texto para el WMS. */
   reasonCodes: z.record(z.string(), z.string()).default({
-    1: 'carril inexistente', 2: 'carril lleno', 3: 'sin lectura', 4: 'caja fuera de medida', 5: 'no llegó al desviador',
+    1: m('carril inexistente'), 2: m('carril lleno'), 3: m('sin lectura'), 4: m('caja fuera de medida'), 5: m('no llegó al desviador'),
   }),
   pollMs: z.number().int().min(10).default(100),
   acceptTimeoutMs: z.number().int().min(50).default(2000),
@@ -226,7 +227,7 @@ class ModbusTags implements PlcTags {
         container: registersToText(conf.slice(0, n), this.cfg.byteSwap),
         lane: this.laneName(conf[n]!),
         ok: conf[n + 1] === 1,
-        reason: reasonCode ? (this.cfg.reasonCodes[String(reasonCode)] ?? `código ${reasonCode} del PLC`) : '',
+        reason: reasonCode ? (this.cfg.reasonCodes[String(reasonCode)] ?? t('código {code} del PLC', { code: reasonCode })) : '',
         seq: conf[n + 3]!,
         ackSeq: conf[n + 4]!,
       },
@@ -259,10 +260,10 @@ export class ModbusPlcAdapter implements DeviceAdapter {
   }
 
   async send(cmd: DeviceCommand): Promise<{ ok: boolean; reason?: string }> {
-    if (!this.hs) return { ok: false, reason: 'el adaptador no ha arrancado' };
+    if (!this.hs) return { ok: false, reason: t('el adaptador no ha arrancado') };
     if (cmd.type === 'divert') return this.hs.divert(cmd.containerCode, cmd.lane);
     if (cmd.type === 'test') return { ok: true };
-    return { ok: false, reason: `el adaptador modbus-plc no maneja órdenes "${cmd.type}"` };
+    return { ok: false, reason: t('el adaptador modbus-plc no maneja órdenes "{type}"', { type: cmd.type }) };
   }
 
   async stop(): Promise<void> {

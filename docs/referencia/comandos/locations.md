@@ -2,8 +2,7 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`apps/server/src/modules/locations.ts`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`apps/server/src/modules/locations.ts`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
 [Índice de la referencia](README.md) · Comandos: 9 · Consultas: 6
 
@@ -291,10 +290,6 @@ Content-Type: application/json
   }
 }
 ```
-
-Errores que se ven en su código (puede haber otros, por ejemplo de reglas compartidas o de la base):
-
-- `conflict` (409): Esas ubicaciones no tienen bloqueos activos
 
 ### `location.update_many`
 

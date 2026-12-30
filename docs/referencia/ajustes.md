@@ -2,15 +2,10 @@
 
 <!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->
 
-> **Generado desde el código** (`defineSetting(...)` en `apps/server/src`) con `pnpm docs:generate`.
-> No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
+> **Generado desde el código** (`defineSetting(...)` en `apps/server/src`) con `pnpm docs:generate`. No lo edites a mano: se reescribe solo y el CI falla si queda viejo.
 
-Ajustes: 152. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que
-admite. Al resolver gana el nivel más específico que tenga valor, en este orden: artículo en el almacén →
-artículo → clase → familia → ubicación → tipo de ubicación → zona → dueño → almacén → organización →
-valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda
-en la auditoría. Cómo se usa: [manual de administración](../manuales/administracion/estandar.md);
-cómo se agrega uno: [manual técnico, 17.3](../manuales/tecnico/estandar.md#173-un-ajuste).
+Ajustes: 152. Cada uno tiene un valor por defecto y se puede cambiar en los niveles que admite. Al resolver gana el nivel más específico que tenga valor, en este orden: artículo en el almacén → artículo → clase → familia → ubicación → tipo de ubicación → zona → dueño → almacén → organización → valor por defecto. Se cambian con el comando `setting.set` (pantalla Configuración) y cada cambio queda en la auditoría.
+Cómo se usa: [manual de administración](../manuales/administracion/estandar.md); cómo se agrega uno: [manual técnico, 17.3](../manuales/tecnico/estandar.md#173-un-ajuste).
 
 ## ai
 

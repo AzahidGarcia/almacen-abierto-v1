@@ -15,6 +15,8 @@
 // documenta solo al publicar (consulta view.flow_doc y la columna doc_md).
 import { BASE_FLOWS } from '../modules/ui.js';
 import { buildGraph, flowDoc, toMermaid } from '../modules/flow-design.js';
+import { t } from '../idiomas/index.js';
+import { avisoCorto } from './referencia.js';
 
 /** Marca del manual → flujos que dibuja (en el orden del manual). */
 export const FLOW_REGIONS: Record<string, string[]> = {
@@ -74,27 +76,20 @@ function anchor(id: string): string {
 
 /** docs/referencia/flujos-rf.md */
 export function buildFlowsReference(): string {
+  // Los textos pasan por t(): también se arma en cada idioma (cli/docs.ts).
   const lines = [
-    '# Flujos de la pistola (referencia generada)',
+    `# ${t('Flujos de la pistola (referencia generada)')}`,
     '',
-    '<!-- GENERADO con "pnpm docs:generate". No lo edites a mano: el CI revisa que esté al día. -->',
+    ...avisoCorto(),
+    t('Estos son los flujos de fábrica: los que corre la pistola mientras no se publique otro diseño con el Diseñador de flujos. Cada diagrama sale del mismo motor que usa la pistola ({engine}), así que lo dibujado es lo que corre.', { engine: '`apps/server/src/modules/rf-engine.ts`' }),
     '',
-    'Estos son los flujos de fábrica: los que corre la pistola mientras no se publique otro diseño',
-    'con el Diseñador de flujos. Cada diagrama sale del mismo motor que usa la pistola',
-    '(`apps/server/src/modules/rf-engine.ts`), así que lo dibujado es lo que corre.',
+    t('Cómo leer el diagrama: las cajas son pantallas, los rombos son condiciones (el paso solo se muestra si se cumple), las cajas dobles son el comando que se manda y las líneas punteadas son excepciones (no coincide, el servidor rechaza, botones como "Reportar faltante") o repeticiones (siguiente línea o tarea). Los atajos son los de fábrica (ajuste `ui.rf_speed`).'),
     '',
-    'Cómo leer el diagrama: las cajas son pantallas, los rombos son condiciones (el paso solo se muestra',
-    'si se cumple), las cajas dobles son el comando que se manda y las líneas punteadas son excepciones',
-    '(no coincide, el servidor rechaza, botones como "Reportar faltante") o repeticiones (siguiente línea o tarea).',
-    'Los atajos son los de fábrica (ajuste `ui.rf_speed`).',
+    t('Cuando una organización publica un diseño propio, su documentación se genera al publicar: consulta `view.flow_doc` o el botón "Documentación" del Diseñador. Ver el [manual de administración](../manuales/administracion/estandar.md) y el [manual técnico](../manuales/tecnico/estandar.md).'),
     '',
-    'Cuando una organización publica un diseño propio, su documentación se genera al publicar:',
-    'consulta `view.flow_doc` o el botón "Documentación" del Diseñador. Ver el',
-    '[manual de administración](../manuales/administracion/estandar.md) y el [manual técnico](../manuales/tecnico/estandar.md).',
-    '',
-    '| Flujo | Id | Comando | Pantallas |',
+    `| ${t('Flujo')} | ${t('Id')} | ${t('Comando')} | ${t('Pantallas')} |`,
     '|---|---|---|---|',
-    ...BASE_FLOWS.map((f) => `| ${f.icon} [${f.title}](#${anchor(f.id)}) | \`${f.id}\` | \`${f.command}\` | ${f.steps.length} |`),
+    ...BASE_FLOWS.map((f) => `| ${f.icon} [${t(f.title)}](#${anchor(f.id)}) | \`${f.id}\` | \`${f.command}\` | ${f.steps.length} |`),
     '',
   ];
   for (const f of BASE_FLOWS) {
@@ -102,3 +97,4 @@ export function buildFlowsReference(): string {
   }
   return `${lines.join('\n')}\n`;
 }
+

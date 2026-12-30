@@ -108,7 +108,7 @@ export function Macros() {
             <div><label htmlFor={`mp-l${i}`}>{t('Texto')}</label><input id={`mp-l${i}`} value={p.label} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} /></div>
             <div><label htmlFor={`mp-t${i}`}>{t('Tipo')}</label>
               <select id={`mp-t${i}`} value={p.type} onChange={(e) => setDraft({ ...draft, params: draft.params.map((x, k) => (k === i ? { ...x, type: e.target.value as MacroParam['type'] } : x)) })}>
-                <option value="string">{t('Texto')}</option><option value="number">{t('Número')}</option><option value="boolean">{t('Sí o no')}</option>
+                <option value="string">{t('Texto')}</option><option value="number">{t('Número', undefined, 'tipo de dato')}</option><option value="boolean">{t('Sí o no')}</option>
               </select></div>
             <div style={{ flex: '0 0 auto' }}><button className="secondary" aria-label={t('Quitar el dato {label}', { label: p.label || i + 1 })} onClick={() => setDraft({ ...draft, params: draft.params.filter((_, k) => k !== i) })}>{t('Quitar')}</button></div>
           </div>
@@ -238,7 +238,7 @@ export function CommandTexts() {
       {selected && (
         <>
           <div className="row">
-            <div><label htmlFor="ct-label">{t('Etiqueta')}</label><input id="ct-label" maxLength={60} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} /></div>
+            <div><label htmlFor="ct-label">{t('Etiqueta', undefined, 'campo')}</label><input id="ct-label" maxLength={60} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} /></div>
           </div>
           <div><label htmlFor="ct-desc">{t('Descripción')}</label><input id="ct-desc" maxLength={300} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} /></div>
           <div><label htmlFor="ct-help">{t('Ayuda')}</label><textarea id="ct-help" maxLength={500} rows={3} value={form.ayuda} onChange={(e) => setForm({ ...form, ayuda: e.target.value })} /></div>

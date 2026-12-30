@@ -17,14 +17,18 @@ type YardMap = {
 };
 type Alert = { kind: string; severity: 'high' | 'medium' | 'low'; message: string };
 
-const AREA: Record<string, string> = { entry: m('Entrada'), exit: m('Salida'), parking: m('Estacionamiento'), empty: m('Vacíos'), wash: m('Lavado') };
+// Cada mapa lleva un solo contexto ("Salida" es un área aquí y un sentido de puerta abajo): se pinta con ese mismo contexto.
+const AREA: Record<string, string> = { entry: m('Entrada', 'área de patio'), exit: m('Salida', 'área de patio'), parking: m('Estacionamiento', 'área de patio'), empty: m('Vacíos', 'área de patio'), wash: m('Lavado', 'área de patio') };
 const DOOR_STATE: Record<string, { text: string; badge: string }> = {
   free: { text: m('Libre'), badge: 'ok' }, occupied: { text: m('Ocupada'), badge: 'info' }, reserved: { text: m('Reservada'), badge: 'warn' }, blocked: { text: m('Bloqueada'), badge: 'err' },
 };
 const EQ_STATUS: Record<string, { text: string; badge: string }> = {
   in_yard: { text: m('En patio'), badge: 'ok' }, waiting: { text: m('En espera'), badge: 'warn' }, on_hold: { text: m('Retenido'), badge: 'err' },
 };
-const DIRECTION: Record<string, string> = { inbound: m('Entrada'), outbound: m('Salida'), both: m('Ambas') };
+const DIRECTION: Record<string, string> = { inbound: m('Entrada', 'sentido de puerta'), outbound: m('Salida', 'sentido de puerta'), both: m('Ambas', 'sentido de puerta') };
+/** Nombre del área o del sentido en el idioma de la pantalla; si el dato no se conoce, sale tal cual. */
+const nombreArea = (kind: string) => { const a = AREA[kind]; return a ? t(a, undefined, 'área de patio') : kind; };
+const nombreSentido = (dir: string) => { const s = DIRECTION[dir]; return s ? t(s, undefined, 'sentido de puerta') : ''; };
 const SEVERITY: Record<string, 'err' | 'warn' | 'ok'> = { high: 'err', medium: 'warn', low: 'ok' };
 
 /** Tarjeta pequeña de un cajón o una puerta. */
@@ -100,7 +104,7 @@ export function Patio() {
       <div className="kpis">
         {doors.map((d) => (
           <Spot key={d.code} code={d.code} eq={d.equipment} badge={DOOR_STATE[d.state]}
-            sub={[t(DIRECTION[d.direction] ?? ''), d.refrigerated ? t('refrigerada') : '', d.appointment ? t('cita {appointment}', { appointment: d.appointment }) : '', d.reservedFor ? t('va {reservedFor}', { reservedFor: d.reservedFor }) : '', d.blockedReason ?? ''].filter(Boolean).join(' · ')} />
+            sub={[nombreSentido(d.direction), d.refrigerated ? t('refrigerada') : '', d.appointment ? t('cita {appointment}', { appointment: d.appointment }) : '', d.reservedFor ? t('va {reservedFor}', { reservedFor: d.reservedFor }) : '', d.blockedReason ?? ''].filter(Boolean).join(' · ')} />
         ))}
       </div>
       {!doors.length && <Empty icon="truck">{t('Aún no hay puertas. Dalas de alta en Comandos → yard.door_set.')}</Empty>}
@@ -108,7 +112,7 @@ export function Patio() {
       <h2>{t('Áreas del patio')}</h2>
       {m?.areas.map((a) => (
         <details key={a.code} open>
-          <summary>{t('{name} ({area}) · {n} de {total} ocupados', { name: a.name, area: t(AREA[a.kind] ?? a.kind), n: a.slots.filter((s) => s.equipment).length, total: a.slots.length })}</summary>
+          <summary>{t('{name} ({area}) · {n} de {total} ocupados', { name: a.name, area: nombreArea(a.kind), n: a.slots.filter((s) => s.equipment).length, total: a.slots.length })}</summary>
           <div className="kpis" style={{ marginTop: 8 }}>
             {a.slots.map((s) => (
               <Spot key={s.code} code={s.code} eq={s.equipment} sub={[s.refrigerated ? t('con corriente') : '', s.reservedFor ? t('va {reservedFor}', { reservedFor: s.reservedFor }) : ''].filter(Boolean).join(' · ')} />
@@ -123,14 +127,14 @@ export function Patio() {
           <div className="card stack">
             <h3>{t('Entrada')}</h3>
             <div className="row">
-              <div><label htmlFor="in-n">{t('Número')}</label><input id="in-n" value={inF.number} onChange={(e) => setIn({ ...inF, number: e.target.value })} /></div>
+              <div><label htmlFor="in-n">{t('Número', undefined, 'patio')}</label><input id="in-n" value={inF.number} onChange={(e) => setIn({ ...inF, number: e.target.value })} /></div>
               <div><label htmlFor="in-c">{t('Transportista')}</label><input id="in-c" value={inF.carrierCode} onChange={(e) => setIn({ ...inF, carrierCode: e.target.value })} /></div>
               <div><label htmlFor="in-l">{t('Carga')}</label>
                 <select id="in-l" value={inF.loadState} onChange={(e) => setIn({ ...inF, loadState: e.target.value })}><option value="loaded">{t('Cargado')}</option><option value="empty">{t('Vacío')}</option></select></div>
               <div><label htmlFor="in-s">{t('Sello')}</label><input id="in-s" value={inF.sealNumber} onChange={(e) => setIn({ ...inF, sealNumber: e.target.value })} /></div>
               <div><label htmlFor="in-a">{t('Cita (referencia)')}</label><input id="in-a" value={inF.appointmentReference} onChange={(e) => setIn({ ...inF, appointmentReference: e.target.value })} /></div>
               <div><label htmlFor="in-p">{t('Placas')}</label><input id="in-p" value={inF.plate} onChange={(e) => setIn({ ...inF, plate: e.target.value })} /></div>
-              <div><label htmlFor="in-d">{t('Operador')}</label><input id="in-d" value={inF.driverName} onChange={(e) => setIn({ ...inF, driverName: e.target.value })} /></div>
+              <div><label htmlFor="in-d">{t('Operador', undefined, 'chofer')}</label><input id="in-d" value={inF.driverName} onChange={(e) => setIn({ ...inF, driverName: e.target.value })} /></div>
             </div>
             <button disabled={!inF.number} onClick={() => run('yard.check_in', inF)}>{t('Registrar entrada')}</button>
           </div>
@@ -139,7 +143,7 @@ export function Patio() {
           <div className="card stack">
             <h3>{t('Pedir movimiento')}</h3>
             <div className="row">
-              <div><label htmlFor="mv-n">{t('Número')}</label><input id="mv-n" value={mv.number} onChange={(e) => setMv({ ...mv, number: e.target.value })} /></div>
+              <div><label htmlFor="mv-n">{t('Número', undefined, 'patio')}</label><input id="mv-n" value={mv.number} onChange={(e) => setMv({ ...mv, number: e.target.value })} /></div>
               <div><label htmlFor="mv-t">{t('Destino (puerta, cajón o "auto")')}</label><input id="mv-t" value={mv.to} onChange={(e) => setMv({ ...mv, to: e.target.value })} /></div>
             </div>
             <button disabled={!mv.number || !mv.to} onClick={() => {
@@ -151,9 +155,9 @@ export function Patio() {
         )}
         {can('yard.check_out') && (
           <div className="card stack">
-            <h3>{t('Salida')}</h3>
+            <h3>{t('Salida', undefined, 'patio')}</h3>
             <div className="row">
-              <div><label htmlFor="out-n">{t('Número')}</label><input id="out-n" value={outF.number} onChange={(e) => setOut({ ...outF, number: e.target.value })} /></div>
+              <div><label htmlFor="out-n">{t('Número', undefined, 'patio')}</label><input id="out-n" value={outF.number} onChange={(e) => setOut({ ...outF, number: e.target.value })} /></div>
               <div><label htmlFor="out-s">{t('Sello')}</label><input id="out-s" value={outF.sealNumber} onChange={(e) => setOut({ ...outF, sealNumber: e.target.value })} /></div>
               <div><label htmlFor="out-r">{t('Motivo si sale cargado con lo que trajo')}</label><input id="out-r" value={outF.leaveLoadedReason} onChange={(e) => setOut({ ...outF, leaveLoadedReason: e.target.value })} /></div>
             </div>
@@ -169,7 +173,7 @@ export function Patio() {
             </div>
             <div className="row">
               <button className="secondary" disabled={!door.code || door.reason.length < 3} onClick={() => run('yard.door_block', { doorCode: door.code, reason: door.reason })}>{t('Bloquear')}</button>
-              <button className="secondary" disabled={!door.code} onClick={() => run('yard.door_unblock', { doorCode: door.code })}>{t('Liberar')}</button>
+              <button className="secondary" disabled={!door.code} onClick={() => run('yard.door_unblock', { doorCode: door.code })}>{t('Liberar', undefined, 'puerta')}</button>
             </div>
           </div>
         )}
@@ -192,7 +196,7 @@ export function Patio() {
             <button className="secondary" onClick={() => {
               const why = window.prompt(t('¿Por qué se libera {number}?', { number: String(r.number) }));
               if (why && why.trim().length >= 3) void run('yard.release', { number: r.number, carrierCode: r.carrier ?? undefined, reason: why.trim() });
-            }}>{t('Liberar')}</button>
+            }}>{t('Liberar', undefined, 'remolque')}</button>
           ) : null} />
       )}
     </div>

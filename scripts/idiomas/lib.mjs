@@ -15,7 +15,9 @@ export const PAQUETES = {
   web: { fuentes: ['apps/web/src', 'apps/web/vite.config.ts'], catalogos: 'apps/web/src/idiomas' },
   terminal: { fuentes: ['apps/terminal/src'], catalogos: 'apps/terminal/src/idiomas' },
   desktop: { fuentes: ['apps/desktop/ui'], catalogos: 'apps/desktop/ui/idiomas' },
-  server: { fuentes: ['apps/server/src'], catalogos: 'apps/server/src/idiomas' },
+  // El gateway y el SDK de equipos mandan al WMS frases en español (el motivo de una orden que no se hizo):
+  // el servidor las guarda así y las traduce al mostrarlas, por eso viven en su catálogo.
+  server: { fuentes: ['apps/server/src', 'apps/gateway/src', 'apps/device-sdk/src'], catalogos: 'apps/server/src/idiomas' },
 };
 /** Idiomas completos y variantes cortas (la variante solo trae lo que cambia). */
 export const IDIOMAS = ['en', 'zh-CN', 'ja', 'pt-BR', 'de'];
@@ -180,6 +182,17 @@ export function pareceTexto(s) {
   if (/^([a-z.]+:\/\/|\/|\.\/|#|--|@|\[|\.[a-z])/.test(x)) return false; // rutas, selectores, colores
   if (/^[Mm]-?\d[\d\s.,a-zA-Z-]*$/.test(x) || /(sans-serif|serif|monospace)$/.test(x) || /^\((prefers|max|min)-/.test(x) || /^[a-z_]+:$/.test(x)) return false; // dibujos SVG, letras, media queries
   if (/^[\p{L}\d]+(_[\p{L}\d]+)+$/u.test(x)) return false; // nombres de datos: sin_señal
+  if (/^<[!?a-zA-Z/]/.test(x) || /^\^[A-Z]{2}/.test(x)) return false; // HTML, XML o SVG armado a mano y comandos ZPL (^FO…)
+  if (/^[a-z][\w-]*(:[\w.*-]*)+$/.test(x)) return false; // llaves internas: rules:0, device-ack:0:1
+  if (/^[a-z_]\w*(\.\w+)*\.\*$/i.test(x)) return false; // permisos y rutas con comodín: view.*, optionLabels.*
+  if (/^(attachment|inline);|^[a-z]+\/[\w.+-]+(;|$)/.test(x)) return false; // Content-Disposition y tipos MIME
+  if (/^[\w.-]+\/([\w.-]+\/)*([\w.-]+\.(ts|js|mjs|md|json|sql)\b|$)/.test(x)) return false; // rutas de archivos y carpetas: modules/x.ts, docs/
+  // SQL armado a mano (reportes): tablas con esquema, palabras de SQL en mayúsculas o funciones de SQL al inicio.
+  if (/\bwms\.\w|\b(SELECT|JOIN|WHERE|GROUP BY|ORDER BY|NULLS LAST|IS NULL|IS NOT NULL|BETWEEN|ILIKE|LATERAL|SET LOCAL|AT TIME ZONE|AS)\b/.test(x)) return false;
+  if (/^\(?(round|count|avg|sum|coalesce|nullif|extract)\(|^\(\w+\.\w+/.test(x)) return false;
+  if (/^[a-zA-Z_]\w*(=|>|<)[\w|.]+$/.test(x)) return false; // condiciones internas: result=partial, damagedQty>0
+  if (/^\s*(flowchart|graph|classDef|class)\b|-->/.test(x)) return false; // líneas de un diagrama Mermaid
+  if (/^[@\w\s.,#>:*()-]+\{[^{}]*:[^{}]*\}/.test(x)) return false; // hoja de estilos (CSS) armada a mano
   if (/[áéíóúñü¿¡…]/i.test(x)) return true;
   if (/^[\w.-]+([,;/|][\w.*-]+)*$/.test(x)) return /^[A-Z][a-z]{2,}$/.test(x); // una sola palabra: solo si va con mayúscula
   if (/^(select|from|where|on|and) /i.test(x)) return false;
@@ -215,9 +228,15 @@ export function visibles(sf) {
       n.arguments.forEach((a) => { if (!literales(a).length) ver(a); });
       return;
     }
+    // Plantillas SQL de postgres.js en el servidor (sql`…`, ctx.tx`…`, ctx.db`…`): es SQL, no lenguaje. Sus ${valores} sí se revisan.
+    if (ts.isTaggedTemplateExpression(n) && /(^|\.)(sql|tx|db|t2?)$/.test(n.tag.getText(sf))) {
+      if (ts.isTemplateExpression(n.template)) n.template.templateSpans.forEach((s) => ver(s.expression));
+      return;
+    }
     if (ts.isCallExpression(n)) {
       const quien = n.expression.getText(sf);
-      if (/^(console\.|import$)/.test(quien)) return;
+      // console.* y el registro técnico del servidor (log, logger.*): los lee quien opera el servidor, en español.
+      if (/^(console\.|import$|log$|logger\.)/.test(quien)) return;
       // De estas llamadas solo se saltan los textos (nombres de eventos, selectores), no las funciones que reciben.
       if (/\.(getItem|setItem|querySelector|querySelectorAll|getElementById|addEventListener|removeEventListener|setAttribute|getAttribute)$/.test(quien)) {
         n.arguments.forEach((a) => { if (!ts.isStringLiteralLike(a) && !ts.isTemplateExpression(a)) ver(a); });
