@@ -12,7 +12,7 @@
 //                              y una cantidad contra una ubicación sin moverlo
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { invalid, notFound } from '../core/errors.js';
+import { invalid, missing } from '../core/errors.js';
 import { destinationViolation, LOCATION_COLUMNS, STORAGE_ROLES, type ItemFull, type LocationFull } from '../core/location-rules.js';
 import {
   baseHeightCm, handlingUnit, isOverridable, levelNumber, OVERRIDABLE_RULES, PALLET_BASE_HEIGHT_CM, PHYSICAL_RULES, PIECE_THIS_SIDE_UP, readRack,
@@ -21,8 +21,9 @@ import {
 import { resolveSetting } from '../core/config.js';
 import { getItem } from '../core/inventory.js';
 import { itemByCode, locationByCode, ownerByCode, warehouseByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
-const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, 'Usa letras, números, punto, guion o diagonal');
+const code = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._/-]+$/, m('Usa letras, números, punto, guion o diagonal'));
 const kg = z.coerce.number().positive().max(1_000_000);
 
 export function registerLocationSafety(r: Registry) {
@@ -32,8 +33,7 @@ export function registerLocationSafety(r: Registry) {
   r.command({
     name: 'rack.set_load_data',
     description:
-      'Captura los datos de la placa del fabricante de un rack: carga por par de largueros (la misma o una por nivel), carga de la bahía, ' +
-      'carga por marco, marca y folio de la placa. Las ubicaciones del rack sin peso máximo toman el de su nivel entre sus posiciones.',
+      m('Captura los datos de la placa del fabricante de un rack: carga por par de largueros (la misma o una por nivel), carga de la bahía, carga por marco, marca y folio de la placa. Las ubicaciones del rack sin peso máximo toman el de su nivel entre sus posiciones.'),
     input: z.object({
       warehouseCode: code, aisleCode: code, code,
       levelLoadKg: kg.nullable().optional(),
@@ -52,7 +52,7 @@ export function registerLocationSafety(r: Registry) {
         SELECT id, levels, positions_per_level, level_load_kg::float, level_loads_kg::float[], bay_load_kg::float, frame_load_kg::float,
                manufacturer, plate_reference
         FROM wms.rack WHERE warehouse_id = ${w.id} AND aisle_code = ${i.aisleCode} AND code = ${i.code} AND archived_at IS NULL FOR UPDATE`;
-      if (!before) throw notFound(`el rack ${i.aisleCode}-${i.code}`);
+      if (!before) throw missing(t('No encontré el rack {aisleCode}-{code}.', { aisleCode: i.aisleCode, code: i.code }));
       // Lo que no se manda se queda como estaba; null lo borra.
       const next = {
         level_load_kg: i.levelLoadKg === undefined ? before.level_load_kg : i.levelLoadKg,
@@ -63,7 +63,7 @@ export function registerLocationSafety(r: Registry) {
         plate_reference: i.plateReference === undefined ? before.plate_reference : i.plateReference,
       };
       if (next.level_loads_kg && next.level_loads_kg.length > before.levels) {
-        throw invalid(`Diste la carga de ${next.level_loads_kg.length} niveles y el rack tiene ${before.levels}.`);
+        throw invalid(t('Diste la carga de {n} niveles y el rack tiene {levels}.', { n: next.level_loads_kg.length, levels: before.levels }));
       }
       const warnings: string[] = [];
       // Avisos de congruencia de la placa (no bloquean: la placa manda).
@@ -71,10 +71,10 @@ export function registerLocationSafety(r: Registry) {
       const sum = perLevel.every((x) => x != null) ? perLevel.reduce((s, x) => s + Number(x), 0) : null;
       const bayLimit = [next.bay_load_kg, next.frame_load_kg].filter((x): x is number => x != null);
       if (sum != null && bayLimit.length && sum > Math.min(...bayLimit)) {
-        warnings.push(`Los niveles suman ${sum} kg y la bahía o el marco aguantan ${Math.min(...bayLimit)} kg: no se podrán llenar todos los niveles al máximo.`);
+        warnings.push(t('Los niveles suman {sum} kg y la bahía o el marco aguantan {min} kg: no se podrán llenar todos los niveles al máximo.', { sum, min: Math.min(...bayLimit) }));
       }
       if (perLevel.every((x) => x == null) && next.bay_load_kg == null && next.frame_load_kg == null) {
-        warnings.push('El rack sigue sin datos de carga: las normas avisarán (o bloquearán, según location.safety_missing_data) en sus ubicaciones.');
+        warnings.push(t('El rack sigue sin datos de carga: las normas avisarán (o bloquearán, según location.safety_missing_data) en sus ubicaciones.'));
       }
       await ctx.tx`
         UPDATE wms.rack SET level_load_kg = ${next.level_load_kg}, level_loads_kg = ${next.level_loads_kg}, bay_load_kg = ${next.bay_load_kg},
@@ -107,26 +107,23 @@ export function registerLocationSafety(r: Registry) {
   r.command({
     name: 'safety_exception.grant',
     description:
-      'Un supervisor autoriza, con motivo, que una norma de seguridad de política (pesados arriba por altura o por nivel, alto de estiba, ' +
-      'datos faltantes) no detenga movimientos a una ubicación: para un artículo o cualquiera, por unas horas y un número de usos. ' +
-      'Los límites físicos (carga del rack, peso o volumen de la ubicación, que no quepa, peso por altura del equipo) no tienen excepción.',
+      m('Un supervisor autoriza, con motivo, que una norma de seguridad de política (pesados arriba por altura o por nivel, alto de estiba, datos faltantes) no detenga movimientos a una ubicación: para un artículo o cualquiera, por unas horas y un número de usos. Los límites físicos (carga del rack, peso o volumen de la ubicación, que no quepa, peso por altura del equipo) no tienen excepción.'),
     input: z.object({
       warehouseCode: code, locationCode: code,
       rule: z.string().trim().min(1).max(40),
       sku: z.string().trim().min(1).max(64).optional(),
       ownerCode: code.optional(),
-      reason: z.string().trim().min(10, 'Explica el motivo (al menos 10 letras).').max(500),
+      reason: z.string().trim().min(10, m('Explica el motivo (al menos 10 letras).')).max(500),
       hours: z.coerce.number().int().min(1).max(72).default(8),
       maxUses: z.coerce.number().int().min(1).max(100).default(1),
     }),
     async scope(i, ctx) { return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id }; },
     async handler(ctx, i) {
       if (PHYSICAL_RULES.includes(i.rule)) {
-        throw invalid(`"${SAFETY_RULE_LABEL[i.rule] ?? i.rule}" es un límite físico: nunca se excede y no tiene excepción. ` +
-          'Usa otra ubicación o, si un dato está mal, corrige el maestro.');
+        throw invalid(t('"{rule}" es un límite físico: nunca se excede y no tiene excepción. Usa otra ubicación o, si un dato está mal, corrige el maestro.', { rule: t(SAFETY_RULE_LABEL[i.rule] ?? i.rule) }));
       }
       if (!isOverridable(i.rule)) {
-        throw invalid(`La norma "${i.rule}" no admite excepción. Las que sí: ${OVERRIDABLE_RULES.join(', ')}.`);
+        throw invalid(t('La norma "{rule}" no admite excepción. Las que sí: {list}.', { rule: i.rule, list: OVERRIDABLE_RULES.join(', ') }));
       }
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const loc = await locationByCode(ctx.tx, w.id, i.locationCode);
@@ -146,12 +143,12 @@ export function registerLocationSafety(r: Registry) {
 
   r.command({
     name: 'safety_exception.revoke',
-    description: 'Retira una excepción de seguridad antes de que venza o se use. Queda en la auditoría con su motivo.',
+    description: m('Retira una excepción de seguridad antes de que venza o se use. Queda en la auditoría con su motivo.'),
     input: z.object({ id: z.string().uuid(), reason: z.string().trim().min(5).max(300) }),
     async scope(i, ctx) {
       const [row] = await ctx.tx<{ warehouse_id: string }[]>`
         SELECT warehouse_id FROM wms.location_safety_exception WHERE id = ${i.id} AND org_id = ${ctx.orgId}`;
-      if (!row) throw notFound('la excepción');
+      if (!row) throw missing(t('No encontré la excepción.'));
       return { warehouseId: row.warehouse_id };
     },
     async handler(ctx, i) {
@@ -161,7 +158,7 @@ export function registerLocationSafety(r: Registry) {
             revoke_reason = coalesce(revoke_reason, ${i.reason}), updated_at = now(), updated_by = ${ctx.actor.id}
         WHERE id = ${i.id} AND org_id = ${ctx.orgId}
         RETURNING id, revoked_at, used_count`;
-      if (!row) throw notFound('la excepción');
+      if (!row) throw missing(t('No encontré la excepción.'));
       await ctx.audit('safety_exception.revoke', 'location_safety_exception', row.id, null, { reason: i.reason, usedCount: row.used_count });
       return { id: row.id, revokedAt: row.revoked_at, usedCount: row.used_count };
     },
@@ -169,7 +166,7 @@ export function registerLocationSafety(r: Registry) {
 
   r.query({
     name: 'view.safety_exceptions',
-    description: 'Excepciones de seguridad de un almacén: quién las autorizó, por qué, cuántas veces se usaron y si siguen vigentes.',
+    description: m('Excepciones de seguridad de un almacén: quién las autorizó, por qué, cuántas veces se usaron y si siguen vigentes.'),
     input: z.object({ warehouseCode: code, onlyLive: z.boolean().default(false) }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -193,9 +190,7 @@ export function registerLocationSafety(r: Registry) {
   r.query({
     name: 'view.location_safety',
     description:
-      'Revisa, sin mover nada, si una cantidad de un artículo puede entrar a una ubicación con todas las reglas (capacidad, carga del rack ' +
-      'y normas de seguridad). Dice qué unidad física entra (pieza, caja o tarima y sus medidas), la altura y el nivel de la ubicación, ' +
-      'la regla que la rechaza (si hay), si admite excepción y los avisos de datos faltantes.',
+      m('Revisa, sin mover nada, si una cantidad de un artículo puede entrar a una ubicación con todas las reglas (capacidad, carga del rack y normas de seguridad). Dice qué unidad física entra (pieza, caja o tarima y sus medidas), la altura y el nivel de la ubicación, la regla que la rechaza (si hay), si admite excepción y los avisos de datos faltantes.'),
     input: z.object({ warehouseCode: code, locationCode: code, sku: z.string().trim().min(1).max(64), ownerCode: code.optional(), qty: z.coerce.number().positive() }),
     async handler(ctx, i) {
       const w = await warehouseByCode(ctx.db, ctx.orgId, i.warehouseCode);
@@ -225,7 +220,7 @@ export function registerLocationSafety(r: Registry) {
         unit,
         ok: !v,
         rule: v?.rule ?? null,
-        ruleLabel: v ? SAFETY_RULE_LABEL[v.rule] ?? v.rule : null,
+        ruleLabel: v ? t(SAFETY_RULE_LABEL[v.rule] ?? v.rule) : null,
         message: v?.message ?? null,
         overridable: v ? isOverridable(v.rule) : false,
         physicalLimit: v ? PHYSICAL_RULES.includes(v.rule) : false,

@@ -16,20 +16,21 @@
 // función SQL wms.custom_values(entidad, id).
 import { z } from 'zod';
 import type { Db, Tx } from '../db/client.js';
-import { invalid, notFound } from './errors.js';
+import { invalid, missing } from './errors.js';
 import type { CommandContext } from './types.js';
+import { m, minuscula, t } from '../idiomas/index.js';
 
 /** Entidades que aceptan campos personalizados, con su nombre para personas. */
 export const CUSTOM_ENTITIES = {
-  item: 'Artículo',
-  location: 'Ubicación',
-  owner: 'Dueño de inventario',
-  partner: 'Proveedor, cliente o transportista',
-  order: 'Pedido de salida',
-  order_line: 'Línea de pedido',
-  asn: 'Aviso de llegada (ASN) u orden de compra',
-  receipt: 'Recepción',
-  lpn: 'LPN (tarima o caja con etiqueta)',
+  item: m('Artículo'),
+  location: m('Ubicación'),
+  owner: m('Dueño de inventario'),
+  partner: m('Proveedor, cliente o transportista'),
+  order: m('Pedido de salida'),
+  order_line: m('Línea de pedido'),
+  asn: m('Aviso de llegada (ASN) u orden de compra'),
+  receipt: m('Recepción'),
+  lpn: m('LPN (tarima o caja con etiqueta)'),
 } as const;
 export type CustomEntity = keyof typeof CUSTOM_ENTITIES;
 export const customEntitySchema = z.enum(Object.keys(CUSTOM_ENTITIES) as [CustomEntity, ...CustomEntity[]]);
@@ -57,7 +58,7 @@ export interface CustomFieldDef {
  */
 export function customFieldsInput(entity: CustomEntity) {
   return z.record(z.string(), z.unknown()).optional()
-    .describe(`Campos personalizados de ${CUSTOM_ENTITIES[entity].toLowerCase()}: { "codigo": valor }. Se definen en Campos personalizados.`)
+    .describe(t('Campos personalizados de {entity}: { "codigo": valor }. Se definen en Campos personalizados.', { entity: minuscula(CUSTOM_ENTITIES[entity]) }))
     .meta({ 'x-custom-fields': entity });
 }
 
@@ -69,7 +70,7 @@ export async function loadFieldDefs(db: Db | Tx, orgId: string, entity: CustomEn
     ORDER BY sort_order, code`;
 }
 
-const TRUE_WORDS = ['true', 'si', 'sí', 'yes', '1', 'x'];
+const TRUE_WORDS = ['true', 'si', m('sí'), 'yes', '1', 'x'];
 const FALSE_WORDS = ['false', 'no', '0'];
 
 /**
@@ -82,17 +83,17 @@ export function coerceCustomValue(def: Pick<CustomFieldDef, 'code' | 'label' | '
   const name = `"${def.label}" (${def.code})`;
   switch (def.data_type) {
     case 'text': {
-      if (typeof raw !== 'string' && typeof raw !== 'number') throw invalid(`${name} debe ser texto.`);
+      if (typeof raw !== 'string' && typeof raw !== 'number') throw invalid(t('{name} debe ser texto.', { name }));
       const s = String(raw).trim();
       const max = def.max_length ?? 500;
-      if (s.length > max) throw invalid(`${name} admite hasta ${max} caracteres y trae ${s.length}.`);
+      if (s.length > max) throw invalid(t('{name} admite hasta {max} caracteres y trae {n}.', { name, max, n: s.length }));
       return s;
     }
     case 'number': {
       const n = typeof raw === 'number' ? raw : Number(String(raw).replace(/,/g, '').trim());
-      if (!Number.isFinite(n)) throw invalid(`${name} debe ser un número y trae "${String(raw)}".`);
-      if (def.min_value != null && n < def.min_value) throw invalid(`${name} debe ser al menos ${def.min_value}; trae ${n}.`);
-      if (def.max_value != null && n > def.max_value) throw invalid(`${name} debe ser como máximo ${def.max_value}; trae ${n}.`);
+      if (!Number.isFinite(n)) throw invalid(t('{name} debe ser un número y trae "{raw}".', { name, raw: String(raw) }));
+      if (def.min_value != null && n < def.min_value) throw invalid(t('{name} debe ser al menos {min_value}; trae {n}.', { name, min_value: def.min_value, n }));
+      if (def.max_value != null && n > def.max_value) throw invalid(t('{name} debe ser como máximo {max_value}; trae {n}.', { name, max_value: def.max_value, n }));
       return n;
     }
     case 'date': {
@@ -101,14 +102,14 @@ export function coerceCustomValue(def: Pick<CustomFieldDef, 'code' | 'label' | '
       if (/^\d{4,5}$/.test(s)) s = new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000).toISOString().slice(0, 10);
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
       const d = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
-      if (!m || !d || d.toISOString().slice(0, 10) !== s) throw invalid(`${name} debe ser una fecha AAAA-MM-DD y trae "${String(raw)}".`);
+      if (!m || !d || d.toISOString().slice(0, 10) !== s) throw invalid(t('{name} debe ser una fecha AAAA-MM-DD y trae "{raw}".', { name, raw: String(raw) }));
       return s;
     }
     case 'list': {
       const s = String(raw).trim();
       // Se acepta sin importar mayúsculas, pero se guarda como está en la lista.
       const hit = def.options.find((o) => o.toLowerCase() === s.toLowerCase());
-      if (!hit) throw invalid(`${name} no acepta "${s}". Valores permitidos: ${def.options.join(', ')}.`);
+      if (!hit) throw invalid(t('{name} no acepta "{s}". Valores permitidos: {options}.', { name, s, options: def.options.join(', ') }));
       return hit;
     }
     case 'boolean': {
@@ -116,7 +117,7 @@ export function coerceCustomValue(def: Pick<CustomFieldDef, 'code' | 'label' | '
       const s = String(raw).trim().toLowerCase();
       if (TRUE_WORDS.includes(s)) return true;
       if (FALSE_WORDS.includes(s)) return false;
-      throw invalid(`${name} debe ser sí o no y trae "${String(raw)}".`);
+      throw invalid(t('{name} debe ser sí o no y trae "{raw}".', { name, raw: String(raw) }));
     }
   }
 }
@@ -149,15 +150,15 @@ export async function saveCustomFields(
   const byCode = new Map(defs.map((d) => [d.code, d]));
   const unknown = Object.keys(given).filter((k) => !byCode.has(k));
   if (unknown.length) {
-    const valid = defs.map((d) => d.code).join(', ') || 'ninguno definido';
-    throw invalid(`${CUSTOM_ENTITIES[entity]}: no existe el campo ${unknown.join(', ')}. Campos válidos: ${valid}.`);
+    const valid = defs.map((d) => d.code).join(', ') || t('ninguno definido');
+    throw invalid(t('{entity}: no existe el campo {unknown}. Campos válidos: {valid}.', { entity: t(CUSTOM_ENTITIES[entity]), unknown: unknown.join(', '), valid }));
   }
   const clean: Record<string, unknown> = {};
   for (const def of defs) {
     const provided = Object.prototype.hasOwnProperty.call(given, def.code);
     const value = provided ? coerceCustomValue(def, given[def.code]) : null;
     if (def.required && value === null && (opts.creating || provided)) {
-      throw invalid(`Falta el campo obligatorio "${def.label}" (${def.code}) de ${CUSTOM_ENTITIES[entity].toLowerCase()}.`);
+      throw invalid(t('Falta el campo obligatorio "{label}" ({code}) de {entity}.', { label: def.label, code: def.code, entity: minuscula(CUSTOM_ENTITIES[entity]) }));
     }
     if (provided) clean[def.code] = value;
   }
@@ -221,39 +222,39 @@ export interface EntityTarget { id: string; warehouseId: string | null; ownerId:
 /** Encuentra el registro de la entidad por id o por sus códigos de negocio. */
 export async function resolveEntity(db: Tx, orgId: string, entity: CustomEntity, ref: EntityRef): Promise<EntityTarget> {
   const need = (v: unknown, what: string) => {
-    if (v === undefined || v === '') throw invalid(`Para ${CUSTOM_ENTITIES[entity].toLowerCase()} indica ${what} (o su entityId).`);
+    if (v === undefined || v === '') throw invalid(t('Para {entity} indica {what} (o su entityId).', { entity: minuscula(CUSTOM_ENTITIES[entity]), what }));
   };
   type Row = { id: string; warehouse_id: string | null; owner_id: string | null; label: string };
   let rows: Row[] = [];
   const id = ref.entityId ?? null;
   switch (entity) {
     case 'item':
-      if (!id) need(ref.sku, 'el SKU');
+      if (!id) need(ref.sku, t('el SKU'));
       rows = await db<Row[]>`SELECT i.id, NULL::uuid AS warehouse_id, i.owner_id, i.sku AS label FROM wms.item i JOIN wms.owner o ON o.id = i.owner_id
         WHERE i.org_id = ${orgId} AND (${id}::uuid IS NULL OR i.id = ${id}) AND (${ref.sku ?? null}::text IS NULL OR i.sku = ${ref.sku ?? null})
           AND (${ref.ownerCode ?? null}::text IS NULL OR o.code = ${ref.ownerCode ?? null}) LIMIT 2`;
       break;
     case 'location':
-      if (!id) { need(ref.warehouseCode, 'el almacén'); need(ref.code, 'el código de ubicación'); }
+      if (!id) { need(ref.warehouseCode, t('el almacén')); need(ref.code, t('el código de ubicación')); }
       rows = await db<Row[]>`SELECT l.id, l.warehouse_id, NULL::uuid AS owner_id, l.code AS label FROM wms.location l JOIN wms.warehouse w ON w.id = l.warehouse_id
         WHERE l.org_id = ${orgId} AND (${id}::uuid IS NULL OR l.id = ${id}) AND (${ref.warehouseCode ?? null}::text IS NULL OR w.code = ${ref.warehouseCode ?? null})
           AND (${ref.code ?? null}::text IS NULL OR l.code = ${ref.code ?? null}) LIMIT 2`;
       break;
     case 'owner':
-      if (!id) need(ref.code, 'el código del dueño');
+      if (!id) need(ref.code, t('el código del dueño'));
       rows = await db<Row[]>`SELECT id, NULL::uuid AS warehouse_id, id AS owner_id, code AS label FROM wms.owner
         WHERE org_id = ${orgId} AND (${id}::uuid IS NULL OR id = ${id}) AND (${ref.code ?? null}::text IS NULL OR code = ${ref.code ?? null}) LIMIT 2`;
       break;
     case 'partner':
-      if (!id) { need(ref.kind, 'el tipo (supplier, customer o carrier)'); need(ref.code, 'el código'); }
+      if (!id) { need(ref.kind, t('el tipo (supplier, customer o carrier)')); need(ref.code, t('el código')); }
       rows = await db<Row[]>`SELECT id, NULL::uuid AS warehouse_id, NULL::uuid AS owner_id, code AS label FROM wms.partner
         WHERE org_id = ${orgId} AND (${id}::uuid IS NULL OR id = ${id}) AND (${ref.kind ?? null}::text IS NULL OR kind = ${ref.kind ?? null})
           AND (${ref.code ?? null}::text IS NULL OR code = ${ref.code ?? null}) LIMIT 2`;
       break;
     case 'order':
     case 'order_line':
-      if (!id) need(ref.orderNumber, 'el número de pedido');
-      if (!id && entity === 'order_line') need(ref.lineNo, 'el número de línea');
+      if (!id) need(ref.orderNumber, t('el número de pedido'));
+      if (!id && entity === 'order_line') need(ref.lineNo, t('el número de línea'));
       rows = entity === 'order'
         ? await db<Row[]>`SELECT o.id, o.warehouse_id, o.owner_id, o.order_number AS label FROM wms.outbound_order o JOIN wms.owner ow ON ow.id = o.owner_id
             WHERE o.org_id = ${orgId} AND (${id}::uuid IS NULL OR o.id = ${id}) AND (${ref.orderNumber ?? null}::text IS NULL OR o.order_number = ${ref.orderNumber ?? null})
@@ -265,25 +266,25 @@ export async function resolveEntity(db: Tx, orgId: string, entity: CustomEntity,
               AND (${ref.ownerCode ?? null}::text IS NULL OR ow.code = ${ref.ownerCode ?? null}) LIMIT 2`;
       break;
     case 'asn':
-      if (!id) need(ref.asnNumber, 'el número de ASN u orden de compra');
+      if (!id) need(ref.asnNumber, t('el número de ASN u orden de compra'));
       rows = await db<Row[]>`SELECT a.id, a.warehouse_id, a.owner_id, a.asn_number AS label FROM wms.asn a JOIN wms.owner ow ON ow.id = a.owner_id
         WHERE a.org_id = ${orgId} AND (${id}::uuid IS NULL OR a.id = ${id}) AND (${ref.asnNumber ?? null}::text IS NULL OR a.asn_number = ${ref.asnNumber ?? null})
           AND (${ref.ownerCode ?? null}::text IS NULL OR ow.code = ${ref.ownerCode ?? null}) LIMIT 2`;
       break;
     case 'receipt':
-      if (!id) need(ref.receiptNumber, 'el número de recepción');
+      if (!id) need(ref.receiptNumber, t('el número de recepción'));
       rows = await db<Row[]>`SELECT id, warehouse_id, owner_id, receipt_number AS label FROM wms.receipt
         WHERE org_id = ${orgId} AND (${id}::uuid IS NULL OR id = ${id}) AND (${ref.receiptNumber ?? null}::text IS NULL OR receipt_number = ${ref.receiptNumber ?? null}) LIMIT 2`;
       break;
     case 'lpn':
-      if (!id) { need(ref.warehouseCode, 'el almacén'); need(ref.code, 'el código del LPN'); }
+      if (!id) { need(ref.warehouseCode, t('el almacén')); need(ref.code, t('el código del LPN')); }
       rows = await db<Row[]>`SELECT p.id, p.warehouse_id, NULL::uuid AS owner_id, p.code AS label FROM wms.lpn p JOIN wms.warehouse w ON w.id = p.warehouse_id
         WHERE p.org_id = ${orgId} AND (${id}::uuid IS NULL OR p.id = ${id}) AND (${ref.warehouseCode ?? null}::text IS NULL OR w.code = ${ref.warehouseCode ?? null})
           AND (${ref.code ?? null}::text IS NULL OR p.code = ${ref.code ?? null}) LIMIT 2`;
       break;
   }
-  if (!rows.length) throw notFound(`ese registro de ${CUSTOM_ENTITIES[entity].toLowerCase()}`);
-  if (rows.length > 1) throw invalid(`Hay más de un registro de ${CUSTOM_ENTITIES[entity].toLowerCase()} con esos datos: indica también el dueño (ownerCode).`);
+  if (!rows.length) throw missing(t('No encontré ese registro de {entity}.', { entity: minuscula(CUSTOM_ENTITIES[entity]) }));
+  if (rows.length > 1) throw invalid(t('Hay más de un registro de {entity} con esos datos: indica también el dueño (ownerCode).', { entity: minuscula(CUSTOM_ENTITIES[entity]) }));
   const r = rows[0]!;
   return { id: r.id, warehouseId: r.warehouse_id, ownerId: r.owner_id, label: r.label };
 }

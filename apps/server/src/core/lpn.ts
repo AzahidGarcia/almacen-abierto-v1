@@ -15,7 +15,8 @@
 import { z } from 'zod';
 import type { Db, Tx } from '../db/client.js';
 import { defineSetting, resolveSetting } from './config.js';
-import { conflict, invalid, notFound } from './errors.js';
+import { conflict, invalid, missing } from './errors.js';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Ajustes (configuración multinivel)
@@ -23,8 +24,8 @@ import { conflict, invalid, notFound } from './errors.js';
 
 export const LPN_ALLOW_MIXED_ITEMS = defineSetting({
   key: 'lpn.allow_mixed_items',
-  label: 'LPN con varios artículos',
-  description: 'Permite que un mismo LPN (tarima o caja) traiga artículos distintos. Apágalo para exigir tarimas monoproducto.',
+  label: m('LPN con varios artículos'),
+  description: m('Permite que un mismo LPN (tarima o caja) traiga artículos distintos. Apágalo para exigir tarimas monoproducto.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -32,8 +33,8 @@ export const LPN_ALLOW_MIXED_ITEMS = defineSetting({
 
 export const LPN_ALLOW_MIXED_LOTS = defineSetting({
   key: 'lpn.allow_mixed_lots',
-  label: 'LPN con varios lotes del mismo artículo',
-  description: 'Permite que un LPN traiga dos lotes del mismo artículo. Farmacia y alimentos suelen apagarlo para no confundir caducidades.',
+  label: m('LPN con varios lotes del mismo artículo'),
+  description: m('Permite que un LPN traiga dos lotes del mismo artículo. Farmacia y alimentos suelen apagarlo para no confundir caducidades.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse', 'owner', 'item_class', 'item'],
@@ -41,8 +42,8 @@ export const LPN_ALLOW_MIXED_LOTS = defineSetting({
 
 export const LPN_ALLOW_MIXED_OWNERS = defineSetting({
   key: 'lpn.allow_mixed_owners',
-  label: 'LPN con mercancía de varios dueños',
-  description: 'Permite que una tarima (con todo lo que trae adentro) tenga inventario de dos dueños. En un 3PL casi nunca se permite.',
+  label: m('LPN con mercancía de varios dueños'),
+  description: m('Permite que una tarima (con todo lo que trae adentro) tenga inventario de dos dueños. En un 3PL casi nunca se permite.'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse'],
@@ -50,8 +51,8 @@ export const LPN_ALLOW_MIXED_OWNERS = defineSetting({
 
 export const LPN_LABEL_FORMAT = defineSetting({
   key: 'lpn.label_format',
-  label: 'Formato de etiqueta de LPN',
-  description: 'free: el código que se escanee o el consecutivo interno; sscc: SSCC de GS1 de 18 dígitos con dígito verificador (pide el prefijo de empresa GS1).',
+  label: m('Formato de etiqueta de LPN'),
+  description: m('free: el código que se escanee o el consecutivo interno; sscc: SSCC de GS1 de 18 dígitos con dígito verificador (pide el prefijo de empresa GS1).'),
   default: 'free' as 'free' | 'sscc',
   schema: z.enum(['free', 'sscc']),
   scopes: ['org', 'warehouse'],
@@ -59,17 +60,17 @@ export const LPN_LABEL_FORMAT = defineSetting({
 
 export const LPN_SSCC_PREFIX = defineSetting({
   key: 'lpn.sscc_company_prefix',
-  label: 'Prefijo de empresa GS1 (para SSCC)',
-  description: 'El prefijo que GS1 le asignó a la empresa (de 6 a 12 dígitos). Sin él no se pueden generar SSCC.',
+  label: m('Prefijo de empresa GS1 (para SSCC)'),
+  description: m('El prefijo que GS1 le asignó a la empresa (de 6 a 12 dígitos). Sin él no se pueden generar SSCC.'),
   default: '',
-  schema: z.string().regex(/^(\d{6,12})?$/, 'El prefijo GS1 son de 6 a 12 dígitos.'),
+  schema: z.string().regex(/^(\d{6,12})?$/, m('El prefijo GS1 son de 6 a 12 dígitos.')),
   scopes: ['org', 'warehouse'],
 });
 
 export const LPN_SSCC_EXTENSION = defineSetting({
   key: 'lpn.sscc_extension_digit',
-  label: 'Dígito de extensión del SSCC',
-  description: 'Primer dígito del SSCC (0 a 9). Lo elige la empresa; sirve, por ejemplo, para distinguir el almacén que generó la etiqueta.',
+  label: m('Dígito de extensión del SSCC'),
+  description: m('Primer dígito del SSCC (0 a 9). Lo elige la empresa; sirve, por ejemplo, para distinguir el almacén que generó la etiqueta.'),
   default: 0,
   schema: z.number().int().min(0).max(9),
   scopes: ['org', 'warehouse'],
@@ -85,7 +86,7 @@ export const LPN_SSCC_EXTENSION = defineSetting({
  * Ejemplo público: 35601234500000001 → 2.
  */
 export function gs1CheckDigit(body: string): number {
-  if (!/^\d+$/.test(body)) throw invalid('Un código GS1 solo lleva dígitos.');
+  if (!/^\d+$/.test(body)) throw invalid(t('Un código GS1 solo lleva dígitos.'));
   let sum = 0;
   for (let k = 0; k < body.length; k++) {
     const digit = Number(body[body.length - 1 - k]);
@@ -113,12 +114,12 @@ export function normalizeLpnCode(code: string): string {
 /** Arma un SSCC con el prefijo de la empresa y un consecutivo de la base. */
 export async function nextSscc(tx: Tx, orgId: string, warehouseId: string): Promise<string> {
   const prefix = (await resolveSetting<string>(tx, orgId, LPN_SSCC_PREFIX.key, { warehouseId })).value;
-  if (!prefix) throw invalid('Para generar etiquetas SSCC configura el prefijo de empresa GS1 (lpn.sscc_company_prefix).');
+  if (!prefix) throw invalid(t('Para generar etiquetas SSCC configura el prefijo de empresa GS1 (lpn.sscc_company_prefix).'));
   const ext = (await resolveSetting<number>(tx, orgId, LPN_SSCC_EXTENSION.key, { warehouseId })).value;
   const serialDigits = 16 - prefix.length;
   const [seq] = await tx<{ n: string }[]>`SELECT nextval('wms.sscc_serial_seq')::text AS n`;
   const serial = seq!.n.padStart(serialDigits, '0');
-  if (serial.length > serialDigits) throw conflict('Se agotó la numeración de SSCC para este prefijo.');
+  if (serial.length > serialDigits) throw conflict(t('Se agotó la numeración de SSCC para este prefijo.'));
   const body = `${ext}${prefix}${serial}`;
   return `${body}${gs1CheckDigit(body)}`;
 }
@@ -164,13 +165,13 @@ export async function findLpn(db: Db, warehouseId: string, code: string, lock = 
 
 export async function lpnByCode(db: Db, warehouseId: string, code: string, lock = false): Promise<LpnRow> {
   const row = await findLpn(db, warehouseId, code, lock);
-  if (!row) throw notFound(`el LPN "${normalizeLpnCode(code)}"`);
+  if (!row) throw missing(t('No encontré el LPN "{code}".', { code: normalizeLpnCode(code) }));
   return row;
 }
 
 export async function lpnById(db: Db, id: string): Promise<LpnRow> {
   const [row] = await db<LpnRow[]>`SELECT ${LPN_SELECT(db)} FROM wms.lpn l LEFT JOIN wms.carton_type ct ON ct.id = l.carton_type_id WHERE l.id = ${id}`;
-  if (!row) throw notFound('el LPN');
+  if (!row) throw missing(t('No encontré el LPN.'));
   return row;
 }
 
@@ -261,34 +262,34 @@ export async function assertLpnAccepts(tx: Tx, orgId: string, p: {
     resolveSetting<boolean>(tx, orgId, LPN_ALLOW_MIXED_LOTS.key, sctx),
     resolveSetting<boolean>(tx, orgId, LPN_ALLOW_MIXED_OWNERS.key, { warehouseId: p.warehouseId }),
   ]);
-  if (!lpn) throw notFound('el LPN');
-  if (lpn.status === 'closed') throw conflict(`El LPN ${lpn.code} está cerrado: reábrelo para meterle mercancía.`);
-  if (lpn.status === 'shipped') throw conflict(`El LPN ${lpn.code} ya se embarcó: usa otra etiqueta.`);
-  if (lpn.status === 'void') throw conflict(`El LPN ${lpn.code} está anulado: usa otra etiqueta.`);
+  if (!lpn) throw missing(t('No encontré el LPN.'));
+  if (lpn.status === 'closed') throw conflict(t('El LPN {code} está cerrado: reábrelo para meterle mercancía.', { code: lpn.code }));
+  if (lpn.status === 'shipped') throw conflict(t('El LPN {code} ya se embarcó: usa otra etiqueta.', { code: lpn.code }));
+  if (lpn.status === 'void') throw conflict(t('El LPN {code} está anulado: usa otra etiqueta.', { code: lpn.code }));
   // Si está dentro de otro LPN, el de afuera tampoco debe estar cerrado.
   if (lpn.parent_lpn_id) {
     const closedParent = ancestors.find((a) => a.status !== 'active');
-    if (closedParent) throw conflict(`El LPN ${lpn.code} va dentro de ${closedParent.code}, que está ${STATUS_LABEL[closedParent.status]}: reábrelo primero.`);
+    if (closedParent) throw conflict(t('El LPN {code} va dentro de {code2}, que está {status}: reábrelo primero.', { code: lpn.code, code2: closedParent.code, status: STATUS_LABEL[closedParent.status] }));
   }
 
   // ¿Tiene algo (él o lo que trae adentro) en otro lugar?
   if (elsewhere) {
-    throw conflict(`El LPN ${lpn.code} está en ${elsewhere.code}: no puede quedar también en ${p.locationCode}. Lleva el LPN completo o usa otra etiqueta.`);
+    throw conflict(t('El LPN {code} está en {code2}: no puede quedar también en {locationCode}. Lleva el LPN completo o usa otra etiqueta.', { code: lpn.code, code2: elsewhere.code, locationCode: p.locationCode }));
   }
   const hasChildrenElsewhere = tree.some((t) => t.depth > 0 && t.location_id && t.location_id !== p.locationId);
   if (hasChildrenElsewhere || (lpn.location_id && lpn.location_id !== p.locationId && (tree.length > 1 || lpn.parent_lpn_id))) {
-    throw conflict(`El LPN ${lpn.code} está en ${lpn.loc_code ?? 'otra ubicación'}: muévelo completo antes de meterle mercancía en ${p.locationCode}.`);
+    throw conflict(t('El LPN {code} está en {loc_code}: muévelo completo antes de meterle mercancía en {locationCode}.', { code: lpn.code, loc_code: lpn.loc_code ?? t('otra ubicación'), locationCode: p.locationCode }));
   }
   if (lpn.location_id !== p.locationId) await tx`UPDATE wms.lpn SET location_id = ${p.locationId} WHERE id = ${p.lpnId}`;
 
   // Mezclas.
   const otherItem = own.find((b) => b.item_id !== p.itemId);
   if (otherItem && !mixedItems.value) {
-    throw conflict(`El LPN ${lpn.code} es de un solo artículo (ya trae ${otherItem.sku}): usa otra tarima o caja.`);
+    throw conflict(t('El LPN {code} es de un solo artículo (ya trae {sku}): usa otra tarima o caja.', { code: lpn.code, sku: otherItem.sku }));
   }
   const otherLot = own.find((b) => b.item_id === p.itemId && (b.lot_id ?? null) !== p.lotId);
   if (otherLot && !mixedLots.value) {
-    throw conflict(`El LPN ${lpn.code} ya trae ${otherLot.sku} del lote ${otherLot.lot_code ?? 'sin lote'}: no se mezclan lotes en un LPN.`);
+    throw conflict(t('El LPN {code} ya trae {sku} del lote {lot_code}: no se mezclan lotes en un LPN.', { code: lpn.code, sku: otherLot.sku, lot_code: otherLot.lot_code ?? t('sin lote') }));
   }
   await assertOwnersCompatible(tx, orgId, { lpnId: p.lpnId, ownerIds: [p.ownerId], warehouseId: p.warehouseId, code: lpn.code },
     { allowMixed: mixedOwners.value, ancestors, selfTreeIds: tree.map((t) => t.id) });
@@ -311,7 +312,7 @@ export async function assertOwnersCompatible(tx: Tx, orgId: string, p: { lpnId: 
   const all = new Set([...owners.map((o) => o.owner_id), ...p.ownerIds]);
   if (all.size > 1) {
     const [names] = await tx<{ list: string }[]>`SELECT string_agg(code, ', ' ORDER BY code) AS list FROM wms.owner WHERE id = ANY(${[...all]})`;
-    throw conflict(`No se mezcla mercancía de dos dueños en una tarima (${names?.list}). Usa otro LPN.`);
+    throw conflict(t('No se mezcla mercancía de dos dueños en una tarima ({list}). Usa otro LPN.', { list: names?.list }));
   }
 }
 
@@ -331,8 +332,8 @@ export async function newLpnCode(tx: Tx, orgId: string, warehouseId: string, sca
   if (scanned) {
     code = normalizeLpnCode(scanned);
     if (format === 'sscc' && !isValidSscc(code)) {
-      const hint = /^\d{18}$/.test(code) ? ` (el dígito verificador debería ser ${gs1CheckDigit(code.slice(0, 17))})` : ' (son 18 dígitos)';
-      throw invalid(`La etiqueta ${code} no es un SSCC válido${hint}.`);
+      const hint = /^\d{18}$/.test(code) ? ' ' + t('(el dígito verificador debería ser {gs1CheckDigit})', { gs1CheckDigit: gs1CheckDigit(code.slice(0, 17)) }) : ' ' + t('(son 18 dígitos)');
+      throw invalid(t('La etiqueta {code} no es un SSCC válido{hint}.', { code, hint }));
     }
   } else if (format === 'sscc') {
     code = await nextSscc(tx, orgId, warehouseId);
@@ -343,8 +344,8 @@ export async function newLpnCode(tx: Tx, orgId: string, warehouseId: string, sca
   const [dup] = await tx<{ status: LpnStatus }[]>`SELECT status FROM wms.lpn WHERE warehouse_id = ${warehouseId} AND code = ${code}`;
   if (dup) {
     throw conflict(dup.status === 'active' || dup.status === 'closed'
-      ? `La etiqueta ${code} ya existe en el almacén: es otro LPN. Usa una etiqueta nueva.`
-      : `La etiqueta ${code} ya se usó (LPN ${STATUS_LABEL[dup.status]}): una etiqueta no se reutiliza.`);
+      ? t('La etiqueta {code} ya existe en el almacén: es otro LPN. Usa una etiqueta nueva.', { code })
+      : t('La etiqueta {code} ya se usó (LPN {status}): una etiqueta no se reutiliza.', { code, status: STATUS_LABEL[dup.status] }));
   }
   return { code, isSscc: isValidSscc(code) };
 }

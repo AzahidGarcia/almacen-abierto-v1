@@ -5,7 +5,7 @@
 // saldo se actualiza en la misma transacción. Así cualquier saldo se puede
 // explicar sumando sus movimientos.
 import type { Tx } from '../db/client.js';
-import { conflict, invalid, notFound } from './errors.js';
+import { conflict, invalid, missing } from './errors.js';
 import {
   activeLocks, assertCatchWeight, assertInboundShelfLife, assertLocksAllow, destinationViolation,
   LOCATION_COLUMNS, type ItemFull, type LocationFull,
@@ -15,6 +15,7 @@ import { assertLocationAcceptsOwner, assertOwnerInScope } from './owner-scope.js
 import { applyLocationRules, preloadRules, pushWarning } from './custom-rules.js';
 import { settleDestinationViolation } from './safety-exceptions.js';
 import { assertLpnAccepts } from './lpn.js';
+import { t } from '../idiomas/index.js';
 
 export type MovementType =
   | 'receive' | 'putaway' | 'move' | 'pick' | 'ship' | 'adjust' | 'correct'
@@ -65,7 +66,7 @@ export async function getItem(tx: Tx, orgId: string, itemId: string): Promise<It
     SELECT id, sku, owner_id, base_uom, lot_controlled, serial_controlled, archived_at, weight_kg, length_cm, width_cm, height_cm,
            temperature_class, hazard_class, controlled, catch_weight
     FROM wms.item WHERE id = ${itemId} AND org_id = ${orgId}`;
-  if (!item) throw notFound('el artículo');
+  if (!item) throw missing(t('No encontré el artículo.'));
   return item;
 }
 
@@ -81,15 +82,15 @@ async function findLocation(tx: Tx, orgId: string, locationId: string): Promise<
 }
 
 function mustExist(loc: LocationRow | undefined): LocationRow {
-  if (!loc) throw notFound('la ubicación');
+  if (!loc) throw missing(t('No encontré la ubicación.'));
   return loc;
 }
 
 /** Registra un movimiento y actualiza los saldos. Devuelve el id del movimiento. */
 export async function applyMovement(ctx: CommandContext, mv: MovementInput): Promise<number> {
   const { tx, orgId } = ctx;
-  if (!(mv.qty > 0)) throw invalid('La cantidad debe ser mayor a cero.');
-  if (!mv.from && !mv.to) throw invalid('Un movimiento necesita origen o destino.');
+  if (!(mv.qty > 0)) throw invalid(t('La cantidad debe ser mayor a cero.'));
+  if (!mv.from && !mv.to) throw invalid(t('Un movimiento necesita origen o destino.'));
 
   // Artículo, origen, destino y bloqueos de esas ubicaciones en una sola ida y
   // vuelta a la base: las consultas se mandan juntas y Postgres las ejecuta en
@@ -106,22 +107,22 @@ export async function applyMovement(ctx: CommandContext, mv: MovementInput): Pro
   const serial = mv.serial ?? null;
 
   // Reglas de control por artículo.
-  if (item.lot_controlled && !lotId && !mv.skipLotCheck) throw invalid('Este artículo se controla por lote: indica el lote.');
+  if (item.lot_controlled && !lotId && !mv.skipLotCheck) throw invalid(t('Este artículo se controla por lote: indica el lote.'));
   if (item.serial_controlled) {
-    if (!serial) throw invalid('Este artículo se controla por número de serie: indica la serie.');
-    if (mv.qty !== 1) throw invalid('Con número de serie, cada movimiento es de una pieza.');
+    if (!serial) throw invalid(t('Este artículo se controla por número de serie: indica la serie.'));
+    if (mv.qty !== 1) throw invalid(t('Con número de serie, cada movimiento es de una pieza.'));
   }
   if (lotId) {
     const [lot] = await tx<{ item_id: string }[]>`SELECT item_id FROM wms.lot WHERE id = ${lotId} AND org_id = ${orgId}`;
-    if (!lot || lot.item_id !== mv.itemId) throw invalid('El lote no corresponde al artículo.');
+    if (!lot || lot.item_id !== mv.itemId) throw invalid(t('El lote no corresponde al artículo.'));
   }
 
   let warehouseId: string | null = null;
   const fromLoc = fromRow === null ? null : mustExist(fromRow);
   const toLoc = toRow === null ? null : mustExist(toRow);
-  if (toLoc?.archived_at) throw invalid(`La ubicación ${toLoc.code} está archivada.`);
+  if (toLoc?.archived_at) throw invalid(t('La ubicación {code} está archivada.', { code: toLoc.code }));
   if (fromLoc && toLoc && fromLoc.warehouse_id !== toLoc.warehouse_id) {
-    throw invalid('Origen y destino están en almacenes distintos; usa un traspaso.');
+    throw invalid(t('Origen y destino están en almacenes distintos; usa un traspaso.'));
   }
   warehouseId = (fromLoc ?? toLoc)!.warehouse_id;
   // Alcance por dueño: nadie mueve inventario de un dueño fuera de su alcance
@@ -152,7 +153,7 @@ export async function applyMovement(ctx: CommandContext, mv: MovementInput): Pro
       FOR UPDATE`;
     const free = bal ? (mv.consumeAllocated ? bal.qty : bal.qty - bal.allocated_qty) : 0;
     if (!bal || free < mv.qty) {
-      throw conflict(`No hay saldo suficiente en ${fromLoc!.code}: disponible ${free}, se pidieron ${mv.qty}.`, {
+      throw conflict(t('No hay saldo suficiente en {code}: disponible {free}, se pidieron {qty}.', { code: fromLoc!.code, free, qty: mv.qty }), {
         locationId: mv.from.locationId, available: free, requested: mv.qty,
       });
     }
@@ -206,7 +207,7 @@ export async function applyMovement(ctx: CommandContext, mv: MovementInput): Pro
       const [dup] = await tx<{ n: number }[]>`
         SELECT count(*)::int AS n FROM wms.inventory_balance
         WHERE item_id = ${mv.itemId} AND serial = ${serial} AND qty > 0 AND warehouse_id = ${warehouseId}`;
-      if ((dup?.n ?? 0) > 1) throw conflict(`La serie ${serial} ya existe en el almacén.`);
+      if ((dup?.n ?? 0) > 1) throw conflict(t('La serie {serial} ya existe en el almacén.', { serial }));
     }
   }
 

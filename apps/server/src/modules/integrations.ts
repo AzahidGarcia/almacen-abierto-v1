@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { motivoBloqueo, salidaPermitida } from '../core/ambiente.js';
 import type { Registry } from '../core/registry.js';
 import type { Actor } from '../core/types.js';
-import { AppError, conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { AppError, conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { parseInput, toAppError } from '../core/bus.js';
 import { hmacSha256, safeEqual, sha256 } from '../security/crypto.js';
 import { applyMapping, mappingSchema, type Mapping } from '../integrations/mapping.js';
@@ -29,6 +29,7 @@ import { mkdir, readdir, readFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import type { Services } from './index.js';
 import { ownerByCode, warehouseByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const MAX_BODY = 5 * 1024 * 1024;
@@ -46,7 +47,7 @@ export function signBody(secret: string, timestamp: number, body: string) {
 
 function secretFor(ep: { secret_env: string | null; code: string }): string {
   const secret = ep.secret_env ? process.env[ep.secret_env] : undefined;
-  if (!secret || secret.length < 16) throw new AppError('misconfigured', `El endpoint ${ep.code} pide firma pero su secreto no está configurado en el servidor.`, 503);
+  if (!secret || secret.length < 16) throw new AppError('misconfigured', t('El endpoint {code} pide firma pero su secreto no está configurado en el servidor.', { code: ep.code }), 503);
   return secret;
 }
 
@@ -54,19 +55,19 @@ function secretFor(ep: { secret_env: string | null; code: string }): string {
 function parseBody(contentType: string, messageType: string, body: string): unknown {
   if (messageType.startsWith('x12.')) {
     const ix = parseX12(body);
-    if (ix.transactions.length !== 1) throw invalid('Manda una transacción X12 por mensaje para que cada una tenga su propio identificador.');
+    if (ix.transactions.length !== 1) throw invalid(t('Manda una transacción X12 por mensaje para que cada una tenga su propio identificador.'));
     const tx = ix.transactions[0]!;
     const expected = messageType.slice(4).split('@')[0];
-    if (tx.type !== expected) throw invalid(`El tipo declarado es ${messageType} pero el archivo es un ${tx.type}.`);
+    if (tx.type !== expected) throw invalid(t('El tipo declarado es {messageType} pero el archivo es un {type}.', { messageType, type: tx.type }));
     if (tx.type === '940') return canonical940(tx);
     if (tx.type === '943') return canonical943(tx);
-    throw invalid(`No se reciben documentos X12 ${tx.type}.`);
+    throw invalid(t('No se reciben documentos X12 {type}.', { type: tx.type }));
   }
-  if (!contentType.includes('json')) throw invalid('El cuerpo debe ser JSON (o X12 con tipo x12.*).');
+  if (!contentType.includes('json')) throw invalid(t('El cuerpo debe ser JSON (o X12 con tipo x12.*).'));
   try {
     return JSON.parse(body);
   } catch {
-    throw invalid('El cuerpo no es JSON válido.');
+    throw invalid(t('El cuerpo no es JSON válido.'));
   }
 }
 
@@ -80,10 +81,10 @@ export interface IncomingMessage {
 /** Recibe un mensaje: valida sobre y firma, lo guarda y lo procesa. */
 export async function receiveMessage(services: Services, actor: Actor, msg: IncomingMessage) {
   const { sql } = services;
-  if (Buffer.byteLength(msg.body) > MAX_BODY) throw invalid('El mensaje pasa de 5 MB: divídelo.');
+  if (Buffer.byteLength(msg.body) > MAX_BODY) throw invalid(t('El mensaje pasa de 5 MB: divídelo.'));
   const [ep] = await sql<Endpoint[]>`SELECT * FROM wms.integration_endpoint WHERE org_id = ${actor.orgId} AND code = ${msg.endpointCode}`;
-  if (!ep || ep.archived_at) throw notFound(`el endpoint "${msg.endpointCode}"`);
-  if (ep.api_key_id && !(actor.kind === 'api_key' && actor.id === ep.api_key_id)) throw forbidden('Esta llave no puede escribir en ese endpoint.');
+  if (!ep || ep.archived_at) throw missing(t('No encontré el endpoint "{endpointCode}".', { endpointCode: msg.endpointCode }));
+  if (ep.api_key_id && !(actor.kind === 'api_key' && actor.id === ep.api_key_id)) throw forbidden(t('Esta llave no puede escribir en ese endpoint.'));
 
   // Si es X12 y no trae identificador, usamos los números de control del archivo.
   let messageId = msg.messageId;
@@ -93,16 +94,16 @@ export async function receiveMessage(services: Services, actor: Actor, msg: Inco
     messageType = `x12.${ix.transactions[0]?.type}@1`;
     messageId ??= `${ix.sender}:${ix.control}:${ix.groupControl}:${ix.transactions[0]?.control}`;
   }
-  if (!messageId) throw invalid('Falta el identificador del mensaje (cabecera X-Almacen-Message-Id).');
-  if (!messageType || !/^[a-z0-9_.-]+@[0-9]+$/.test(messageType)) throw invalid('Falta el tipo de mensaje con versión, por ejemplo pedido@1 (cabecera X-Almacen-Message-Type).');
+  if (!messageId) throw invalid(t('Falta el identificador del mensaje (cabecera X-Almacen-Message-Id).'));
+  if (!messageType || !/^[a-z0-9_.-]+@[0-9]+$/.test(messageType)) throw invalid(t('Falta el tipo de mensaje con versión, por ejemplo pedido@1 (cabecera X-Almacen-Message-Type).'));
 
   let signatureValid: boolean | null = null;
   let signatureHash: string | null = null;
   if (ep.require_signature) {
     const ts = Number(msg.timestamp);
-    if (!msg.signature || !Number.isFinite(ts)) throw forbidden('Falta la firma del mensaje (X-Almacen-Signature y X-Almacen-Timestamp).');
-    if (Math.abs(Date.now() / 1000 - ts) > SIGNATURE_TOLERANCE_S) throw forbidden('La firma venció: revisa el reloj del sistema que envía.');
-    if (!safeEqual(signBody(secretFor(ep), ts, msg.body), msg.signature)) throw forbidden('La firma no coincide: el mensaje se alteró o el secreto es otro.');
+    if (!msg.signature || !Number.isFinite(ts)) throw forbidden(t('Falta la firma del mensaje (X-Almacen-Signature y X-Almacen-Timestamp).'));
+    if (Math.abs(Date.now() / 1000 - ts) > SIGNATURE_TOLERANCE_S) throw forbidden(t('La firma venció: revisa el reloj del sistema que envía.'));
+    if (!safeEqual(signBody(secretFor(ep), ts, msg.body), msg.signature)) throw forbidden(t('La firma no coincide: el mensaje se alteró o el secreto es otro.'));
     signatureValid = true;
     // Anti-repetición: la firma cubre la hora y el cuerpo, pero no el
     // identificador del mensaje. Una firma ya usada con OTRO identificador es
@@ -110,13 +111,13 @@ export async function receiveMessage(services: Services, actor: Actor, msg: Inco
     signatureHash = sha256(msg.signature);
     const [seen] = await sql<{ message_id: string }[]>`
       SELECT message_id FROM wms.inbox_message WHERE endpoint_id = ${ep.id} AND signature_sha256 = ${signatureHash}`;
-    if (seen && seen.message_id !== messageId) throw forbidden('Esa firma ya se usó con otro mensaje: parece una repetición. Firma cada envío con su propia hora.');
+    if (seen && seen.message_id !== messageId) throw forbidden(t('Esa firma ya se usó con otro mensaje: parece una repetición. Firma cada envío con su propia hora.'));
   }
 
   let occurredAt: Date | null = null;
   if (msg.occurredAt) {
     occurredAt = new Date(msg.occurredAt);
-    if (Number.isNaN(occurredAt.getTime())) throw invalid('X-Almacen-Occurred-At debe ser una fecha ISO 8601, por ejemplo 2026-12-19T10:00:00Z.');
+    if (Number.isNaN(occurredAt.getTime())) throw invalid(t('X-Almacen-Occurred-At debe ser una fecha ISO 8601, por ejemplo 2026-12-19T10:00:00Z.'));
   }
   const bodyHash = sha256(msg.body);
   // source_system: el conector que lo mandó (el código del endpoint).
@@ -126,14 +127,14 @@ export async function receiveMessage(services: Services, actor: Actor, msg: Inco
     ON CONFLICT (endpoint_id, message_id) DO NOTHING RETURNING id`.catch((err: { code?: string; constraint_name?: string }) => {
     // Dos repeticiones al mismo tiempo: la base (índice único de la firma) frena la segunda.
     if (err.code === '23505' && err.constraint_name === 'inbox_message_signature_once') {
-      throw forbidden('Esa firma ya se usó con otro mensaje: parece una repetición. Firma cada envío con su propia hora.');
+      throw forbidden(t('Esa firma ya se usó con otro mensaje: parece una repetición. Firma cada envío con su propia hora.'));
     }
     throw err;
   });
   if (!inserted[0]) {
     const [prev] = await sql<{ id: string; status: string; body_sha256: string; result: unknown; error: string | null }[]>`
       SELECT id, status, body_sha256, result, error FROM wms.inbox_message WHERE endpoint_id = ${ep.id} AND message_id = ${messageId}`;
-    if (prev!.body_sha256 !== bodyHash) throw conflict('Ya se recibió un mensaje con ese identificador y otro contenido. No se procesó.');
+    if (prev!.body_sha256 !== bodyHash) throw conflict(t('Ya se recibió un mensaje con ese identificador y otro contenido. No se procesó.'));
     return { inboxId: prev!.id, duplicate: true, status: prev!.status, result: prev!.result, error: prev!.error };
   }
   return { inboxId: inserted[0].id, duplicate: false, ...(await processInbox(services, actor, inserted[0].id, 'first')) };
@@ -144,7 +145,7 @@ export async function processInbox(services: Services, actor: Actor, inboxId: st
   const { sql, bus } = services;
   const [m] = await sql<{ id: string; endpoint_id: string; message_type: string; content_type: string; body: string }[]>`
     SELECT id, endpoint_id, message_type, content_type, body FROM wms.inbox_message WHERE id = ${inboxId} AND org_id = ${actor.orgId}`;
-  if (!m) throw notFound('el mensaje');
+  if (!m) throw missing(t('No encontré el mensaje.'));
   const [mapping] = await sql<{ id: string; target_command: string; mapping: Mapping }[]>`
     SELECT id, target_command, mapping FROM wms.mapping_profile
     WHERE endpoint_id = ${m.endpoint_id} AND message_type = ${m.message_type} AND active
@@ -159,12 +160,12 @@ export async function processInbox(services: Services, actor: Actor, inboxId: st
   };
   // El sistema nunca adivina: sin mapeo, o si el mapeo no produce una entrada
   // válida para SU comando, el mensaje queda en revisión y no se ejecuta a medias.
-  if (!mapping) return save('needs_review', { error: `No hay mapeo activo para el tipo ${m.message_type}. Publica uno y reprocesa el mensaje.` });
+  if (!mapping) return save('needs_review', { error: t('No hay mapeo activo para el tipo {message_type}. Publica uno y reprocesa el mensaje.', { message_type: m.message_type }) });
   let input: Record<string, unknown>;
   try {
     input = applyMapping(mapping.mapping, parseBody(m.content_type, m.message_type, m.body));
     const def = services.registry.getCommand(mapping.target_command);
-    if (!def) throw invalid(`El mapeo apunta a un comando que no existe: ${mapping.target_command}.`);
+    if (!def) throw invalid(t('El mapeo apunta a un comando que no existe: {target_command}.', { target_command: mapping.target_command }));
     parseInput(def.definition.input, input); // valida contra el esquema del comando antes de ejecutar
   } catch (err) {
     return save('needs_review', { mappingId: mapping.id, target: mapping.target_command, error: toAppError(err).message });
@@ -193,7 +194,7 @@ export function diffJson(a: unknown, b: unknown, base = ''): { path: string; cha
       return diffJson(a[k], b[k], p);
     });
   }
-  return JSON.stringify(a) === JSON.stringify(b) ? [] : [{ path: base || '(todo)', change: 'changed', before: a, after: b }];
+  return JSON.stringify(a) === JSON.stringify(b) ? [] : [{ path: base || t('(todo)'), change: 'changed', before: a, after: b }];
 }
 
 // ----------------------------- Webhooks -----------------------------
@@ -211,11 +212,11 @@ function isPrivate(ip: string) {
 /** Evita que un webhook apunte a la red interna (SSRF), salvo que se permita a propósito. */
 export async function assertPublicUrl(url: string) {
   const u = new URL(url);
-  if (u.protocol !== 'https:') throw invalid('Los webhooks solo van por https.');
+  if (u.protocol !== 'https:') throw invalid(t('Los webhooks solo van por https.'));
   if (process.env.WEBHOOK_ALLOW_PRIVATE === 'true') return;
   const addrs = isIP(u.hostname) ? [{ address: u.hostname }] : await lookup(u.hostname, { all: true });
   if (addrs.some((a) => isPrivate(a.address))) {
-    throw invalid('Ese destino es una dirección interna. Para redes locales, activa WEBHOOK_ALLOW_PRIVATE en el servidor.');
+    throw invalid(t('Ese destino es una dirección interna. Para redes locales, activa WEBHOOK_ALLOW_PRIVATE en el servidor.'));
   }
 }
 
@@ -240,7 +241,7 @@ async function renderDelivery(services: Services, sub: Subscription, ev: { id: n
     case '856': body = Array.isArray(p.stops) ? build856Load(p as never, env) : build856({ ...p, lines: (p.lines ?? []).map((l: { sku: string; shipped: number }) => ({ sku: l.sku, shipped: l.shipped })) } as never, env); break;
     case '944': body = build944({ receiptNumber: p.receiptNumber, asnNumber: p.asnNumber, lines: (p.lines ?? []).map((l: { sku: string; qty: number; lot_code: string | null }) => ({ sku: l.sku, qty: l.qty, lotCode: l.lot_code })) }, env); break;
     case '846': body = build846({ reference: p.reference, items: p.items }, env); break;
-    default: throw new Error(`Formato X12 desconocido: ${sub.x12_set}`);
+    default: throw new Error(t('Formato X12 desconocido: {set}', { set: sub.x12_set }));
   }
   return { contentType: 'application/edi-x12', body };
 }
@@ -276,7 +277,7 @@ export async function pollEdiFolder(services: Services, root = process.env.EDI_I
           const body = await readFile(file, 'utf8');
           // Firmado por el canal (SFTP) y no por HMAC: el endpoint debe permitirlo sin firma.
           const [cfg] = await sql<{ require_signature: boolean }[]>`SELECT require_signature FROM wms.integration_endpoint WHERE org_id = ${actor.orgId} AND code = ${epDir.name}`;
-          if (cfg?.require_signature) throw new Error('El endpoint pide firma HMAC; para carpetas usa require_signature = false.');
+          if (cfg?.require_signature) throw new Error(t('El endpoint pide firma HMAC; para carpetas usa require_signature = false.'));
           const out = await receiveMessage(services, actor, { endpointCode: epDir.name, contentType: 'application/edi-x12', body });
           if (out.status === 'rejected' || out.status === 'needs_review') target = 'fallidos';
         } catch {
@@ -347,7 +348,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
         body,
       });
       status = res.status;
-      if (!res.ok) error = `El destino respondió ${res.status}`;
+      if (!res.ok) error = t('El destino respondió {status}', { status: res.status });
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
@@ -360,19 +361,19 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
   // ------------------------- Comandos -------------------------
   r.command({
     name: 'endpoint.create',
-    description: 'Registra un sistema externo (ERP, tienda, socio EDI) que manda o recibe mensajes.',
+    description: m('Registra un sistema externo (ERP, tienda, socio EDI) que manda o recibe mensajes.'),
     input: z.object({
       code, name: z.string().min(1).max(120),
-      secretEnv: z.string().regex(/^[A-Z][A-Z0-9_]{2,63}$/, 'Nombre de variable de entorno en MAYÚSCULAS').optional(),
+      secretEnv: z.string().regex(/^[A-Z][A-Z0-9_]{2,63}$/, m('Nombre de variable de entorno en MAYÚSCULAS')).optional(),
       requireSignature: z.boolean().default(true), apiKeyName: z.string().optional(),
       x12SenderId: z.string().max(15).optional(), x12ReceiverId: z.string().max(15).optional(),
     }),
     async handler(ctx, i) {
-      if (i.requireSignature && !i.secretEnv) throw invalid('Si pides firma, indica la variable de entorno donde vive el secreto (secretEnv).');
+      if (i.requireSignature && !i.secretEnv) throw invalid(t('Si pides firma, indica la variable de entorno donde vive el secreto (secretEnv).'));
       let apiKeyId: string | null = null;
       if (i.apiKeyName) {
         const [k] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.api_key WHERE org_id = ${ctx.orgId} AND name = ${i.apiKeyName} AND revoked_at IS NULL`;
-        if (!k) throw notFound(`la llave de API "${i.apiKeyName}"`);
+        if (!k) throw missing(t('No encontré la llave de API "{apiKeyName}".', { apiKeyName: i.apiKeyName }));
         apiKeyId = k.id;
       }
       const [ep] = await ctx.tx<{ id: string }[]>`
@@ -386,13 +387,13 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'endpoint.archive',
-    description: 'Desactiva un sistema externo: deja de aceptar sus mensajes.',
+    description: m('Desactiva un sistema externo: deja de aceptar sus mensajes.'),
     destructive: true,
     input: z.object({ code, reason: z.string().trim().min(3) }),
-    needsApproval: async (i) => ({ reason: `Desactivar la integración ${i.code} detiene sus pedidos o avisos.` }),
+    needsApproval: async (i) => ({ reason: t('Desactivar la integración {code} detiene sus pedidos o avisos.', { code: i.code }) }),
     async handler(ctx, i) {
       const res = await ctx.tx`UPDATE wms.integration_endpoint SET archived_at = now() WHERE org_id = ${ctx.orgId} AND code = ${i.code} AND archived_at IS NULL RETURNING id`;
-      if (!res[0]) throw notFound(`el endpoint "${i.code}"`);
+      if (!res[0]) throw missing(t('No encontré el endpoint "{code}".', { code: i.code }));
       await ctx.audit('endpoint.archive', 'integration_endpoint', res[0].id as string, null, i);
       return { archived: true };
     },
@@ -401,19 +402,19 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
   const publishInput = z.object({ endpointCode: code, messageType: z.string().regex(/^[a-z0-9_.-]+@[0-9]+$/), targetCommand: code, mapping: mappingSchema });
   const assertTarget = (name: string) => {
     const cmd = r.getCommand(name);
-    if (!cmd) throw notFound(`el comando "${name}"`);
+    if (!cmd) throw missing(t('No encontré el comando "{name}".', { name }));
     // Una integración nunca dispara comandos destructivos (archivar, corregir, ajustar a la baja).
-    if (cmd.definition.destructive) throw forbidden(`"${name}" es destructivo y no se puede disparar desde una integración.`);
+    if (cmd.definition.destructive) throw forbidden(t('"{name}" es destructivo y no se puede disparar desde una integración.', { name }));
   };
 
   r.command({
     name: 'mapping.publish',
-    description: 'Publica una versión nueva del mapeo de un tipo de mensaje a un comando. Las versiones anteriores se conservan.',
+    description: m('Publica una versión nueva del mapeo de un tipo de mensaje a un comando. Las versiones anteriores se conservan.'),
     input: publishInput,
     async handler(ctx, i) {
       assertTarget(i.targetCommand);
       const [ep] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.integration_endpoint WHERE org_id = ${ctx.orgId} AND code = ${i.endpointCode} AND archived_at IS NULL`;
-      if (!ep) throw notFound(`el endpoint "${i.endpointCode}"`);
+      if (!ep) throw missing(t('No encontré el endpoint "{endpointCode}".', { endpointCode: i.endpointCode }));
       const [v] = await ctx.tx<{ n: number }[]>`SELECT coalesce(max(version), 0)::int + 1 AS n FROM wms.mapping_profile WHERE endpoint_id = ${ep.id} AND message_type = ${i.messageType}`;
       const [m] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.mapping_profile (org_id, endpoint_id, message_type, version, target_command, mapping, created_by)
@@ -425,7 +426,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'mapping.test',
-    description: 'Prueba un mapeo contra un mensaje de ejemplo y muestra la entrada que recibiría el comando. No guarda nada.',
+    description: m('Prueba un mapeo contra un mensaje de ejemplo y muestra la entrada que recibiría el comando. No guarda nada.'),
     permission: 'mapping.publish',
     input: z.object({ messageType: z.string(), mapping: mappingSchema, sample: z.string().max(MAX_BODY), contentType: z.string().default('application/json') }),
     async handler(_ctx, i) {
@@ -435,7 +436,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'mapping.install_x12_defaults',
-    description: 'Instala mapeos listos para EDI 940 (pedido de salida) y 943 (aviso de llegada).',
+    description: m('Instala mapeos listos para EDI 940 (pedido de salida) y 943 (aviso de llegada).'),
     input: z.object({ endpointCode: code, warehouseCode: code, ownerCode: code.optional() }),
     async handler(ctx, i) {
       await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
@@ -460,12 +461,12 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'integration.reprocess',
-    description: 'Vuelve a procesar un mensaje fallido con el mapeo vigente (por ejemplo después de corregir el mapeo o dar de alta el artículo).',
+    description: m('Vuelve a procesar un mensaje fallido con el mapeo vigente (por ejemplo después de corregir el mapeo o dar de alta el artículo).'),
     input: z.object({ inboxId: z.string().uuid() }),
     async handler(ctx, i) {
       const [m] = await ctx.tx<{ status: string; attempts: number }[]>`SELECT status, attempts FROM wms.inbox_message WHERE id = ${i.inboxId} AND org_id = ${ctx.orgId}`;
-      if (!m) throw notFound('el mensaje');
-      if (!['rejected', 'needs_review'].includes(m.status)) throw conflict(`El mensaje está ${m.status}; solo se reprocesan los rechazados o en revisión.`);
+      if (!m) throw missing(t('No encontré el mensaje.'));
+      if (!['rejected', 'needs_review'].includes(m.status)) throw conflict(t('El mensaje está {status}; solo se reprocesan los rechazados o en revisión.', { status: m.status }));
       await ctx.audit('integration.reprocess', 'inbox_message', i.inboxId, null, null);
       // Se ejecuta después de esta transacción, con la llave de idempotencia del intento.
       await ctx.tx`INSERT INTO wms.job (org_id, kind, payload, max_attempts)
@@ -477,23 +478,23 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
   registerJob('inbox.reprocess', async (services, payload) => {
     const { loadUserActor } = await import('../security/actors.js');
     const actor = payload.actorKind === 'user' ? await loadUserActor(services.sql, payload.actorId as string) : null;
-    if (!actor) throw new Error('Quien pidió reprocesar ya no está activo.');
+    if (!actor) throw new Error(t('Quien pidió reprocesar ya no está activo.'));
     return processInbox(services, actor, payload.inboxId as string, `retry${payload.attempt}`);
   });
 
   r.command({
     name: 'webhook.subscribe',
-    description: 'Avisa a un sistema externo cuando pasa algo (por ejemplo order.shipped). Los avisos van firmados.',
+    description: m('Avisa a un sistema externo cuando pasa algo (por ejemplo order.shipped). Los avisos van firmados.'),
     input: z.object({
       endpointCode: code, url: z.string().url(), eventTypes: z.array(z.string().min(1)).min(1).max(30),
       format: z.enum(['json', 'x12']).default('json'), x12Set: z.enum(['944', '945', '856', '846']).optional(),
     }),
     async handler(ctx, i) {
-      if (i.format === 'x12' && !i.x12Set) throw invalid('Para X12 indica qué documento mandar (944, 945, 856 u 846).');
+      if (i.format === 'x12' && !i.x12Set) throw invalid(t('Para X12 indica qué documento mandar (944, 945, 856 u 846).'));
       await assertPublicUrl(i.url);
       const [ep] = await ctx.tx<{ id: string; secret_env: string | null }[]>`SELECT id, secret_env FROM wms.integration_endpoint WHERE org_id = ${ctx.orgId} AND code = ${i.endpointCode} AND archived_at IS NULL`;
-      if (!ep) throw notFound(`el endpoint "${i.endpointCode}"`);
-      if (!ep.secret_env) throw invalid('El endpoint necesita un secreto (secretEnv) para firmar los avisos.');
+      if (!ep) throw missing(t('No encontré el endpoint "{endpointCode}".', { endpointCode: i.endpointCode }));
+      if (!ep.secret_env) throw invalid(t('El endpoint necesita un secreto (secretEnv) para firmar los avisos.'));
       const [s] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.webhook_subscription (org_id, endpoint_id, event_types, url, format, x12_set, created_by)
         VALUES (${ctx.orgId}, ${ep.id}, ${i.eventTypes}, ${i.url}, ${i.format}, ${i.x12Set ?? null}, ${ctx.actor.id}) RETURNING id`;
@@ -504,11 +505,11 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'webhook.deactivate',
-    description: 'Deja de mandar los avisos de una suscripción.',
+    description: m('Deja de mandar los avisos de una suscripción.'),
     input: z.object({ id: z.string().uuid() }),
     async handler(ctx, i) {
       const res = await ctx.tx`UPDATE wms.webhook_subscription SET active = false WHERE id = ${i.id} AND org_id = ${ctx.orgId} RETURNING id`;
-      if (!res[0]) throw notFound('la suscripción');
+      if (!res[0]) throw missing(t('No encontré la suscripción.'));
       await ctx.audit('webhook.deactivate', 'webhook_subscription', i.id, null, null);
       return { deactivated: true };
     },
@@ -516,7 +517,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.command({
     name: 'inventory.publish_snapshot',
-    description: 'Publica el inventario disponible por artículo (evento inventory.snapshot; en X12 sale como 846).',
+    description: m('Publica el inventario disponible por artículo (evento inventory.snapshot; en X12 sale como 846).'),
     input: z.object({ warehouseCode: code, ownerCode: code.optional() }),
     async scope(i, ctx) {
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id };
@@ -537,7 +538,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
   // ------------------------- Consultas -------------------------
   r.query({
     name: 'view.endpoints',
-    description: 'Sistemas externos registrados.',
+    description: m('Sistemas externos registrados.'),
     input: z.object({}),
     async handler(ctx) {
       const rows = await ctx.db<{ secret_env: string | null }[]>`
@@ -550,7 +551,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.mappings',
-    description: 'Mapeos publicados por endpoint y tipo de mensaje.',
+    description: m('Mapeos publicados por endpoint y tipo de mensaje.'),
     input: z.object({ endpointCode: z.string().optional() }),
     async handler(ctx, i) {
       return ctx.db`SELECT m.id, e.code AS endpoint, m.message_type, m.version, m.target_command, m.active, m.mapping, m.created_at
@@ -562,7 +563,7 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.mapping_diff',
-    description: 'Diferencias entre dos versiones de un mapeo: qué campos se agregaron, quitaron o cambiaron.',
+    description: m('Diferencias entre dos versiones de un mapeo: qué campos se agregaron, quitaron o cambiaron.'),
     input: z.object({ endpointCode: z.string(), messageType: z.string(), from: z.number().int().positive(), to: z.number().int().positive() }),
     async handler(ctx, i) {
       const rows = await ctx.db<{ version: number; target_command: string; mapping: Record<string, unknown> }[]>`
@@ -570,14 +571,14 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
         WHERE m.org_id = ${ctx.orgId} AND e.code = ${i.endpointCode} AND m.message_type = ${i.messageType} AND m.version IN (${i.from}, ${i.to})`;
       const a = rows.find((r) => r.version === i.from);
       const b = rows.find((r) => r.version === i.to);
-      if (!a || !b) throw notFound('alguna de las dos versiones del mapeo');
+      if (!a || !b) throw missing(t('No encontré alguna de las dos versiones del mapeo.'));
       return { from: i.from, to: i.to, targetChanged: a.target_command !== b.target_command, changes: diffJson(a.mapping, b.mapping) };
     },
   });
 
   r.query({
     name: 'view.inbox',
-    description: 'Mensajes recibidos con su estado, para revisar y reprocesar.',
+    description: m('Mensajes recibidos con su estado, para revisar y reprocesar.'),
     input: z.object({ status: z.enum(['received', 'validated', 'executed', 'rejected', 'needs_review', 'pending_approval']).optional(), limit: z.number().int().max(1000).default(200) }),
     async handler(ctx, i) {
       return ctx.db`SELECT m.id, e.code AS endpoint, m.message_id, m.message_type, m.correlation_id, m.status, m.target_command,
@@ -590,18 +591,18 @@ export function registerIntegrations(r: Registry, getServices: () => Services) {
 
   r.query({
     name: 'view.inbox_message',
-    description: 'Detalle de un mensaje: cuerpo original, entrada traducida y resultado.',
+    description: m('Detalle de un mensaje: cuerpo original, entrada traducida y resultado.'),
     input: z.object({ id: z.string().uuid() }),
     async handler(ctx, i) {
       const [m] = await ctx.db`SELECT * FROM wms.inbox_message WHERE id = ${i.id} AND org_id = ${ctx.orgId}`;
-      if (!m) throw notFound('el mensaje');
+      if (!m) throw missing(t('No encontré el mensaje.'));
       return m;
     },
   });
 
   r.query({
     name: 'view.webhooks',
-    description: 'Suscripciones de avisos y sus últimas entregas.',
+    description: m('Suscripciones de avisos y sus últimas entregas.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`SELECT s.id, e.code AS endpoint, s.url, s.event_types, s.format, s.x12_set, s.active,

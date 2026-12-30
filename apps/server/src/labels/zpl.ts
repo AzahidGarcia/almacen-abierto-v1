@@ -9,6 +9,7 @@
 //   recibió el simulador de impresora.
 // Solo entiende el subconjunto de ZPL que genera este sistema.
 import { code128Modules, gs1128Modules, isCode128B, isGs1Numeric } from './code128.js';
+import { t } from '../idiomas/index.js';
 
 export interface ZplElement {
   kind: 'text' | 'barcode' | 'box';
@@ -26,10 +27,10 @@ export function validateZpl(zpl: string): ZplCheck {
   const errors: string[] = [];
   const elements: ZplElement[] = [];
   const text = zpl.replace(/\r/g, '');
-  if (/~/.test(text)) errors.push('La etiqueta trae comandos de dispositivo (~), que pueden reconfigurar la impresora.');
-  if (!text.trimStart().startsWith('^XA')) errors.push('La etiqueta debe empezar con ^XA.');
-  if (!text.trimEnd().endsWith('^XZ')) errors.push('La etiqueta debe terminar con ^XZ.');
-  if ((text.match(/\^XA/g) ?? []).length !== 1) errors.push('Debe haber exactamente una etiqueta (^XA … ^XZ).');
+  if (/~/.test(text)) errors.push(t('La etiqueta trae comandos de dispositivo (~), que pueden reconfigurar la impresora.'));
+  if (!text.trimStart().startsWith('^XA')) errors.push(t('La etiqueta debe empezar con ^XA.'));
+  if (!text.trimEnd().endsWith('^XZ')) errors.push(t('La etiqueta debe terminar con ^XZ.'));
+  if ((text.match(/\^XA/g) ?? []).length !== 1) errors.push(t('Debe haber exactamente una etiqueta (^XA … ^XZ).'));
 
   let width = 812; // 4 pulgadas a 203 ppp
   let height = 1218; // 6 pulgadas
@@ -44,7 +45,7 @@ export function validateZpl(zpl: string): ZplCheck {
   const commands = text.split('^').slice(1).map((chunk) => ({ name: chunk.slice(0, 2).toUpperCase(), args: chunk.slice(2).replace(/\n+$/, '') }));
   for (const { name, args } of commands) {
     if (!ALLOWED.has(name)) {
-      errors.push(`Comando no permitido: ^${name}.`);
+      errors.push(t('Comando no permitido: ^{name}.', { name }));
       continue;
     }
     const nums = args.split(',').map((a) => Number(a.trim()));
@@ -63,14 +64,14 @@ export function validateZpl(zpl: string): ZplCheck {
       }
       case 'GB': box = { w: nums[0] || 1, h: nums[1] || 1, t: nums[2] || 1 }; barcode = null; break;
       case 'FD': {
-        if (inField) errors.push('Hay un ^FD sin cerrar con ^FS.');
+        if (inField) errors.push(t('Hay un ^FD sin cerrar con ^FS.'));
         inField = true;
         if (barcode?.gs1) {
           const digits = args.replace(/[()]/g, '');
-          if (!isGs1Numeric(digits)) errors.push(`El código GS1-128 "${args}" debe llevar solo dígitos (en número par) y sus identificadores entre paréntesis.`);
+          if (!isGs1Numeric(digits)) errors.push(t('El código GS1-128 "{args}" debe llevar solo dígitos (en número par) y sus identificadores entre paréntesis.', { args }));
           else elements.push({ kind: 'barcode', x: origin.x, y: origin.y, text: args, height: barcode.height, module: barcode.module, humanReadable: barcode.hr, gs1: true });
         } else if (barcode) {
-          if (!isCode128B(args)) errors.push(`El código de barras "${args}" tiene caracteres que Code 128 no admite.`);
+          if (!isCode128B(args)) errors.push(t('El código de barras "{args}" tiene caracteres que Code 128 no admite.', { args }));
           else elements.push({ kind: 'barcode', x: origin.x, y: origin.y, text: args, height: barcode.height, module: barcode.module, humanReadable: barcode.hr });
         } else {
           elements.push({ kind: 'text', x: origin.x, y: origin.y, text: args, height: font.h, width: font.w });
@@ -78,19 +79,19 @@ export function validateZpl(zpl: string): ZplCheck {
         break;
       }
       case 'FS':
-        if (!inField && !box) errors.push('Hay un ^FS sin ^FD.');
+        if (!inField && !box) errors.push(t('Hay un ^FS sin ^FD.'));
         if (box) elements.push({ kind: 'box', x: origin.x, y: origin.y, width: box.w, height: box.h, thickness: box.t });
         inField = false; barcode = null; box = null;
         break;
       default: break;
     }
   }
-  if (inField) errors.push('El último campo no se cerró con ^FS.');
+  if (inField) errors.push(t('El último campo no se cerró con ^FS.'));
   for (const e of elements) {
     const w = e.kind === 'barcode' ? barModules(e).reduce((a, b) => a + b, 0) * e.module! : e.kind === 'box' ? e.width! : (e.text!.length * e.width!) * 0.6;
     const h = e.kind === 'barcode' ? e.height! + (e.humanReadable ? 40 : 0) : e.height!;
     if (e.x < 0 || e.y < 0 || e.x + w > width + 1 || e.y + h > height + 1) {
-      errors.push(`"${e.text ?? 'caja'}" se sale de la etiqueta (${width}×${height} puntos).`);
+      errors.push(t('"{text}" se sale de la etiqueta ({width}×{height} puntos).', { text: e.text ?? t('caja'), width, height }));
     }
   }
   return { ok: errors.length === 0, errors, width, height, elements };
@@ -104,7 +105,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Dibuja la etiqueta en SVG. Lanza un error si la etiqueta no es válida. */
 export function renderZplSvg(zpl: string): string {
   const check = validateZpl(zpl);
-  if (!check.ok) throw new Error(`Etiqueta inválida: ${check.errors.join(' ')}`);
+  if (!check.ok) throw new Error(t('Etiqueta inválida: {errors}', { errors: check.errors.join(' ') }));
   const parts: string[] = [];
   for (const e of check.elements) {
     if (e.kind === 'text') {

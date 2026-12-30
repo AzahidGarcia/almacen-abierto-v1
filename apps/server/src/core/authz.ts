@@ -5,6 +5,7 @@
 // los módulos que revisan un permiso extra a mano (por ejemplo ai-registro.ts).
 import { forbidden } from './errors.js';
 import type { Actor, ScopeTarget } from './types.js';
+import { t } from '../idiomas/index.js';
 
 /** ¿Alguno de los permisos cubre este nombre? Admite '*' y 'modulo.*'. */
 export function hasPermission(permissions: string[], name: string): boolean {
@@ -17,17 +18,17 @@ export function hasPermission(permissions: string[], name: string): boolean {
 
 export function assertPermission(actor: Actor, permission: string): void {
   if (!hasPermission(actor.permissions, permission)) {
-    throw forbidden(`No tienes el permiso "${permission}".`, { permission });
+    throw forbidden(t('No tienes el permiso "{permission}".', { permission }), { permission });
   }
 }
 
 export function assertScope(actor: Actor, target: ScopeTarget): void {
   const { warehouseId, ownerId } = target;
   if (warehouseId && !actor.scope.allWarehouses && !actor.scope.warehouseIds.includes(warehouseId)) {
-    throw forbidden('Ese almacén está fuera de tu alcance.', { warehouseId });
+    throw forbidden(t('Ese almacén está fuera de tu alcance.'), { warehouseId });
   }
   if (ownerId && !actor.scope.allOwners && !actor.scope.ownerIds.includes(ownerId)) {
-    throw forbidden('Ese dueño de inventario está fuera de tu alcance.', { ownerId });
+    throw forbidden(t('Ese dueño de inventario está fuera de tu alcance.'), { ownerId });
   }
 }
 
@@ -37,7 +38,7 @@ export function systemActor(orgId: string): Actor {
     kind: 'system',
     id: null,
     orgId,
-    displayName: 'Sistema',
+    displayName: t('Sistema'),
     permissions: ['*'],
     scope: { allWarehouses: true, warehouseIds: [], allOwners: true, ownerIds: [] },
   };

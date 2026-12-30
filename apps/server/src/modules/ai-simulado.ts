@@ -7,11 +7,12 @@
 //
 // Recibe exactamente lo mismo que un proveedor real (instrucciones, texto y
 // esquema JSON) y devuelve un objeto que cumple ese esquema.
+import { m, t, tn } from '../idiomas/index.js';
 
 type Schema = { properties: Record<string, unknown> };
 const opciones = (p: unknown): string[] => ((p as { enum?: string[] } | undefined)?.enum ?? []);
 
-const MARCA = '(asistente simulado)';
+const MARCA = m('(asistente simulado)');
 
 /** Busca una línea "Etiqueta: valor" en el texto que arma el servidor. */
 function linea(texto: string, etiqueta: string): string {
@@ -49,7 +50,7 @@ function elegirConsulta(user: string, permitidas: string[]) {
   if (hit === 'view.dock_schedule') input.date = new Date().toISOString().slice(0, 10);
   const sku = codigos(pregunta).find((c) => c !== almacen);
   if (sku && entrada.includes('"sku"')) input.sku = sku;
-  return { query: hit, inputJson: JSON.stringify(input), why: `Elegí ${hit} porque la pregunta habla de eso ${MARCA}.` };
+  return { query: hit, inputJson: JSON.stringify(input), why: t('Elegí {hit} porque la pregunta habla de eso {marca}.', { hit, marca: t(MARCA) }) };
 }
 
 /** Quita las marcas <datos>…</datos> con que el servidor envuelve lo que lee de la base. */
@@ -82,28 +83,28 @@ const INTENCIONES: [RegExp, string][] = [
 function clasificar(user: string, opcionesValidas: string[]) {
   const mensaje = linea(user, 'Mensaje');
   const hit = INTENCIONES.find(([re, i]) => re.test(mensaje) && opcionesValidas.includes(i))?.[1] ?? 'consulta';
-  return { intent: hit, why: `Clasificado por palabras clave ${MARCA}.` };
+  return { intent: hit, why: t('Clasificado por palabras clave {marca}.', { marca: t(MARCA) }) };
 }
 
 /** Guía paso a paso con los fragmentos de manual que mandó el servidor. */
 function guiar(user: string) {
   const fragmentos = (datosDe(user, 'Manuales') as { fuente: string; titulo: string; texto: string }[] | null) ?? [];
-  if (!fragmentos.length) return { guia: `No encontré ese proceso en los manuales ${MARCA}.`, pasosJson: '[]' };
+  if (!fragmentos.length) return { guia: t('No encontré ese proceso en los manuales {marca}.', { marca: t(MARCA) }), pasosJson: '[]' };
   const f = fragmentos[0]!;
   const pasos = f.texto.split('\n').map((l) => l.trim())
     .filter((l) => /^(\d+[.)]|[-*])\s+/.test(l)).map((l) => l.replace(/^(\d+[.)]|[-*])\s+/, '')).slice(0, 6);
   const finales = pasos.length ? pasos : f.texto.split(/(?<=\.)\s+/).slice(0, 3);
-  return { guia: `Según "${f.titulo}" (${f.fuente}) ${MARCA}:`, pasosJson: JSON.stringify(finales) };
+  return { guia: t('Según "{titulo}" ({fuente}) {marca}:', { titulo: f.titulo, fuente: f.fuente, marca: t(MARCA) }), pasosJson: JSON.stringify(finales) };
 }
 
 /** Diagnóstico de los errores recientes que mandó el servidor. */
 function diagnosticar(user: string) {
   const errores = (datosDe(user, 'Errores') as { comando?: string; mensaje?: string; traceId?: string | null }[] | null) ?? [];
-  if (!errores.length) return { diagnostico: `No encontré errores recientes que coincidan ${MARCA}.`, pasosJson: '[]' };
+  if (!errores.length) return { diagnostico: t('No encontré errores recientes que coincidan {marca}.', { marca: t(MARCA) }), pasosJson: '[]' };
   const e = errores[0]!;
-  const { stepsJson } = explicar(`Error: ${e.mensaje ?? ''}`);
+  const { stepsJson } = explicar(t('Error: {mensaje}', { mensaje: e.mensaje ?? '' }));
   return {
-    diagnostico: `El último error fue en ${e.comando ?? 'un comando'}: "${e.mensaje ?? ''}"${e.traceId ? ` (traza ${e.traceId})` : ''} ${MARCA}.`,
+    diagnostico: `${t('El último error fue en {command}: "{message}"', { command: e.comando ?? t('un comando'), message: e.mensaje ?? '' })}${e.traceId ? ` ${t('(traza {id})', { id: e.traceId })}` : ''} ${t(MARCA)}.`,
     pasosJson: stepsJson,
   };
 }
@@ -122,7 +123,7 @@ function planear(user: string) {
     let m: RegExpMatchArray | null;
     if ((m = l.match(/^escenario:\s*(.+)$/i))) escenarios.push({ nombre: m[1]!, pasos: [] });
     else if ((m = l.match(/^paso:\s*(\S+)\s*(\{.*\})?\s*$/i))) {
-      if (!escenarios.length) escenarios.push({ nombre: 'Escenario 1', pasos: [] });
+      if (!escenarios.length) escenarios.push({ nombre: t('Escenario 1'), pasos: [] });
       let entrada: unknown = {};
       try { entrada = JSON.parse(m[2] ?? '{}'); } catch { entrada = {}; }
       escenarios.at(-1)!.pasos.push({ comando: m[1]!, entrada, esperado: 'ok' });
@@ -136,7 +137,7 @@ function planear(user: string) {
   }
   return {
     escenariosJson: JSON.stringify(escenarios),
-    nota: escenarios.length ? `Armé ${escenarios.length} escenario(s) con las líneas Escenario/Paso/Espera ${MARCA}.` : `No encontré líneas "Escenario:", "Paso:" y "Espera:" ${MARCA}.`,
+    nota: escenarios.length ? t('Armé {n} escenario(s) con las líneas Escenario/Paso/Espera {marca}.', { n: escenarios.length, marca: t(MARCA) }) : t('No encontré líneas "Escenario:", "Paso:" y "Espera:" {marca}.', { marca: t(MARCA) }),
   };
 }
 
@@ -151,7 +152,7 @@ function disenarFlujo(user: string) {
   return {
     flowId: id,
     definicionJson: JSON.stringify(definicion ?? {}),
-    resumen: definicion ? `Cambio al flujo ${id} con la definición que escribiste ${MARCA}.` : `No encontré una definición en JSON en tu mensaje ${MARCA}.`,
+    resumen: definicion ? t('Cambio al flujo {id} con la definición que escribiste {marca}.', { id, marca: t(MARCA) }) : t('No encontré una definición en JSON en tu mensaje {marca}.', { marca: t(MARCA) }),
   };
 }
 
@@ -176,12 +177,12 @@ function disenarProceso(user: string) {
     const disparador = def.disparadores.find((d) => d.id === apaga);
     if (etapa) etapa.activa = false;
     if (disparador) disparador.activo = false;
-    if (etapa || disparador) { definicion = def; que = ` Apagué ${apaga}.`; }
+    if (etapa || disparador) { definicion = def; que = ' ' + t('Apagué {apaga}.', { apaga }); }
   }
   return {
     processId: id,
     procesoJson: JSON.stringify(definicion ?? {}),
-    resumen: definicion ? `Cambio al proceso ${id}.${que} ${MARCA}` : `No encontré una definición en JSON ni "apaga la etapa …" en tu mensaje ${MARCA}.`,
+    resumen: definicion ? t('Cambio al proceso {id}.{que} {marca}', { id, que, marca: t(MARCA) }) : t('No encontré una definición en JSON ni "apaga la etapa …" en tu mensaje {marca}.', { marca: t(MARCA) }),
   };
 }
 
@@ -193,16 +194,16 @@ function responder(user: string) {
     const d = JSON.parse(datosTxt);
     filas = Array.isArray(d) ? d : [d];
   } catch {
-    return { answer: `Encontré datos en ${consulta}, pero son demasiados para resumirlos aquí ${MARCA}.` };
+    return { answer: t('Encontré datos en {consulta}, pero son demasiados para resumirlos aquí {marca}.', { consulta, marca: t(MARCA) }) };
   }
-  if (!filas.length) return { answer: `No encontré registros en ${consulta} para esa pregunta ${MARCA}.` };
+  if (!filas.length) return { answer: t('No encontré registros en {consulta} para esa pregunta {marca}.', { consulta, marca: t(MARCA) }) };
   const cantidades = filas.map((f) => Number(f.qty ?? f.free_qty ?? NaN)).filter((n) => Number.isFinite(n));
   const total = cantidades.reduce((a, b) => a + b, 0);
   const skus = [...new Set(filas.map((f) => f.sku).filter(Boolean))].slice(0, 3).join(', ');
-  const partes = [`Encontré ${filas.length} registro${filas.length === 1 ? '' : 's'} en ${consulta}`];
-  if (cantidades.length) partes.push(`que suman ${Number(total.toFixed(3))} unidades`);
-  if (skus) partes.push(`(artículos: ${skus})`);
-  return { answer: `${partes.join(' ')} ${MARCA}.` };
+  const partes = [tn(filas.length, 'Encontré {n} registro en {consulta}', 'Encontré {n} registros en {consulta}', { consulta })];
+  if (cantidades.length) partes.push(t('que suman {units} unidades', { units: Number(total.toFixed(3)) }));
+  if (skus) partes.push(t('(artículos: {skus})', { skus }));
+  return { answer: `${partes.join(' ')} ${t(MARCA)}.` };
 }
 
 function proponer(user: string, permitidos: string[]) {
@@ -214,7 +215,7 @@ function proponer(user: string, permitidos: string[]) {
     return {
       command: 'inventory.move',
       inputJson: JSON.stringify({ warehouseCode: almacen, qty: Number(mover[1]), sku: mover[2], fromLocationCode: mover[3], toLocationCode: mover[4] }),
-      explanation: `Mover ${mover[1]} de ${mover[2]} de ${mover[3]} a ${mover[4]} ${MARCA}.`,
+      explanation: t('Mover {qty} de {sku} de {from} a {to} {marca}.', { qty: mover[1], sku: mover[2], from: mover[3], to: mover[4], marca: t(MARCA) }),
     };
   }
   // "retén el lote L-123" / "libera el lote L-123"
@@ -222,10 +223,10 @@ function proponer(user: string, permitidos: string[]) {
   if (lote) {
     const cmd = /libera/i.test(lote[1]!) ? 'lot.release' : 'lot.hold';
     if (permitidos.includes(cmd)) {
-      return { command: cmd, inputJson: JSON.stringify({ lotCode: lote[2], reason: 'Propuesto por el asistente' }), explanation: `${cmd === 'lot.hold' ? 'Retener' : 'Liberar'} el lote ${lote[2]} ${MARCA}.` };
+      return { command: cmd, inputJson: JSON.stringify({ lotCode: lote[2], reason: t('Propuesto por el asistente') }), explanation: cmd === 'lot.hold' ? t('Retener el lote {lot} {marca}.', { lot: lote[2], marca: t(MARCA) }) : t('Liberar el lote {lot} {marca}.', { lot: lote[2], marca: t(MARCA) }) };
     }
   }
-  return { command: permitidos[0]!, inputJson: '{}', explanation: `No entendí la instrucción. Prueba con "mueve 2 SKU de UBICACION a UBICACION" ${MARCA}.` };
+  return { command: permitidos[0]!, inputJson: '{}', explanation: t('No entendí la instrucción. Prueba con "mueve 2 SKU de UBICACION a UBICACION" {marca}.', { marca: t(MARCA) }) };
 }
 
 /** Normaliza un nombre de columna para compararlo: sin acentos, espacios ni guiones. */
@@ -253,7 +254,7 @@ function sugerirMapeo(user: string) {
     const col = columnas.find((c) => candidatos.includes(norm(c))) ?? columnas.find((c) => candidatos.some((k) => norm(c).includes(k)));
     return { field: campo, column: col ?? '' };
   });
-  return { mappingsJson: JSON.stringify(mappings.filter((m) => m.column)), note: `Sugerencia por nombre de columna ${MARCA}. Revísala antes de guardar.` };
+  return { mappingsJson: JSON.stringify(mappings.filter((m) => m.column)), note: t('Sugerencia por nombre de columna {marca}. Revísala antes de guardar.', { marca: t(MARCA) }) };
 }
 
 function explicar(user: string) {
@@ -261,13 +262,13 @@ function explicar(user: string) {
   const datos = datosDe(user, 'Error y contexto') as { error?: string } | null;
   const error = datos?.error ?? linea(user, 'Error');
   const pasos: string[] = [];
-  if (/no existe|no encontr/i.test(error)) pasos.push('Revisa que el código esté bien escrito y que el registro exista (artículo, ubicación o almacén).');
-  if (/saldo|suficiente/i.test(error)) pasos.push('Consulta el inventario de esa ubicación: no hay piezas libres suficientes; puede estar asignado a otro pedido.');
-  if (/permiso/i.test(error)) pasos.push('Pide a un administrador el permiso indicado o que lo haga alguien con ese rol.');
-  if (/firma|hmac/i.test(error)) pasos.push('El sistema externo debe firmar con el secreto del conector y mandar la hora actual.');
-  if (/mapeo|campo/i.test(error)) pasos.push('Corrige el mapeo del conector y usa Reprocesar.');
-  if (!pasos.length) pasos.push('Lee el mensaje completo, corrige el dato que menciona y vuelve a intentar.');
-  return { explanation: `El sistema rechazó la operación: ${error} ${MARCA}`, stepsJson: JSON.stringify(pasos) };
+  if (/no existe|no encontr/i.test(error)) pasos.push(t('Revisa que el código esté bien escrito y que el registro exista (artículo, ubicación o almacén).'));
+  if (/saldo|suficiente/i.test(error)) pasos.push(t('Consulta el inventario de esa ubicación: no hay piezas libres suficientes; puede estar asignado a otro pedido.'));
+  if (/permiso/i.test(error)) pasos.push(t('Pide a un administrador el permiso indicado o que lo haga alguien con ese rol.'));
+  if (/firma|hmac/i.test(error)) pasos.push(t('El sistema externo debe firmar con el secreto del conector y mandar la hora actual.'));
+  if (/mapeo|campo/i.test(error)) pasos.push(t('Corrige el mapeo del conector y usa Reprocesar.'));
+  if (!pasos.length) pasos.push(t('Lee el mensaje completo, corrige el dato que menciona y vuelve a intentar.'));
+  return { explanation: t('El sistema rechazó la operación: {error} {marca}', { error, marca: t(MARCA) }), stepsJson: JSON.stringify(pasos) };
 }
 
 export function simulatedProvider() {

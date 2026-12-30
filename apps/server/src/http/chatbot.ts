@@ -7,12 +7,14 @@
 //   GET  /api/chat/history/:session  mensajes de una conversación propia
 //
 // Fuera de transacciones de base: la llamada al modelo puede tardar.
+// Lo que escribe la bitácora del asistente se guarda en español (guardandoEnEspanol).
 import type { Context, Hono } from 'hono';
 import { currentTraceId, newTraceId } from '../obs/trace.js';
 import type { Services } from '../modules/index.js';
 import type { Actor } from '../core/types.js';
 import { chatHistory, chatStatus, chatTurn, confirmProposal, runScenarioPlan } from '../modules/ai-chat.js';
 import { clientIp, rateLimit } from './security.js';
+import { guardandoEnEspanol } from '../idiomas/index.js';
 
 interface Helpers {
   requireActor: (c: Context<any>) => Actor; // el Env de Hono vive en app.ts
@@ -43,19 +45,19 @@ export function registerChatRoutes(app: Hono<any>, services: Services, h: Helper
   app.post('/api/chat/message', perMinute, async (c) => {
     const actor = h.requireActor(c);
     await h.enforceMfa(actor, 'ai.ask');
-    return c.json(await chatTurn(services, actor, await c.req.json().catch(() => ({})), { traceId: traceIdOf() }));
+    return c.json(await guardandoEnEspanol(async () => chatTurn(services, actor, await c.req.json().catch(() => ({})), { traceId: traceIdOf() })));
   });
 
   app.post('/api/chat/confirm', perMinute, async (c) => {
     const actor = h.requireActor(c);
     await h.enforceMfa(actor, 'ai.propose');
-    return c.json(await confirmProposal(services, actor, await c.req.json().catch(() => ({})), { traceId: traceIdOf() }));
+    return c.json(await guardandoEnEspanol(async () => confirmProposal(services, actor, await c.req.json().catch(() => ({})), { traceId: traceIdOf() })));
   });
 
   app.post('/api/chat/scenarios/run', perMinute, async (c) => {
     const actor = h.requireActor(c);
     await h.enforceMfa(actor, 'ai.test_scenarios');
-    return c.json(await runScenarioPlan(services, actor, await c.req.json().catch(() => ({})), { traceId: traceIdOf() }));
+    return c.json(await guardandoEnEspanol(async () => runScenarioPlan(services, actor, await c.req.json().catch(() => ({})), { traceId: traceIdOf() })));
   });
 
   app.get('/api/chat/history/:session', async (c) => {

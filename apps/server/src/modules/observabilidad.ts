@@ -16,18 +16,19 @@
 //
 // Cómo se llenan los datos: src/obs/ (trace.ts, errores.ts) y la migración 240.
 import { z } from 'zod';
-import { invalid, notFound } from '../core/errors.js';
+import { invalid, missing } from '../core/errors.js';
 import type { Registry } from '../core/registry.js';
 import { spansOf } from '../obs/trace.js';
+import { m, t } from '../idiomas/index.js';
 
 const TRACE_INPUT = z.object({
-  traceId: z.string().trim().toLowerCase().regex(/^[0-9a-f]{8,32}$/, 'El código de rastreo son de 8 a 32 letras y números (0-9, a-f).'),
+  traceId: z.string().trim().toLowerCase().regex(/^[0-9a-f]{8,32}$/, m('El código de rastreo son de 8 a 32 letras y números (0-9, a-f).')),
 });
 
 export function registerObservabilidad(r: Registry) {
   r.query({
     name: 'view.errors',
-    description: 'Errores recientes agrupados por huella (mismo error, mismo lugar): cuántas veces, primera y última vez, código de rastreo de ejemplo, comando o pantalla, usuario y mensaje.',
+    description: m('Errores recientes agrupados por huella (mismo error, mismo lugar): cuántas veces, primera y última vez, código de rastreo de ejemplo, comando o pantalla, usuario y mensaje.'),
     permission: 'support.view',
     input: z.object({
       /** Solo "error" (fallas) o también "aviso" (rechazos de negocio: sin saldo, sin permiso...). */
@@ -64,7 +65,7 @@ export function registerObservabilidad(r: Registry) {
 
   r.query({
     name: 'view.trace',
-    description: 'Todo lo de un código de rastreo: comandos, fallas, eventos, trabajos y errores, y los pasos medidos con su tiempo. Acepta el código completo o sus primeros 8 caracteres.',
+    description: m('Todo lo de un código de rastreo: comandos, fallas, eventos, trabajos y errores, y los pasos medidos con su tiempo. Acepta el código completo o sus primeros 8 caracteres.'),
     permission: 'support.view',
     input: TRACE_INPUT,
     async handler(ctx, i) {
@@ -77,8 +78,8 @@ export function registerObservabilidad(r: Registry) {
           UNION
           (SELECT DISTINCT trace_id FROM wms.command_failure WHERE org_id = ${ctx.orgId} AND trace_id LIKE ${prefix} LIMIT 6)`;
         const ids = [...new Set(rows.map((r) => r.trace_id))];
-        if (ids.length > 1) return { traceId: null, found: false, ambiguous: true, matches: ids.slice(0, 10), message: 'Hay varios códigos que empiezan así: escribe más caracteres.' };
-        if (!ids.length) return { traceId: i.traceId, found: false, ambiguous: false, matches: [], message: 'No encontré nada con ese código en esta organización.' };
+        if (ids.length > 1) return { traceId: null, found: false, ambiguous: true, matches: ids.slice(0, 10), message: t('Hay varios códigos que empiezan así: escribe más caracteres.') };
+        if (!ids.length) return { traceId: i.traceId, found: false, ambiguous: false, matches: [], message: t('No encontré nada con ese código en esta organización.') };
         traceId = ids[0]!;
       }
 
@@ -119,15 +120,15 @@ export function registerObservabilidad(r: Registry) {
       return {
         traceId, found, ambiguous: false, matches: [traceId],
         commands, failures, events, jobs, errors, steps,
-        stepsNote: steps.length ? null : 'Los pasos con su tiempo ya no están en la memoria del servidor (se guardan las últimas trazas) o pasaron por otro servidor. Para guardarlos más tiempo, configura OpenTelemetry (manual técnico, Observabilidad).',
-        message: found ? null : 'No encontré nada con ese código en esta organización.',
+        stepsNote: steps.length ? null : t('Los pasos con su tiempo ya no están en la memoria del servidor (se guardan las últimas trazas) o pasaron por otro servidor. Para guardarlos más tiempo, configura OpenTelemetry (manual técnico, Observabilidad).'),
+        message: found ? null : t('No encontré nada con ese código en esta organización.'),
       };
     },
   });
 
   r.command({
     name: 'error.resolve',
-    description: 'Marca un grupo de errores como resuelto, con una nota. Si el error vuelve a pasar, el grupo se reabre solo.',
+    description: m('Marca un grupo de errores como resuelto, con una nota. Si el error vuelve a pasar, el grupo se reabre solo.'),
     permission: 'support.resolve',
     input: z.object({ fingerprint: z.string().regex(/^[0-9a-f]{8,64}$/), note: z.string().trim().max(500).optional() }),
     async handler(ctx, i) {
@@ -135,8 +136,8 @@ export function registerObservabilidad(r: Registry) {
         SELECT id, resolved_at, org_id FROM wms.error_group
         WHERE fingerprint = ${i.fingerprint} AND (org_id = ${ctx.orgId} OR (${ctx.actor.permissions.includes('*')} AND org_id IS NULL))
         ORDER BY org_id NULLS LAST LIMIT 1`;
-      if (!before) throw notFound('ese grupo de errores');
-      if (before.resolved_at) throw invalid('Ese grupo ya estaba resuelto.');
+      if (!before) throw missing(t('No encontré ese grupo de errores.'));
+      if (before.resolved_at) throw invalid(t('Ese grupo ya estaba resuelto.'));
       await ctx.tx`UPDATE wms.error_group SET resolved_at = now(), resolved_by = ${ctx.actor.id}, resolve_note = ${i.note ?? null} WHERE id = ${before.id}`;
       await ctx.audit('error.resolve', 'error_group', before.id, { resolvedAt: null }, { note: i.note ?? null });
       return { ok: true, id: before.id };

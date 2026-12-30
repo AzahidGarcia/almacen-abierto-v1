@@ -9,6 +9,7 @@
 // se rechaza el archivo completo. Es mejor detener un archivo dudoso que
 // procesar la mitad o confundir un pedido con otro.
 import { invalid } from '../core/errors.js';
+import { t } from '../idiomas/index.js';
 
 export interface X12Transaction {
   type: string;          // ST01, ej. 940
@@ -28,15 +29,15 @@ export interface X12Interchange {
 
 export function parseX12(text: string): X12Interchange {
   const raw = text.replace(/^\uFEFF/, '').trimStart();
-  if (!raw.startsWith('ISA') || raw.length < 106) throw invalid('No parece un archivo X12: debe empezar con ISA.');
+  if (!raw.startsWith('ISA') || raw.length < 106) throw invalid(t('No parece un archivo X12: debe empezar con ISA.'));
   const element = raw[3]!;
   const component = raw[104]!;
   const segment = raw[105]!;
   const segs = raw.split(segment).map((s) => s.replace(/^[\r\n]+|[\r\n]+$/g, '')).filter(Boolean).map((s) => s.split(element));
   const isa = segs[0]!;
   const iea = segs[segs.length - 1]!;
-  if (iea[0] !== 'IEA') throw invalid('Falta el cierre IEA: el archivo llegó incompleto.');
-  if (iea[2]?.trim() !== isa[13]?.trim()) throw invalid('El número de control del ISA no coincide con el del IEA.');
+  if (iea[0] !== 'IEA') throw invalid(t('Falta el cierre IEA: el archivo llegó incompleto.'));
+  if (iea[2]?.trim() !== isa[13]?.trim()) throw invalid(t('El número de control del ISA no coincide con el del IEA.'));
 
   const out: X12Interchange = {
     sender: (isa[6] ?? '').trim(), receiver: (isa[8] ?? '').trim(), control: (isa[13] ?? '').trim(),
@@ -54,15 +55,15 @@ export function parseX12(text: string): X12Interchange {
       out.groupControl = s[6] ?? '';
       out.version = s[8] ?? '';
     } else if (id === 'GE') {
-      if (Number(s[1]) !== txInGroup) throw invalid(`El GE dice ${s[1]} transacciones y hay ${txInGroup}.`);
-      if (s[2] !== out.groupControl) throw invalid('El control del GS no coincide con el del GE.');
+      if (Number(s[1]) !== txInGroup) throw invalid(t('El GE dice {s} transacciones y hay {txInGroup}.', { s: s[1], txInGroup }));
+      if (s[2] !== out.groupControl) throw invalid(t('El control del GS no coincide con el del GE.'));
     } else if (id === 'ST') {
       current = { tx: { type: s[1] ?? '', control: s[2] ?? '', segments: [] }, count: 1 };
     } else if (id === 'SE') {
-      if (!current) throw invalid('Hay un SE sin su ST.');
+      if (!current) throw invalid(t('Hay un SE sin su ST.'));
       current.count += 1;
-      if (Number(s[1]) !== current.count) throw invalid(`La transacción ${current.tx.control} dice ${s[1]} segmentos y tiene ${current.count}.`);
-      if (s[2] !== current.tx.control) throw invalid('El control del ST no coincide con el del SE.');
+      if (Number(s[1]) !== current.count) throw invalid(t('La transacción {control} dice {s} segmentos y tiene {count}.', { control: current.tx.control, s: s[1], count: current.count }));
+      if (s[2] !== current.tx.control) throw invalid(t('El control del ST no coincide con el del SE.'));
       out.transactions.push(current.tx);
       txInGroup += 1;
       current = null;
@@ -71,8 +72,8 @@ export function parseX12(text: string): X12Interchange {
       current.count += 1;
     }
   }
-  if (current) throw invalid('Una transacción quedó sin cerrar (falta SE).');
-  if (Number(iea[1]) !== groups) throw invalid(`El IEA dice ${iea[1]} grupos y hay ${groups}.`);
+  if (current) throw invalid(t('Una transacción quedó sin cerrar (falta SE).'));
+  if (Number(iea[1]) !== groups) throw invalid(t('El IEA dice {iea} grupos y hay {groups}.', { iea: iea[1], groups }));
   return out;
 }
 
@@ -98,13 +99,13 @@ function party(segs: string[][], code: string) {
 /** 940 → forma canónica de pedido. */
 export function canonical940(tx: X12Transaction) {
   const w05 = find(tx.segments, 'W05');
-  if (!w05?.[2]) throw invalid('El 940 no trae número de pedido (W05-02).');
+  if (!w05?.[2]) throw invalid(t('El 940 no trae número de pedido (W05-02).'));
   const lines = tx.segments.filter((s) => s[0] === 'W01').map((s, i) => {
     const p = productFrom(s, 4);
-    if (!p.sku) throw invalid(`La línea ${i + 1} del 940 no trae código de producto.`);
+    if (!p.sku) throw invalid(t('La línea {i} del 940 no trae código de producto.', { i: i + 1 }));
     return { lineNo: i + 1, sku: p.sku, qty: Number(s[1]), uom: s[2] };
   });
-  if (!lines.length) throw invalid('El 940 no trae líneas (W01).');
+  if (!lines.length) throw invalid(t('El 940 no trae líneas (W01).'));
   return {
     orderNumber: w05[2], purchaseOrder: w05[3], warehouseCode: party(tx.segments, 'WH')?.code,
     shipTo: party(tx.segments, 'ST') ?? {}, requestedShipDate: date8(find(tx.segments, 'G62', '10')?.[2]),
@@ -116,13 +117,13 @@ export function canonical940(tx: X12Transaction) {
 export function canonical943(tx: X12Transaction) {
   const w06 = find(tx.segments, 'W06');
   const asnNumber = w06?.[4] || w06?.[2];
-  if (!asnNumber) throw invalid('El 943 no trae identificador de embarque (W06).');
+  if (!asnNumber) throw invalid(t('El 943 no trae identificador de embarque (W06).'));
   const lines = tx.segments.filter((s) => s[0] === 'W04').map((s, i) => {
     const p = productFrom(s, 4);
-    if (!p.sku) throw invalid(`La línea ${i + 1} del 943 no trae código de producto.`);
+    if (!p.sku) throw invalid(t('La línea {i} del 943 no trae código de producto.', { i: i + 1 }));
     return { lineNo: i + 1, sku: p.sku, qty: Number(s[1]), uom: s[2], lotCode: p.ids.LT };
   });
-  if (!lines.length) throw invalid('El 943 no trae líneas (W04).');
+  if (!lines.length) throw invalid(t('El 943 no trae líneas (W04).'));
   return {
     asnNumber, supplier: party(tx.segments, 'SF'), warehouseCode: party(tx.segments, 'WH')?.code,
     expectedDate: date8(find(tx.segments, 'G62', '17')?.[2]), lines,

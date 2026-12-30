@@ -24,6 +24,7 @@
 // sugeridor de acomodo.
 import type { Db } from '../db/client.js';
 import { memoized } from './lookup-memo.js';
+import { m, t } from '../idiomas/index.js';
 
 export interface GroupViolation { rule: string; message: string }
 
@@ -42,12 +43,12 @@ export interface GroupLocation {
 }
 
 export const SEPARATION_LABEL: Record<string, string> = {
-  none: 'permitido',
-  location: 'no en la misma ubicación',
-  adjacent: 'ni en la misma ubicación ni en contiguas',
-  aisle: 'no en el mismo pasillo',
-  zone: 'no en la misma zona',
-  below: 'siempre abajo (nunca encima)',
+  none: m('permitido'),
+  location: m('no en la misma ubicación'),
+  adjacent: m('ni en la misma ubicación ni en contiguas'),
+  aisle: m('no en el mismo pasillo'),
+  zone: m('no en la misma zona'),
+  below: m('siempre abajo (nunca encima)'),
 };
 
 /** Grupos efectivos (ids) de un artículo, con herencia de familia y clase. */
@@ -169,7 +170,7 @@ export async function storageGroupViolation(db: Db, orgId: string, p: {
         OR (r.target_kind = 'zone' AND r.target_id = ${loc.zone_id}))`;
   const denied = restrictions.find((r) => r.mode === 'deny' && groups.includes(r.group_id));
   if (denied) {
-    return { rule: 'group_denied', message: `${p.sku} es del grupo "${denied.name}" y la ubicación ${loc.code} no acepta ese grupo.` };
+    return { rule: 'group_denied', message: t('{sku} es del grupo "{name}" y la ubicación {code} no acepta ese grupo.', { sku: p.sku, name: denied.name, code: loc.code }) };
   }
   // Lista blanca: gana el nivel más específico que tenga una (ubicación > padre > zona).
   const onlyLevel = Math.max(0, ...restrictions.filter((r) => r.mode === 'only').map((r) => r.level));
@@ -178,7 +179,7 @@ export async function storageGroupViolation(db: Db, orgId: string, p: {
     if (!only.some((r) => groups.includes(r.group_id))) {
       return {
         rule: 'group_only',
-        message: `La ubicación ${loc.code} solo acepta ${only.map((r) => `"${r.name}"`).join(' o ')} y ${p.sku} no es de ese grupo.`,
+        message: t('La ubicación {code} solo acepta {only} y {sku} no es de ese grupo.', { code: loc.code, only: only.map((r) => `"${r.name}"`).join(' o '), sku: p.sku }),
       };
     }
   }
@@ -201,17 +202,17 @@ export async function storageGroupViolation(db: Db, orgId: string, p: {
       // group_a siempre abajo de group_b: nunca en la misma ubicación y,
       // en la misma columna, A debe quedar más abajo que B.
       const same = await stockWithGroup(db, loc, other, db`l.id = ${loc.id}`, p.storageRoles);
-      if (same) return { rule: 'group_below', message: `${label} no puede compartir la ubicación ${loc.code} con ${same.sku} (${otherName}).` };
+      if (same) return { rule: 'group_below', message: t('{label} no puede compartir la ubicación {code} con {sku} ({otherName}).', { label, code: loc.code, sku: same.sku, otherName }) };
       if (loc.aisle == null) continue;
       const column = db`l.aisle = ${loc.aisle} AND l.bay IS NOT DISTINCT FROM ${loc.bay}`;
       if (mineA) {
         // Soy A: no puede haber B más abajo que yo.
         const hit = await stockWithGroup(db, loc, other, db`${column} AND ${lowerThanSql(db, loc)}`, p.storageRoles);
-        if (hit) return { rule: 'group_below', message: `${label} debe ir abajo de ${hit.sku} (${otherName}), que está en ${hit.code}, más abajo que ${loc.code}.` };
+        if (hit) return { rule: 'group_below', message: t('{label} debe ir abajo de {sku} ({otherName}), que está en {code}, más abajo que {code2}.', { label, sku: hit.sku, otherName, code: hit.code, code2: loc.code }) };
       } else {
         // Soy B: no puede haber A más arriba que yo.
         const hit = await stockWithGroup(db, loc, other, db`${column} AND ${higherThanSql(db, loc)}`, p.storageRoles);
-        if (hit) return { rule: 'group_below', message: `${label} no puede ir abajo de ${hit.sku} (${otherName}, en ${hit.code}): ${otherName} siempre va abajo.` };
+        if (hit) return { rule: 'group_below', message: t('{label} no puede ir abajo de {sku} ({otherName}, en {code}): {otherName} siempre va abajo.', { label, sku: hit.sku, otherName, code: hit.code }) };
       }
       continue;
     }
@@ -223,10 +224,10 @@ export async function storageGroupViolation(db: Db, orgId: string, p: {
     else scope = db`l.zone_id = ${loc.zone_id}`;
     const hit = await stockWithGroup(db, loc, other, scope, p.storageRoles);
     if (hit) {
-      const where = hit.code === loc.code ? `que ya está en ${loc.code}` : `que está en ${hit.code}`;
+      const where = hit.code === loc.code ? t('que ya está en {code}', { code: loc.code }) : t('que está en {code}', { code: hit.code });
       return {
         rule: `group_${r.separation}`,
-        message: `${label} es incompatible con ${hit.sku} (${otherName}) ${where}: regla "${SEPARATION_LABEL[r.separation]}".`,
+        message: t('{label} es incompatible con {sku} ({otherName}) {where}: regla "{separation}".', { label, sku: hit.sku, otherName, where, separation: t(SEPARATION_LABEL[r.separation]!) }),
       };
     }
   }

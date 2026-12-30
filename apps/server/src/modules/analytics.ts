@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
 import { forecast, mean, reorderPoint, slottingSuggestions, std, zScores } from '../analytics/stats.js';
 import { warehouseByCode } from './lookup.js';
+import { m } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const days = z.number().int().min(1).max(730).default(30);
@@ -14,7 +15,7 @@ const days = z.number().int().min(1).max(730).default(30);
 export function registerAnalytics(r: Registry) {
   r.query({
     name: 'view.kpis',
-    description: 'Indicadores del almacén: cumplimiento, a tiempo, exactitud de inventario, tiempo de andén a ubicación y mermas.',
+    description: m('Indicadores del almacén: cumplimiento, a tiempo, exactitud de inventario, tiempo de andén a ubicación y mermas.'),
     permission: 'report.kpis',
     input: z.object({ warehouseCode: code, days }),
     async handler(ctx, i) {
@@ -67,7 +68,7 @@ export function registerAnalytics(r: Registry) {
 
   r.query({
     name: 'view.productivity',
-    description: 'Productividad por persona: tareas, unidades y minutos promedio por tarea.',
+    description: m('Productividad por persona: tareas, unidades y minutos promedio por tarea.'),
     permission: 'report.productivity',
     input: z.object({ warehouseCode: code, days }),
     async handler(ctx, i) {
@@ -84,7 +85,7 @@ export function registerAnalytics(r: Registry) {
 
   r.query({
     name: 'view.slotting',
-    description: 'Sugiere qué artículos acercar: lo que más se surte debe quedar en las ubicaciones más cercanas.',
+    description: m('Sugiere qué artículos acercar: lo que más se surte debe quedar en las ubicaciones más cercanas.'),
     permission: 'report.slotting',
     input: z.object({ warehouseCode: code, days, maxMoves: z.number().int().min(1).max(200).default(20) }),
     async handler(ctx, i) {
@@ -103,7 +104,7 @@ export function registerAnalytics(r: Registry) {
 
   r.query({
     name: 'view.forecast',
-    description: 'Pronóstico de demanda diaria por artículo (suavizamiento exponencial) y punto de reorden sugerido.',
+    description: m('Pronóstico de demanda diaria por artículo (suavizamiento exponencial) y punto de reorden sugerido.'),
     permission: 'report.forecast',
     input: z.object({ warehouseCode: code, sku: z.string().optional(), historyDays: z.number().int().min(14).max(730).default(90),
       horizonDays: z.number().int().min(1).max(90).default(14), leadTimeDays: z.number().int().min(1).max(120).default(7) }),
@@ -132,7 +133,7 @@ export function registerAnalytics(r: Registry) {
 
   r.query({
     name: 'view.anomalies',
-    description: 'Señala ajustes fuera de lo normal por persona y ubicación (más de 3 desviaciones del promedio).',
+    description: m('Señala ajustes fuera de lo normal por persona y ubicación (más de 3 desviaciones del promedio).'),
     permission: 'report.anomalies',
     input: z.object({ warehouseCode: code, days, threshold: z.number().min(1.5).max(6).default(3) }),
     async handler(ctx, i) {

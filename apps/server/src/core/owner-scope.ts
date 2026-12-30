@@ -18,13 +18,13 @@ import { assertScope } from './authz.js';
 import { defineSetting, resolveSetting, type KnownLocation } from './config.js';
 import { invalid } from './errors.js';
 import type { Actor } from './types.js';
+import { m, t } from '../idiomas/index.js';
 
 export const LOCATION_OWNER_CODES = defineSetting({
   key: 'inventory.location_owner_codes',
-  label: 'Dueños que pueden guardar en la ubicación',
+  label: m('Dueños que pueden guardar en la ubicación'),
   description:
-    'Códigos de dueño cuyo inventario puede entrar a esta zona o ubicación (por ejemplo, el local de un inquilino). ' +
-    'Vacío = cualquier dueño (por ejemplo, el muelle compartido).',
+    m('Códigos de dueño cuyo inventario puede entrar a esta zona o ubicación (por ejemplo, el local de un inquilino). Vacío = cualquier dueño (por ejemplo, el muelle compartido).'),
   default: [] as string[],
   schema: z.array(z.string()),
   scopes: ['org', 'warehouse', 'zone', 'location'],
@@ -45,6 +45,6 @@ export async function assertLocationAcceptsOwner(db: Db, orgId: string, loc: Kno
   if (!allowed.length) return;
   const [o] = await db<{ code: string }[]>`SELECT code FROM wms.owner WHERE id = ${ownerId}`;
   if (!o || !allowed.includes(o.code)) {
-    throw invalid(`La ubicación ${loc.code} es de ${allowed.join(', ')}; no puede guardar inventario de ${o?.code ?? 'otro dueño'}.`);
+    throw invalid(t('La ubicación {code} es de {allowed}; no puede guardar inventario de {code2}.', { code: loc.code, allowed: allowed.join(', '), code2: o?.code ?? t('otro dueño') }));
   }
 }

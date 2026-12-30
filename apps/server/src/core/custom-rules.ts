@@ -35,6 +35,7 @@ import {
   actionSchema, fieldDef, HOOKS, placeholders, type Condition, type ConditionLeaf, type HookName,
   type LocationSelector, type RuleAction, type RuleDefinition,
 } from './custom-rules-schema.js';
+import { m, t } from '../idiomas/index.js';
 
 // ---------------------------------------------------------------------
 // Ajustes
@@ -42,8 +43,8 @@ import {
 
 export const RULES_ENABLED = defineSetting({
   key: 'rules.enabled',
-  label: 'Reglas propias encendidas',
-  description: 'Interruptor general: si se apaga, ninguna regla propia (JSON o código) se evalúa en la organización. Sirve para una emergencia.',
+  label: m('Reglas propias encendidas'),
+  description: m('Interruptor general: si se apaga, ninguna regla propia (JSON o código) se evalúa en la organización. Sirve para una emergencia.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org'],
@@ -51,8 +52,8 @@ export const RULES_ENABLED = defineSetting({
 
 export const RULES_EVAL_BUDGET_MS = defineSetting({
   key: 'rules.eval_budget_ms',
-  label: 'Tiempo máximo de evaluación de reglas (ms)',
-  description: 'Tiempo máximo que pueden tardar las reglas propias en un punto de enganche. Lo que se pase se trata como una regla que falló.',
+  label: m('Tiempo máximo de evaluación de reglas (ms)'),
+  description: m('Tiempo máximo que pueden tardar las reglas propias en un punto de enganche. Lo que se pase se trata como una regla que falló.'),
   default: 300,
   schema: z.number().int().min(10).max(5000),
   scopes: ['org'],
@@ -60,8 +61,8 @@ export const RULES_EVAL_BUDGET_MS = defineSetting({
 
 export const RULES_ACTIVATION_APPROVAL = defineSetting({
   key: 'rules.activation_requires_approval',
-  label: 'Activar reglas que bloquean pide aprobación',
-  description: 'Si está activo, activar (o cambiar estando activa) una regla que bloquea, pide aprobación o pide un dato necesita que otra persona lo apruebe.',
+  label: m('Activar reglas que bloquean pide aprobación'),
+  description: m('Si está activo, activar (o cambiar estando activa) una regla que bloquea, pide aprobación o pide un dato necesita que otra persona lo apruebe.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org'],
@@ -672,8 +673,8 @@ export function evalLeaf(leaf: ConditionLeaf, actual: unknown): boolean {
 }
 
 async function evalCondition(node: Condition, facts: Facts, budget: Budget): Promise<boolean> {
-  if (++budget.steps > MAX_STEPS) throw new RuleEvalError('La regla revisó demasiadas condiciones.');
-  if (Date.now() > budget.deadline) throw new RuleEvalError('Las reglas tardaron más del tiempo permitido.');
+  if (++budget.steps > MAX_STEPS) throw new RuleEvalError(t('La regla revisó demasiadas condiciones.'));
+  if (Date.now() > budget.deadline) throw new RuleEvalError(t('Las reglas tardaron más del tiempo permitido.'));
   if ('all' in node) {
     for (const n of node.all) if (!(await evalCondition(n, facts, budget))) return false;
     return true;
@@ -725,7 +726,7 @@ export async function evaluateRule(db: Db, orgId: string, rule: LoadedRule, fact
     if (!(await scopeApplies(rule, facts))) return { rule, matched: false, actions: [] };
     if (rule.code_rule) {
       const raw = await rule.code_rule.evaluate({ get: (f) => facts.get(f), orgId, hook: rule.hook, db });
-      if (Date.now() > budget.deadline) throw new RuleEvalError('Las reglas tardaron más del tiempo permitido.');
+      if (Date.now() > budget.deadline) throw new RuleEvalError(t('Las reglas tardaron más del tiempo permitido.'));
       if (!raw || !raw.length) return { rule, matched: false, actions: [] };
       // Lo que devuelve el código pasa por el mismo esquema que las reglas JSON.
       const actions = z.array(actionSchema).max(10).parse(raw);
@@ -740,7 +741,7 @@ export async function evaluateRule(db: Db, orgId: string, rule: LoadedRule, fact
     }
     return { rule, matched: true, actions };
   } catch (err) {
-    const message = err instanceof RuleEvalError ? err.message : `Error al evaluar: ${(err as Error)?.message ?? String(err)}`.slice(0, 300);
+    const message = err instanceof RuleEvalError ? err.message : t('Error al evaluar: {message}', { message: (err as Error)?.message ?? String(err) }).slice(0, 300);
     return { rule, matched: false, actions: [], error: message };
   }
 }
@@ -793,7 +794,7 @@ export async function evaluateValidation(db: Db, orgId: string, hook: HookName, 
       out.events.push({ rule, hook, outcome: 'error', message: res.error });
       out.perRule.push({ code: rule.code, outcome: 'error', message: res.error, testing });
       if (rule.onError === 'block' && !testing) {
-        raise('block', rule, `La regla ${rule.code} no se pudo evaluar (${res.error}). Por seguridad se detuvo la operación; pide que la revisen.`);
+        raise('block', rule, t('La regla {code} no se pudo evaluar ({error}). Por seguridad se detuvo la operación; pide que la revisen.', { code: rule.code, error: res.error }));
       }
       continue;
     }
@@ -804,7 +805,7 @@ export async function evaluateValidation(db: Db, orgId: string, hook: HookName, 
     for (const a of res.actions) {
       if (a.action === 'allow') { stop = !testing; continue; }
       if (a.action === 'warn') {
-        out.warnings.push(`${a.message} (regla ${rule.code})`);
+        out.warnings.push(t('{message} (regla {code})', { message: a.message, code: rule.code }));
         out.events.push({ rule, hook, outcome: 'warn', message: a.message });
         if (SEVERITY.warn > SEVERITY[ruleSev]) { ruleSev = 'warn'; ruleMsg = a.message; }
         continue;
@@ -813,18 +814,18 @@ export async function evaluateValidation(db: Db, orgId: string, hook: HookName, 
         const value = await facts.get(a.field);
         const has = value != null && String(value).trim() !== '';
         let problem: string | null = null;
-        if (!has) problem = `Falta capturar: ${a.label}.`;
+        if (!has) problem = t('Falta capturar: {label}.', { label: a.label });
         else if (a.mustMatch) {
           const expected = await facts.get(a.mustMatch);
           const ok = Array.isArray(expected) ? expected.some((x) => same(x, value)) : same(expected, value);
-          if (!ok) problem = `${a.label}: el dato capturado no coincide. Vuelve a escanear.`;
+          if (!ok) problem = t('{label}: el dato capturado no coincide. Vuelve a escanear.', { label: a.label });
         }
         if (!problem) {
           out.events.push({ rule, hook, outcome: 'data_ok', message: a.label, detail: { field: a.field, value: String(value).slice(0, 100) } });
           continue;
         }
         if (testing) {
-          out.warnings.push(`En prueba, la regla ${rule.code} habría pedido: ${a.label}.`);
+          out.warnings.push(t('En prueba, la regla {code} habría pedido: {label}.', { code: rule.code, label: a.label }));
           out.events.push({ rule, hook, outcome: 'would_require_field', message: problem });
           continue;
         }
@@ -840,8 +841,8 @@ export async function evaluateValidation(db: Db, orgId: string, hook: HookName, 
           continue;
         }
         if (testing) {
-          const verb = a.action === 'block' ? 'habría bloqueado' : 'habría pedido aprobación';
-          out.warnings.push(`En prueba, la regla ${rule.code} ${verb}: ${a.message}`);
+          const verb = a.action === 'block' ? t('habría bloqueado') : t('habría pedido aprobación');
+          out.warnings.push(t('En prueba, la regla {code} {verb}: {message}', { code: rule.code, verb, message: a.message }));
           out.events.push({ rule, hook, outcome: a.action === 'block' ? 'would_block' : 'would_require_approval', message: a.message });
           continue;
         }
@@ -893,7 +894,7 @@ export async function enforceValidation(ctx: CommandContext, hook: HookName, raw
   }
   if (res.outcome === 'require_field') {
     const labels = res.missing.map((m) => m.label).join(', ');
-    throw new AppError('rule_needs_data', `Falta capturar: ${labels} (regla ${code}).`, 422, {
+    throw new AppError('rule_needs_data', t('Falta capturar: {labels} (regla {code}).', { labels, code }), 422, {
       rule: code, hook, fields: res.missing.map((m) => ({ field: m.field, label: m.label })),
     });
   }
@@ -1056,7 +1057,7 @@ async function collectEffects(db: Db, orgId: string, hook: HookName, rules: Load
     if (res.error) {
       await logEvent(db, orgId, { ...log, rule, hook, outcome: 'error', message: res.error, onceKey: `${rule.code}:error:${log.onceKey ?? ''}` });
       if (rule.onError === 'block' && rule.status === 'active') {
-        throw new AppError('rule_error', `La regla ${rule.code} no se pudo evaluar (${res.error}). Por seguridad se detuvo la operación; pide que la revisen.`, 409, { rule: rule.code, hook });
+        throw new AppError('rule_error', t('La regla {code} no se pudo evaluar ({error}). Por seguridad se detuvo la operación; pide que la revisen.', { code: rule.code, error: res.error }), 409, { rule: rule.code, hook });
       }
       continue;
     }

@@ -13,11 +13,12 @@ import { forbidden, invalid } from '../core/errors.js';
 import type { CommandContext } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import { loadUserActor } from '../security/actors.js';
+import { m, t } from '../idiomas/index.js';
 
 export const UNIT_COST = defineSetting({
   key: 'inventory.unit_cost',
-  label: 'Costo unitario para valorizar diferencias',
-  description: 'Costo (o precio) por unidad base con el que se valoran ajustes y diferencias de conteo. Se puede poner por artículo, clase o dueño.',
+  label: m('Costo unitario para valorizar diferencias'),
+  description: m('Costo (o precio) por unidad base con el que se valoran ajustes y diferencias de conteo. Se puede poner por artículo, clase o dueño.'),
   default: 0,
   schema: z.number().min(0),
   scopes: ['org', 'owner', 'item_class', 'item'],
@@ -25,8 +26,8 @@ export const UNIT_COST = defineSetting({
 
 export const ADJUST_APPROVAL_VALUE = defineSetting({
   key: 'inventory.adjust_approval_threshold_value',
-  label: 'Umbral de aprobación de ajustes (valor)',
-  description: 'Ajustes o diferencias de conteo con valor mayor a este monto necesitan aprobación de otra persona (nivel 1).',
+  label: m('Umbral de aprobación de ajustes (valor)'),
+  description: m('Ajustes o diferencias de conteo con valor mayor a este monto necesitan aprobación de otra persona (nivel 1).'),
   default: 10_000,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -34,8 +35,8 @@ export const ADJUST_APPROVAL_VALUE = defineSetting({
 
 export const HIGH_APPROVAL_UNITS = defineSetting({
   key: 'inventory.high_approval_threshold_units',
-  label: 'Umbral de aprobación de nivel 2 (unidades)',
-  description: 'Arriba de esta cantidad, quien aprueba necesita además el permiso approval.high_value (por ejemplo gerencia).',
+  label: m('Umbral de aprobación de nivel 2 (unidades)'),
+  description: m('Arriba de esta cantidad, quien aprueba necesita además el permiso approval.high_value (por ejemplo gerencia).'),
   default: 500,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -43,8 +44,8 @@ export const HIGH_APPROVAL_UNITS = defineSetting({
 
 export const HIGH_APPROVAL_VALUE = defineSetting({
   key: 'inventory.high_approval_threshold_value',
-  label: 'Umbral de aprobación de nivel 2 (valor)',
-  description: 'Arriba de este monto, quien aprueba necesita además el permiso approval.high_value.',
+  label: m('Umbral de aprobación de nivel 2 (valor)'),
+  description: m('Arriba de este monto, quien aprueba necesita además el permiso approval.high_value.'),
   default: 100_000,
   schema: z.number().min(0),
   scopes: ['org', 'warehouse', 'item_class', 'item'],
@@ -52,8 +53,8 @@ export const HIGH_APPROVAL_VALUE = defineSetting({
 
 export const REQUIRE_REASON_CATALOG = defineSetting({
   key: 'inventory.require_reason_catalog',
-  label: 'Exigir motivo del catálogo en ajustes',
-  description: 'Si está activo, un ajuste solo acepta motivos dados de alta en el catálogo (no texto libre).',
+  label: m('Exigir motivo del catálogo en ajustes'),
+  description: m('Si está activo, un ajuste solo acepta motivos dados de alta en el catálogo (no texto libre).'),
   default: false,
   schema: z.boolean(),
   scopes: ['org', 'warehouse'],
@@ -61,8 +62,8 @@ export const REQUIRE_REASON_CATALOG = defineSetting({
 
 export const RELEASE_BY_OTHER_PERSON = defineSetting({
   key: 'inventory.release_requires_other_person',
-  label: 'Liberar retenciones: otra persona',
-  description: 'Quien pone una retención o manda inventario a cuarentena, inspección o retenido no puede liberarlo; lo libera otra persona.',
+  label: m('Liberar retenciones: otra persona'),
+  description: m('Quien pone una retención o manda inventario a cuarentena, inspección o retenido no puede liberarlo; lo libera otra persona.'),
   default: true,
   schema: z.boolean(),
   scopes: ['org', 'warehouse'],
@@ -102,10 +103,10 @@ export async function approvalFor(
   const highValue = Number((await resolveSetting<number>(db, orgId, HIGH_APPROVAL_VALUE.key, sctx)).value);
   const reasons: string[] = [];
   if (p.forced) reasons.push(p.forced);
-  if (units > unitLimit) reasons.push(`${units} unidades pasan el umbral de ${unitLimit}`);
-  if (value > valueLimit) reasons.push(`valor ${value.toFixed(2)} pasa el umbral de ${valueLimit}`);
+  if (units > unitLimit) reasons.push(t('{units} unidades pasan el umbral de {unitLimit}', { units, unitLimit }));
+  if (value > valueLimit) reasons.push(t('valor {value} pasa el umbral de {valueLimit}', { value: value.toFixed(2), valueLimit }));
   const high = units > highUnits || value > highValue;
-  if (high) reasons.push(`nivel 2: quien aprueba necesita el permiso ${HIGH_APPROVAL_PERMISSION}`);
+  if (high) reasons.push(t('nivel 2: quien aprueba necesita el permiso {permission}', { permission: HIGH_APPROVAL_PERMISSION }));
   return { needed: reasons.length > 0, high, units, value, why: reasons.join('; ') };
 }
 
@@ -115,12 +116,12 @@ export async function approvalFor(
  */
 export async function assertApproverLevel(ctx: CommandContext, check: ApprovalCheck) {
   if (!check.high) return;
-  if (!ctx.approvalId) throw forbidden('Esta diferencia necesita aprobación de nivel 2.');
+  if (!ctx.approvalId) throw forbidden(t('Esta diferencia necesita aprobación de nivel 2.'));
   const [req] = await ctx.tx<{ decided_by: string | null }[]>`SELECT decided_by FROM wms.approval_request WHERE id = ${ctx.approvalId}`;
   const approver = req?.decided_by ? await loadUserActor(ctx.tx, req.decided_by) : null;
   const ok = approver?.permissions.some((p) => p === '*' || p === HIGH_APPROVAL_PERMISSION || p === 'approval.*');
   if (!ok) {
-    throw forbidden(`Esta aprobación es de nivel 2 (${check.why}): la tiene que dar alguien con el permiso ${HIGH_APPROVAL_PERMISSION}.`);
+    throw forbidden(t('Esta aprobación es de nivel 2 ({why}): la tiene que dar alguien con el permiso {permission}.', { why: check.why, permission: HIGH_APPROVAL_PERMISSION }));
   }
 }
 
@@ -154,14 +155,14 @@ export async function resolveAdjustCategory(
   const reason = await findReason(db, orgId, warehouseId, reasonCode);
   if (!reason) {
     const required = (await resolveSetting<boolean>(db, orgId, REQUIRE_REASON_CATALOG.key, { warehouseId })).value;
-    if (required) throw invalid(`El motivo "${reasonCode}" no está en el catálogo de motivos de ajuste de este almacén.`);
-    if (!category) throw invalid('Indica la categoría del ajuste o usa un motivo del catálogo.');
+    if (required) throw invalid(t('El motivo "{reasonCode}" no está en el catálogo de motivos de ajuste de este almacén.', { reasonCode }));
+    if (!category) throw invalid(t('Indica la categoría del ajuste o usa un motivo del catálogo.'));
     return { category: category as AdjustReason['category'], reason: null };
   }
   if (category && category !== reason.category) {
-    throw invalid(`El motivo ${reason.code} es de categoría ${reason.category}, no ${category}.`);
+    throw invalid(t('El motivo {code} es de categoría {category}, no {category2}.', { code: reason.code, category: reason.category, category2: category }));
   }
-  if (reason.direction === 'in' && delta < 0) throw invalid(`El motivo ${reason.code} solo suma inventario.`);
-  if (reason.direction === 'out' && delta > 0) throw invalid(`El motivo ${reason.code} solo resta inventario.`);
+  if (reason.direction === 'in' && delta < 0) throw invalid(t('El motivo {code} solo suma inventario.', { code: reason.code }));
+  if (reason.direction === 'out' && delta > 0) throw invalid(t('El motivo {code} solo resta inventario.', { code: reason.code }));
   return { category: reason.category, reason };
 }

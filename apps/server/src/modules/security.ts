@@ -9,19 +9,20 @@ import { z } from 'zod';
 import type { Sql } from '../db/client.js';
 import type { CommandBus } from '../core/bus.js';
 import type { Registry } from '../core/registry.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import { loadApiKeyActor, loadUserActor } from '../security/actors.js';
 import { hashPassword, newTotpSecret, randomToken, sha256, totpStep, totpUri } from '../security/crypto.js';
 import { ownerByCode, warehouseByCode } from './lookup.js';
 import type { Actor } from '../core/types.js';
 import { detectAnomalies, securityActivity } from '../core/anomalias.js';
 import { registerPeriodic } from '../worker.js';
+import { m, t } from '../idiomas/index.js';
 
 /** Roles base que trae cada organización nueva. Se pueden editar. */
 export const DEFAULT_ROLES: { code: string; name: string; permissions: string[] }[] = [
-  { code: 'admin', name: 'Administración', permissions: ['*'] },
+  { code: 'admin', name: m('Administración'), permissions: ['*'] },
   {
-    code: 'supervisor', name: 'Supervisión',
+    code: 'supervisor', name: m('Supervisión'),
     permissions: [
       'me.*', 'view.*', 'asn.*', 'receipt.*', 'putaway.*', 'inventory.*', 'movement.*', 'lot.*', 'count.*',
       'order.*', 'wave.*', 'pick.*', 'pack.*', 'shipment.*', 'return.*', 'task.*', 'approval.decide',
@@ -35,7 +36,7 @@ export const DEFAULT_ROLES: { code: string; name: string; permissions: string[] 
     ],
   },
   {
-    code: 'operator', name: 'Operación de piso',
+    code: 'operator', name: m('Operación de piso'),
     permissions: [
       'me.*', 'view.inventory', 'view.items', 'view.locations', 'view.tasks', 'view.my_tasks', 'view.receipts', 'view.asns',
       'view.orders', 'view.order', 'view.label', 'view.warehouses', 'view.lookup', 'view.packing_list',
@@ -58,20 +59,20 @@ export const DEFAULT_ROLES: { code: string; name: string; permissions: string[] 
   },
   {
     // Caseta y patiero: entradas, salidas y movimientos de remolques en el patio.
-    code: 'yard', name: 'Patio (caseta y patiero)',
+    code: 'yard', name: m('Patio (caseta y patiero)'),
     permissions: [
       'me.*', 'view.yard', 'view.yard_equipment', 'view.yard_moves', 'view.yard_alerts', 'view.yard_history', 'view.dock_schedule',
       'yard.check_in', 'yard.check_out', 'yard.move_claim', 'yard.move_confirm', 'yard.seal_record', 'yard.correct_location',
       'labor.indirect_start', 'labor.indirect_stop',
     ],
   },
-  { code: 'auditor', name: 'Auditoría (solo lectura)', permissions: ['me.*', 'view.*', 'audit.verify', 'report.*', 'ai.ask'] },
+  { code: 'auditor', name: m('Auditoría (solo lectura)'), permissions: ['me.*', 'view.*', 'audit.verify', 'report.*', 'ai.ask'] },
   // Soporte técnico: errores agrupados y códigos de rastreo (pantalla Errores, view.errors, view.trace).
-  { code: 'support', name: 'Soporte técnico', permissions: ['me.*', 'support.*', 'view.audit', 'view.warehouses'] },
+  { code: 'support', name: m('Soporte técnico'), permissions: ['me.*', 'support.*', 'view.audit', 'view.warehouses'] },
   {
     // Para cuentas de sistemas externos: solo lo que un conector suele necesitar.
     // A cada llave de API se le pueden quitar aún más permisos al crearla.
-    code: 'integration', name: 'Integración (sistemas externos)',
+    code: 'integration', name: m('Integración (sistemas externos)'),
     permissions: ['order.create', 'order.cancel', 'asn.create', 'asn.cancel', 'item.create', 'view.inventory', 'view.orders', 'view.order', 'view.asns', 'view.warehouses'],
   },
 ];
@@ -107,8 +108,8 @@ export async function bootstrapOrganization(sql: Sql, input: {
   });
 }
 
-const username = z.string().trim().toLowerCase().min(3).max(80).regex(/^[a-z0-9._@-]+$/, 'Usa letras, números, punto, guion, arroba');
-const password = z.string().min(10, 'Mínimo 10 caracteres').max(200);
+const username = z.string().trim().toLowerCase().min(3).max(80).regex(/^[a-z0-9._@-]+$/, m('Usa letras, números, punto, guion, arroba'));
+const password = z.string().min(10, m('Mínimo 10 caracteres')).max(200);
 
 export function registerSecurity(r: Registry, getBus: () => CommandBus) {
   // Cada minuto: ¿hay actividad anormal (muchos ajustes, archivados, cambios de
@@ -117,7 +118,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'user.create',
-    description: 'Crea un usuario con sus roles y su alcance (almacenes y dueños).',
+    description: m('Crea un usuario con sus roles y su alcance (almacenes y dueños).'),
     input: z.object({
       username, displayName: z.string().trim().min(1).max(120), password,
       roles: z.array(z.string()).min(1),
@@ -131,10 +132,10 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
       const passwordHash = await hashPassword(i.password);
       const roles = await ctx.tx<{ id: string; code: string; permissions: string[] }[]>`
         SELECT id, code, permissions FROM wms.role WHERE org_id = ${ctx.orgId} AND code = ANY(${i.roles}) AND archived_at IS NULL`;
-      if (roles.length !== i.roles.length) throw notFound('alguno de los roles indicados (o está archivado)');
+      if (roles.length !== i.roles.length) throw missing(t('No encontré alguno de los roles indicados (o está archivado).'));
       // Nadie puede dar más permisos de los que tiene.
       if (!ctx.actor.permissions.includes('*') && roles.some((role) => role.permissions.includes('*'))) {
-        throw forbidden('Solo un administrador puede crear otro administrador.');
+        throw forbidden(t('Solo un administrador puede crear otro administrador.'));
       }
       const [user] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.app_user (org_id, username, display_name, password_hash, must_change_password, created_by)
@@ -151,14 +152,14 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'user.set_roles',
-    description: 'Reemplaza los roles de un usuario.',
+    description: m('Reemplaza los roles de un usuario.'),
     input: z.object({ username, roles: z.array(z.string()).min(1) }),
     async handler(ctx, i) {
       const user = await userByName(ctx.tx, ctx.orgId, i.username);
       const roles = await ctx.tx<{ id: string; permissions: string[] }[]>`SELECT id, permissions FROM wms.role WHERE org_id = ${ctx.orgId} AND code = ANY(${i.roles}) AND archived_at IS NULL`;
-      if (roles.length !== i.roles.length) throw notFound('alguno de los roles indicados (o está archivado)');
+      if (roles.length !== i.roles.length) throw missing(t('No encontré alguno de los roles indicados (o está archivado).'));
       if (!ctx.actor.permissions.includes('*') && roles.some((role) => role.permissions.includes('*'))) {
-        throw forbidden('Solo un administrador puede dar el rol de administración.');
+        throw forbidden(t('Solo un administrador puede dar el rol de administración.'));
       }
       await ctx.tx`UPDATE wms.user_role SET revoked_at = now() WHERE user_id = ${user.id} AND revoked_at IS NULL`;
       for (const role of roles) {
@@ -172,7 +173,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'user.set_scope',
-    description: 'Define a qué almacenes y dueños tiene acceso un usuario.',
+    description: m('Define a qué almacenes y dueños tiene acceso un usuario.'),
     input: z.object({
       username, warehouseCodes: z.array(z.string()).default([]), allWarehouses: z.boolean().default(false),
       ownerCodes: z.array(z.string()).default([]), allOwners: z.boolean().default(true),
@@ -188,7 +189,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'user.reset_password',
-    description: 'Asigna una contraseña temporal; el usuario debe cambiarla al entrar.',
+    description: m('Asigna una contraseña temporal; el usuario debe cambiarla al entrar.'),
     input: z.object({ username, password }),
     async handler(ctx, i) {
       const user = await userByName(ctx.tx, ctx.orgId, i.username);
@@ -202,15 +203,15 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'user.archive',
-    description: 'Desactiva un usuario y cierra sus sesiones. Requiere aprobación.',
+    description: m('Desactiva un usuario y cierra sus sesiones. Requiere aprobación.'),
     input: z.object({ username, reason: z.string().trim().min(5) }),
     destructive: true,
     async needsApproval(i) {
-      return { reason: `Desactivar al usuario ${i.username}` };
+      return { reason: t('Desactivar al usuario {username}', { username: i.username }) };
     },
     async handler(ctx, i) {
       const user = await userByName(ctx.tx, ctx.orgId, i.username);
-      if (user.id === ctx.actor.id) throw invalid('No puedes desactivar tu propio usuario.');
+      if (user.id === ctx.actor.id) throw invalid(t('No puedes desactivar tu propio usuario.'));
       await ctx.tx`UPDATE wms.app_user SET archived_at = now(), updated_by = ${ctx.actor.id} WHERE id = ${user.id}`;
       await ctx.tx`UPDATE wms.session SET revoked_at = now() WHERE user_id = ${user.id} AND revoked_at IS NULL`;
       await assertOrgKeepsAdmin(ctx);
@@ -221,11 +222,11 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'user.unfreeze',
-    description: 'Libera un usuario congelado por seguridad, después de revisar la alerta.',
+    description: m('Libera un usuario congelado por seguridad, después de revisar la alerta.'),
     input: z.object({ username, note: z.string().trim().min(5) }),
     async handler(ctx, i) {
       const user = await userByName(ctx.tx, ctx.orgId, i.username);
-      if (user.id === ctx.actor.id) throw forbidden('No puedes liberar tu propio usuario: pide a otra persona.');
+      if (user.id === ctx.actor.id) throw forbidden(t('No puedes liberar tu propio usuario: pide a otra persona.'));
       await ctx.tx`UPDATE wms.app_user SET frozen_at = NULL, frozen_reason = NULL, updated_by = ${ctx.actor.id} WHERE id = ${user.id}`;
       await ctx.audit('user.unfreeze', 'app_user', user.id, null, i);
       return { id: user.id };
@@ -234,17 +235,17 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'role.upsert',
-    description: 'Crea o cambia un rol con su lista de permisos. No deja a la organización sin ningún administrador.',
+    description: m('Crea o cambia un rol con su lista de permisos. No deja a la organización sin ningún administrador.'),
     input: z.object({
       code: z.string().regex(/^[a-z0-9_-]+$/), name: z.string().min(1), permissions: z.array(z.string()).min(1),
       description: z.string().trim().max(500).optional(),
     }),
     async handler(ctx, i) {
-      if (i.permissions.includes('*') && !ctx.actor.permissions.includes('*')) throw forbidden('Solo un administrador puede crear roles con todos los permisos.');
+      if (i.permissions.includes('*') && !ctx.actor.permissions.includes('*')) throw forbidden(t('Solo un administrador puede crear roles con todos los permisos.'));
       const [before] = await ctx.tx<{ name: string; permissions: string[]; description: string | null }[]>`
         SELECT name, permissions, description FROM wms.role WHERE org_id = ${ctx.orgId} AND code = ${i.code}`;
       // Quitarle "todo" a un rol de administración también es cosa de administradores.
-      if (before?.permissions.includes('*') && !ctx.actor.permissions.includes('*')) throw forbidden('Solo un administrador puede cambiar un rol de administración.');
+      if (before?.permissions.includes('*') && !ctx.actor.permissions.includes('*')) throw forbidden(t('Solo un administrador puede cambiar un rol de administración.'));
       // Volver a guardar un rol archivado lo reactiva.
       const [role] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.role (org_id, code, name, permissions, description) VALUES (${ctx.orgId}, ${i.code}, ${i.name}, ${i.permissions}, ${i.description ?? null})
@@ -258,7 +259,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'apikey.create',
-    description: 'Crea una llave de API con permisos mínimos. La llave se muestra una sola vez.',
+    description: m('Crea una llave de API con permisos mínimos. La llave se muestra una sola vez.'),
     // La llave no queda en la bitácora de comandos (se muestra una sola vez).
     secretResultFields: ['key'],
     input: z.object({
@@ -266,7 +267,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
       warehouseCode: z.string().optional(), expiresInDays: z.number().int().min(1).max(730).default(365),
     }),
     async handler(ctx, i) {
-      if (i.permissions.includes('*')) throw invalid('Una llave de API no puede tener todos los permisos: lista solo los necesarios.');
+      if (i.permissions.includes('*')) throw invalid(t('Una llave de API no puede tener todos los permisos: lista solo los necesarios.'));
       const warehouse = i.warehouseCode ? await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode) : null;
       const raw = `aa_${randomToken(24)}`;
       const [key] = await ctx.tx<{ id: string }[]>`
@@ -276,17 +277,17 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
         RETURNING id`;
       await ctx.audit('apikey.create', 'api_key', key!.id, null, { ...i });
       // En ensayo no se devuelve la llave real.
-      return { id: key!.id, key: ctx.dryRun ? '[ensayo]' : raw, note: 'Guarda esta llave ahora: no se vuelve a mostrar.' };
+      return { id: key!.id, key: ctx.dryRun ? '[ensayo]' : raw, note: t('Guarda esta llave ahora: no se vuelve a mostrar.') };
     },
   });
 
   r.command({
     name: 'apikey.revoke',
-    description: 'Revoca una llave de API de inmediato.',
+    description: m('Revoca una llave de API de inmediato.'),
     input: z.object({ id: z.string().uuid(), reason: z.string().trim().min(3) }),
     async handler(ctx, i) {
       const res = await ctx.tx`UPDATE wms.api_key SET revoked_at = now() WHERE id = ${i.id} AND org_id = ${ctx.orgId} AND revoked_at IS NULL RETURNING id`;
-      if (!res.length) throw notFound('una llave activa con ese id');
+      if (!res.length) throw missing(t('No encontré una llave activa con ese id.'));
       await ctx.audit('apikey.revoke', 'api_key', i.id, null, i);
       return { revoked: true };
     },
@@ -294,14 +295,14 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'apikey.rotate',
-    description: 'Rota una llave de API: crea una nueva con los mismos permisos y deja la anterior viva solo unas horas para cambiarla sin cortar el servicio.',
+    description: m('Rota una llave de API: crea una nueva con los mismos permisos y deja la anterior viva solo unas horas para cambiarla sin cortar el servicio.'),
     secretResultFields: ['key'],
     input: z.object({ id: z.string().uuid(), graceHours: z.number().int().min(0).max(168).default(24), expiresInDays: z.number().int().min(1).max(730).default(365) }),
     async handler(ctx, i) {
       const [old] = await ctx.tx<{ id: string; name: string; permissions: string[]; warehouse_id: string | null }[]>`
         SELECT id, name, permissions, warehouse_id FROM wms.api_key
         WHERE id = ${i.id} AND org_id = ${ctx.orgId} AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) FOR UPDATE`;
-      if (!old) throw notFound('una llave activa con ese id');
+      if (!old) throw missing(t('No encontré una llave activa con ese id.'));
       const raw = `aa_${randomToken(24)}`;
       const [key] = await ctx.tx<{ id: string }[]>`
         INSERT INTO wms.api_key (org_id, name, prefix, key_hash, permissions, warehouse_id, expires_at, created_by)
@@ -312,35 +313,35 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
       // Los endpoints que usaban la llave anterior pasan a la nueva.
       await ctx.tx`UPDATE wms.integration_endpoint SET api_key_id = ${key!.id} WHERE org_id = ${ctx.orgId} AND api_key_id = ${old.id}`;
       await ctx.audit('apikey.rotate', 'api_key', key!.id, { previous: old.id }, { graceHours: i.graceHours });
-      return { id: key!.id, key: ctx.dryRun ? '[ensayo]' : raw, previousExpiresInHours: i.graceHours, note: 'Guarda esta llave ahora: no se vuelve a mostrar.' };
+      return { id: key!.id, key: ctx.dryRun ? '[ensayo]' : raw, previousExpiresInHours: i.graceHours, note: t('Guarda esta llave ahora: no se vuelve a mostrar.') };
     },
   });
 
   // ------------- Aprobaciones de dos personas -------------
   r.command({
     name: 'approval.decide',
-    description: 'Aprueba o rechaza una solicitud de otra persona. Al aprobar, el comando se ejecuta en ese momento.',
+    description: m('Aprueba o rechaza una solicitud de otra persona. Al aprobar, el comando se ejecuta en ese momento.'),
     input: z.object({ approvalId: z.string().uuid(), decision: z.enum(['approve', 'reject']), note: z.string().trim().max(500).optional() }),
     async handler(ctx, i) {
       const [req] = await ctx.tx<{ id: string; command_name: string; payload: unknown; requested_by: string; status: string; warehouse_id: string | null; impact: { ruleData?: Record<string, unknown> | null } }[]>`
         SELECT id, command_name, payload, requested_by, status, warehouse_id, impact FROM wms.approval_request
         WHERE id = ${i.approvalId} AND org_id = ${ctx.orgId} FOR UPDATE`;
-      if (!req) throw notFound('la solicitud');
-      if (req.status !== 'pending') throw conflict(`La solicitud ya está ${req.status}.`);
-      if (req.requested_by === ctx.actor.id) throw forbidden('No puedes aprobar tu propia solicitud: tiene que ser otra persona.');
-      if (ctx.actor.kind !== 'user') throw forbidden('Solo una persona puede aprobar.');
+      if (!req) throw missing(t('No encontré la solicitud.'));
+      if (req.status !== 'pending') throw conflict(t('La solicitud ya está {status}.', { status: req.status }));
+      if (req.requested_by === ctx.actor.id) throw forbidden(t('No puedes aprobar tu propia solicitud: tiene que ser otra persona.'));
+      if (ctx.actor.kind !== 'user') throw forbidden(t('Solo una persona puede aprobar.'));
       if (req.warehouse_id && !ctx.actor.scope.allWarehouses && !ctx.actor.scope.warehouseIds.includes(req.warehouse_id)) {
-        throw forbidden('La solicitud es de un almacén fuera de tu alcance.');
+        throw forbidden(t('La solicitud es de un almacén fuera de tu alcance.'));
       }
       // Aprobar algo destructivo (archivar almacenes, revertir cargas...) exige
       // haber entrado con segundo factor en esta sesión.
       const target = getBus().registry.getCommand(req.command_name);
       if (i.decision === 'approve' && target?.definition.destructive && !ctx.actor.mfaVerified) {
-        throw forbidden('Para aprobar una acción destructiva necesitas haber entrado con segundo factor (MFA).');
+        throw forbidden(t('Para aprobar una acción destructiva necesitas haber entrado con segundo factor (MFA).'));
       }
       // Quien aprueba también debe tener permiso para el comando que aprueba.
       if (!ctx.actor.permissions.some((p) => p === '*' || p === req.command_name || (p.endsWith('.*') && req.command_name.startsWith(p.slice(0, -1))))) {
-        throw forbidden(`Para aprobar necesitas también el permiso "${req.command_name}".`);
+        throw forbidden(t('Para aprobar necesitas también el permiso "{command_name}".', { command_name: req.command_name }));
       }
       if (i.decision === 'reject') {
         await ctx.tx`UPDATE wms.approval_request SET status = 'rejected', decided_by = ${ctx.actor.id}, decided_at = now(),
@@ -352,12 +353,12 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
       // Ejecuta el comando original como quien lo pidió, marcado con la aprobación.
       const requester = await loadUserActor(ctx.tx, req.requested_by)
         ?? (await loadApiKeyById(ctx.tx, req.requested_by));
-      if (!requester) throw conflict('Quien hizo la solicitud ya no está activo; la solicitud no puede ejecutarse.');
+      if (!requester) throw conflict(t('Quien hizo la solicitud ya no está activo; la solicitud no puede ejecutarse.'));
       // Un aprobador limitado a ciertos dueños (encargado de un inquilino) no
       // aprueba solicitudes de quien puede tocar otros dueños.
       const mine = ctx.actor.scope;
       if (!mine.allOwners && (requester.scope.allOwners || requester.scope.ownerIds.some((o) => !mine.ownerIds.includes(o)))) {
-        throw forbidden('La solicitud es de alguien que trabaja con dueños fuera de tu alcance.');
+        throw forbidden(t('La solicitud es de alguien que trabaja con dueños fuera de tu alcance.'));
       }
       await ctx.tx`UPDATE wms.approval_request SET status = 'approved', decided_by = ${ctx.actor.id}, decided_at = now(),
                    decision_note = ${i.note ?? null} WHERE id = ${req.id}`;
@@ -376,12 +377,12 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'security_alert.resolve',
-    description: 'Marca una alerta de seguridad como revisada.',
+    description: m('Marca una alerta de seguridad como revisada.'),
     input: z.object({ id: z.string().uuid(), note: z.string().trim().min(3) }),
     async handler(ctx, i) {
       const res = await ctx.tx`UPDATE wms.security_alert SET resolved_at = now(), resolved_by = ${ctx.actor.id}
                                WHERE id = ${i.id} AND org_id = ${ctx.orgId} AND resolved_at IS NULL RETURNING id`;
-      if (!res.length) throw notFound('una alerta abierta con ese id');
+      if (!res.length) throw missing(t('No encontré una alerta abierta con ese id.'));
       await ctx.audit('security_alert.resolve', 'security_alert', i.id, null, i);
       return { resolved: true };
     },
@@ -390,17 +391,17 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
   // ------------- Mi cuenta (MFA) -------------
   r.command({
     name: 'me.mfa_begin',
-    description: 'Genera un secreto TOTP para activar el segundo factor con una app autenticadora. Si ya estaba activo, pide el código actual.',
+    description: m('Genera un secreto TOTP para activar el segundo factor con una app autenticadora. Si ya estaba activo, pide el código actual.'),
     input: z.object({ currentCode: z.string().regex(/^\d{6}$/).optional() }),
     async handler(ctx, i) {
-      if (ctx.actor.kind !== 'user') throw forbidden('Solo para personas.');
+      if (ctx.actor.kind !== 'user') throw forbidden(t('Solo para personas.'));
       // Cambiar un segundo factor que ya funciona exige el código actual: así
       // una sesión robada no puede cambiar el MFA por el del atacante.
       const [cur] = await ctx.tx<{ mfa_enabled: boolean; mfa_secret: string | null }[]>`
         SELECT mfa_enabled, mfa_secret FROM wms.app_user WHERE id = ${ctx.actor.id}`;
       if (cur?.mfa_enabled) {
         if (!i.currentCode || !cur.mfa_secret || totpStep(cur.mfa_secret, i.currentCode) === null) {
-          throw forbidden('Ya tienes segundo factor: para cambiarlo escribe el código actual de tu app.');
+          throw forbidden(t('Ya tienes segundo factor: para cambiarlo escribe el código actual de tu app.'));
         }
       }
       const secret = newTotpSecret();
@@ -413,12 +414,12 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.command({
     name: 'me.mfa_confirm',
-    description: 'Confirma el segundo factor con el código de la app.',
+    description: m('Confirma el segundo factor con el código de la app.'),
     input: z.object({ code: z.string().regex(/^\d{6}$/) }),
     async handler(ctx, i) {
       const [u] = await ctx.tx<{ mfa_secret: string | null }[]>`SELECT mfa_secret FROM wms.app_user WHERE id = ${ctx.actor.id}`;
       const step = u?.mfa_secret ? totpStep(u.mfa_secret, i.code) : null;
-      if (step === null) throw invalid('El código no coincide. Revisa la hora de tu teléfono.');
+      if (step === null) throw invalid(t('El código no coincide. Revisa la hora de tu teléfono.'));
       await ctx.tx`UPDATE wms.app_user SET mfa_last_step = ${step} WHERE id = ${ctx.actor.id}`;
       await ctx.tx`UPDATE wms.app_user SET mfa_enabled = true WHERE id = ${ctx.actor.id}`;
       await ctx.audit('me.mfa_confirm', 'app_user', ctx.actor.id, null, null);
@@ -429,7 +430,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
   // ------------- Consultas -------------
   r.query({
     name: 'view.approvals',
-    description: 'Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste.',
+    description: m('Solicitudes de aprobación dentro de tu alcance (almacenes y dueños), más las que tú pediste.'),
     input: z.object({ status: z.enum(['pending', 'approved', 'rejected', 'executed', 'failed']).optional() }),
     async handler(ctx, i) {
       // Se ve lo mismo que se puede decidir (ver approval.decide): quien está
@@ -456,7 +457,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.users',
-    description: 'Usuarios, roles y estado de seguridad.',
+    description: m('Usuarios, roles y estado de seguridad.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`
@@ -470,7 +471,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.roles',
-    description: 'Roles y permisos.',
+    description: m('Roles y permisos.'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`
@@ -483,7 +484,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.api_keys',
-    description: 'Llaves de API (sin el secreto).',
+    description: m('Llaves de API (sin el secreto).'),
     input: z.object({}),
     async handler(ctx) {
       return ctx.db`SELECT id, name, prefix, permissions, expires_at, revoked_at, last_used_at, created_at FROM wms.api_key
@@ -493,7 +494,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.security_activity',
-    description: 'Actividad sensible de los últimos minutos contra sus umbrales de alerta (ajustes, archivados, permisos, exportaciones, entradas fallidas).',
+    description: m('Actividad sensible de los últimos minutos contra sus umbrales de alerta (ajustes, archivados, permisos, exportaciones, entradas fallidas).'),
     input: z.object({}),
     async handler(ctx) {
       return securityActivity(ctx.db, ctx.orgId);
@@ -502,7 +503,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.security_alerts',
-    description: 'Alertas de seguridad.',
+    description: m('Alertas de seguridad.'),
     input: z.object({ open: z.boolean().default(true) }),
     async handler(ctx, i) {
       return ctx.db`SELECT a.*, u.username FROM wms.security_alert a LEFT JOIN wms.app_user u ON u.id = a.user_id
@@ -512,7 +513,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.audit',
-    description: 'Bitácora de auditoría.',
+    description: m('Bitácora de auditoría.'),
     input: z.object({ entity: z.string().optional(), entityId: z.string().optional(), limit: z.number().int().max(1000).default(200) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -527,7 +528,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
   r.query({
     name: 'view.me',
-    description: 'Tu usuario, permisos y alcance.',
+    description: m('Tu usuario, permisos y alcance.'),
     permission: 'me.view',
     input: z.object({}),
     async handler(ctx) {
@@ -540,7 +541,7 @@ export function registerSecurity(r: Registry, getBus: () => CommandBus) {
 
 async function userByName(db: Sql | import('../db/client.js').Tx, orgId: string, name: string) {
   const [u] = await db<{ id: string }[]>`SELECT id FROM wms.app_user WHERE org_id = ${orgId} AND username = ${name.toLowerCase()}`;
-  if (!u) throw notFound(`el usuario "${name}"`);
+  if (!u) throw missing(t('No encontré el usuario "{name}".', { name }));
   return u;
 }
 
@@ -549,12 +550,12 @@ async function setScope(db: import('../db/client.js').Tx, orgId: string, userId:
 }, actor: Actor) {
   const warehouses = i.allWarehouses ? [null] : await Promise.all(i.warehouseCodes.map(async (c) => (await warehouseByCode(db, orgId, c)).id));
   const owners = i.allOwners ? [null] : await Promise.all(i.ownerCodes.map(async (c) => (await ownerByCode(db, orgId, c)).id));
-  if (!warehouses.length) throw invalid('Indica al menos un almacén o marca todos los almacenes.');
-  if (!owners.length) throw invalid('Indica al menos un dueño o marca todos los dueños.');
+  if (!warehouses.length) throw invalid(t('Indica al menos un almacén o marca todos los almacenes.'));
+  if (!owners.length) throw invalid(t('Indica al menos un dueño o marca todos los dueños.'));
   // Nadie puede dar un alcance mayor que el propio.
   for (const w of warehouses) {
     if (w === null ? !actor.scope.allWarehouses : !(actor.scope.allWarehouses || actor.scope.warehouseIds.includes(w))) {
-      throw forbidden('No puedes dar acceso a almacenes fuera de tu propio alcance.');
+      throw forbidden(t('No puedes dar acceso a almacenes fuera de tu propio alcance.'));
     }
   }
   for (const w of warehouses) {
@@ -574,7 +575,7 @@ async function loadApiKeyById(db: import('../db/client.js').Tx, id: string): Pro
   if (!key) return null;
   void loadApiKeyActor;
   return {
-    kind: 'api_key', id: key.id, orgId: key.org_id, displayName: `Llave ${key.name}`, permissions: key.permissions,
+    kind: 'api_key', id: key.id, orgId: key.org_id, displayName: t('Llave {name}', { name: key.name }), permissions: key.permissions,
     scope: { allWarehouses: key.warehouse_id === null, warehouseIds: key.warehouse_id ? [key.warehouse_id] : [], allOwners: true, ownerIds: [] },
   };
 }
@@ -592,6 +593,6 @@ export async function assertOrgKeepsAdmin(ctx: { tx: import('../db/client.js').T
     JOIN wms.role r ON r.id = ur.role_id AND r.archived_at IS NULL
     WHERE u.org_id = ${ctx.orgId} AND u.archived_at IS NULL AND '*' = ANY(r.permissions)`;
   if (!row?.n) {
-    throw conflict('Ese cambio dejaría a la organización sin ningún administrador activo. Primero da el rol de administración a otra persona.');
+    throw conflict(t('Ese cambio dejaría a la organización sin ningún administrador activo. Primero da el rol de administración a otra persona.'));
   }
 }

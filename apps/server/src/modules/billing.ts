@@ -10,6 +10,7 @@ import { invalid } from '../core/errors.js';
 import { registerPeriodic } from '../worker.js';
 import type { Services } from './index.js';
 import { ownerByCode, warehouseByCode } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -38,7 +39,7 @@ export function registerBilling(r: Registry) {
 
   r.command({
     name: 'billing.rate_set',
-    description: 'Fija una tarifa para un cliente 3PL desde una fecha. Las tarifas anteriores no cambian lo ya cobrado.',
+    description: m('Fija una tarifa para un cliente 3PL desde una fecha. Las tarifas anteriores no cambian lo ya cobrado.'),
     input: z.object({ ownerCode: code, event: z.enum(EVENTS), rate: z.number().min(0), currency: z.string().regex(/^[A-Z]{3}$/).default('MXN'), validFrom: isoDate.optional() }),
     async scope(i, ctx) {
       return { ownerId: (await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode)).id };
@@ -55,14 +56,14 @@ export function registerBilling(r: Registry) {
 
   r.command({
     name: 'billing.run',
-    description: 'Calcula los cargos de un periodo para un cliente. Se puede correr varias veces: lo ya cobrado no se repite.',
+    description: m('Calcula los cargos de un periodo para un cliente. Se puede correr varias veces: lo ya cobrado no se repite.'),
     input: z.object({ ownerCode: code, warehouseCode: code, from: isoDate, to: isoDate }),
     async scope(i, ctx) {
       // El cobro es por dueño: nadie corre el cobro de un cliente fuera de su alcance.
       return { warehouseId: (await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode)).id, ownerId: (await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode)).id };
     },
     async handler(ctx, i) {
-      if (i.from > i.to) throw invalid('La fecha inicial va antes que la final.');
+      if (i.from > i.to) throw invalid(t('La fecha inicial va antes que la final.'));
       const owner = await ownerByCode(ctx.tx, ctx.orgId, i.ownerCode);
       const w = await warehouseByCode(ctx.tx, ctx.orgId, i.warehouseCode);
       const runId = randomUUID();
@@ -151,7 +152,7 @@ export function registerBilling(r: Registry) {
 
   r.query({
     name: 'view.billing',
-    description: 'Resumen de cargos por cliente y concepto en un periodo (para facturar o revisar).',
+    description: m('Resumen de cargos por cliente y concepto en un periodo (para facturar o revisar).'),
     permission: 'billing.run',
     input: z.object({ ownerCode: code.optional(), from: isoDate, to: isoDate }),
     async handler(ctx, i) {

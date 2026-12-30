@@ -14,9 +14,10 @@
 //   }
 import { z } from 'zod';
 import { invalid } from '../core/errors.js';
+import { m, t } from '../idiomas/index.js';
 
 const valueSpec = z.union([
-  z.string().regex(/^\$/, 'Las rutas empiezan con $'),
+  z.string().regex(/^\$/, m('Las rutas empiezan con $')),
   z.object({
     path: z.string().regex(/^\$/).optional(),
     const: z.union([z.string(), z.number(), z.boolean()]).optional(),
@@ -26,7 +27,7 @@ const valueSpec = z.union([
     trim: z.boolean().optional(),
     upper: z.boolean().optional(),
     required: z.boolean().optional(),
-  }).refine((v) => v.path !== undefined || v.const !== undefined, 'Cada campo necesita "path" o "const"'),
+  }).refine((v) => v.path !== undefined || v.const !== undefined, m('Cada campo necesita "path" o "const"')),
 ]);
 
 const fieldsSpec = z.record(z.string().regex(/^[A-Za-z][A-Za-z0-9_.]*$/), valueSpec);
@@ -54,7 +55,7 @@ export function readPath(root: unknown, path: string): unknown {
 
 function setPath(target: Record<string, unknown>, dotted: string, value: unknown) {
   const keys = dotted.split('.');
-  if (keys.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) throw invalid(`Campo destino no permitido: ${dotted}`);
+  if (keys.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) throw invalid(t('Campo destino no permitido: {dotted}', { dotted }));
   let cur = target;
   keys.forEach((k, i) => {
     if (i === keys.length - 1) cur[k] = value;
@@ -68,7 +69,7 @@ function evalValue(spec: z.infer<typeof valueSpec>, source: unknown, field: stri
   if (s.map && v !== undefined && v !== null) v = s.map[String(v)] ?? v;
   if ((v === undefined || v === null || v === '') && s.default !== undefined) v = s.default;
   if (v === undefined || v === null || v === '') {
-    if (s.required) throw invalid(`El mensaje no trae el dato para "${field}" (${s.path}).`);
+    if (s.required) throw invalid(t('El mensaje no trae el dato para "{field}" ({path}).', { field, path: s.path }));
     return undefined;
   }
   if (typeof v === 'string' && s.trim !== false) v = v.trim();
@@ -76,7 +77,7 @@ function evalValue(spec: z.infer<typeof valueSpec>, source: unknown, field: stri
   switch (s.type) {
     case 'number': {
       const n = Number(v);
-      if (!Number.isFinite(n)) throw invalid(`"${field}" debe ser número y llegó "${String(v)}".`);
+      if (!Number.isFinite(n)) throw invalid(t('"{field}" debe ser número y llegó "{v}".', { field, v: String(v) }));
       return n;
     }
     case 'boolean':
@@ -86,7 +87,7 @@ function evalValue(spec: z.infer<typeof valueSpec>, source: unknown, field: stri
     case 'date': {
       const str = String(v);
       const m = str.match(/^(\d{4})-?(\d{2})-?(\d{2})/);
-      if (!m) throw invalid(`"${field}" no parece fecha: "${str}".`);
+      if (!m) throw invalid(t('"{field}" no parece fecha: "{str}".', { field, str }));
       return `${m[1]}-${m[2]}-${m[3]}`;
     }
     default:
@@ -103,8 +104,8 @@ export function applyMapping(mapping: Mapping, source: unknown): Record<string, 
   }
   for (const [field, arr] of Object.entries(mapping.arrays)) {
     const list = readPath(source, arr.from);
-    if (!Array.isArray(list)) throw invalid(`El mensaje no trae una lista en ${arr.from}.`);
-    if (list.length > 5000) throw invalid('La lista es demasiado grande (máximo 5000 elementos).');
+    if (!Array.isArray(list)) throw invalid(t('El mensaje no trae una lista en {from}.', { from: arr.from }));
+    if (list.length > 5000) throw invalid(t('La lista es demasiado grande (máximo 5000 elementos).'));
     setPath(out, field, list.map((item, i) => {
       const row: Record<string, unknown> = {};
       for (const [f, spec] of Object.entries(arr.fields)) {

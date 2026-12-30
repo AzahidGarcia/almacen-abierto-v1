@@ -35,6 +35,7 @@ import { AppError, invalid } from '../core/errors.js';
 import type { Actor } from '../core/types.js';
 import type { Db } from '../db/client.js';
 import { simulatedProvider } from './ai-simulado.js';
+import { m, t } from '../idiomas/index.js';
 
 export type ProviderKind = 'anthropic' | 'openai-compatible' | 'simulado';
 export const PROVIDER_KINDS: ProviderKind[] = ['anthropic', 'openai-compatible', 'simulado'];
@@ -63,48 +64,48 @@ export interface ProviderConfig {
 
 export const AI_PROVIDER_SETTING = defineSetting<string>({
   key: 'ai.provider',
-  label: 'Proveedor del asistente de IA',
-  description: '"servidor" usa el que configuró quien instala (AI_PROVIDER). También: anthropic, openai-compatible (OpenAI, Ollama, vLLM, llama.cpp) o simulado.',
+  label: m('Proveedor del asistente de IA'),
+  description: m('"servidor" usa el que configuró quien instala (AI_PROVIDER). También: anthropic, openai-compatible (OpenAI, Ollama, vLLM, llama.cpp) o simulado.'),
   default: 'servidor',
   schema: z.enum(['servidor', ...PROVIDER_KINDS]) as never,
   scopes: ['org'],
 });
 export const AI_MODEL_SETTING = defineSetting<string>({
   key: 'ai.model',
-  label: 'Modelo del asistente',
-  description: 'Nombre del modelo. Vacío = el del servidor (con Anthropic: claude-opus-5-5).',
+  label: m('Modelo del asistente'),
+  description: m('Nombre del modelo. Vacío = el del servidor (con Anthropic: claude-opus-5-5).'),
   default: '',
   schema: z.string().max(120) as never,
   scopes: ['org'],
 });
 export const AI_BASE_URL_SETTING = defineSetting<string>({
   key: 'ai.base_url',
-  label: 'Dirección del proveedor compatible con OpenAI',
-  description: 'Por ejemplo http://ollama.interno:11434/v1. Debe estar en AI_URLS_PERMITIDAS del servidor. Vacío = AI_BASE_URL.',
+  label: m('Dirección del proveedor compatible con OpenAI'),
+  description: m('Por ejemplo http://ollama.interno:11434/v1. Debe estar en AI_URLS_PERMITIDAS del servidor. Vacío = AI_BASE_URL.'),
   default: '',
-  schema: z.string().max(300).refine((v) => v === '' || /^https?:\/\/[^\s]+$/.test(v), 'Debe empezar con http:// o https://') as never,
+  schema: z.string().max(300).refine((v) => v === '' || /^https?:\/\/[^\s]+$/.test(v), m('Debe empezar con http:// o https://')) as never,
   scopes: ['org'],
 });
 export const AI_KEY_ENV_SETTING = defineSetting<string>({
   key: 'ai.api_key_env',
-  label: 'Variable de entorno con la llave del proveedor',
-  description: 'Solo el NOMBRE de la variable (por ejemplo AI_KEY_MI_EMPRESA), nunca la llave. Vacío = ANTHROPIC_API_KEY o AI_API_KEY.',
+  label: m('Variable de entorno con la llave del proveedor'),
+  description: m('Solo el NOMBRE de la variable (por ejemplo AI_KEY_MI_EMPRESA), nunca la llave. Vacío = ANTHROPIC_API_KEY o AI_API_KEY.'),
   default: '',
-  schema: z.string().refine((v) => v === '' || isAllowedKeyEnv(v), 'Usa un nombre como AI_KEY_MI_EMPRESA (mayúsculas, empieza con AI_KEY_).') as never,
+  schema: z.string().refine((v) => v === '' || isAllowedKeyEnv(v), m('Usa un nombre como AI_KEY_MI_EMPRESA (mayúsculas, empieza con AI_KEY_).')) as never,
   scopes: ['org'],
 });
 export const AI_SEND_DATA_SETTING = defineSetting<boolean>({
   key: 'ai.send_data_external',
-  label: 'Autorizo mandar datos a un proveedor externo de IA',
-  description: 'Si el proveedor está fuera de tu servidor o tu red, el asistente solo funciona con esto encendido. Con un modelo local (Ollama en tu red) no hace falta.',
+  label: m('Autorizo mandar datos a un proveedor externo de IA'),
+  description: m('Si el proveedor está fuera de tu servidor o tu red, el asistente solo funciona con esto encendido. Con un modelo local (Ollama en tu red) no hace falta.'),
   default: false,
   schema: z.boolean() as never,
   scopes: ['org'],
 });
 export const AI_USER_CHOICE_SETTING = defineSetting<boolean>({
   key: 'ai.allow_user_choice',
-  label: 'Cada persona puede elegir su proveedor de IA',
-  description: 'Si está encendido, cada persona puede elegir proveedor y modelo en el panel del asistente.',
+  label: m('Cada persona puede elegir su proveedor de IA'),
+  description: m('Si está encendido, cada persona puede elegir proveedor y modelo en el panel del asistente.'),
   default: false,
   schema: z.boolean() as never,
   scopes: ['org'],
@@ -177,7 +178,7 @@ export async function resolveProviderConfig(sql: Db, actor: Actor, env: NodeJS.P
   let base: Omit<ProviderConfig, 'external'>;
   if (orgKind === 'servidor' || !orgKind) {
     const s = serverConfig(env);
-    if (!s) throw new AppError('ai_not_configured', 'El asistente no tiene proveedor: configura AI_PROVIDER en el servidor o elige uno en Ajustes (ai.provider).', 503);
+    if (!s) throw new AppError('ai_not_configured', t('El asistente no tiene proveedor: configura AI_PROVIDER en el servidor o elige uno en Ajustes (ai.provider).'), 503);
     base = { ...s, model: orgModel || s.model };
   } else {
     base = { kind: orgKind as ProviderKind, model: orgModel, baseUrl: orgUrl || env.AI_BASE_URL || null, apiKeyEnv: orgKeyEnv || null, source: 'organizacion' };
@@ -195,14 +196,14 @@ export async function resolveProviderConfig(sql: Db, actor: Actor, env: NodeJS.P
 
   const cfg = finish(base, env);
   if (cfg.kind === 'openai-compatible') {
-    if (!cfg.baseUrl) throw invalid('Falta la dirección del proveedor compatible con OpenAI (ai.base_url o AI_BASE_URL).');
+    if (!cfg.baseUrl) throw invalid(t('Falta la dirección del proveedor compatible con OpenAI (ai.base_url o AI_BASE_URL).'));
     const url = cfg.baseUrl.replace(/\/$/, '');
     if (!allowedBaseUrls(env).includes(url)) {
-      throw invalid(`La dirección ${url} no está permitida en este servidor. Quien instala debe agregarla a AI_URLS_PERMITIDAS.`);
+      throw invalid(t('La dirección {url} no está permitida en este servidor. Quien instala debe agregarla a AI_URLS_PERMITIDAS.', { url }));
     }
-    if (!cfg.model) throw invalid('Falta el nombre del modelo (ai.model o AI_MODEL).');
+    if (!cfg.model) throw invalid(t('Falta el nombre del modelo (ai.model o AI_MODEL).'));
   }
-  if (cfg.apiKeyEnv && !isAllowedKeyEnv(cfg.apiKeyEnv)) throw invalid('El nombre de la variable de la llave no es válido (usa AI_KEY_...).');
+  if (cfg.apiKeyEnv && !isAllowedKeyEnv(cfg.apiKeyEnv)) throw invalid(t('El nombre de la variable de la llave no es válido (usa AI_KEY_...).'));
   return cfg;
 }
 
@@ -211,7 +212,7 @@ export async function resolveProviderConfig(sql: Db, actor: Actor, env: NodeJS.P
 function anthropicProvider(cfg: ProviderConfig, env: NodeJS.ProcessEnv): Provider {
   const keyEnv = cfg.apiKeyEnv ?? 'ANTHROPIC_API_KEY';
   const apiKey = env[keyEnv];
-  if (!apiKey) throw new AppError('ai_not_configured', `Falta la llave del proveedor en la variable ${keyEnv} del servidor.`, 503);
+  if (!apiKey) throw new AppError('ai_not_configured', t('Falta la llave del proveedor en la variable {keyEnv} del servidor.', { keyEnv }), 503);
   const client = new Anthropic({ apiKey });
   return {
     async json(system, user, schema) {
@@ -225,7 +226,7 @@ function anthropicProvider(cfg: ProviderConfig, env: NodeJS.ProcessEnv): Provide
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
       });
-      if (res.stop_reason === 'refusal') throw invalid('El asistente no quiso responder esa pregunta.');
+      if (res.stop_reason === 'refusal') throw invalid(t('El asistente no quiso responder esa pregunta.'));
       const text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
       return JSON.parse(text);
     },
@@ -247,12 +248,12 @@ function openAiCompatibleProvider(cfg: ProviderConfig, env: NodeJS.ProcessEnv): 
           response_format: { type: 'json_schema', json_schema: { name: 'respuesta', strict: true, schema } },
         }),
       });
-      if (!res.ok) throw invalid(`El proveedor de IA respondió ${res.status}.`);
+      if (!res.ok) throw invalid(t('El proveedor de IA respondió {status}.', { status: res.status }));
       const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       try {
         return JSON.parse(data.choices?.[0]?.message?.content ?? '{}');
       } catch {
-        throw invalid('El proveedor de IA respondió algo que no es JSON. Prueba con otro modelo.');
+        throw invalid(t('El proveedor de IA respondió algo que no es JSON. Prueba con otro modelo.'));
       }
     },
   };
@@ -273,21 +274,21 @@ export function dataNotice(cfg: ProviderConfig): { external: boolean; texto: str
     return {
       external: false,
       texto: cfg.kind === 'simulado'
-        ? 'Asistente simulado: no se manda nada a ningún lado.'
-        : 'El modelo corre en tu servidor o tu red: los datos no salen hacia terceros.',
+        ? t('Asistente simulado: no se manda nada a ningún lado.')
+        : t('El modelo corre en tu servidor o tu red: los datos no salen hacia terceros.'),
       queSale: [],
     };
   }
   return {
     external: true,
-    texto: `Con este proveedor (${cfg.kind}, ${cfg.model}) lo siguiente SALE del servidor hacia el servicio del proveedor:`,
+    texto: t('Con este proveedor ({kind}, {model}) lo siguiente SALE del servidor hacia el servicio del proveedor:', { kind: cfg.kind, model: cfg.model }),
     queSale: [
-      'Tu mensaje tal como lo escribes.',
-      'La lista de consultas y comandos que tu rol puede usar (nombres y campos, sin datos).',
-      'Fragmentos de los manuales que se usen para responder.',
-      'Los resultados de las consultas que el asistente corra con tus permisos (hasta 20 KB por pregunta).',
-      'Al rastrear errores: el nombre del comando y el mensaje de error, nunca la entrada completa del comando.',
-      'Nunca salen contraseñas ni llaves.',
+      t('Tu mensaje tal como lo escribes.'),
+      t('La lista de consultas y comandos que tu rol puede usar (nombres y campos, sin datos).'),
+      t('Fragmentos de los manuales que se usen para responder.'),
+      t('Los resultados de las consultas que el asistente corra con tus permisos (hasta 20 KB por pregunta).'),
+      t('Al rastrear errores: el nombre del comando y el mensaje de error, nunca la entrada completa del comando.'),
+      t('Nunca salen contraseñas ni llaves.'),
     ],
   };
 }

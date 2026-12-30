@@ -6,6 +6,7 @@
 // El sellado corre en el worker cada pocos segundos (ver worker.ts).
 import { createHash } from 'node:crypto';
 import type { Sql } from '../db/client.js';
+import { t } from '../idiomas/index.js';
 
 /** JSON con llaves ordenadas: el mismo contenido siempre da el mismo texto. */
 export function stableStringify(value: unknown): string {
@@ -85,10 +86,10 @@ export async function verifyAudit(sql: Sql): Promise<VerifyResult> {
     if (!rows.length) break;
     for (const r of rows) {
       if (r.seal_seq !== expectedSeq) {
-        return { ok: false, checked, brokenAt: { sealSeq: expectedSeq, auditId: r.id, reason: 'Falta una fila sellada en la secuencia' } };
+        return { ok: false, checked, brokenAt: { sealSeq: expectedSeq, auditId: r.id, reason: t('Falta una fila sellada en la secuencia') } };
       }
       if (r.prev_hash !== prev || hashRow(prev, r) !== r.hash) {
-        return { ok: false, checked, brokenAt: { sealSeq: r.seal_seq!, auditId: r.id, reason: 'El contenido no coincide con su hash' } };
+        return { ok: false, checked, brokenAt: { sealSeq: r.seal_seq!, auditId: r.id, reason: t('El contenido no coincide con su hash') } };
       }
       prev = r.hash!;
       expectedSeq += 1;
@@ -97,7 +98,7 @@ export async function verifyAudit(sql: Sql): Promise<VerifyResult> {
   }
   const [head] = await sql<{ last_seq: number; last_hash: string }[]>`SELECT last_seq, last_hash FROM wms.audit_chain_head WHERE id = 1`;
   if (head && (head.last_seq !== checked || head.last_hash !== prev)) {
-    return { ok: false, checked, brokenAt: { sealSeq: checked + 1, auditId: -1, reason: 'Faltan filas al final de la cadena' } };
+    return { ok: false, checked, brokenAt: { sealSeq: checked + 1, auditId: -1, reason: t('Faltan filas al final de la cadena') } };
   }
   return { ok: true, checked };
 }

@@ -13,8 +13,9 @@
 import type { Tx } from '../db/client.js';
 import type { CommandContext } from '../core/types.js';
 import { assertScope } from '../core/authz.js';
-import { forbidden, notFound } from '../core/errors.js';
+import { forbidden, missing } from '../core/errors.js';
 import { warehouseByCode } from './lookup.js';
+import { t } from '../idiomas/index.js';
 
 export type DesignKind = 'flow' | 'macro' | 'command_text' | 'process';
 export type DesignStatus = 'draft' | 'published' | 'retired';
@@ -50,7 +51,7 @@ const COLUMNS = (tx: Tx) => tx`
  */
 export async function designScope(ctx: CommandContext, warehouseCode: string | undefined | null): Promise<{ warehouseId: string | null; warehouseCode: string | null }> {
   if (!warehouseCode) {
-    if (!ctx.actor.scope.allWarehouses) throw forbidden('Solo quien ve todos los almacenes puede cambiar un diseño de toda la organización. Elige tu almacén.');
+    if (!ctx.actor.scope.allWarehouses) throw forbidden(t('Solo quien ve todos los almacenes puede cambiar un diseño de toda la organización. Elige tu almacén.'));
     return { warehouseId: null, warehouseCode: null };
   }
   const w = await warehouseByCode(ctx.tx, ctx.orgId, warehouseCode);
@@ -139,6 +140,6 @@ export async function retirePublished(ctx: CommandContext, kind: DesignKind, key
     WHERE org_id = ${ctx.orgId} AND kind = ${kind} AND key = ${key}
       AND warehouse_id IS NOT DISTINCT FROM ${warehouseId} AND status = 'published'
     RETURNING version`;
-  if (!prev) throw notFound('una versión publicada en ese nivel');
+  if (!prev) throw missing(t('No encontré una versión publicada en ese nivel.'));
   return prev.version;
 }

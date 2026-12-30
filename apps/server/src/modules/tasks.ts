@@ -5,9 +5,10 @@
 // reabasto, patio, equipos) usan loadTask, taskScope y assertCanWork.
 import { z } from 'zod';
 import type { Registry } from '../core/registry.js';
-import { conflict, forbidden, notFound } from '../core/errors.js';
+import { conflict, forbidden, missing } from '../core/errors.js';
 import type { CommandContext } from '../core/types.js';
 import { warehouseForCommand } from './lookup.js';
+import { m, t } from '../idiomas/index.js';
 
 export interface TaskRow {
   id: string;
@@ -32,7 +33,7 @@ export async function loadTask(ctx: CommandContext, id: string, lock = true): Pr
   const rows = lock
     ? await ctx.tx<TaskRow[]>`SELECT * FROM wms.task WHERE id = ${id} AND org_id = ${ctx.orgId} FOR UPDATE`
     : await ctx.tx<TaskRow[]>`SELECT * FROM wms.task WHERE id = ${id} AND org_id = ${ctx.orgId}`;
-  if (!rows[0]) throw notFound('la tarea');
+  if (!rows[0]) throw missing(t('No encontré la tarea.'));
   return rows[0];
 }
 
@@ -44,17 +45,17 @@ export function taskScope(t: TaskRow) {
 /** Una tarea abierta solo la trabaja quien la tomó (o cualquiera si nadie la tomó). */
 // El detalle `reason` (task_closed / task_taken) lo usa la terminal para
 // mostrar claro un conflicto al sincronizar lo que se surtió sin red.
-export function assertCanWork(ctx: CommandContext, t: TaskRow) {
-  if (t.status === 'done' || t.status === 'cancelled') throw conflict('La tarea ya está cerrada.', { reason: 'task_closed', taskId: t.id, status: t.status });
-  if (t.assigned_to && t.assigned_to !== ctx.actor.id && !ctx.actor.permissions.includes('*') && !ctx.actor.permissions.includes('task.*')) {
-    throw forbidden('Esa tarea la tiene asignada otra persona.', { reason: 'task_taken', taskId: t.id });
+export function assertCanWork(ctx: CommandContext, taskRow: TaskRow) {
+  if (taskRow.status === 'done' || taskRow.status === 'cancelled') throw conflict(t('La tarea ya está cerrada.'), { reason: 'task_closed', taskId: taskRow.id, status: taskRow.status });
+  if (taskRow.assigned_to && taskRow.assigned_to !== ctx.actor.id && !ctx.actor.permissions.includes('*') && !ctx.actor.permissions.includes('task.*')) {
+    throw forbidden(t('Esa tarea la tiene asignada otra persona.'), { reason: 'task_taken', taskId: taskRow.id });
   }
 }
 
 export function registerTasks(r: Registry) {
   r.command({
     name: 'task.claim',
-    description: 'Tomas una tarea: queda asignada a ti.',
+    description: m('Tomas una tarea: queda asignada a ti.'),
     input: z.object({ taskId: z.string().uuid() }),
     async scope(i, ctx) {
       return taskScope(await loadTask(ctx, i.taskId, false));
@@ -71,7 +72,7 @@ export function registerTasks(r: Registry) {
 
   r.command({
     name: 'task.release',
-    description: 'Sueltas una tarea para que la tome alguien más.',
+    description: m('Sueltas una tarea para que la tome alguien más.'),
     input: z.object({ taskId: z.string().uuid() }),
     async scope(i, ctx) {
       return taskScope(await loadTask(ctx, i.taskId, false));
@@ -89,8 +90,7 @@ export function registerTasks(r: Registry) {
   r.command({
     name: 'task.next',
     description:
-      'Te da tu siguiente tarea: la que ya tienes o la siguiente libre en orden de prioridad y recorrido, ya asignada a ti. ' +
-      'Dos personas nunca reciben la misma (para muchos operadores a la vez).',
+      m('Te da tu siguiente tarea: la que ya tienes o la siguiente libre en orden de prioridad y recorrido, ya asignada a ti. Dos personas nunca reciben la misma (para muchos operadores a la vez).'),
     permission: 'task.claim', // quien puede tomar tareas puede pedir la siguiente
     input: z.object({
       warehouseCode: z.string(), kind: z.enum(['putaway', 'pick', 'count', 'replenish', 'move']).optional(),
@@ -141,36 +141,36 @@ export function registerTasks(r: Registry) {
 
   r.command({
     name: 'task.assign',
-    description: 'Asigna una tarea a una persona.',
+    description: m('Asigna una tarea a una persona.'),
     input: z.object({ taskId: z.string().uuid(), username: z.string() }),
     async scope(i, ctx) {
       return taskScope(await loadTask(ctx, i.taskId, false));
     },
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.status === 'done' || t.status === 'cancelled') throw conflict('La tarea ya está cerrada.');
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.status === 'done' || taskRow.status === 'cancelled') throw conflict(t('La tarea ya está cerrada.'));
       const [u] = await ctx.tx<{ id: string }[]>`SELECT id FROM wms.app_user WHERE org_id = ${ctx.orgId} AND username = ${i.username.toLowerCase()} AND archived_at IS NULL`;
-      if (!u) throw notFound(`el usuario "${i.username}"`);
-      await ctx.tx`UPDATE wms.task SET assigned_to = ${u.id}, status = 'assigned', updated_by = ${ctx.actor.id} WHERE id = ${t.id}`;
-      await ctx.audit('task.assign', 'task', t.id, null, i);
-      return { taskId: t.id };
+      if (!u) throw missing(t('No encontré el usuario "{username}".', { username: i.username }));
+      await ctx.tx`UPDATE wms.task SET assigned_to = ${u.id}, status = 'assigned', updated_by = ${ctx.actor.id} WHERE id = ${taskRow.id}`;
+      await ctx.audit('task.assign', 'task', taskRow.id, null, i);
+      return { taskId: taskRow.id };
     },
   });
 
   r.command({
     name: 'task.cancel',
-    description: 'Cancela una tarea abierta (no mueve inventario).',
+    description: m('Cancela una tarea abierta (no mueve inventario).'),
     input: z.object({ taskId: z.string().uuid(), reason: z.string().trim().min(3) }),
     async scope(i, ctx) {
       return taskScope(await loadTask(ctx, i.taskId, false));
     },
     async handler(ctx, i) {
-      const t = await loadTask(ctx, i.taskId);
-      if (t.status === 'done' || t.status === 'cancelled') throw conflict('La tarea ya está cerrada.');
+      const taskRow = await loadTask(ctx, i.taskId);
+      if (taskRow.status === 'done' || taskRow.status === 'cancelled') throw conflict(t('La tarea ya está cerrada.'));
       await ctx.tx`UPDATE wms.task SET status = 'cancelled', finished_at = now(), updated_by = ${ctx.actor.id},
-                   payload = payload || ${ctx.tx.json({ cancelReason: i.reason })} WHERE id = ${t.id}`;
-      await ctx.audit('task.cancel', 'task', t.id, null, i);
-      return { taskId: t.id };
+                   payload = payload || ${ctx.tx.json({ cancelReason: i.reason })} WHERE id = ${taskRow.id}`;
+      await ctx.audit('task.cancel', 'task', taskRow.id, null, i);
+      return { taskId: taskRow.id };
     },
   });
 
@@ -188,7 +188,7 @@ export function registerTasks(r: Registry) {
 
   r.query({
     name: 'view.tasks',
-    description: 'Tareas de un almacén.',
+    description: m('Tareas de un almacén.'),
     input: z.object({
       warehouseCode: z.string(), kind: z.enum(['putaway', 'pick', 'count', 'replenish', 'move']).optional(),
       status: z.enum(['open', 'assigned', 'in_progress', 'done', 'cancelled', 'active']).default('active'),
@@ -206,7 +206,7 @@ export function registerTasks(r: Registry) {
 
   r.query({
     name: 'view.my_tasks',
-    description: 'Tareas que tienes asignadas o que puedes tomar, en orden de recorrido.',
+    description: m('Tareas que tienes asignadas o que puedes tomar, en orden de recorrido.'),
     input: z.object({ warehouseCode: z.string(), kind: z.enum(['putaway', 'pick', 'count', 'replenish', 'move']).optional() }),
     async handler(ctx, i) {
       return ctx.db`${taskSelect(ctx)}

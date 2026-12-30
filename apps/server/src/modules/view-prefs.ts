@@ -14,9 +14,10 @@
 // (migración 180) con aislamiento por organización.
 import { z } from 'zod';
 import { hasPermission } from '../core/authz.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import type { Registry } from '../core/registry.js';
 import type { Actor } from '../core/types.js';
+import { m, t } from '../idiomas/index.js';
 
 /** Permiso para fijar vistas por rol (administración lo tiene con '*'). */
 export const ROLE_VIEW_PERMISSION = 'view_pref.role_default';
@@ -24,7 +25,7 @@ export const ROLE_VIEW_PERMISSION = 'view_pref.role_default';
 const MAX_VIEWS_PER_TABLE = 30;
 
 // Nombre de columna tal como lo usa la tabla (sku, from_location, fuente…).
-const column = z.string().regex(/^[\p{L}\p{N}_ .-]{1,64}$/u, 'Nombre de columna inválido.');
+const column = z.string().regex(/^[\p{L}\p{N}_ .-]{1,64}$/u, m('Nombre de columna inválido.'));
 
 /** Lo que guarda una vista. Todo es opcional: lo que no se guarda queda como viene la tabla. */
 export const viewConfig = z.object({
@@ -33,7 +34,7 @@ export const viewConfig = z.object({
   /** Columnas ocultas. */
   hidden: z.array(column).max(80).default([]),
   /** Filtro por columna: texto que debe contener. */
-  filters: z.record(column, z.string().max(100)).default({}).refine((f) => Object.keys(f).length <= 20, 'Máximo 20 filtros.'),
+  filters: z.record(column, z.string().max(100)).default({}).refine((f) => Object.keys(f).length <= 20, m('Máximo 20 filtros.')),
   /** Búsqueda general en todas las columnas. */
   search: z.string().max(100).default(''),
   /** Orden de las filas: columna y dirección (1 ascendente, -1 descendente). */
@@ -41,7 +42,7 @@ export const viewConfig = z.object({
 }).strict();
 export type ViewConfig = z.infer<typeof viewConfig>;
 
-const viewKey = z.string().regex(/^[a-z0-9][a-z0-9_.:-]{0,79}$/, 'La llave de la tabla solo lleva minúsculas, números y _ . : -');
+const viewKey = z.string().regex(/^[a-z0-9][a-z0-9_.:-]{0,79}$/, m('La llave de la tabla solo lleva minúsculas, números y _ . : -'));
 
 interface ViewRow {
   id: string;
@@ -58,15 +59,15 @@ interface ViewRow {
 
 /** Las vistas guardan preferencias de una persona: una llave de API no tiene. */
 function personOf(actor: Actor): string {
-  if (actor.kind !== 'user' || !actor.id) throw forbidden('Las vistas se guardan por persona: entra con tu usuario.');
+  if (actor.kind !== 'user' || !actor.id) throw forbidden(t('Las vistas se guardan por persona: entra con tu usuario.'));
   return actor.id;
 }
 
 /** ¿Puede esta persona cambiar o archivar esa vista? */
 function assertCanEdit(actor: Actor, row: Pick<ViewRow, 'user_id' | 'role_id'>) {
-  if (row.user_id && row.user_id !== actor.id) throw forbidden('Esa vista es de otra persona.');
+  if (row.user_id && row.user_id !== actor.id) throw forbidden(t('Esa vista es de otra persona.'));
   if (row.role_id && !hasPermission(actor.permissions, ROLE_VIEW_PERMISSION)) {
-    throw forbidden('Las vistas de un rol solo las cambia administración. Guárdala con tu nombre para tener tu versión.');
+    throw forbidden(t('Las vistas de un rol solo las cambia administración. Guárdala con tu nombre para tener tu versión.'));
   }
 }
 
@@ -74,7 +75,7 @@ export function registerViewPrefs(r: Registry) {
   r.query({
     name: 'view.view_prefs',
     description:
-      'Tus vistas guardadas de las tablas de la app (columnas, filtros, orden) y las de tus roles, con cuál se abre por defecto en cada tabla.',
+      m('Tus vistas guardadas de las tablas de la app (columnas, filtros, orden) y las de tus roles, con cuál se abre por defecto en cada tabla.'),
     permission: 'me.view',
     input: z.object({ viewKey: viewKey.optional() }),
     async handler(ctx, i) {
@@ -121,8 +122,7 @@ export function registerViewPrefs(r: Registry) {
   r.command({
     name: 'view_pref.save',
     description:
-      'Guarda (o actualiza) una vista de una tabla: columnas visibles y su orden, filtros, búsqueda y orden, con nombre. ' +
-      'Con roleCode la guarda para un rol (solo administración); con isDefault queda como la que se abre al entrar.',
+      m('Guarda (o actualiza) una vista de una tabla: columnas visibles y su orden, filtros, búsqueda y orden, con nombre. Con roleCode la guarda para un rol (solo administración); con isDefault queda como la que se abre al entrar.'),
     permission: 'me.view_pref',
     input: z.object({
       id: z.string().uuid().optional(),
@@ -137,11 +137,11 @@ export function registerViewPrefs(r: Registry) {
       let owner: { userId: string | null; roleId: string | null } = { userId: me, roleId: null };
       if (i.roleCode) {
         if (!hasPermission(ctx.actor.permissions, ROLE_VIEW_PERMISSION)) {
-          throw forbidden('Solo administración fija vistas por rol.', { permission: ROLE_VIEW_PERMISSION });
+          throw forbidden(t('Solo administración fija vistas por rol.'), { permission: ROLE_VIEW_PERMISSION });
         }
         const [role] = await ctx.tx<{ id: string }[]>`
           SELECT id FROM wms.role WHERE org_id = ${ctx.orgId} AND code = ${i.roleCode} AND archived_at IS NULL`;
-        if (!role) throw notFound(`el rol "${i.roleCode}"`);
+        if (!role) throw missing(t('No encontré el rol "{roleCode}".', { roleCode: i.roleCode }));
         owner = { userId: null, roleId: role.id };
       }
 
@@ -150,12 +150,12 @@ export function registerViewPrefs(r: Registry) {
         [before] = await ctx.tx<ViewRow[]>`
           SELECT id, view_key, user_id, role_id, NULL AS role_code, NULL AS role_name, name, is_default, config, archived_at
           FROM wms.view_pref WHERE id = ${i.id} AND org_id = ${ctx.orgId} FOR UPDATE`;
-        if (!before || before.archived_at) throw notFound('la vista');
+        if (!before || before.archived_at) throw missing(t('No encontré la vista.'));
         assertCanEdit(ctx.actor, before);
-        if (before.view_key !== i.viewKey) throw invalid('Una vista no se puede pasar a otra tabla: guárdala como nueva.');
+        if (before.view_key !== i.viewKey) throw invalid(t('Una vista no se puede pasar a otra tabla: guárdala como nueva.'));
         // Una vista no cambia de dueño: la de un rol sigue siendo del rol.
         owner = { userId: before.user_id, roleId: before.role_id };
-        if (i.roleCode && before.user_id) throw invalid('Esa vista es personal: guárdala como nueva para el rol.');
+        if (i.roleCode && before.user_id) throw invalid(t('Esa vista es personal: guárdala como nueva para el rol.'));
       }
 
       // Nombre repetido del mismo dueño en la misma tabla: mensaje claro antes de que lo rechace la base.
@@ -164,14 +164,14 @@ export function registerViewPrefs(r: Registry) {
         WHERE org_id = ${ctx.orgId} AND view_key = ${i.viewKey} AND archived_at IS NULL AND lower(name) = lower(${i.name})
           AND user_id IS NOT DISTINCT FROM ${owner.userId} AND role_id IS NOT DISTINCT FROM ${owner.roleId}
           AND id <> ${i.id ?? '00000000-0000-0000-0000-000000000000'}`;
-      if (dup) throw conflict(`Ya hay una vista "${i.name}" en esta tabla. Usa otro nombre o cambia la que ya existe.`);
+      if (dup) throw conflict(t('Ya hay una vista "{name}" en esta tabla. Usa otro nombre o cambia la que ya existe.', { name: i.name }));
 
       if (!i.id) {
         const [{ n } = { n: 0 }] = await ctx.tx<{ n: number }[]>`
           SELECT count(*)::int AS n FROM wms.view_pref
           WHERE org_id = ${ctx.orgId} AND view_key = ${i.viewKey} AND archived_at IS NULL
             AND user_id IS NOT DISTINCT FROM ${owner.userId} AND role_id IS NOT DISTINCT FROM ${owner.roleId}`;
-        if (n >= MAX_VIEWS_PER_TABLE) throw invalid(`Máximo ${MAX_VIEWS_PER_TABLE} vistas por tabla. Archiva alguna que ya no uses.`);
+        if (n >= MAX_VIEWS_PER_TABLE) throw invalid(t('Máximo {max} vistas por tabla. Archiva alguna que ya no uses.', { max: MAX_VIEWS_PER_TABLE }));
       }
 
       // Solo una predeterminada por dueño y tabla: la anterior deja de serlo.
@@ -203,14 +203,14 @@ export function registerViewPrefs(r: Registry) {
 
   r.command({
     name: 'view_pref.archive',
-    description: 'Archiva una vista guardada (deja de aparecer; no se borra). Las de un rol solo las archiva administración.',
+    description: m('Archiva una vista guardada (deja de aparecer; no se borra). Las de un rol solo las archiva administración.'),
     permission: 'me.view_pref',
     input: z.object({ id: z.string().uuid() }),
     async handler(ctx, i) {
       const me = personOf(ctx.actor);
       const [row] = await ctx.tx<Pick<ViewRow, 'user_id' | 'role_id' | 'archived_at' | 'name' | 'view_key'>[]>`
         SELECT user_id, role_id, archived_at, name, view_key FROM wms.view_pref WHERE id = ${i.id} AND org_id = ${ctx.orgId} FOR UPDATE`;
-      if (!row || row.archived_at) throw notFound('la vista');
+      if (!row || row.archived_at) throw missing(t('No encontré la vista.'));
       assertCanEdit(ctx.actor, row);
       await ctx.tx`UPDATE wms.view_pref SET archived_at = now(), is_default = false, updated_by = ${me} WHERE id = ${i.id}`;
       await ctx.audit('view_pref.archive', 'view_pref', i.id, row, null);

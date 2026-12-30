@@ -15,7 +15,7 @@ import type { Registry } from '../core/registry.js';
 import type { CommandContext } from '../core/types.js';
 import { assertScope } from '../core/authz.js';
 import { resolveSetting } from '../core/config.js';
-import { conflict, forbidden, invalid, notFound } from '../core/errors.js';
+import { conflict, forbidden, invalid, missing } from '../core/errors.js';
 import {
   ACTION_LABELS, ACTIONS_BY_KIND, DYNAMIC_PREFIXES, FIELDS, HOOK_NAMES, HOOKS, LIMITS, OP_LABELS, OPS_BY_TYPE, PROCESS_COMMANDS,
   isRestrictive, referencedFields, validateDefinition, type HookName, type RuleDefinition,
@@ -30,9 +30,10 @@ import { allocateOrder, registerAllocationOrder } from './outbound-core.js';
 import { registerPutawayRanker } from '../core/putaway.js';
 import { applyAllocationRules, rankPutawayCandidates } from '../core/custom-rules.js';
 import { ownerByCode, warehouseByCode, zoneByCode } from './lookup.js';
+import { m, t, tn } from '../idiomas/index.js';
 
 const code = z.string().trim().min(1).max(64);
-const ruleCode = z.string().trim().min(2).max(60).regex(/^[A-Za-z0-9_.-]+$/, 'Usa letras, números, punto, guion o guion bajo.');
+const ruleCode = z.string().trim().min(2).max(60).regex(/^[A-Za-z0-9_.-]+$/, m('Usa letras, números, punto, guion o guion bajo.'));
 const scopeInput = z.object({
   kind: z.enum(['org', 'warehouse', 'owner', 'zone']),
   // Código del almacén, del dueño o de la zona (con warehouseCode).
@@ -41,7 +42,7 @@ const scopeInput = z.object({
 }).strict();
 type ScopeInput = z.infer<typeof scopeInput>;
 
-const STATUS_LABEL: Record<RuleStatus, string> = { draft: 'borrador', testing: 'en prueba', active: 'activa', paused: 'pausada', archived: 'archivada' };
+const STATUS_LABEL: Record<RuleStatus, string> = { draft: m('borrador'), testing: m('en prueba'), active: m('activa'), paused: m('pausada'), archived: m('archivada') };
 /** Cambios de estado permitidos. */
 const TRANSITIONS: Record<RuleStatus, RuleStatus[]> = {
   draft: ['testing', 'active', 'archived'],
@@ -61,7 +62,7 @@ async function ruleByCode(ctx: CommandContext, c: string, lock = true): Promise<
   const rows = lock
     ? await ctx.tx<RuleRow[]>`SELECT * FROM wms.custom_rule WHERE org_id = ${ctx.orgId} AND code = ${c} FOR UPDATE`
     : await ctx.tx<RuleRow[]>`SELECT * FROM wms.custom_rule WHERE org_id = ${ctx.orgId} AND code = ${c}`;
-  if (!rows[0]) throw notFound(`la regla "${c}"`);
+  if (!rows[0]) throw missing(t('No encontré la regla "{c}".', { c }));
   return rows[0];
 }
 
@@ -72,15 +73,15 @@ async function ruleByCode(ctx: CommandContext, c: string, lock = true): Promise<
 async function resolveScope(ctx: CommandContext, s: ScopeInput | undefined, hook: HookName) {
   const kind = s?.kind ?? 'org';
   if (kind === 'zone' && (HOOKS[hook].kind === 'putaway' || HOOKS[hook].kind === 'allocation')) {
-    throw invalid('En acomodo y asignación usa "preferir/excluir ubicaciones" por zona en vez de un alcance de zona.');
+    throw invalid(t('En acomodo y asignación usa "preferir/excluir ubicaciones" por zona en vez de un alcance de zona.'));
   }
   if (kind === 'org') {
     if (!ctx.actor.scope.allWarehouses || !ctx.actor.scope.allOwners) {
-      throw forbidden('Solo quien ve toda la organización puede crear reglas para toda la organización. Limita la regla a tu almacén o dueño.');
+      throw forbidden(t('Solo quien ve toda la organización puede crear reglas para toda la organización. Limita la regla a tu almacén o dueño.'));
     }
     return { kind, id: null, code: null };
   }
-  if (!s?.code) throw invalid('Indica el código del almacén, dueño o zona de la regla.');
+  if (!s?.code) throw invalid(t('Indica el código del almacén, dueño o zona de la regla.'));
   if (kind === 'warehouse') {
     const w = await warehouseByCode(ctx.tx, ctx.orgId, s.code);
     assertScope(ctx.actor, { warehouseId: w.id });
@@ -91,7 +92,7 @@ async function resolveScope(ctx: CommandContext, s: ScopeInput | undefined, hook
     assertScope(ctx.actor, { ownerId: o.id });
     return { kind, id: o.id, code: s.code };
   }
-  if (!s.warehouseCode) throw invalid('Para una zona indica también el almacén.');
+  if (!s.warehouseCode) throw invalid(t('Para una zona indica también el almacén.'));
   const w = await warehouseByCode(ctx.tx, ctx.orgId, s.warehouseCode);
   assertScope(ctx.actor, { warehouseId: w.id });
   const z = await zoneByCode(ctx.tx, w.id, s.code);
@@ -101,7 +102,7 @@ async function resolveScope(ctx: CommandContext, s: ScopeInput | undefined, hook
 /** Quien tiene alcance limitado solo cambia reglas de su alcance. */
 function assertRuleInScope(ctx: CommandContext, r: RuleRow) {
   if (r.scope_kind === 'org' && (!ctx.actor.scope.allWarehouses || !ctx.actor.scope.allOwners)) {
-    throw forbidden('Esa regla es de toda la organización y tu alcance es limitado.');
+    throw forbidden(t('Esa regla es de toda la organización y tu alcance es limitado.'));
   }
   if (r.scope_kind === 'warehouse') assertScope(ctx.actor, { warehouseId: r.scope_id });
   if (r.scope_kind === 'owner') assertScope(ctx.actor, { ownerId: r.scope_id });
@@ -110,7 +111,7 @@ function assertRuleInScope(ctx: CommandContext, r: RuleRow) {
 function checkedDefinition(hook: HookName, raw: unknown): RuleDefinition {
   const v = validateDefinition(hook, raw);
   if (!v.ok) {
-    throw invalid(`La regla tiene ${v.problems.length === 1 ? 'un problema' : `${v.problems.length} problemas`}: ${v.problems.map((p) => p.message).join(' ')}`, { problems: v.problems });
+    throw invalid(tn(v.problems.length, 'La regla tiene un problema: {list}', 'La regla tiene {n} problemas: {list}', { list: v.problems.map((p) => p.message).join(' ') }), { problems: v.problems });
   }
   return v.definition;
 }
@@ -119,7 +120,7 @@ function checkedDefinition(hook: HookName, raw: unknown): RuleDefinition {
 async function activationApproval(ctx: CommandContext, def: RuleDefinition, becomesActive: boolean, what: string) {
   if (!becomesActive || !isRestrictive(def)) return null;
   if (!(await resolveSetting<boolean>(ctx.tx, ctx.orgId, RULES_ACTIVATION_APPROVAL.key, {})).value) return null;
-  return { reason: `${what}: la regla bloquea, pide aprobación o pide datos, y está activa. Otra persona debe aprobarlo.`, impact: { restrictive: true } };
+  return { reason: t('{what}: la regla bloquea, pide aprobación o pide datos, y está activa. Otra persona debe aprobarlo.', { what }), impact: { restrictive: true } };
 }
 
 async function writeVersion(ctx: CommandContext, r: Pick<RuleRow, 'id' | 'name' | 'description' | 'priority' | 'on_error' | 'scope_kind' | 'scope_id' | 'scope_code' | 'definition'>, version: number, note: string | null, revertedFrom: number | null) {
@@ -144,7 +145,7 @@ async function createRule(ctx: CommandContext, i: z.infer<typeof createInput>, t
   const definition = checkedDefinition(i.hook, i.definition);
   const scope = await resolveScope(ctx, i.scope, i.hook);
   const [dup] = await ctx.tx`SELECT 1 FROM wms.custom_rule WHERE org_id = ${ctx.orgId} AND code = ${i.code}`;
-  if (dup) throw conflict(`Ya existe una regla con el código ${i.code}.`);
+  if (dup) throw conflict(t('Ya existe una regla con el código {code}.', { code: i.code }));
   const [row] = await ctx.tx<{ id: string }[]>`
     INSERT INTO wms.custom_rule (org_id, code, name, description, hook, priority, on_error, scope_kind, scope_id, scope_code, definition, template, created_by, updated_by)
     VALUES (${ctx.orgId}, ${i.code}, ${i.name}, ${i.description ?? ''}, ${i.hook}, ${i.priority}, ${i.onError}, ${scope.kind}, ${scope.id}, ${scope.code},
@@ -153,7 +154,7 @@ async function createRule(ctx: CommandContext, i: z.infer<typeof createInput>, t
   await writeVersion(ctx, {
     id: row!.id, name: i.name, description: i.description ?? '', priority: i.priority, on_error: i.onError,
     scope_kind: scope.kind, scope_id: scope.id, scope_code: scope.code, definition,
-  }, 1, 'Versión inicial', null);
+  }, 1, t('Versión inicial'), null);
   await ctx.audit('rule.create', 'custom_rule', row!.id, null, { code: i.code, hook: i.hook, definition, scope: scope.code ?? 'org', template });
   invalidateRuleCache(ctx.tx);
   return { id: row!.id, code: i.code, version: 1, status: 'draft' as const, fields: referencedFields(definition) };
@@ -167,7 +168,7 @@ async function candidateRule(ctx: CommandContext, i: { code?: string; version?: 
     let version = r.version;
     if (i.version) {
       const [v] = await ctx.tx<{ definition: RuleDefinition }[]>`SELECT definition FROM wms.custom_rule_version WHERE rule_id = ${r.id} AND version = ${i.version}`;
-      if (!v) throw notFound(`la versión ${i.version} de la regla ${i.code}`);
+      if (!v) throw missing(t('No encontré la versión {version} de la regla {code}.', { version: i.version, code: i.code }));
       def = v.definition;
       version = i.version;
     }
@@ -176,11 +177,11 @@ async function candidateRule(ctx: CommandContext, i: { code?: string; version?: 
       scopeKind: r.scope_kind, scopeId: r.scope_id, version, definition: def,
     };
   }
-  if (!i.hook) throw invalid('Para simular una regla sin guardar indica su punto de enganche (hook).');
+  if (!i.hook) throw invalid(t('Para simular una regla sin guardar indica su punto de enganche (hook).'));
   const definition = checkedDefinition(i.hook, i.definition);
   const scope = i.scope ? await resolveScope(ctx, i.scope, i.hook) : { kind: 'org' as const, id: null };
   return {
-    id: null, code: i.code ?? '(sin guardar)', name: 'Simulación', hook: i.hook, status: 'active', priority: i.priority ?? 100,
+    id: null, code: i.code ?? t('(sin guardar)'), name: t('Simulación'), hook: i.hook, status: 'active', priority: i.priority ?? 100,
     onError: i.onError ?? 'ignore', scopeKind: scope.kind as ScopeKind, scopeId: scope.id, version: 0, definition,
   };
 }
@@ -211,7 +212,7 @@ registerAllocationOrder((ctx, info, rows) => applyAllocationRules(ctx, {
 export function registerRules(r: Registry): void {
   r.command({
     name: 'rule.create',
-    description: 'Crea una regla propia (queda como borrador). Lleva condiciones y acciones de un catálogo cerrado; se valida al guardar.',
+    description: m('Crea una regla propia (queda como borrador). Lleva condiciones y acciones de un catálogo cerrado; se valida al guardar.'),
     input: createInput,
     async handler(ctx, i) {
       return createRule(ctx, i, null);
@@ -220,7 +221,7 @@ export function registerRules(r: Registry): void {
 
   r.command({
     name: 'rule.create_from_template',
-    description: 'Crea una regla propia desde una plantilla (por ejemplo "nada de químicos sobre alimentos"). Queda como borrador para revisarla y simularla.',
+    description: m('Crea una regla propia desde una plantilla (por ejemplo "nada de químicos sobre alimentos"). Queda como borrador para revisarla y simularla.'),
     permission: 'rule.create',
     input: z.object({
       template: z.string().trim().min(1).max(60),
@@ -231,19 +232,19 @@ export function registerRules(r: Registry): void {
       priority: z.number().int().min(1).max(9999).optional(),
     }),
     async handler(ctx, i) {
-      const t = findTemplate(i.template);
-      if (!t) throw notFound(`la plantilla "${i.template}"`);
-      const built = t.build(i.params ?? {});
+      const entry = findTemplate(i.template);
+      if (!entry) throw missing(t('No encontré la plantilla "{template}".', { template: i.template }));
+      const built = entry.build(i.params ?? {});
       return createRule(ctx, {
-        code: i.code, name: i.name ?? t.name, description: t.description, hook: t.hook,
+        code: i.code, name: i.name ?? entry.name, description: entry.description, hook: entry.hook,
         priority: i.priority ?? built.priority ?? 100, onError: built.onError ?? 'ignore', scope: i.scope, definition: built.definition,
-      }, t.id);
+      }, entry.id);
     },
   });
 
   r.command({
     name: 'rule.update',
-    description: 'Cambia una regla propia. Cada cambio guarda una versión nueva; la anterior queda para regresar a ella. Si la regla está activa y bloquea, puede pedir aprobación.',
+    description: m('Cambia una regla propia. Cada cambio guarda una versión nueva; la anterior queda para regresar a ella. Si la regla está activa y bloquea, puede pedir aprobación.'),
     input: z.object({
       code: ruleCode,
       name: z.string().trim().min(1).max(120).optional(),
@@ -257,12 +258,12 @@ export function registerRules(r: Registry): void {
     async needsApproval(i, ctx) {
       const r = await ruleByCode(ctx, i.code, false);
       const def = i.definition === undefined ? r.definition : checkedDefinition(r.hook, i.definition);
-      return activationApproval(ctx, def, r.status === 'active', `Cambiar la regla ${r.code}`);
+      return activationApproval(ctx, def, r.status === 'active', t('Cambiar la regla {code}', { code: r.code }));
     },
     async handler(ctx, i) {
       const r = await ruleByCode(ctx, i.code);
       assertRuleInScope(ctx, r);
-      if (r.status === 'archived') throw conflict('La regla está archivada: regrésala a borrador para cambiarla.');
+      if (r.status === 'archived') throw conflict(t('La regla está archivada: regrésala a borrador para cambiarla.'));
       const definition = i.definition === undefined ? r.definition : checkedDefinition(r.hook, i.definition);
       const scope = i.scope ? await resolveScope(ctx, i.scope, r.hook) : { kind: r.scope_kind, id: r.scope_id, code: r.scope_code };
       const next = {
@@ -284,19 +285,19 @@ export function registerRules(r: Registry): void {
 
   r.command({
     name: 'rule.set_status',
-    description: 'Cambia el estado de una regla: en prueba (solo avisa lo que haría), activa, pausada, archivada o de vuelta a borrador. Activar una regla que bloquea puede pedir aprobación de otra persona.',
+    description: m('Cambia el estado de una regla: en prueba (solo avisa lo que haría), activa, pausada, archivada o de vuelta a borrador. Activar una regla que bloquea puede pedir aprobación de otra persona.'),
     input: z.object({ code: ruleCode, status: z.enum(['draft', 'testing', 'active', 'paused', 'archived']), note: z.string().trim().max(300).optional() }),
     async needsApproval(i, ctx) {
       const r = await ruleByCode(ctx, i.code, false);
       if (r.status === i.status) return null;
-      return activationApproval(ctx, r.definition, i.status === 'active', `Activar la regla ${r.code}`);
+      return activationApproval(ctx, r.definition, i.status === 'active', t('Activar la regla {code}', { code: r.code }));
     },
     async handler(ctx, i) {
       const r = await ruleByCode(ctx, i.code);
       assertRuleInScope(ctx, r);
       if (r.status === i.status) return { code: r.code, status: r.status, changed: false };
       if (!TRANSITIONS[r.status].includes(i.status)) {
-        throw conflict(`Una regla ${STATUS_LABEL[r.status]} no puede pasar a ${STATUS_LABEL[i.status]}.`);
+        throw conflict(t('Una regla {status} no puede pasar a {status2}.', { status: t(STATUS_LABEL[r.status]), status2: t(STATUS_LABEL[i.status]) }));
       }
       // Antes de activar se revisa otra vez contra el lenguaje vigente.
       if (i.status === 'active' || i.status === 'testing') checkedDefinition(r.hook, r.definition);
@@ -314,13 +315,13 @@ export function registerRules(r: Registry): void {
 
   r.command({
     name: 'rule.revert',
-    description: 'Regresa una regla a una versión anterior en un paso. No borra nada: guarda una versión nueva igual a la elegida.',
+    description: m('Regresa una regla a una versión anterior en un paso. No borra nada: guarda una versión nueva igual a la elegida.'),
     input: z.object({ code: ruleCode, version: z.number().int().min(1), note: z.string().trim().max(300).optional() }),
     async needsApproval(i, ctx) {
       const r = await ruleByCode(ctx, i.code, false);
       const [v] = await ctx.tx<{ definition: RuleDefinition }[]>`SELECT definition FROM wms.custom_rule_version WHERE rule_id = ${r.id} AND version = ${i.version}`;
       if (!v) return null;
-      return activationApproval(ctx, v.definition, r.status === 'active', `Regresar la regla ${r.code} a la versión ${i.version}`);
+      return activationApproval(ctx, v.definition, r.status === 'active', t('Regresar la regla {code} a la versión {version}', { code: r.code, version: i.version }));
     },
     async handler(ctx, i) {
       const r = await ruleByCode(ctx, i.code);
@@ -328,7 +329,7 @@ export function registerRules(r: Registry): void {
       const [v] = await ctx.tx<Omit<RuleRow, 'id' | 'code' | 'hook' | 'status' | 'version' | 'template'>[]>`
         SELECT name, description, priority, on_error, scope_kind, scope_id, scope_code, definition
         FROM wms.custom_rule_version WHERE rule_id = ${r.id} AND version = ${i.version}`;
-      if (!v) throw notFound(`la versión ${i.version} de la regla ${i.code}`);
+      if (!v) throw missing(t('No encontré la versión {version} de la regla {code}.', { version: i.version, code: i.code }));
       const definition = checkedDefinition(r.hook, v.definition);
       const version = r.version + 1;
       await ctx.tx`
@@ -336,7 +337,7 @@ export function registerRules(r: Registry): void {
           scope_kind = ${v.scope_kind}, scope_id = ${v.scope_id}, scope_code = ${v.scope_code}, definition = ${ctx.tx.json(definition as never)},
           version = ${version}, updated_by = ${ctx.actor.id}
         WHERE id = ${r.id}`;
-      await writeVersion(ctx, { ...v, id: r.id, definition }, version, i.note ?? `Regreso a la versión ${i.version}`, i.version);
+      await writeVersion(ctx, { ...v, id: r.id, definition }, version, i.note ?? t('Regreso a la versión {version}', { version: i.version }), i.version);
       await ctx.audit('rule.revert', 'custom_rule', r.id, { version: r.version }, { version, revertedFrom: i.version });
       invalidateRuleCache(ctx.tx);
       return { code: r.code, version, revertedFrom: i.version, status: r.status };
@@ -346,8 +347,7 @@ export function registerRules(r: Registry): void {
   r.command({
     name: 'rule.simulate',
     description:
-      'Prueba una regla sin activarla: contra un caso escrito a mano y/o contra datos reales (últimos movimientos, comandos, recepciones, ' +
-      'pedidos abiertos o tareas abiertas). Dice a quién afectaría y qué cambiaría. Deshace todo al final; no cambia nada.',
+      m('Prueba una regla sin activarla: contra un caso escrito a mano y/o contra datos reales (últimos movimientos, comandos, recepciones, pedidos abiertos o tareas abiertas). Dice a quién afectaría y qué cambiaría. Deshace todo al final; no cambia nada.'),
     input: z.object({
       code: ruleCode.optional(),
       version: z.number().int().min(1).optional(),
@@ -362,16 +362,16 @@ export function registerRules(r: Registry): void {
       }).optional(),
     }),
     async handler(ctx, i) {
-      if (!i.case && !i.sample) throw invalid('Indica un caso escrito a mano, una muestra de datos reales o ambos.');
+      if (!i.case && !i.sample) throw invalid(t('Indica un caso escrito a mano, una muestra de datos reales o ambos.'));
       const rule = await candidateRule(ctx, i);
       const hook = rule.hook;
       const kind = HOOKS[hook].kind;
       const warehouseId = i.sample?.warehouseCode ? (await warehouseByCode(ctx.tx, ctx.orgId, i.sample.warehouseCode)).id : null;
       if (warehouseId) assertScope(ctx.actor, { warehouseId });
       // Quien tiene alcance limitado solo simula contra datos de su almacén y de sus dueños.
-      if (i.sample && !warehouseId && !ctx.actor.scope.allWarehouses) throw invalid('Indica el almacén de la muestra (tu alcance es limitado).');
+      if (i.sample && !warehouseId && !ctx.actor.scope.allWarehouses) throw invalid(t('Indica el almacén de la muestra (tu alcance es limitado).'));
       const owners = ctx.actor.scope.allOwners ? null : ctx.actor.scope.ownerIds;
-      const out: Record<string, unknown> = { simulation: true, rule: rule.code, hook, hookLabel: HOOKS[hook].label };
+      const out: Record<string, unknown> = { simulation: true, rule: rule.code, hook, hookLabel: t(HOOKS[hook].label) };
 
       // Todo lo que pase aquí se deshace al final (como wave.preview).
       await ctx.tx`SAVEPOINT rule_simulate`;
@@ -380,7 +380,7 @@ export function registerRules(r: Registry): void {
         if (i.case) {
           for (const key of Object.keys(i.case)) {
             if (!FIELDS.some((f) => f.key === key) && !DYNAMIC_PREFIXES.some((d) => key.startsWith(d.prefix))) {
-              throw invalid(`El caso usa el campo "${key}", que no existe.`);
+              throw invalid(t('El caso usa el campo "{key}", que no existe.', { key }));
             }
           }
           const facts = new Facts(ctx.tx, ctx.orgId, { values: i.case });
@@ -401,7 +401,7 @@ export function registerRules(r: Registry): void {
           let evaluated = 0;
           let note = '';
           if (hook === 'location.validate') {
-            note = 'Contra los últimos movimientos hacia una ubicación, con el contenido ACTUAL de las ubicaciones.';
+            note = t('Contra los últimos movimientos hacia una ubicación, con el contenido ACTUAL de las ubicaciones.');
             const mv = await ctx.tx<{ id: number; movement_type: string; item_id: string; owner_id: string; lot_id: string | null; from_location_id: string | null;
               to_location_id: string; qty: number; to_status: string | null; warehouse_id: string; created_at: Date; created_by: string | null; sku: string; loc: string }[]>`
               SELECT m.id, m.movement_type, m.item_id, m.owner_id, m.lot_id, m.from_location_id, m.to_location_id, m.qty::float AS qty, m.to_status,
@@ -420,11 +420,11 @@ export function registerRules(r: Registry): void {
               });
               const v = await evaluateValidation(ctx.tx, ctx.orgId, hook, facts, { rules: [rule] });
               const err = v.perRule.find((p) => p.outcome === 'error');
-              rows.push({ ref: `movimiento ${m.id} (${m.movement_type})`, at: m.created_at.toISOString(), item: m.sku, location: m.loc,
+              rows.push({ ref: t('movimiento {id} ({type})', { id: m.id, type: m.movement_type }), at: m.created_at.toISOString(), item: m.sku, location: m.loc,
                 outcome: err ? 'error' : v.outcome, message: err?.message ?? v.message ?? v.warnings[0] ?? null });
             }
           } else if (kind === 'validate') {
-            note = 'Contra los últimos comandos de este proceso, con los datos ACTUALES (sin los datos extra que se hayan capturado).';
+            note = t('Contra los últimos comandos de este proceso, con los datos ACTUALES (sin los datos extra que se hayan capturado).');
             const cmds = PROCESS_COMMANDS[hook] ?? [];
             const logs = await ctx.tx<{ id: string; command_name: string; payload: Record<string, unknown>; actor_id: string | null; actor_kind: string; started_at: Date }[]>`
               SELECT id, command_name, payload, actor_id, actor_kind, started_at FROM wms.command_log
@@ -442,7 +442,7 @@ export function registerRules(r: Registry): void {
                 location: (await facts.get('location.code')) as string | null, outcome: err ? 'error' : v.outcome, message: err?.message ?? v.message ?? null });
             }
           } else if (kind === 'putaway') {
-            note = 'Contra lo recibido recientemente: compara la ubicación que se sugeriría hoy sin la regla y con la regla.';
+            note = t('Contra lo recibido recientemente: compara la ubicación que se sugeriría hoy sin la regla y con la regla.');
             const rec = await ctx.tx<{ id: number; item_id: string; lot_id: string | null; qty: number; warehouse_id: string; created_at: Date; sku: string }[]>`
               SELECT m.id, m.item_id, m.lot_id, m.qty::float AS qty, m.warehouse_id, m.created_at, i.sku
               FROM wms.inventory_movement m JOIN wms.item i ON i.id = m.item_id
@@ -455,12 +455,12 @@ export function registerRules(r: Registry): void {
               const before = await runWithRuleOverride({ mode: 'without', code: rule.code, rule: null }, () => suggestInboundLocation(ctx.tx, ctx.orgId, p));
               const after = await runWithRuleOverride({ mode: 'with', code: rule.code, rule }, () => suggestInboundLocation(ctx.tx, ctx.orgId, p));
               const changed = (before?.locationCode ?? null) !== (after?.locationCode ?? null);
-              rows.push({ ref: `recepción ${m.id}`, at: m.created_at.toISOString(), item: m.sku, location: after?.locationCode ?? null,
-                outcome: changed ? 'changed' : 'same', message: changed ? `${before?.locationCode ?? 'sin lugar'} → ${after?.locationCode ?? 'sin lugar'}` : null,
+              rows.push({ ref: t('recepción {id}', { id: m.id }), at: m.created_at.toISOString(), item: m.sku, location: after?.locationCode ?? null,
+                outcome: changed ? 'changed' : 'same', message: changed ? `${before?.locationCode ?? t('sin lugar')} → ${after?.locationCode ?? t('sin lugar')}` : null,
                 before: before?.locationCode ?? null, after: after?.locationCode ?? null });
             }
           } else if (kind === 'allocation') {
-            note = 'Contra los pedidos abiertos: asigna cada uno sin la regla y con la regla, compara y deshace.';
+            note = t('Contra los pedidos abiertos: asigna cada uno sin la regla y con la regla, compara y deshace.');
             const orders = await ctx.tx<{ id: string; order_number: string }[]>`
               SELECT id, order_number FROM wms.outbound_order
               WHERE org_id = ${ctx.orgId} AND status IN ('open','partially_allocated') AND (${warehouseId}::uuid IS NULL OR warehouse_id = ${warehouseId})
@@ -487,16 +487,17 @@ export function registerRules(r: Registry): void {
                   await ctx.tx`ROLLBACK TO SAVEPOINT rule_sim_order`;
                 }
               };
+              const withShort = (x: { text: string; short: number }) => (x.short ? t('{text} (faltan {n})', { text: x.text || t('nada'), n: x.short }) : x.text || t('nada'));
               const before = await attempt('without');
               const after = await attempt('with');
               const changed = before.text !== after.text || before.short !== after.short;
-              rows.push({ ref: `pedido ${o.order_number}`, at: null, item: null, location: null,
+              rows.push({ ref: t('pedido {number}', { number: o.order_number }), at: null, item: null, location: null,
                 outcome: after.error ? 'error' : changed ? (after.short > before.short ? 'more_shortage' : 'changed') : 'same',
-                message: after.error ?? (changed ? `Antes: ${before.text || 'nada'}${before.short ? ` (faltan ${before.short})` : ''}. Con la regla: ${after.text || 'nada'}${after.short ? ` (faltan ${after.short})` : ''}.` : null),
+                message: after.error ?? (changed ? t('Antes: {before}. Con la regla: {after}.', { before: withShort(before), after: withShort(after) }) : null),
                 before: before.text, after: after.text });
             }
           } else {
-            note = 'Contra las tareas abiertas: qué prioridad, rol o zona les pondría la regla.';
+            note = t('Contra las tareas abiertas: qué prioridad, rol o zona les pondría la regla.');
             const tasks = await ctx.tx<{ id: string; kind: string; priority: number; warehouse_id: string; item_id: string | null; owner_id: string | null; lot_id: string | null;
               loc: string | null; location_id: string | null; qty: number | null; order_id: string | null; sku: string | null }[]>`
               SELECT t.id, t.kind, t.priority, t.warehouse_id, t.item_id, t.owner_id, t.lot_id, l.code AS loc, coalesce(t.from_location_id, t.to_location_id) AS location_id,
@@ -506,14 +507,14 @@ export function registerRules(r: Registry): void {
               WHERE t.org_id = ${ctx.orgId} AND t.status = 'open' AND (${warehouseId}::uuid IS NULL OR t.warehouse_id = ${warehouseId})
                 AND (${owners}::uuid[] IS NULL OR t.owner_id = ANY(${owners}::uuid[]))
               ORDER BY t.priority, t.created_at LIMIT ${limit}`;
-            for (const t of tasks) {
+            for (const task of tasks) {
               evaluated++;
-              const facts = new Facts(ctx.tx, ctx.orgId, { taskId: t.id, warehouseId: t.warehouse_id, itemId: t.item_id, ownerId: t.owner_id, lotId: t.lot_id,
-                locationId: t.location_id, qty: t.qty, orderId: t.order_id });
+              const facts = new Facts(ctx.tx, ctx.orgId, { taskId: task.id, warehouseId: task.warehouse_id, itemId: task.item_id, ownerId: task.owner_id, lotId: task.lot_id,
+                locationId: task.location_id, qty: task.qty, orderId: task.order_id });
               const res = await previewEffects(ctx.tx, ctx.orgId, hook, rule, facts);
-              const parts = res.actions.map((a) => a.action === 'set_priority' ? `prioridad ${t.priority} → ${a.value}`
-                : a.action === 'assign_role' ? `solo rol ${a.value}` : a.action === 'assign_zone' ? `zona ${a.value}` : null).filter(Boolean);
-              rows.push({ ref: `tarea ${t.kind}`, at: null, item: t.sku, location: t.loc,
+              const parts = res.actions.map((a) => a.action === 'set_priority' ? t('prioridad {from} → {to}', { from: task.priority, to: a.value })
+                : a.action === 'assign_role' ? t('solo rol {role}', { role: a.value }) : a.action === 'assign_zone' ? t('zona {zone}', { zone: a.value }) : null).filter(Boolean);
+              rows.push({ ref: t('tarea {kind}', { kind: task.kind }), at: null, item: task.sku, location: task.loc,
                 outcome: res.error ? 'error' : res.matched && parts.length ? 'changed' : 'same', message: res.error ?? (parts.join(', ') || null) });
             }
           }
@@ -536,7 +537,7 @@ export function registerRules(r: Registry): void {
   // ------------- Consultas -------------
   r.query({
     name: 'view.rules',
-    description: 'Reglas propias con su estado, versión, alcance y lo que han hecho en los últimos 7 días. Incluye las reglas escritas en código (solo lectura).',
+    description: m('Reglas propias con su estado, versión, alcance y lo que han hecho en los últimos 7 días. Incluye las reglas escritas en código (solo lectura).'),
     input: z.object({ status: z.enum(['draft', 'testing', 'active', 'paused', 'archived']).optional(), hook: z.enum(HOOK_NAMES).optional() }),
     async handler(ctx, i) {
       const rows = await ctx.db`
@@ -550,18 +551,18 @@ export function registerRules(r: Registry): void {
         ORDER BY r.hook, r.priority, r.code`;
       const code = listCodeRules()
         .filter((c) => (!i.hook || c.hook === i.hook) && (!i.status || i.status === 'active'))
-        .map((c) => ({ ...c, description: 'Regla escrita en código (capa local).', status: 'active', scope_kind: 'org', version: 0, source: 'code' }));
+        .map((c) => ({ ...c, description: t('Regla escrita en código (capa local).'), status: 'active', scope_kind: 'org', version: 0, source: 'code' }));
       return [...rows, ...code];
     },
   });
 
   r.query({
     name: 'view.rule',
-    description: 'Detalle de una regla propia: definición vigente, versiones y lo último que hizo.',
+    description: m('Detalle de una regla propia: definición vigente, versiones y lo último que hizo.'),
     input: z.object({ code: ruleCode }),
     async handler(ctx, i) {
       const [rule] = await ctx.db`SELECT * FROM wms.custom_rule WHERE org_id = ${ctx.orgId} AND code = ${i.code}`;
-      if (!rule) throw notFound(`la regla "${i.code}"`);
+      if (!rule) throw missing(t('No encontré la regla "{code}".', { code: i.code }));
       const versions = await ctx.db`
         SELECT v.version, v.name, v.priority, v.on_error, v.scope_kind, v.scope_code, v.definition, v.note, v.reverted_from, v.created_at, u.display_name AS created_by_name
         FROM wms.custom_rule_version v LEFT JOIN wms.app_user u ON u.id = v.created_by
@@ -576,7 +577,7 @@ export function registerRules(r: Registry): void {
 
   r.query({
     name: 'view.rule_events',
-    description: 'Bitácora de las reglas propias: avisos, bloqueos, lo que habría hecho una regla en prueba, fallas al evaluarse y datos capturados.',
+    description: m('Bitácora de las reglas propias: avisos, bloqueos, lo que habría hecho una regla en prueba, fallas al evaluarse y datos capturados.'),
     input: z.object({ code: ruleCode.optional(), outcome: z.string().max(40).optional(), limit: z.number().int().min(1).max(500).default(100) }),
     async handler(ctx, i) {
       return ctx.db`
@@ -591,7 +592,7 @@ export function registerRules(r: Registry): void {
 
   r.query({
     name: 'view.rule_catalog',
-    description: 'Catálogo del lenguaje de reglas: puntos de enganche, campos con sus operadores, acciones y plantillas. Lo usa el editor guiado.',
+    description: m('Catálogo del lenguaje de reglas: puntos de enganche, campos con sus operadores, acciones y plantillas. Lo usa el editor guiado.'),
     input: z.object({}),
     async handler() {
       return {
@@ -626,11 +627,11 @@ export function registerRules(r: Registry): void {
   // Una tarea reservada para un rol (regla task.assign) solo la toma o se
   // le asigna a alguien con ese rol.
   const guardRole = async (ctx: CommandContext, taskId: string, userId: string | null) => {
-    const [t] = await ctx.tx<{ role: string | null }[]>`SELECT payload->>'requiredRole' AS role FROM wms.task WHERE id = ${taskId} AND org_id = ${ctx.orgId}`;
-    if (!t?.role) return;
+    const [entry] = await ctx.tx<{ role: string | null }[]>`SELECT payload->>'requiredRole' AS role FROM wms.task WHERE id = ${taskId} AND org_id = ${ctx.orgId}`;
+    if (!entry?.role) return;
     const [has] = await ctx.tx`
-      SELECT 1 FROM wms.user_role ur JOIN wms.role r ON r.id = ur.role_id WHERE ur.user_id = ${userId} AND ur.revoked_at IS NULL AND r.code = ${t.role}`;
-    if (!has) throw forbidden(`Esta tarea está reservada para el rol ${t.role} (regla propia).`);
+      SELECT 1 FROM wms.user_role ur JOIN wms.role r ON r.id = ur.role_id WHERE ur.user_id = ${userId} AND ur.revoked_at IS NULL AND r.code = ${entry.role}`;
+    if (!has) throw forbidden(t('Esta tarea está reservada para el rol {role} (regla propia).', { role: entry.role }));
   };
   if (r.getCommand('task.claim')) {
     r.extend<{ taskId: string }, unknown>('task.claim', { layer: 'plugin', async before(ctx, i) { await guardRole(ctx, i.taskId, ctx.actor.id); } });

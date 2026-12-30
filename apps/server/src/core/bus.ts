@@ -13,7 +13,7 @@
 import { randomUUID } from 'node:crypto';
 import { z, ZodError } from 'zod';
 
-// Mensajes de validación en español.
+// Mensajes de validación en español; en otro idioma los da mensajesZod (src/idiomas/).
 z.config(z.locales.es());
 import type { Sql, Tx } from '../db/client.js';
 import { assertPermission, assertScope } from './authz.js';
@@ -27,6 +27,8 @@ import { appEnv } from './ambiente.js';
 import { currentTraceId, recordSpan, span, withTrace } from '../obs/trace.js';
 import { commandFailed, commandFinished } from '../obs/comandos.js';
 import { logger } from '../obs/log.js';
+import { guardandoEnEspanol, mensajesZod, t } from '../idiomas/index.js';
+import { traducirMotivos } from '../idiomas/respuestas.js';
 
 export interface ExecuteOptions {
   /** Repetir con la misma llave devuelve el resultado original sin re-ejecutar. */
@@ -63,7 +65,10 @@ export class CommandBus {
    * (src/obs/trace.ts): la de la petición HTTP o el trabajo, o una nueva.
    */
   async execute<T = unknown>(actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions = {}): Promise<ExecuteResult<T>> {
-    return withTrace(null, () => span(`comando ${name}`, { 'wms.command': name, 'wms.dry_run': !!opts.dryRun }, () => this.executeTraced<T>(actor, name, rawInput, opts)));
+    // Todo lo que el comando guarda va en español; la respuesta sale en el idioma de la petición (src/idiomas/).
+    const out = await guardandoEnEspanol(() => withTrace(null, () => span(`comando ${name}`, { 'wms.command': name, 'wms.dry_run': !!opts.dryRun }, () => this.executeTraced<T>(actor, name, rawInput, opts))));
+    // Una repetición (misma llave) regresa lo que se guardó en español: se traducen sus avisos.
+    return out.status === 'done' && out.replayed ? { ...out, result: traducirMotivos(out.result) as T } : out;
   }
 
   private async executeTraced<T>(actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions): Promise<ExecuteResult<T>> {
@@ -113,15 +118,19 @@ export class CommandBus {
    * Ejecuta dentro de una transacción ya abierta. Lo usan la importación
    * (un savepoint por fila) y approval.decide.
    */
-  async executeInTx(tx: Tx, actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions & { idempotencyKey: string }): Promise<ExecuteResult> {
+  executeInTx(tx: Tx, actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions & { idempotencyKey: string }): Promise<ExecuteResult> {
+    return guardandoEnEspanol(() => this.runInTx(tx, actor, name, rawInput, opts));
+  }
+
+  private async runInTx(tx: Tx, actor: Actor, name: string, rawInput: unknown, opts: ExecuteOptions & { idempotencyKey: string }): Promise<ExecuteResult> {
     const tPrep = performance.now();
     const entry = this.registry.getCommand(name);
-    if (!entry) throw new AppError('unknown_command', `No existe el comando "${name}".`, 404);
+    if (!entry) throw new AppError('unknown_command', t('No existe el comando "{name}".', { name }), 404);
     const def = entry.definition;
     // Ambiente de archivo histórico (APP_ENV=archivo): solo consulta. Se permite
     // lo personal (me.*: preferencias, segundo factor) para poder entrar y leer.
     if (appEnv() === 'archivo' && !name.startsWith('me.') && def.permission !== 'me.view_pref') {
-      throw forbidden('Este es el ambiente de archivo histórico: solo sirve para consultar. Captura en producción.');
+      throw forbidden(t('Este es el ambiente de archivo histórico: solo sirve para consultar. Captura en producción.'));
     }
     const input = parseInput(def.input, rawInput);
     // Tres consultas en una sola ida y vuelta a la base: fijar la organización
@@ -157,7 +166,7 @@ export class CommandBus {
         SELECT id, command_name, status, result FROM wms.command_log
         WHERE org_id = ${actor.orgId} AND idempotency_key = ${opts.idempotencyKey}`;
       if (!prev || prev.command_name !== name) {
-        throw conflict('Esa llave de idempotencia ya se usó para otro comando.');
+        throw conflict(t('Esa llave de idempotencia ya se usó para otro comando.'));
       }
       return { status: 'done', result: prev.result, commandLogId: prev.id, replayed: true };
     }
@@ -227,7 +236,7 @@ export class CommandBus {
       // Comando anidado: misma transacción, mismas reglas de permiso y alcance.
       async call(subName, subInput) {
         const sub = bus.registry.getCommand(subName);
-        if (!sub) throw new AppError('unknown_command', `No existe el comando "${subName}".`, 404);
+        if (!sub) throw new AppError('unknown_command', t('No existe el comando "{subName}".', { subName }), 404);
         const parsed = parseInput(sub.definition.input, subInput);
         assertPermission(actor, sub.definition.permission ?? sub.definition.name);
         const subCtx = { ...ctx, commandName: subName };
@@ -288,7 +297,7 @@ export class CommandBus {
       // Congelamos en una transacción aparte para que quede aunque esta falle.
       await this.sql.begin(async (t2) => {
         if (actor.kind === 'user') {
-          await t2`UPDATE wms.app_user SET frozen_at = now(), frozen_reason = ${`Ráfaga de acciones destructivas (${name})`}
+          await t2`UPDATE wms.app_user SET frozen_at = now(), frozen_reason = ${t('Ráfaga de acciones destructivas ({name})', { name })}
                    WHERE id = ${actor.id} AND frozen_at IS NULL`;
         } else if (actor.kind === 'api_key') {
           await t2`UPDATE wms.api_key SET revoked_at = now() WHERE id = ${actor.id} AND revoked_at IS NULL`;
@@ -297,7 +306,7 @@ export class CommandBus {
                  VALUES (${actor.orgId}, 'destructive_burst', ${actor.id},
                          ${t2.json({ command: name, count: row?.n ?? 0, windowMinutes: DESTRUCTIVE_WINDOW_MINUTES })})`;
       });
-      throw forbidden('Demasiadas acciones destructivas seguidas: tu acceso quedó congelado y se avisó a los administradores.');
+      throw forbidden(t('Demasiadas acciones destructivas seguidas: tu acceso quedó congelado y se avisó a los administradores.'));
     }
   }
 
@@ -320,8 +329,8 @@ interface UserState { frozen_at: Date | null; archived_at: Date | null }
  */
 function assertNotFrozen(u: UserState | null | undefined) {
   if (u === null) return;
-  if (!u || u.archived_at) throw forbidden('Tu usuario no está activo.');
-  if (u.frozen_at) throw forbidden('Tu usuario está congelado por seguridad. Pide a un administrador que lo revise.');
+  if (!u || u.archived_at) throw forbidden(t('Tu usuario no está activo.'));
+  if (u.frozen_at) throw forbidden(t('Tu usuario está congelado por seguridad. Pide a un administrador que lo revise.'));
 }
 
 /** Copia del resultado sin los campos secretos (ver secretResultFields en core/registry.ts). */
@@ -332,14 +341,15 @@ export function hideSecrets(result: unknown, fields: string[] | undefined): unkn
   return copy;
 }
 
-export function parseInput<T>(schema: { parse: (x: unknown) => T }, raw: unknown): T {
+export function parseInput<T>(schema: { parse: (x: unknown) => T; safeParse?: unknown }, raw: unknown): T {
   try {
     return schema.parse(raw ?? {});
   } catch (err) {
     if (err instanceof ZodError) {
-      const issues = err.issues.map((i) => ({ field: i.path.join('.'), message: i.message }));
+      const mensajes = mensajesZod(schema, raw ?? {}, err.issues);
+      const issues = err.issues.map((i, k) => ({ field: i.path.join('.'), message: mensajes[k]! }));
       const first = issues[0];
-      throw invalid(first ? `Dato inválido en "${first.field || 'entrada'}": ${first.message}` : 'Entrada inválida.', { issues });
+      throw invalid(first ? t('Dato inválido en "{field}": {message}', { field: first.field || t('entrada'), message: first.message }) : t('Entrada inválida.'), { issues });
     }
     throw err;
   }
@@ -351,5 +361,5 @@ export function toAppError(err: unknown): AppError {
   if (db) return db;
   // Error inesperado: va al registro con su pila (sin secretos, ver obs/log.ts).
   logger.error('error_inesperado', { error: err });
-  return new AppError('internal', 'Ocurrió un error inesperado. Quedó registrado para revisarlo.', 500);
+  return new AppError('internal', t('Ocurrió un error inesperado. Quedó registrado para revisarlo.'), 500);
 }
