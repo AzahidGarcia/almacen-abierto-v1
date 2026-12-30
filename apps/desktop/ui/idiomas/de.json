@@ -1,1 +1,14 @@
-{}
+{
+ "Abrir al iniciar sesión en esta computadora": "Beim Anmelden an diesem Computer öffnen",
+ "Conectando con {servidor} en 2 segundos. Para cambiarla, escribe otra dirección.": "Verbindung mit {servidor} in 2 Sekunden. Um sie zu ändern, gib eine andere Adresse ein.",
+ "Conectando con {servidor}…": "Verbinden mit {servidor}…",
+ "Conectar": "Verbinden",
+ "Dirección del servidor": "Serveradresse",
+ "Idioma": "Sprache",
+ "La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).": "Du bekommst sie von der Person, die das System verwaltet. Sie muss mit https:// beginnen (oder http://localhost zum Testen).",
+ "No se pudo cambiar el arranque con el sistema.": "Der Autostart ließ sich nicht ändern.",
+ "Revisa la dirección: debe empezar con https://": "Prüfe die Adresse: Sie muss mit https:// beginnen.",
+ "Se abrirá al iniciar sesión.": "Wird beim Anmelden geöffnet.",
+ "Ya no se abrirá al iniciar sesión.": "Wird beim Anmelden nicht mehr geöffnet.",
+ "almacen-abierto · Conectar": "almacen-abierto · Verbinden"
+}

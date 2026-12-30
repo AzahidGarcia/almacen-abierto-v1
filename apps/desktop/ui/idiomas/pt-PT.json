@@ -1,1 +1,12 @@
-{}
+{
+ "Abrir al iniciar sesión en esta computadora": "Abrir ao iniciar sessão neste computador",
+ "Conectando con {servidor} en 2 segundos. Para cambiarla, escribe otra dirección.": "A ligar a {servidor} dentro de 2 segundos. Para o alterar, escreva outro endereço.",
+ "Conectando con {servidor}…": "A ligar a {servidor}…",
+ "Conectar": "Ligar",
+ "La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).": "O que lhe deu quem administra o sistema. Deve começar por https:// (ou http://localhost para testes).",
+ "No se pudo cambiar el arranque con el sistema.": "Não foi possível alterar o arranque com o sistema.",
+ "Revisa la dirección: debe empezar con https://": "Verifique o endereço: deve começar por https://",
+ "Se abrirá al iniciar sesión.": "Vai abrir ao iniciar sessão.",
+ "Ya no se abrirá al iniciar sesión.": "Já não vai abrir ao iniciar sessão.",
+ "almacen-abierto · Conectar": "almacen-abierto · Ligar"
+}

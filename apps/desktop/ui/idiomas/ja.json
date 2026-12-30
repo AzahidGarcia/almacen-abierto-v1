@@ -1,1 +1,14 @@
-{}
+{
+ "Abrir al iniciar sesión en esta computadora": "このパソコンにサインインしたら自動で開く",
+ "Conectando con {servidor} en 2 segundos. Para cambiarla, escribe otra dirección.": "2秒後に{servidor}に接続します。変更するには、別のアドレスを入力してください。",
+ "Conectando con {servidor}…": "{servidor}に接続しています…",
+ "Conectar": "接続",
+ "Dirección del servidor": "サーバーのアドレス",
+ "Idioma": "言語",
+ "La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).": "システム管理者から伝えられたアドレスです。https:// で始まります（テスト用は http://localhost）。",
+ "No se pudo cambiar el arranque con el sistema.": "自動起動の設定を変更できませんでした。",
+ "Revisa la dirección: debe empezar con https://": "アドレスを確認してください。https:// で始まる必要があります",
+ "Se abrirá al iniciar sesión.": "サインイン時に自動で開きます。",
+ "Ya no se abrirá al iniciar sesión.": "サインイン時に自動で開かなくなりました。",
+ "almacen-abierto · Conectar": "almacen-abierto · 接続"
+}

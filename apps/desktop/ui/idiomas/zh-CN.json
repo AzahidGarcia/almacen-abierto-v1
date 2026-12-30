@@ -1,1 +1,14 @@
-{}
+{
+ "Abrir al iniciar sesión en esta computadora": "登录这台电脑时自动启动",
+ "Conectando con {servidor} en 2 segundos. Para cambiarla, escribe otra dirección.": "2 秒后连接 {servidor}。如需更改，请输入其他地址。",
+ "Conectando con {servidor}…": "正在连接 {servidor}……",
+ "Conectar": "连接",
+ "Dirección del servidor": "服务器地址",
+ "Idioma": "语言",
+ "La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).": "由系统管理员提供的地址。必须以 https:// 开头（测试时可用 http://localhost）。",
+ "No se pudo cambiar el arranque con el sistema.": "无法更改开机启动设置。",
+ "Revisa la dirección: debe empezar con https://": "请检查地址：必须以 https:// 开头",
+ "Se abrirá al iniciar sesión.": "登录电脑时将自动启动。",
+ "Ya no se abrirá al iniciar sesión.": "登录电脑时不再自动启动。",
+ "almacen-abierto · Conectar": "almacen-abierto · 连接"
+}

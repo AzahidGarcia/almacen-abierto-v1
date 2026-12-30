@@ -1,1 +1,14 @@
-{}
+{
+ "Abrir al iniciar sesión en esta computadora": "Open when I sign in to this computer",
+ "Conectando con {servidor} en 2 segundos. Para cambiarla, escribe otra dirección.": "Connecting to {servidor} in 2 seconds. To change it, type another address.",
+ "Conectando con {servidor}…": "Connecting to {servidor}…",
+ "Conectar": "Connect",
+ "Dirección del servidor": "Server address",
+ "Idioma": "Language",
+ "La que te dio quien administra el sistema. Debe empezar con https:// (o http://localhost para pruebas).": "The one your system administrator gave you. It must start with https:// (or http://localhost for testing).",
+ "No se pudo cambiar el arranque con el sistema.": "Couldn't change the startup setting.",
+ "Revisa la dirección: debe empezar con https://": "Check the address: it must start with https://",
+ "Se abrirá al iniciar sesión.": "It will open when you sign in.",
+ "Ya no se abrirá al iniciar sesión.": "It will no longer open when you sign in.",
+ "almacen-abierto · Conectar": "almacen-abierto · Connect"
+}
